@@ -2243,7 +2243,7 @@ class ExperimentBase():
         for configuration, scripts in expected.items():
             for script in scripts:
                 stem, extension = os.path.splitext(script.lower())
-                ran = re.compile(r'^(?:\d+-)?{}-.+{}$'.format(re.escape(stem), re.escape(extension)))
+                ran = re.compile(rf'^(?:\d+-)?{re.escape(stem)}-.+{re.escape(extension)}$')
                 if not any(ran.match(log) for log in logs.get(configuration.lower(), [])):
                     not_run.setdefault(configuration, []).append(script)
         return not_run
