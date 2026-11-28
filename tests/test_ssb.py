@@ -191,8 +191,9 @@ class ScriptListsTest(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, 'MariaDB', script)))
                     if not script.endswith('-flat.sql'):
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'Citus', 'distributed', script)))
-                    # ClickHouse: placeholders for indexes and constraints, no statistics script yet
-                    if script.startswith(('initschema', 'checkschema', 'initindexes', 'initconstraints')):
+                    # ClickHouse: placeholders for indexes and constraints, OPTIMIZE TABLE for statistics
+                    if script.startswith(('initschema', 'checkschema', 'initindexes', 'initconstraints',
+                                          'initstatistics')):
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'ClickHouse', script)))
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'ClickHouseCluster', script)))
                         # -xdim distributed changes the star schema only
@@ -209,7 +210,7 @@ class ScriptListsTest(unittest.TestCase):
     def test_distributed_copies_are_identical(self):
         """The files of <DBMS>/distributed that do not depend on the dimensions are copies of the default ones."""
         own = {
-            'ClickHouseCluster': {'initschema-ssb.sql', 'checkschema-ssb.sql', 'reset-ssb.sql'},
+            'ClickHouseCluster': {'initschema-ssb.sql', 'checkschema-ssb.sql', 'reset-ssb.sql', 'initstatistics-ssb.sql'},
             'Citus': {'initschema-ssb.sql', 'initconstraints-ssb.sql'},
         }
         self.assertEqual(set(own), set(DIMENSION_DBMS))

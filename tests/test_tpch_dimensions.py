@@ -32,7 +32,7 @@ DIMENSION_DBMS = dimension_dockers(load_dockers(os.path.join(_REPO, 'k8s-cluster
 _EXP = os.path.join(_REPO, 'experiments', 'tpch')
 #: Files of <DBMS>/distributed that depend on the placement.
 _OWN = {
-    'ClickHouseCluster': {'initschema-tpch.sql', 'checkschema-tpch.sql', 'reset-tpch.sql'},
+    'ClickHouseCluster': {'initschema-tpch.sql', 'checkschema-tpch.sql', 'reset-tpch.sql', 'initstatistics-tpch.sql'},
 }
 
 
