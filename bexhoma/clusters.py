@@ -31,6 +31,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from urllib3.exceptions import MaxRetryError
 from urllib3.util.retry import Retry
 
 from dbmsbenchmarker import *  # noqa: F403
@@ -88,6 +89,24 @@ CLUSTER_API_BACKOFF_MAX_SECONDS = 30
 #: handshake to a hung backend) blocks for minutes instead of being retried.
 #: The connect timeout also covers the TLS handshake.
 CLUSTER_API_TIMEOUT_SECONDS = (5, 60)
+
+
+class ClusterUnreachable(ApiException):
+    """The Kubernetes API could not be reached, after the client's own retries.
+
+    urllib3 raises ``MaxRetryError`` once :data:`CLUSTER_API_RETRIES` are spent
+    (an outage longer than about :data:`CLUSTER_OUTAGE_BUDGET_SECONDS`). That
+    error is no ``ApiException``, so it went past every handler and ended the
+    experiment (#986). As an ``ApiException`` with status 0 it reaches them: they
+    get a new access token and ask again, so a run waits out a longer outage,
+    and status 0 never matches the 404 or 409 a handler takes as an answer.
+    Only ``MaxRetryError`` is converted: urllib3 retries a request whose
+    connection broke after sending only for idempotent methods, so asking
+    again never applies a request twice.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(status=0, reason=f"cluster unreachable: {reason}")
 
 #: kubectl messages meaning the request was never carried out, so any command
 #: can be repeated. They are matched at the start of a line because the
@@ -542,6 +561,8 @@ class Kubernetes():
         urllib3 error that none of the ``ApiException`` handlers catch.
         Requests that do not set ``_request_timeout`` themselves get
         :data:`CLUSTER_API_TIMEOUT_SECONDS`, so a stalled connection is retried.
+        When the retries are spent, the request raises :class:`ClusterUnreachable`
+        (an ``ApiException``) instead of urllib3's ``MaxRetryError``.
         The token refresh hook is throttled (see
         :class:`~bexhoma.cluster_calls.ThrottledTokenRefresh`), so an exec
         token plugin runs about once a minute instead of before every request.
@@ -564,6 +585,9 @@ class Kubernetes():
             started = time.monotonic()
             try:
                 return request(*args, _request_timeout=_request_timeout or CLUSTER_API_TIMEOUT_SECONDS, **kwargs)
+            except MaxRetryError as error:
+                print(f"Cluster unreachable through the Kubernetes API, retries spent: {error.reason}")
+                raise ClusterUnreachable(str(error.reason)) from error
             finally:
                 CALL_STATS.record_api(time.monotonic() - started)
 
@@ -995,6 +1019,10 @@ class Kubernetes():
             return API_NOT_CALLED
         try:
             return call()
+        except ClusterUnreachable as e:
+            # the client's retries are spent; kubectl waits for the cluster to come back
+            print(f"Exception when calling {name}: {e}\n")
+            return API_NOT_CALLED
         except ApiException as e:
             if e.status in definitive:
                 return None
