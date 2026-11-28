@@ -381,7 +381,7 @@ No warnings
 </details>
 
 ClickHouse, which has no secondary indexes or constraints (the sorting key is part of the
-schema; `-xii` and `-xic` run placeholder scripts):
+schema; `-xii` and `-xic` run placeholder scripts, `-xis` merges the parts with `OPTIMIZE TABLE ... FINAL`):
 
 ```bash
 bexhoma ssb -dbms ClickHouse -sf 1 -nlp 8 -xdt -ms 1 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no run

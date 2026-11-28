@@ -12,6 +12,8 @@ import ast
 import contextlib
 import io
 import os
+import shutil
+import tempfile
 import unittest
 
 from bexhoma.experiments.base import ExperimentBase
@@ -23,11 +25,14 @@ with open(os.path.join(_REPO, 'k8s-cluster.config'), encoding='utf-8') as _file:
     _VOLUMES = ast.literal_eval(_file.read())['volumes']
 
 
-def _notices(script: str, *argv: str) -> tuple:
-    """Run an entry script up to ``process()`` and return the notices and their output."""
+def _notices(script: str, *argv: str, configfolder: str = None) -> tuple:
+    """Run an entry script up to ``process()`` and return the notices and their output.
+
+    :param configfolder: Script folder to check instead of the experiment's own.
+    """
     folder, configurations = _run_script(script, *argv)
     experiment = configurations[0].experiment
-    experiment.cluster.experiments_configfolder = folder
+    experiment.cluster.experiments_configfolder = configfolder or folder
     for config in configurations:
         # the harness knows every volume with empty script lists; use the real ones
         config.indexscript = _VOLUMES[experiment.volume]['initscripts'][config.indexing]
@@ -39,11 +44,20 @@ def _notices(script: str, *argv: str) -> tuple:
 
 class PostLoadNoticeTest(unittest.TestCase):
 
-    def test_tpch_clickhouse_skips_statistics(self):
-        """ClickHouse has placeholders for indexes and constraints (#981), no statistics script."""
+    def test_tpch_every_dbms_has_all_three_steps(self):
+        """Since #981 ClickHouse(Cluster) has scripts too (placeholders, OPTIMIZE TABLE for statistics)."""
         skipped, output = _notices('tpch.py', '-xii', '-xic', '-xis')
+        self.assertEqual(set(skipped.values()), {None})
+        self.assertEqual(output, '')
+
+    def test_a_missing_script_is_noticed(self):
+        """A folder without the script of a requested step gets the notice (here: a copy without one)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, 'tpch')
+            shutil.copytree(os.path.join(_REPO, 'experiments', 'tpch'), copy)
+            os.remove(os.path.join(copy, 'ClickHouse', 'initstatistics-tpch.sql'))
+            skipped, output = _notices('tpch.py', '-xii', '-xic', '-xis', configfolder=copy)
         self.assertEqual(skipped['ClickHouse'], ['statistics'])
-        self.assertEqual(skipped['ClickHouseCluster'], ['statistics'])
         self.assertIsNone(skipped['PostgreSQL'])
         self.assertIn('no script for statistics in this DBMS, skipped', output)
 
