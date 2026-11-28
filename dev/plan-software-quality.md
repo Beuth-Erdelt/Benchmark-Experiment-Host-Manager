@@ -6,9 +6,12 @@ Status: written 2026-11-22. **Done as a plan 2026-11-28**: what is left is track
 - **S2 done 2026-11-24**, merged in #933, except long lines.
 - **S7's blocking switch done 2026-11-28** (#957): the diff-coverage step has no `continue-on-error`
   any more, a pull request into `dev` below 80% diff coverage fails.
+- **S4 done 2026-11-29** (#958): `argument_error()` in `system_builder.py` checks the tenancy and the
+  thread splits a benchmark declares (`BenchmarkDescriptor.thread_splits`), in every `main()` and in the
+  `run()` of tpch and ycsb (catalog path, `SystemExit`); `submit.py` passes the exit code on. Not done:
+  step 4 (one shared function for the argv of `experiment.py` and `submit.py`). SSB needs neither check:
+  it refuses `-mtn` itself, `-nbp`/`-nbt` are refused since #956, and its loaders read no thread count.
 - Issues for the rest:
-  - #958: S4, one argument check; found on the way: `ssb/cli.py` runs neither check in `main()`, and
-    `agent/harness/submit.py` drops the exit code of `run()`.
   - #959: S6, split `work_benchmark_list()`.
   - #960: smaller leftovers: E501, star imports (F403/F405, 49 `noqa`), imports below code (E402, 28),
     shadowed built-ins (A001/A002, 8, needs a decision), type checks.
