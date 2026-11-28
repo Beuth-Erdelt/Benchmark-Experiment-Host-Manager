@@ -230,9 +230,12 @@ this DBMS; its keys are listed in [Benchmarks of a DBMS](DBMS.md#benchmarks-of-a
 **Scripts.** The script lists are per benchmark, not per DBMS: `volumes.<benchmark>.initscripts`
 in `cluster.config` names the scripts of each loading step (`Schema`, `Index`, `Checks`, ...,
 chosen with `-xis` and the indexing options). Bexhoma runs those of the list that are
-in the folder of the DBMS. A missing SQL script is skipped and listed in the summary
-(`loading scripts not in folder, skipped: ...`); a missing shell script is skipped silently,
-since shell scripts are optional by design. The file names are those of the lists, e.g.
+in the folder of the DBMS; a script the folder does not have means that the DBMS has
+nothing to do in that step, and is skipped without a message. Each script of the folder
+must then run: one that leaves no log fails the test `Init scripts without errors`. A DBMS
+without a counterpart for a step keeps a placeholder script with a comment, so the step
+shows in the logs (e.g. MariaDB ColumnStore and ClickHouse for indexes and constraints).
+The file names are those of the lists, e.g.
 `initschema-tpch.sql`, `checkschema-tpch.sql`, `reset-tpch.sql`,
 `durability-<level>.sql` and `restoredurability-<level>.sql`; the conventions of these
 files are in `experiments/README.md`.

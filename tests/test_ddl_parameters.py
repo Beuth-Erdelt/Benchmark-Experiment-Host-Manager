@@ -385,9 +385,8 @@ class InitScriptsTest(unittest.TestCase):
         [(passed, _)] = self.results(logs)
         self.assertFalse(passed)
 
-    def test_skipped_scripts_are_listed_not_failed(self):
-        logs = {'bexhoma-loading-postgresql-1-initschema-tpch-postgres.sql.log': 'CREATE TABLE ...'}
-        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1', 'loading_skipped': ['checkschema-tpch.sql']}]
+    def _checks(self, logs, connections):
+        """Run _show_init_script_checks on a folder with ``logs``; return test results and printed lines."""
         with mock.patch('builtins.print') as printed:
             with tempfile.TemporaryDirectory() as folder:
                 for name, text in logs.items():
@@ -396,8 +395,60 @@ class InitScriptsTest(unittest.TestCase):
                 experiment = ExperimentBase.__new__(ExperimentBase)
                 experiment._test_results, experiment.path, experiment.appname = [], folder, 'bexhoma'
                 experiment._show_init_script_checks(connections)
-        self.assertEqual(experiment._test_results, [(True, 'Init scripts without errors')])
-        self.assertIn(mock.call('* PostgreSQL-1: skipped checkschema-tpch.sql'), printed.call_args_list)
+        return experiment._test_results, [str(c) for c in printed.call_args_list]
+
+    def test_scripts_not_in_folder_are_not_reported(self):
+        """A listed script the folder does not have means nothing to do (#982): no section, no failure."""
+        logs = {'bexhoma-loading-postgresql-1-initschema-tpch-postgres.sql.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n'}
+        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1', 'loading_skipped': ['save-snapshot.sh'],
+                        'loading_expected': ['initschema-tpch.sql']}]
+        results, printed = self._checks(logs, connections)
+        self.assertEqual(results, [(True, 'Init scripts without errors')])
+        self.assertFalse(any('save-snapshot' in line or 'Not in Folder' in line for line in printed))
+
+    def test_a_script_of_the_folder_without_log_did_not_run(self):
+        logs = {'bexhoma-loading-postgresql-1-initschema-tpch-postgres.sql.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n'}
+        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1',
+                        'loading_expected': ['initschema-tpch.sql', 'checkschema-tpch.sql']}]
+        [(passed, label)], printed = self._checks(logs, connections)
+        self.assertFalse(passed)
+        self.assertIn('PostgreSQL-1: not run checkschema-tpch.sql', label)
+        self.assertIn("call('* PostgreSQL-1: not run: checkschema-tpch.sql')", printed)
+
+    def test_nothing_ran_at_all_fails(self):
+        """A load that stopped before its first script has no log at all: still a failure."""
+        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1', 'loading_expected': ['initschema-tpch.sql']}]
+        [(passed, label)], _ = self._checks({}, connections)
+        self.assertFalse(passed)
+        self.assertIn('not run initschema-tpch.sql', label)
+
+    def test_tenant_worker_and_longer_configuration_logs(self):
+        """Schema tenants prefix the script with the tenant, workers log under their phase; the logs of
+        PostgreSQL-1-0 do not count for PostgreSQL-1."""
+        logs = {'bexhoma-loading-postgresql-1-0-initschema-tpch-postgres.sql.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n',
+                'bexhoma-index-postgresql-1-initworkers-pod-0.sh.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n',
+                'bexhoma-loading-postgresql-1-0-checkschema-tpch-postgres.sql.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n'}
+        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1',
+                        'loading_expected': ['initworkers.sh', 'checkschema-tpch.sql']},
+                       {'name': 'c2', 'configuration': 'PostgreSQL-1-0',
+                        'loading_expected': ['initschema-tpch.sql', 'checkschema-tpch.sql']}]
+        [(passed, label)], _ = self._checks(logs, connections)
+        self.assertFalse(passed)
+        self.assertEqual(label, 'Init scripts without errors (failed: PostgreSQL-1: not run checkschema-tpch.sql)')
+
+    def test_schema_tenant_prefix_counts(self):
+        logs = {'bexhoma-loading-postgresql-1-0-initschema-tpch-postgres.sql.stdout.log': 'BEXHOMA_SCRIPT_END:ok\n'}
+        connections = [{'name': 'c1', 'configuration': 'PostgreSQL-1', 'loading_expected': ['initschema-tpch.sql']}]
+        self.assertEqual(self._checks(logs, connections)[0], [(True, 'Init scripts without errors')])
+
+    def test_reused_inherited_or_old_results_are_not_checked(self):
+        for extra in ({'storage_reused': True, 'volume_check': {'loading_errors': {}}},
+                      {'loading_inherited': True}, {'loading_deactivated': True}, {'loading_expected': None}):
+            with self.subTest(extra=extra):
+                connection = {'name': 'c1', 'configuration': 'PostgreSQL-1', 'loading_expected': ['initschema-tpch.sql']}
+                connection.update(extra)
+                results, _ = self._checks({}, [connection])
+                self.assertTrue(all(passed for passed, _ in results), results)
 
     def test_nothing_loaded_records_nothing(self):
         self.assertEqual(self.results({}), [])

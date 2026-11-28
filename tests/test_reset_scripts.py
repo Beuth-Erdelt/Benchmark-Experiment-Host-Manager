@@ -353,10 +353,11 @@ class ExecResetScriptTest(unittest.TestCase):
             experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(experiments_configfolder=tmp_dir.name)))
 
     def test_all_missing(self):
+        """A script the folder does not have means nothing to do: skipped without a message (#982)."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(LoadingCoordinator(self.cfg).exec_reset_script('reset_1_1_1', ['nope.sql']), 0)
-        self.assertIn("reset scripts not in folder, skipped: nope.sql", out.getvalue())
+        self.assertNotIn("nope.sql", out.getvalue())
 
     def test_missing_one_is_dropped(self):
         class Stop(Exception):
@@ -538,9 +539,9 @@ class ResetFailedRecordedTest(unittest.TestCase):
             with mock.patch.object(LoadingCoordinator, 'prepare_init_dbms'), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 loader.exec_reset_script('reset_1_1_1', ['reset-ycsb.sql', 'reset-flush.sh', 'gone.sql'])
-        # a script not in the folder is skipped, not failed (as in loading)
+        # a script not in the folder is skipped silently, not failed (as in loading, #982)
         self.assertEqual(loader.last_reset_failed, ['reset-flush.sh'])
-        self.assertIn('not in folder, skipped: gone.sql', out.getvalue())
+        self.assertNotIn('gone.sql', out.getvalue())
         self.assertIn('FAILED: reset-flush.sh', out.getvalue())
 
 
