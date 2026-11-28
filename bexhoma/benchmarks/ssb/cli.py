@@ -14,7 +14,7 @@ See LICENSE for details.
 """
 import sys
 from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.ssb.benchmark import SCHEMA_VARIANTS, QUERY_VARIANTS, DIMENSION_VARIANTS, resolve_dimension_folder
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts
 from bexhoma.system_descriptors import dbms_choices, dimension_dockers
@@ -36,7 +36,8 @@ def main() -> None:
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
     # argparse
-    parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
+    parser = argparse.ArgumentParser(description=description,
+                                     parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test (default: PostgreSQL, MonetDB, ClickHouse)', choices=dbms_choices('ssb'), default=[], nargs='*')
     parser.add_argument('-xsv',   '--xschema-variant', help='normal: star schema (4 dimensions + lineorder); flat: one denormalized table lineorder_flat, generated as flat files', choices=SCHEMA_VARIANTS, default='normal', dest='schema_variant')

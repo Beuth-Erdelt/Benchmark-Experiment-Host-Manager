@@ -3486,6 +3486,7 @@ No warnings
 | `-xlit <table>` | load only this table |
 | `-xdt` | measure the data transfer volume per query |
 | `-xve`, `-xse` | print or store EXPLAIN output per query |
+| `-ne 1,2` | parallel query clients, each running the full query stream in one pod; `-nbp` and `-nbt` (split of one client over pods and threads in other benchmarks) are refused |
 
 Multi-tenancy (`-mtn`) is not supported for SSB.
 

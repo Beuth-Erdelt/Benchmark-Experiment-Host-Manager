@@ -434,6 +434,8 @@ The Dockerfiles for the components can be found in https://github.com/Beuth-Erde
 
 You maybe want to adjust some of the parameters that are set in the file: `python tpcds.py -h`
 
+Each query client runs the full query stream in one pod, so there is no split of one client over pods and threads: more parallel clients come from `-ne`. `-nbp` and `-nbt`, which the other benchmarks use for that split, are refused here.
+
 ```bash
 usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                 [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
@@ -443,8 +445,7 @@ usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                 [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                 [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                 [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
-                [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS]
-                [-nbt NUM_BENCHMARKING_THREADS] [-sf SCALING_FACTOR]
+                [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR]
                 [-t TIMEOUT] [-lr LIMIT_RAM] [-lc LIMIT_CPU] [-rr REQUEST_RAM]
                 [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
                 [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
@@ -552,10 +553,6 @@ options:
   -nlt NUM_LOADING_THREADS, --num-loading-threads NUM_LOADING_THREADS
                         comma-separated list of total loader threads (split
                         across pods)
-  -nbp NUM_BENCHMARKING_PODS, --num-benchmarking-pods NUM_BENCHMARKING_PODS
-                        comma-separated list of benchmarker pod counts
-  -nbt NUM_BENCHMARKING_THREADS, --num-benchmarking-threads NUM_BENCHMARKING_THREADS
-                        total benchmarking threads, split evenly across pods
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
                         scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT

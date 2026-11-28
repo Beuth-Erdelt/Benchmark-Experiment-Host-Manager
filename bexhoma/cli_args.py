@@ -408,7 +408,33 @@ class _RemovedOption(argparse.Action):
         parser.error(f"{option_string} was removed: {self.message}")
 
 
-def make_base_parser():
+class _UnusedOption(argparse.Action):
+    """Refuse a shared option that this entry script does not read.
+
+    Without it, the option is accepted and silently has no effect, so the
+    result looks valid but measures something else (#956). The default is
+    kept, so code that reads ``args.<dest>`` or the experiment parameter of
+    the same name works unchanged; only an explicit use is a usage error.
+    """
+
+    def __init__(self, option_strings, dest, message: str = '', **kwargs):
+        super().__init__(option_strings, dest, **kwargs)
+        self.message = message
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        parser.error(f"{option_string} is not used by this benchmark: {self.message}")
+
+
+#: Hint for the benchmarks whose clients each run the full query stream
+#: (DBMSBenchmarker): they have no split of one client's load over pods and
+#: threads, more load means more clients (``-ne``).
+QUERY_CLIENT_SPLIT_UNUSED = {
+    '-nbp': 'each client runs the full query stream in one pod; use -ne for more parallel clients',
+    '-nbt': 'each client runs the full query stream in one pod; use -ne for more parallel clients',
+}
+
+
+def make_base_parser(unused: dict = None):
     """
     Returns an :class:`~argparse.ArgumentParser` (with ``add_help=False``) pre-loaded
     with all arguments common to the bexhoma benchmark entry-point scripts.
@@ -424,10 +450,15 @@ def make_base_parser():
     - ``--request-gpu-type`` → ``''``
     - ``--num-worker`` → ``0``  (use ``parser.set_defaults(num_worker=1)`` to override)
 
+    :param unused: ``{option string: hint}``, shared options the entry script does not
+        read (e.g. :data:`QUERY_CLIENT_SPLIT_UNUSED`). They keep their default and are
+        hidden from ``--help``; giving one is a usage error with the hint, instead of
+        being ignored.
     :return: Argument parser carrying all shared arguments.
     :rtype: argparse.ArgumentParser
     """
-    p = argparse.ArgumentParser(add_help=False)
+    unused = dict(unused or {})
+    p = _BaseParser(unused, add_help=False)
     p.add_argument('-aws', '--aws', help='pin components to AWS EKS node groups', action='store_true', default=False)
     p.add_argument('-db',  '--debug', help='enable debug logging', action='store_true')
     p.add_argument('-sl',  '--skip-loading', help='skip data loading and start benchmarking immediately', action='store_true', default=False)
@@ -480,4 +511,32 @@ def make_base_parser():
                    message='the summary tests always run, and a failed test makes the run exit 1')
     p.add_argument('-rp',  '--report', help='also write a tiered Markdown summary report (report/index.md + detail files) to the result folder', action='store_true', default=False, dest='write_report')
     p.add_argument("--set", dest="sets", action="append", default=[], help="override a deployment parameter, e.g. deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=128; the name in deployment[...] is metadata.name of the Deployment in the DBMS template (PostgreSQL -c key=value, MySQL/MariaDB --key=value, chosen by the template) or an environment variable via ...container[dbms].env.NAME=VALUE; an emptyDir volume of the SUT via deployment[NAME].volume[VOLUME].sizeLimit=64Gi or .medium=Memory (empty: node disk)")
+    if unused:
+        raise ValueError(f"make_base_parser(unused=...): not shared options: {', '.join(sorted(unused))}")
     return p
+
+
+class _BaseParser(argparse.ArgumentParser):
+    """The parent parser of :func:`make_base_parser`: registers the options named in
+    ``unused`` with :class:`_UnusedOption` instead of their own action.
+
+    Each matched entry is removed from ``unused``, so a leftover name (a typo) can be
+    reported once all shared options are added.
+    """
+
+    def __init__(self, unused: dict, **kwargs):
+        super().__init__(**kwargs)
+        self._unused = unused
+
+    def add_argument(self, *flags, **kwargs):
+        hint = None
+        for flag in flags:
+            if flag in self._unused:
+                hint = self._unused.pop(flag)
+        if hint is None:
+            return super().add_argument(*flags, **kwargs)
+        for key in ('action', 'type', 'choices', 'const', 'nargs'):
+            kwargs.pop(key, None)
+        # nargs '?': refused with the hint with or without a value
+        kwargs.update(action=_UnusedOption, message=hint, nargs='?', help=argparse.SUPPRESS)
+        return super().add_argument(*flags, **kwargs)

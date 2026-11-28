@@ -13,7 +13,7 @@ See LICENSE for details.
 """
 import sys
 from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
 from bexhoma.system_descriptors import (IncompatibleBenchmark, dbms_choices, default_dockers, dimension_dockers,
                                         load_dockers, refresh_template, storage_prefix, unsupported_dimension)
@@ -47,7 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     Data is generated on a shared distributed filesystem and loaded in parallel.
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
-    parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
+    parser = argparse.ArgumentParser(description=description,
+                                     parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test', choices=dbms_choices('tpch'), default=[], nargs='*')
     parser.add_argument('-xlit',  '--xlimit-import-table', help='import only this table (useful for partial re-loads)', default='', dest='limit_import_table')

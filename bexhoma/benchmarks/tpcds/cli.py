@@ -13,7 +13,7 @@ See LICENSE for details.
 """
 import sys
 from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts, tenancy_error
 from bexhoma.system_descriptors import dbms_choices
 from dbmsbenchmarker import *  # noqa: F403
@@ -33,7 +33,8 @@ def main() -> None:
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
     # argparse
-    parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
+    parser = argparse.ArgumentParser(description=description,
+                                     parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test', choices=dbms_choices('tpcds'), default=[], nargs='*')
     parser.add_argument('-xlit',  '--xlimit-import-table', help='import only this table (useful for partial re-loads)', default='', dest='limit_import_table')
