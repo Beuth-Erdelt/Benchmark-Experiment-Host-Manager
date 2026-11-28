@@ -83,6 +83,7 @@ Failed operations of YCSB are an exception: they fail the test `Execution Phase:
 | Efficiency is zero | Benchbase or HammerDB TPC-C ran without key-and-think time, or with other threads than 10 x SF | Efficiency is not defined | The efficiency test is skipped with the reason; it is tested only where it is computed |
 | The workflow differs from the plan | A round was skipped, ran twice, ran another benchmark, or a repetition is missing | The result describes another experiment | Test `Workflow as planned`: configurations, repetitions, rounds, and the benchmark and planned number of pods of each job. The pods that really ran are counted by `Results of all benchmarker pods` |
 | A round cannot start | Benchmarker pods cannot be scheduled in time | The round would wait forever | The round is skipped after 15 minutes, with a failed test; the other rounds go on |
+| An option has no effect in this benchmark | `-nbp`/`-nbt` split one client over pods and threads, but a TPC-H, TPC-DS or SSB client runs the full query stream in one pod | The run looks valid but measures another load than requested | Refused at the start with a pointer to `-ne` (parallel clients); the default `1` is accepted |
 | A reset before a round fails | A reset script (`-ar`) returns an error | The round starts from another state than the others | Test `Reset scripts ran without errors` |
 
 ## Monitoring

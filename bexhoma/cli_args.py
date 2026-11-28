@@ -414,7 +414,9 @@ class _UnusedOption(argparse.Action):
     Without it, the option is accepted and silently has no effect, so the
     result looks valid but measures something else (#956). The default is
     kept, so code that reads ``args.<dest>`` or the experiment parameter of
-    the same name works unchanged; only an explicit use is a usage error.
+    the same name works unchanged. Giving the default explicitly (e.g. ``-nbp 1``)
+    is accepted, since it changes nothing; any other value, or the option
+    without a value, is a usage error.
     """
 
     def __init__(self, option_strings, dest, message: str = '', **kwargs):
@@ -422,6 +424,9 @@ class _UnusedOption(argparse.Action):
         self.message = message
 
     def __call__(self, parser, namespace, values, option_string=None):
+        if values is not None and str(values) == str(self.default):
+            setattr(namespace, self.dest, self.default)
+            return
         parser.error(f"{option_string} is not used by this benchmark: {self.message}")
 
 

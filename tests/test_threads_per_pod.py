@@ -64,6 +64,11 @@ class UnusedOptionTest(unittest.TestCase):
         self.assertEqual(args.num_benchmarking_pods, '1')
         self.assertEqual(args.num_benchmarking_threads, '1')
 
+    def test_the_default_given_explicitly_is_accepted(self) -> None:
+        args = self._parser().parse_args(['-nbp', '1', '-nbt', '1'])
+        self.assertEqual(args.num_benchmarking_pods, '1')
+        self.assertEqual(args.num_benchmarking_threads, '1')
+
     def test_explicit_use_is_a_usage_error(self) -> None:
         for argv in (['-nbp', '4'], ['--num-benchmarking-threads', '8'], ['-nbt']):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()) as stderr:
@@ -130,9 +135,10 @@ class EntryScriptsTest(unittest.TestCase):
 
     def test_query_stream_benchmarks_run_without_the_client_split(self) -> None:
         for script in ('tpch.py', 'tpcds.py', 'ssb.py'):
-            with self.subTest(script=script):
-                _, configurations = _run_script(script, '-ne', '1,2')
-                self.assertTrue(configurations)
+            for argv in (('-ne', '1,2'), ('-nbp', '1', '-nbt', '1')):
+                with self.subTest(script=script, argv=argv):
+                    _, configurations = _run_script(script, *argv)
+                    self.assertTrue(configurations)
 
     def test_sockperf_ignores_the_thread_count(self) -> None:
         _, configurations = _run_script('hardware.py', '-xht', 'sockperf', '-nbp', '1,2', '-nbt', '1')
