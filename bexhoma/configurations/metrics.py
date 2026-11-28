@@ -170,8 +170,10 @@ class MetricsCollector:
         c['loading_deactivated'] = bool(getattr(cfg, 'loading_deactivated', False))
         # reused volume: its DDL and loading values against the requested ones
         c['volume_check'] = getattr(cfg, 'volume_check', {})
-        # listed loading scripts that are not in the script folder (not run)
+        # listed loading scripts that are not in the script folder (not run, not an error)
         c['loading_skipped'] = getattr(cfg, 'loading_skipped', [])
+        # listed loading scripts of the folder: each must leave a log (test Init scripts without errors)
+        c['loading_expected'] = list(getattr(cfg, 'loading_expected', []))
         # why this repetition's load counts as failed (empty: it did not fail)
         c['loading_failed'] = list(getattr(cfg, 'loading_failed', []))
         # UID of the SUT pod when loading started; hostsystem['pod_uid'] is the one of this round

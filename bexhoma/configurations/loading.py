@@ -1270,12 +1270,9 @@ class LoadingCoordinator:
         folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
-            # as in loading: only scripts of the folder run, missing shell scripts stay silent
+            # as in loading: only scripts of the folder run; one the folder does not
+            # have means nothing to do for this DBMS, not an error (#982)
             scripts = [s for s in scripts if s not in missing]
-            missing_sql = [s for s in missing if not s.lower().endswith('.sh')]
-            if missing_sql:
-                print("{:30s}: reset scripts not in folder, skipped: {}".format(
-                    cfg.configuration, ", ".join(missing_sql)))
             if not scripts:
                 return 0
         scripts, scripts_workers = self.split_worker_scripts(scripts)
@@ -1370,21 +1367,21 @@ class LoadingCoordinator:
         cfg = self._config
         cfg.logger.debug('LoadingCoordinator.load_data()')
         cfg.loading_started = True
-        # shell scripts meant for the data nodes run there first (synchronously,
-        # short); their time is part of the loading time
-        scripts, scripts_workers = self.split_worker_scripts(scripts)
-        time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
-        # only scripts of the folder run (as worker scripts); missing SQL scripts are
-        # recorded as loading_skipped and listed in the summary, missing shell scripts
-        # stay silent (optional by design, e.g. save-snapshot.sh only for Redis/Dragonfly)
+        # Only scripts of the folder run. A listed script the folder does not have is
+        # not missing: the DBMS has nothing to do in that step (e.g. save-snapshot.sh
+        # only for Redis/Dragonfly). It is recorded (loading_skipped), not reported.
+        # The scripts of the folder must run: they are recorded (loading_expected),
+        # and the summary fails a test for one that left no log (#982).
         folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
             scripts = [s for s in scripts if s not in missing]
-            missing = [s for s in missing if not s.lower().endswith('.sh')]
-        if missing:
-            print("{:30s}: loading scripts not in folder, skipped: {}".format(cfg.configuration, ", ".join(missing)))
             cfg.loading_skipped = sorted(set(getattr(cfg, 'loading_skipped', [])) | set(missing))
+        cfg.loading_expected = list(dict.fromkeys(list(getattr(cfg, 'loading_expected', [])) + scripts))
+        # shell scripts meant for the data nodes run there first (synchronously,
+        # short); their time is part of the loading time
+        scripts, scripts_workers = self.split_worker_scripts(scripts)
+        time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
         self.prepare_init_dbms(scripts)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
         pods = cfg.experiment.cluster.get_pods(

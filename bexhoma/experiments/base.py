@@ -2200,16 +2200,67 @@ class ExperimentBase():
                 errors.setdefault(original[configuration], []).append(script[len(configuration) + 1:])
         return {configuration: sorted(scripts) for configuration, scripts in errors.items()}
 
+    def _init_scripts_not_run(self, connections_sorted: list) -> dict:
+        """
+        Loading scripts of the folder that should have run but left no log (#982).
+
+        A configuration that loaded (not reused, inherited or switched off) records
+        the listed scripts its folder has (``loading_expected``). Every script run
+        leaves a log: its stdout carries the end marker of
+        :func:`bexhoma.clusters.wrap_script`, a lost connection a line on stderr.
+        A script without any log of its configuration (SUT pod
+        ``<app>-loading-<configuration>-[<tenant>-]<script>-<database>.<ext>``, worker
+        pods ``<app>-<phase>-<configuration>-<script>-<pod>.<ext>``) did not run.
+        Results written before ``loading_expected`` was recorded are not checked.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: Scripts not run per configuration.
+        :rtype: dict[str, list[str]]
+        """
+        expected = {}
+        for c in connections_sorted:
+            if (c.get('storage_reused') or c.get('loading_inherited') or c.get('loading_deactivated')
+                    or not c.get('loading_expected')):
+                continue
+            scripts = expected.setdefault(c.get('configuration', c['name']), [])
+            scripts += [s for s in c['loading_expected'] if s not in scripts]
+        if not expected:
+            return {}
+        folder = getattr(self, 'path', '')
+        pattern = re.compile(r'^{}-(?:loading|schema|index|tenants)-(.+)\.(?:stdout|stderr)\.log$'.format(
+            re.escape(getattr(self, 'appname', 'bexhoma').lower())))
+        # log names are lower case; longest name first: 'postgresql-1-0' before 'postgresql-1'
+        names = sorted({c.lower() for c in expected}, key=len, reverse=True)
+        logs = {}
+        for filename in sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []:
+            match = pattern.match(filename)
+            if not match:
+                continue
+            configuration = next((name for name in names if match.group(1).startswith(name + '-')), None)
+            if configuration is not None:
+                logs.setdefault(configuration, []).append(match.group(1)[len(configuration) + 1:])
+        not_run = {}
+        for configuration, scripts in expected.items():
+            for script in scripts:
+                stem, extension = os.path.splitext(script.lower())
+                ran = re.compile(r'^(?:\d+-)?{}-.+{}$'.format(re.escape(stem), re.escape(extension)))
+                if not any(ran.match(log) for log in logs.get(configuration.lower(), [])):
+                    not_run.setdefault(configuration, []).append(script)
+        return not_run
+
     def _show_init_script_checks(self, connections_sorted: list) -> None:
         """
         Print the loading scripts that failed, and record the test ``Init scripts without errors``.
 
         Scripts of this experiment are judged from their logs
-        (:meth:`_init_script_errors`); a reused volume brings its count of failed
+        (:meth:`_init_script_errors`), and a script of the folder that left no
+        log did not run (:meth:`_init_scripts_not_run`); both fail the test. A
+        listed script the folder does not have is not reported: the DBMS has
+        nothing to do in that step. A reused volume brings its count of failed
         scripts per phase (PVC labels ``errors_<phase>``, in ``volume_check``).
         A reused volume without that count (loaded before it existed) makes
         the test skipped, unless something failed. Records nothing when no
-        loading script ran and no volume was reused.
+        loading script ran or was expected and no volume was reused.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
         """
@@ -2229,24 +2280,21 @@ class ExperimentBase():
         ran = any(re.match(r'^{}-loading-.+\.log$'.format(re.escape(getattr(self, 'appname', 'bexhoma').lower())), f)
                   for f in (os.listdir(folder) if folder and os.path.isdir(folder) else []))
         reused = any(c.get('storage_reused') for c in connections_sorted)
-        skipped = {}
-        for c in connections_sorted:
-            if c.get('loading_skipped'):
-                skipped.setdefault(c.get('configuration', c['name']), c['loading_skipped'])
-        if skipped:
-            print("\n### Init Scripts Not in Folder")
-            for configuration, scripts in sorted(skipped.items()):
-                print("* {}: skipped {}".format(configuration, ", ".join(scripts)))
-        if not ran and not reused:
+        not_run = self._init_scripts_not_run(connections_sorted)
+        if not ran and not reused and not not_run:
             return
-        if errors or volume_errors:
+        if errors or volume_errors or not_run:
             print("\n### Init Scripts with Errors")
             for configuration, scripts in sorted(errors.items()):
                 print("* {}: {}".format(configuration, ", ".join(scripts)))
+            for configuration, scripts in sorted(not_run.items()):
+                print("* {}: not run: {}".format(configuration, ", ".join(scripts)))
             for configuration, phases in sorted(volume_errors.items()):
                 print("* {}: reused volume was loaded with failed scripts: {}".format(
                     configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items())))
             failed = ["{}: {}".format(configuration, ", ".join(scripts)) for configuration, scripts in sorted(errors.items())]
+            failed += ["{}: not run {}".format(configuration, ", ".join(scripts))
+                       for configuration, scripts in sorted(not_run.items())]
             failed += ["{}: volume {}".format(configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
                        for configuration, phases in sorted(volume_errors.items())]
             self._record_test(False, "Init scripts without errors (failed: {})".format("; ".join(failed)))
@@ -2758,9 +2806,10 @@ class ExperimentBase():
         """Tell at the start which requested post-load steps a DBMS has no script for.
 
         A step (indexes, constraints, statistics) whose script is not in the
-        configuration's experiment folder is skipped at loading time; it is then
-        listed in the summary ("Init Scripts Not in Folder"). This notice says
-        so before anything runs, so the run is not mistaken for one with the step.
+        configuration's experiment folder is skipped at loading time without a
+        message, like any listed script the folder does not have. A step the
+        command line asks for is different: this notice says so before anything
+        runs, so the run is not mistaken for one with the step.
 
         :return: Skipped steps per configuration.
         :rtype: dict[str, list[str]]
