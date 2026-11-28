@@ -119,6 +119,53 @@ class ClusterOutageTest(unittest.TestCase):
             self.assertEqual(cluster.get_pods(component='sut'), [])
         self.assertEqual(backoffs, [2, 4])
 
+    def test_api_query_waits_out_an_outage_longer_than_the_retries(self) -> None:
+        """#986: once the client's retries are spent, the query asks again instead of crashing."""
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        started = []
+
+        def recover(seconds: float) -> None:
+            """The handler's pause before asking again: bring the server up."""
+            if not started:
+                server = http.server.HTTPServer(('127.0.0.1', port), _EmptyPodListHandler)
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                self.addCleanup(server.server_close)
+                self.addCleanup(server.shutdown)
+                started.append(seconds)
+
+        def point_at_local_server(context=None, client_configuration=None) -> None:
+            """Stand in for kubeconfig loading."""
+            if client_configuration is not None:
+                client_configuration.host = f'http://127.0.0.1:{port}'
+
+        cluster = _bare_cluster()
+        cluster.wait = recover
+        with mock.patch.object(clusters.kubernetes_config, 'load_kube_config', side_effect=point_at_local_server), \
+                mock.patch.object(clusters, 'CLUSTER_API_RETRIES', 1), \
+                mock.patch('urllib3.util.retry.time.sleep'), \
+                mock.patch('builtins.print') as printed:
+            cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
+            self.assertEqual(cluster.get_pods(component='sut'), [])
+        self.assertEqual(started, [2])
+        self.assertTrue(any('retries spent' in str(call) for call in printed.call_args_list))
+
+    def test_spent_retries_are_an_api_exception_with_status_0(self) -> None:
+        """Handlers that take 404 as 'does not exist' must not read an outage as an answer."""
+        error = clusters.ClusterUnreachable('connection refused')
+        self.assertIsInstance(error, clusters.ApiException)
+        self.assertEqual(error.status, 0)
+        self.assertIn('cluster unreachable', str(error))
+
+    def test_call_api_falls_back_to_kubectl_when_unreachable(self) -> None:
+        cluster = _bare_cluster()
+        cluster.v1core = mock.Mock()
+        call = mock.Mock(side_effect=clusters.ClusterUnreachable('refused'))
+        with mock.patch('builtins.print'):
+            self.assertIs(cluster._call_api('x', call), clusters.API_NOT_CALLED)
+        self.assertEqual(call.call_count, 1)
+
     def test_api_query_retries_a_request_nobody_answers(self) -> None:
         """A connection the server accepts but never answers must not block the query."""
         requests = []
