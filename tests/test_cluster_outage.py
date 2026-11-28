@@ -151,6 +151,68 @@ class ClusterOutageTest(unittest.TestCase):
         self.assertEqual(started, [2])
         self.assertTrue(any('retries spent' in str(call) for call in printed.call_args_list))
 
+    def _server_cutting_first_answers(self, cut: int):
+        """A local API server that cuts the body of its first ``cut`` answers, then answers in full."""
+        requests = []
+
+        class CutBodyHandler(_EmptyPodListHandler):
+            """Promise the whole pod list, send part of it and close the connection."""
+
+            def do_GET(self) -> None:
+                requests.append(self.path)
+                if len(requests) > cut:
+                    super().do_GET()
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(EMPTY_POD_LIST)))
+                self.end_headers()
+                self.wfile.write(EMPTY_POD_LIST[:10])
+                self.wfile.flush()
+                self.close_connection = True
+
+            def do_POST(self) -> None:
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                self.do_GET()
+
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), CutBodyHandler)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server, requests
+
+    def _cluster_at(self, port: int) -> Kubernetes:
+        def point_at_local_server(context=None, client_configuration=None) -> None:
+            if client_configuration is not None:
+                client_configuration.host = f'http://127.0.0.1:{port}'
+
+        cluster = _bare_cluster()
+        cluster.wait = lambda seconds: None
+        patcher = mock.patch.object(clusters.kubernetes_config, 'load_kube_config', side_effect=point_at_local_server)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
+        return cluster
+
+    def test_api_query_asks_again_when_the_answer_is_cut_off(self) -> None:
+        """1795897394: a connection reset while the pod list was read must not end the experiment."""
+        server, requests = self._server_cutting_first_answers(cut=1)
+        cluster = self._cluster_at(server.server_port)
+        with mock.patch('builtins.print') as printed:
+            self.assertEqual(cluster.get_pods(component='sut'), [])
+        self.assertEqual(len(requests), 2)
+        self.assertTrue(any('broken while reading the answer of GET' in str(call) for call in printed.call_args_list))
+
+    def test_a_cut_off_answer_of_a_post_is_not_asked_again(self) -> None:
+        """A POST whose answer is cut off may have been applied: the error is raised, not retried."""
+        server, _ = self._server_cutting_first_answers(cut=1)
+        cluster = self._cluster_at(server.server_port)
+        rest = cluster.v1core.api_client.rest_client
+        with self.assertRaises(clusters.ProtocolError):
+            rest.request('POST', f'http://127.0.0.1:{server.server_port}/api/v1/namespaces/x/secrets',
+                         body={}, headers={'Content-Type': 'application/json'})
+
     def test_spent_retries_are_an_api_exception_with_status_0(self) -> None:
         """Handlers that take 404 as 'does not exist' must not read an outage as an answer."""
         error = clusters.ClusterUnreachable('connection refused')
