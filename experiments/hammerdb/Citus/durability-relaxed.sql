@@ -9,7 +9,6 @@
 --          for this database, which wins over the postgres command line (-c,
 --          also from --set). restoredurability-relaxed.sql resets it after the load.
 --          No 'unsafe' level for Citus: its restore would need a sync on every worker.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM SET synchronous_commit = off;
 SELECT pg_reload_conf();

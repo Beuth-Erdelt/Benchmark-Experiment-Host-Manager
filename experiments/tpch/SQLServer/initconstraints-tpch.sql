@@ -8,7 +8,6 @@
 --          primary keys are declared in initschema-tpch.sql.
 --          WITH CHECK validates the rows, so the constraints are trusted and
 --          the optimizer may use them (WITH NOCHECK would be metadata only).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE dbo.nation
     WITH CHECK ADD CONSTRAINT fk_n_r FOREIGN KEY (n_regionkey) REFERENCES dbo.region (r_regionkey);

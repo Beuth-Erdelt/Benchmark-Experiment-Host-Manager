@@ -9,7 +9,6 @@
 --          dimension is not co-located, so Citus runs it as a repartition join
 --          (citus.enable_repartition_joins). Columns as in experiments/ssb/PostgreSQL.
 --          Import settings (load durability, -xld) are in durability-*.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT * FROM master_get_active_worker_nodes();
 

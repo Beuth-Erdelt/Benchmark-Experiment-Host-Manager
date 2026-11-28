@@ -7,6 +7,5 @@
 --          tables itself (profile db2, ddl-db2.sql of Benchbase) in the default
 --          schema DB2INST1 of the user it logs in as; this script only reports
 --          the database and schema the tables will be in.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 VALUES (CURRENT SERVER, CURRENT SCHEMA);

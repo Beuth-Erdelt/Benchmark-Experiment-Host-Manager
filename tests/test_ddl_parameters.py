@@ -463,8 +463,6 @@ class RepositoryDeclarationsTest(unittest.TestCase):
                  for p in glob.glob(os.path.join(_REPO, 'docs', 'Example-*.md'))}
         for folder in self.folders():
             relative = os.path.relpath(folder, _EXPERIMENTS).replace(os.sep, '/')
-            if relative == 'tpch/CockroachDB':
-                continue  # tpch.py has no CockroachDB
             dbms = os.path.basename(folder)
             page = pages.get(dbms.lower()) or pages.get(dbms.lower().removesuffix('cluster')) or pages['other-dbms']
             with open(page, encoding='utf-8') as f:

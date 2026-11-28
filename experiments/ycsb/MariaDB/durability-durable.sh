@@ -10,7 +10,6 @@
 #          switched at runtime in MariaDB 12.3, checked 2026-10-20). Startup values
 #          are saved in bexhoma.saved_settings; restoredurability-durable.sh
 #          restores them. A shell script, because SET GLOBAL needs root.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 MYSQL="mariadb --user=root --password=$MARIADB_ROOT_PASSWORD"
 

@@ -9,7 +9,6 @@
 #          saved in bexhoma.saved_settings; restoredurability-relaxed.sh restores it.
 #          A shell script, because SET GLOBAL needs root (MARIADB_ROOT_PASSWORD of
 #          the container) and loadData connects as bexhoma.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 MYSQL="mariadb --user=root --password=$MARIADB_ROOT_PASSWORD"
 

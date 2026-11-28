@@ -7,7 +7,6 @@
 --          table, column and index statistics of the current schema (BEXHOMA)
 --          with a full scan (estimate_percent 100, as SQL Server WITH FULLSCAN)
 --          and the default histograms (FOR ALL COLUMNS SIZE AUTO).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 BEGIN
     DBMS_STATS.GATHER_SCHEMA_STATS(

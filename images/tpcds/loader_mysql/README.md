@@ -1,6 +1,6 @@
 # Loader for TPC-DS data into MySQL
 
-Loads pre-generated TPC-DS `.dat` files into MySQL. The active script (`loader.sh`) uses `mysql LOAD DATA LOCAL INFILE` with per-table `NULLIF` column mappings. The folder also contains `loader-parallel.sh`, which uses `mysqlsh util.import_table` for parallel loading — it is not the active `CMD`. Unlike the TPC-H MySQL loader, this loader does not override `BEXHOMA_DATABASE` with a volume variable.
+Loads pre-generated TPC-DS `.dat` files into MySQL. The script (`loader.sh`) uses `mysql LOAD DATA LOCAL INFILE` with per-table `NULLIF` column mappings, one file after the other; parallel loading comes from several loader pods (`-nlp`), a pod reads no thread count (`-nlt` is ignored). Unlike the TPC-H MySQL loader, this loader does not override `BEXHOMA_DATABASE` with a volume variable.
 
 See [images/tpcds/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpcds/README.md) for the shared TPC-DS pipeline design.
 
@@ -49,5 +49,3 @@ See [images/tpcds/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experimen
 * `BEXHOMA_SYNCH_LOAD`: `1` = wait on Redis counter `bexhoma-loader-podcount-<CONNECTION>-<EXPERIMENT>` until all loader pods have checked in before starting. Default: `0`.
 * `TPCDS_TABLE`: When set to a table name only that table is loaded; all others are skipped. Default: `""`.
 * `MYSQL_LOADING_FROM`: Must be `LOCAL` to use `LOAD DATA LOCAL INFILE`. Default: `LOCAL`.
-* `MYSQL_LOADING_THREADS`: Thread count for parallel loading — only used by `loader-parallel.sh`. Default: `8`.
-* `MYSQL_LOADING_PARALLEL`: `1` = use parallel multi-pod loading in `loader-parallel.sh` — only used by `loader-parallel.sh`; `loader.sh` ignores this variable. Default: `0`.

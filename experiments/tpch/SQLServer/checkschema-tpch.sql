@@ -9,7 +9,6 @@
 --          sizes, the log written so far and the server configuration.
 --          Load settings (-xld) are restored before, by restoredurability-*.sql.
 --          The database is the current one (loadData switches to it).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Edition and version
 SELECT SERVERPROPERTY('Edition') AS edition, SERVERPROPERTY('ProductVersion') AS product_version,

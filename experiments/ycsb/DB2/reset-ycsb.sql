@@ -10,7 +10,6 @@
 --          Step 2 (persist): FLUSH BUFFERPOOLS ALL writes the dirty pages of all
 --          buffer pools to disk; it comes after step 1, as RUNSTATS writes the
 --          catalog again.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 RUNSTATS ON TABLE usertable WITH DISTRIBUTION AND DETAILED INDEXES ALL;

@@ -5,6 +5,5 @@
 -- See LICENSE for details.
 -- Purpose: Collect statistics of lineorder_flat after data loading (-xis, -xsv flat).
 --          ANALYZE of a distributed table is passed on to its shards.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ANALYZE VERBOSE public.lineorder_flat;

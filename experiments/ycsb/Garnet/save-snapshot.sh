@@ -11,7 +11,6 @@
 #          SAVE (a checkpoint) answers "ERR checkpoint already in progress"
 #          while another one runs (e.g. a replica syncing from its primary),
 #          so the script retries until that one is done.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 # step 1 (statistics): n/a - key-value store without optimizer statistics
 

@@ -380,8 +380,8 @@ No warnings
 
 </details>
 
-ClickHouse, which has no secondary indexes, constraints or statistics scripts (the sorting key
-is part of the schema):
+ClickHouse, which has no secondary indexes or constraints (the sorting key is part of the
+schema; `-xii` and `-xic` run placeholder scripts):
 
 ```bash
 bexhoma ssb -dbms ClickHouse -sf 1 -nlp 8 -xdt -ms 1 -t 1200 -lr 64Gi -rr 64Gi -rss 50Gi -ks no run

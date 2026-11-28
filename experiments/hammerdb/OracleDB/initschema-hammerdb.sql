@@ -9,7 +9,6 @@
 --          before. This script only reports the container and the users.
 --          The later scripts (checkschema, reset) run in the schema TPCC
 --          (CURRENT_SCHEMA of /tmp/bexhoma-session.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS container,
        SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') AS current_schema

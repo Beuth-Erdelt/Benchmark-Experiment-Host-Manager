@@ -5,7 +5,6 @@
 -- See LICENSE for details.
 -- Purpose: Collect optimizer statistics after loading (and optionally after
 --          initindexes): all statistics of every TPC-H table, full scan.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 UPDATE STATISTICS dbo.customer WITH FULLSCAN;
 UPDATE STATISTICS dbo.lineitem WITH FULLSCAN;

@@ -5,7 +5,6 @@
 -- See LICENSE for details.
 -- Purpose: Create indexes on lineorder_flat after data loading (-xii, -xsv flat):
 --          the order date and the dimension columns the 13 SSB queries filter on.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX lf_od ON lineorder_flat (lo_orderdate);
 CREATE INDEX lf_cr ON lineorder_flat (c_region);

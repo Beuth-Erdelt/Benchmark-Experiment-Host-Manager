@@ -10,7 +10,6 @@
 --          the database, including that the AI optimizer (Technology Preview
 --          Code) is off. The schema is DB2INST1 (default schema of the CLP
 --          session of /tmp/bexhoma-run.sh).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Version and license
 SELECT CAST(service_level AS VARCHAR(30)) AS service_level FROM TABLE(SYSPROC.ENV_GET_INST_INFO());

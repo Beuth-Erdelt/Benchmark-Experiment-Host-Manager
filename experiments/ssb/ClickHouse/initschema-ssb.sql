@@ -7,7 +7,7 @@
 --          (database default). MergeTree needs a sorting key at creation: the
 --          dimensions are sorted by their key, lineorder by (lo_orderdate,
 --          lo_orderkey) as in the ClickHouse SSB docs. There are no secondary
---          indexes or constraints (-xii/-xic have no scripts). CHAR/VARCHAR are
+--          indexes or constraints (-xii/-xic run placeholders). CHAR/VARCHAR are
 --          String. lo_orderkey is Int64. The date dimension is named dates, as
 --          for the other DBMS.
 

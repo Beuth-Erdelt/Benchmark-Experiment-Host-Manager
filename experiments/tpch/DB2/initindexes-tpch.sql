@@ -7,7 +7,6 @@
 --          (the same as for MySQL, SQL Server and Oracle). The primary keys are
 --          declared in initschema-tpch.sql. Runs in the schema DB2INST1 (default
 --          schema of the CLP session of /tmp/bexhoma-run.sh).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX n_r  ON nation   (n_regionkey);
 CREATE INDEX c_n  ON customer (c_nationkey);

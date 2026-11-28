@@ -13,7 +13,6 @@
 #          writes a message to stderr and exits 1; the round starts anyway.
 #          SET GLOBAL needs root (MARIADB_ROOT_PASSWORD of the container).
 #          The same file is in every benchmark folder that has a MariaDB reset.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 TIMEOUT=600
 MYSQL="mariadb --batch --skip-column-names --user=root --password=$MARIADB_ROOT_PASSWORD"

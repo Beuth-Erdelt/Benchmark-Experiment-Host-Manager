@@ -12,7 +12,6 @@
 --          Step 3 (counters): clears the wait and latch statistics of the server.
 --          The server-wide DMV counters of I/O and queries (sys.dm_io_*,
 --          sys.dm_exec_query_stats) cannot be reset without a restart.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 EXEC sp_updatestats;

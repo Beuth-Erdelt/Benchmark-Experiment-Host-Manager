@@ -9,7 +9,6 @@
 --          other rows of a dimension than the coordinator, then reports row counts
 --          and storage per table and node. ClickHouse's init scripts relax no
 --          setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Every replica has fetched all parts of the dimensions
 SYSTEM FLUSH DISTRIBUTED lineorder;

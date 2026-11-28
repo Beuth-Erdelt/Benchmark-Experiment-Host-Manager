@@ -1279,7 +1279,7 @@ The templates set these settings for user `default`, since TPC-H and TPC-DS expe
 * [TPC-DS ClickHouse](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpcds/ClickHouse), [TPC-DS ClickHouseCluster](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpcds/ClickHouseCluster)
 
 Tables are MergeTree in database `default`; the sorting key is the primary key of the benchmark, which also is ClickHouse's sparse primary index.
-There are no secondary indexes, constraints or statistics, so `-xii`, `-xic` and `-xis` have no scripts.
+There are no secondary indexes or constraints: `-xii` and `-xic` run placeholder scripts that only print a note, so the steps show in the loading logs. `-xis` has no script and is skipped with a notice at the start.
 CHAR/VARCHAR are `String` (`FixedString` pads with `\0`, not blanks).
 TPC-DS columns without `NOT NULL` are `Nullable` (empty fields load as NULL), dates are `Date32` (TPC-DS dates start in 1900).
 The loaders (`bexhoma/loader_tpch_clickhouse`, `bexhoma/loader_tpcds_clickhouse`) send each flat file with `INSERT INTO <table> FORMAT CSV` (delimiter `|`, double quotes are data).

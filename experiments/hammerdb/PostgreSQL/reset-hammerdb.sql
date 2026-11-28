@@ -13,7 +13,6 @@
 --          bexhoma runs this script against the default database (postgres),
 --          which is also where HammerDB loads TPC-C (pg_dbase is
 --          $BEXHOMA_DATABASE in images/hammerdb/benchmarker/benchmarker.sh).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 \timing on
 

@@ -14,7 +14,6 @@
 --          the buffers, so caches stay warm. \timing reports elapsed time per
 --          statement on stdout; VERBOSE reports page/tuple counts as NOTICEs,
 --          which psql sends to stderr.
---          No curly braces in this file: bexhoma fills it with str.format().
 
 \timing on
 

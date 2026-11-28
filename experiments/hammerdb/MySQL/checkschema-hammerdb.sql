@@ -8,7 +8,6 @@
 --          written so far and the non-default configuration. Load settings
 --          (-xld) are restored before, by restoredurability-*.sql.
 --          HammerDB loads into database tpcc.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT @@GLOBAL.innodb_flush_log_at_trx_commit, @@GLOBAL.innodb_log_buffer_size;
 

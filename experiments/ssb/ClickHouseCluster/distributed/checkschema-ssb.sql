@@ -8,7 +8,6 @@
 --          storage per table summed over all shards, then per shard (active parts
 --          of the <name>_local tables; a high part count means merges are still
 --          running). ClickHouse's init scripts relax no setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SYSTEM FLUSH DISTRIBUTED customer;
 SYSTEM FLUSH DISTRIBUTED supplier;

@@ -13,7 +13,6 @@
 --          NUMBER(10), the order keys NUMBER(12); amounts are NUMBER(15,2).
 --          Foreign keys are added by initconstraints-tpch.sql.
 --          Per TPC-H spec section 1.4.1/1.4.2.1 all columns may be NOT NULL.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE nation (
     n_nationkey     NUMBER(10)      NOT NULL,

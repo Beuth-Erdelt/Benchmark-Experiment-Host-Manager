@@ -6,7 +6,6 @@
 -- Purpose: Create indexes on foreign key columns to support join operations
 --          in TPC-H queries (the same indexes as for MySQL). Run after loading.
 --          The primary keys are the clustered indexes of initschema-tpch.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX n_r  ON dbo.nation   (n_regionkey);
 CREATE INDEX c_n  ON dbo.customer (c_nationkey);

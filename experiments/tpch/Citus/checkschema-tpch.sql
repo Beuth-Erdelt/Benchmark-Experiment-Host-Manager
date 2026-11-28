@@ -9,7 +9,6 @@
 --          non-default configuration. The citus.* settings of initschema-tpch.sql
 --          are meant for the queries and stay.
 --          No VACUUM/ANALYZE here: statistics are -xis (initstatistics-tpch.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Persist the loaded data now, not during the first queries
 CHECKPOINT;

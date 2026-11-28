@@ -7,7 +7,6 @@
 --          Citus, distributed by lo_orderkey. Columns as in
 --          experiments/ssb/PostgreSQL. There are no dimensions, so -xdim does
 --          not apply. Import settings (load durability, -xld) are in durability-*.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT * FROM master_get_active_worker_nodes();
 

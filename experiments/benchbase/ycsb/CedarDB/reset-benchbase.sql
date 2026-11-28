@@ -7,7 +7,6 @@
 --          benchmarking round with -ar. Steps of the reset contract
 --          (docs/DBMS.md): 1 statistics, 2 persist, 3 counters. \timing reports
 --          elapsed time per statement on stdout. Whole database.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 \timing on
 

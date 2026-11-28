@@ -6,7 +6,6 @@
 -- Purpose: Load durability 'relaxed' for TPC-C (-xld relaxed, the default).
 --          No redo log flush at commit and a large log buffer for the HammerDB
 --          build. restoredurability-relaxed.sql restores both.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Save the startup values of the settings relaxed below (first save wins)
 CREATE DATABASE IF NOT EXISTS bexhoma;

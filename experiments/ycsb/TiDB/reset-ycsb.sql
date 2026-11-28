@@ -8,7 +8,6 @@
 --          1 statistics, 2 persist, 3 counters. ANALYZE TABLE forces fresh
 --          histograms (cluster-wide) instead of relying on the timing of
 --          TiDB's auto-analyze job.
---          No curly braces in this file: bexhoma fills it with str.format().
 
 -- step 1 (statistics)
 ANALYZE TABLE ycsb.usertable;

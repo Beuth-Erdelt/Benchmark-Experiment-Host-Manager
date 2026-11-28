@@ -7,7 +7,6 @@
 --          tables (the same as for PostgreSQL). The primary keys are declared in
 --          initschema-tpcds.sql. Runs in the schema DB2INST1 (default schema of
 --          the CLP session of /tmp/bexhoma-run.sh).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX idx_store_sales_date_id     ON store_sales (ss_sold_date_sk);
 CREATE INDEX idx_store_sales_customer_id ON store_sales (ss_customer_sk);

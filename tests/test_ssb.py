@@ -191,8 +191,8 @@ class ScriptListsTest(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, 'MariaDB', script)))
                     if not script.endswith('-flat.sql'):
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'Citus', 'distributed', script)))
-                    # ClickHouse has no secondary indexes, constraints or statistics scripts
-                    if script.startswith(('initschema', 'checkschema')):
+                    # ClickHouse: placeholders for indexes and constraints, no statistics script yet
+                    if script.startswith(('initschema', 'checkschema', 'initindexes', 'initconstraints')):
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'ClickHouse', script)))
                         self.assertTrue(os.path.isfile(os.path.join(_EXP, 'ClickHouseCluster', script)))
                         # -xdim distributed changes the star schema only
