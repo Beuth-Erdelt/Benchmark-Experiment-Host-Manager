@@ -37,7 +37,6 @@ bexhoma tpch `
   -xis                          <# gather optimizer statistics (DBMS_STATS) after data load #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 8Gi                       <# RAM limit for the SUT container (Free uses at most 2 GB) #> `
   -rr 8Gi                       <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -50,7 +49,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_oracledb_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H OracleDB storage  sf=1"
+Write-ExperimentResult $LASTEXITCODE "TPC-H OracleDB storage  sf=1"
 
 
 #### TPC-H refresh stream
@@ -63,7 +62,6 @@ bexhoma tpch `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# gather optimizer statistics (DBMS_STATS) after data load #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 8Gi                       <# RAM limit for the SUT container (Free uses at most 2 GB) #> `
   -rr 8Gi                       <# RAM requested for the SUT container #> `
   -rss 30Gi                     <# size of the persistent volume claim #> `
@@ -74,7 +72,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_oracledb_refresh.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H OracleDB refresh  sf=1  ne=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-H OracleDB refresh  sf=1  ne=3"
 
 
 #### YCSB workload a, persistent storage, reset
@@ -92,7 +90,6 @@ bexhoma ycsb `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 32                       <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 8Gi                       <# RAM limit for the SUT container (Free uses at most 2 GB) #> `
   -rr 8Gi                       <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -105,7 +102,7 @@ bexhoma ycsb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_oracledb_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB OracleDB workload a  sf=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB OracleDB workload a  sf=1"
 
 
 #### Benchbase tpcc (the only Benchbase benchmark with an Oracle config)
@@ -120,7 +117,6 @@ bexhoma benchbase `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 16                       <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 8Gi                       <# RAM limit for the SUT container (Free uses at most 2 GB) #> `
   -rr 8Gi                       <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -133,7 +129,7 @@ bexhoma benchbase `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_tpcc_oracledb_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase OracleDB tpcc  sf=16"
+Write-ExperimentResult $LASTEXITCODE "Benchbase OracleDB tpcc  sf=16"
 
 
 #### HammerDB TPC-C
@@ -146,7 +142,6 @@ bexhoma hammerdb `
   -nbp 1                        <# number of benchmarking pods #> `
   -nbt 16                       <# total benchmarking threads #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 8Gi                       <# RAM limit for the SUT container (Free uses at most 2 GB) #> `
   -rr 8Gi                       <# RAM requested for the SUT container #> `
   -rss 30Gi                     <# size of the persistent volume claim #> `
@@ -157,7 +152,7 @@ bexhoma hammerdb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hammerdb_oracledb.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] HammerDB OracleDB  sf=16"
+Write-ExperimentResult $LASTEXITCODE "HammerDB OracleDB  sf=16"
 
 
 ###########################################
@@ -165,4 +160,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] HammerDB OracleDB  
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

@@ -6,7 +6,6 @@
 -- Purpose: Create the TPC-H tables with the ColumnStore engine, in the database
 --          the container creates (MARIADB_DATABASE). Columns as in tpch/MariaDB;
 --          ColumnStore has no primary keys, foreign keys or secondary indexes.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE tpch.nation (
     n_nationkey  INTEGER       NOT NULL,

@@ -11,7 +11,6 @@
 --          MAX_STRING_SIZE: the field length is set by the workload (default 100).
 --          The JDBC binding of YCSB 0.17 scans with LIMIT, which Oracle does not
 --          have: workload E (scans) fails, the other workloads run.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE usertable (
     YCSB_KEY    VARCHAR2(255)   NOT NULL,

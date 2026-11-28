@@ -7,7 +7,6 @@
 --          Reports row counts and storage sizes per table (active parts: exact
 --          row counts; a high part count means merges are still running).
 --          ClickHouse's init scripts relax no setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT table,
        sum(rows) AS rows,

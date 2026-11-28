@@ -8,7 +8,6 @@
 --          lo_orderkey is BIGINT (above SF 350 it exceeds INTEGER). The date
 --          dimension is named dates (date is a reserved word).
 --          Import settings (load durability, -xld) are in durability-*.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE public.customer (
     c_custkey     INTEGER      NOT NULL,

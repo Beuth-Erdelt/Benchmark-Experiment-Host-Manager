@@ -98,7 +98,11 @@ SCRIPT_ARGV = {('ycsb.py', 'factors'): ['-xnlf', '1,2', '-xnbf', '1,2', '-xtb', 
                ('tpch.py', 'tenants'): ['-mtn', '2', '-mtb', 'database', '-nlp', '2', '-dbms', 'PostgreSQL'],
                ('tpch.py', 'tenants-schema'): ['-mtn', '2', '-mtb', 'schema', '-nlp', '2', '-dbms', 'PostgreSQL'],
                ('tpch.py', 'tenants-container'): ['-mtn', '2', '-mtb', 'container', '-nlp', '2', '-dbms', 'PostgreSQL'],
-               ('ssb.py', 'distributed'): ['-xdim', 'distributed', '-nw', '2', '-dbms', 'PostgreSQL', 'ClickHouse',
+               # #956: DBMSBenchmarker clients run the full query stream, -nbp/-nbt are refused
+               ('tpch.py', 'benchmarking'): ['-ne', '1,2'],
+               ('tpcds.py', 'benchmarking'): ['-ne', '1,2'],
+               ('ssb.py', 'benchmarking'): ['-ne', '1,2'],
+               ('ssb.py', 'distributed'):['-xdim', 'distributed', '-nw', '2', '-dbms', 'PostgreSQL', 'ClickHouse',
                                            'ClickHouseCluster', 'Citus']}
 
 #: (script, variant) pairs the script refuses by design (it exits with a usage error).

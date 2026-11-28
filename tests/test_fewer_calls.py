@@ -362,7 +362,7 @@ def _probe(outputs: dict, pod_object=None):
 
 _HOST_OUTPUTS = {
     'grep MemTotal': '2113450364\n',
-    'more /proc/cpuinfo': 'model name\t: INTEL(R) XEON(R) PLATINUM 8570\n',
+    "grep -m1 'model name' /proc/cpuinfo": 'model name\t: INTEL(R) XEON(R) PLATINUM 8570\n',
     'grep -c ^processor': '224\n',
     'uname -r': '6.8.0-137-generic\n',
     'df -m /': 'Filesystem     1M-blocks   Used Available Use% Mounted on\noverlay 1800943 856817 852572  51% /\n',
@@ -420,7 +420,7 @@ class HostProbeTest(unittest.TestCase):
         first = probe.get_host_all()
         self.assertEqual(list(first), ['RAM', 'CPU', 'GPU', 'GPUIDs', 'Cores', 'host', 'node', 'disk',
                                        'datadisk', 'volume_size', 'volume_used', 'cuda', 'hugepages_total',
-                                       'hugepages_free', 'cpu_list', 'args'])
+                                       'hugepages_free', 'cpu_list', 'args', 'pod_uid'])
         self.assertEqual(first['node'], 'cl-worker7')
         self.assertEqual(first['datadisk'], 1234)
         self.assertEqual((first['volume_size'], first['volume_used']), ('100G', '55G'))
@@ -450,13 +450,13 @@ class HostProbeTest(unittest.TestCase):
         probe._config.code = '42'
         probe._config.deployment_infos['deployment']['sut']['pvc'] = ['pvc-1']
         probe._config.experiment.cluster.get_pods = mock.Mock(return_value=['sut-0'])
-        probe._config.experiment.cluster.kubectl = mock.Mock(return_value='labeled')
+        probe._config.experiment.cluster.label_pvc = mock.Mock(return_value=True)
         with mock.patch('builtins.print'):
             probe.check_volumes(measured={'sut-0': ('100G', '55G')})
             probe.check_volumes()
         self.assertEqual(commands, ['df -hP /data'])
-        probe._config.experiment.cluster.kubectl.assert_called_once_with(
-            'label pvc pvc-1 --overwrite volume_size="100G" volume_used="55G"')
+        probe._config.experiment.cluster.label_pvc.assert_called_once_with(
+            'pvc-1', {'volume_size': '100G', 'volume_used': '55G'})
 
     def test_restarts_from_already_read_counts(self) -> None:
         probe, _ = _probe({})
@@ -629,7 +629,7 @@ class LoopTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         job = 'bexhoma-benchmarker-postgresql-1-42-1-1'
-        with open(os.path.join(tmp.name, f'{job}-pod.dbmsbenchmarker.log'), 'w') as f:
+        with open(os.path.join(tmp.name, f'{job}-qp9nt.dbmsbenchmarker.log'), 'w') as f:
             f.write('BEXHOMA_START:100\nBEXHOMA_END:200\n')
         with open(os.path.join(tmp.name, 'conn.config'), 'w') as f:
             f.write(str([{'name': 'conn', 'hostsystem': {}}]))
@@ -649,6 +649,28 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(pending, ['conn.config'])
         experiment.upload_experiment_file.assert_not_called()
         self.assertEqual(config.benchmarking_timespans, {'benchmarker': [(100, 200)]})
+
+    def test_end_benchmarking_without_timing_is_a_failed_test(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        job = 'bexhoma-benchmarker-postgresql-1-42-1-1'
+        # a log of job ...-1-10, not of job ...-1-1
+        with open(os.path.join(tmp.name, f'{job}0-qp9nt.dbmsbenchmarker.log'), 'w') as f:
+            f.write('BEXHOMA_START:100\nBEXHOMA_END:200\n')
+        experiment = _experiment()
+        experiment.path = tmp.name
+        experiment.code = '42'
+        experiment.monitoring_active = False
+        experiment.benchmarks = []
+        experiment.evaluator = mock.Mock()
+        experiment.upload_experiment_file = mock.Mock()
+        experiment._record_runtime_failure = mock.Mock()
+        experiment.cluster.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
+        config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
+        with mock.patch('builtins.print'):
+            experiment.end_benchmarking(job, config, pending_uploads=[])
+        experiment._record_runtime_failure.assert_called_once_with(f'Start and end times of job {job}')
+        self.assertIsNone(config.benchmarking_timespans)
 
 
 class ParallelStepsTest(unittest.TestCase):

@@ -31,14 +31,13 @@ bexhoma benchbase `
   -nbp 1,2                      <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 160                      <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_scale.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase scale  sf=16  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase scale  sf=16  nbp=1,2"
 
 
 #### Benchbase Monitoring (Example-Benchbase.md)
@@ -51,16 +50,37 @@ bexhoma benchbase `
   -nbp 1,2                      <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 160                      <# threads per benchmarking pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_monitoring.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase monitoring  sf=16  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase monitoring  sf=16  nbp=1,2"
+
+#### Benchbase client resources (Example-Benchbase.md)
+bexhoma benchbase `
+  -dbms PostgreSQL              <# DBMS under test #> `
+  -sf 16                        <# scaling factor (controls database size) #> `
+  -xsd 5                        <# benchmark duration in minutes #> `
+  -xtb 0                        <# no throughput target, every terminal runs as fast as it can #> `
+  -nbp 1                        <# one benchmarking pod #> `
+  -nbt "40,80,160,320"          <# terminals to sweep (comma-separated) #> `
+  -m                            <# collect SUT resource metrics #> `
+  -mc                           <# collect metrics of loader and benchmarker #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete and recreate the PVC at experiment start, so the loader is measured #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_clients.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "Benchbase clients  sf=16  nbt=40,80,160,320"
+
 
 
 #### Benchbase Persistent Storage (Example-Benchbase.md)
@@ -74,7 +94,6 @@ bexhoma benchbase `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 160                      <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -83,7 +102,7 @@ bexhoma benchbase `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase storage  sf=16  nbp=1  nc=2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase storage  sf=16  nbp=1  nc=2"
 
 
 #### Benchbase Reset Script (Example-Benchbase.md)
@@ -98,13 +117,12 @@ bexhoma benchbase `
   -nbt 40                       <# threads per benchmarking pod (10x warehouses) #> `
   -ar                           <# activate configured reset scripts before each round #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_reset.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase reset script  sf=4  nc=2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase reset script  sf=4  nc=2"
 
 
 #### Benchbase Unlimited Target and Warmup (Example-Benchbase.md)
@@ -118,13 +136,12 @@ bexhoma benchbase `
   -nbp 1,2                      <# benchmarking pod counts to sweep -- 0 stays unlimited when split over pods #> `
   -nbt 40                       <# threads per benchmarking pod (10x warehouses) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_unlimited.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase unlimited target + warmup  sf=4  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase unlimited target + warmup  sf=4  nbp=1,2"
 
 
 #### Benchbase Keying and Thinking Time (Example-Benchbase.md)
@@ -140,9 +157,7 @@ bexhoma benchbase `
   -nbt 1600                     <# threads per benchmarking pod #> `
   -xkey                         <# simulate user think time and keying delays #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 128Gi                     <# RAM limit for the SUT container #> `
   -rr 128Gi                     <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -154,7 +169,7 @@ bexhoma benchbase `
   --set deployment[bexhoma-deployment-postgres].container[dbms].max_connections=2000 <# raise connection limit above -nbt terminals #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_keytime.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase keytime  sf=160  nbp=1,2,5,10"
+Write-ExperimentResult $LASTEXITCODE "Benchbase keytime  sf=160  nbp=1,2,5,10"
 
 
 ###########################################
@@ -162,4 +177,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase keytime  
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

@@ -10,7 +10,6 @@
 --          Set in the pluggable database, in memory only;
 --          restoredurability-relaxed.sql sets the defaults again.
 --          Runs before initschema (pre-load list), as SYSDBA in FREEPDB1.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM SET commit_wait = 'NOWAIT' SCOPE = MEMORY;
 ALTER SYSTEM SET commit_logging = 'BATCH' SCOPE = MEMORY;

@@ -7,7 +7,6 @@
 --          table, column (with distribution: frequent values and quantiles) and
 --          detailed index statistics of every table of the schema DB2INST1,
 --          reading all rows (no sampling).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 RUNSTATS ON TABLE nation   WITH DISTRIBUTION AND DETAILED INDEXES ALL;
 RUNSTATS ON TABLE region   WITH DISTRIBUTION AND DETAILED INDEXES ALL;

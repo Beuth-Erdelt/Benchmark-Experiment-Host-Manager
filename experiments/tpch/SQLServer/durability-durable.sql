@@ -6,7 +6,6 @@
 -- Purpose: Load durability 'durable' (-xld) on SQL Server:
 --          every commit waits for the log flush (delayed durability DISABLED,
 --          the value of a new database). Nothing to restore.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER DATABASE CURRENT SET DELAYED_DURABILITY = DISABLED;
 GO

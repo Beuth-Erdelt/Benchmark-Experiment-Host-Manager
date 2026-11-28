@@ -6,7 +6,6 @@
 -- Purpose: Last post-load script, always run (also without -xii/-xic/-xis).
 --          Reports row counts and storage sizes. ClickHouse's init scripts
 --          relax no setting, so nothing is restored here.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Row counts per table (exact counts; for reference: lineorder SF 10 = 59,986,052)
 SELECT 'customer' AS table_name, count() AS row_count FROM customer

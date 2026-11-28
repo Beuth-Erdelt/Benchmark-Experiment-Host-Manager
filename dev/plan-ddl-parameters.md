@@ -1,5 +1,17 @@
 # Plan: DDL parameters (placeholders in init scripts)
 
+**2026-11-28: DONE, the open items are issues now; the issues are the current state.** M5: #977
+(`covering_indexes`, `projections`, `pk_order`), #978 (`string_type`, `numeric_type`), #979 (`primary_keys`,
+`distribution_key`), #980 (`tablespace_index`, `hash_partitions`). 13b: #981 (ClickHouse post-load scripts), #982
+(reporting A/B/C), #983 (missing checkschema scripts). Item 11: #984. M4 leftovers: #985. `MaxRetryError`: #986.
+Not an issue: the catalog size limit (later plan on the contract), the old-named volumes (other machine).
+
+**2026-11-24, branch silent-malfunctions: M4 done** (57038443 MySQL, b4aa99a4 MariaDB, 3c159c7b PostgreSQL
+and catalog 1.14.0, 73890dc4 ClickHouse, Citus/YugabyteDB see M4 below). Every new key and value was run on a
+local container of the template's image (MySQL 9.7.2, MariaDB 12.3.3, PostgreSQL 18, ClickHouse 26.8.34.13,
+the ClickHouseCluster scripts against a one-node local cluster). Cluster checks done 2026-11-25 (see M4
+below; two TPC-H checks red only by a DiskPressure eviction). Open: M5, rest of 13b, catalog margin.
+
 Status (2026-10-30): **M1, M1b, M2 committed (04a57300); M2b, M2c and the
 data-defining parameters committed (8616163b); M3 and `requires` committed
 (b730977a); test `Init scripts without errors` committed (21a877b7)**, the
@@ -23,13 +35,13 @@ one experiment per value with `--set` on the same `-rst` PVC).
 
 | # | Item | Kind | Section |
 |---|---|---|---|
-| M4 | Rest of the priority B keys. Not started: PostgreSQL `partition_by` (primary keys must contain the partition column), YugabyteDB `colocated` (BenchBase TPC-C now has its own database `benchbase`, created by initschema, so the key is one placeholder in `CREATE DATABASE`, not added yet). Done for one benchmark only, others open: `row_format` (YCSB; TPC-H, TPC-DS, SSB open), `stats_sample_pages` and MySQL `histograms` (TPC-H; TPC-DS, SSB open), PostgreSQL `index_method` (TPC-H; TPC-DS open), ClickHouse keys (TPC-H; TPC-DS, SSB open), Citus `fillfactor` (YCSB). Left out with a reason: ClickHouseCluster `sharding_key`, `codec` value `delta_zstd` (numeric columns only); `collation` stays YCSB only (decision 2026-10-30) | open | [Milestones](#milestones) |
+| M4 | **Done 2026-11-24** (see M4 below); cluster checks done 2026-11-25, all keys work; optional: rerun 1795611403 (TPC-H MySQL+MariaDB) and 1795611419 (TPC-H PostgreSQL+PgDuckDB), red only by a DiskPressure eviction on cl-worker25; `partition_by` untested on PgDuckDB/OrioleDB partitioned tables. Was: rest of the priority B keys. Not started: PostgreSQL `partition_by` (primary keys must contain the partition column), YugabyteDB `colocated` (BenchBase TPC-C now has its own database `benchbase`, created by initschema, so the key is one placeholder in `CREATE DATABASE`, not added yet). Done for one benchmark only, others open: `row_format` (YCSB; TPC-H, TPC-DS, SSB open), `stats_sample_pages` and MySQL `histograms` (TPC-H; TPC-DS, SSB open), PostgreSQL `index_method` (TPC-H; TPC-DS open), ClickHouse keys (TPC-H; TPC-DS, SSB open), Citus `fillfactor` (YCSB). Left out with a reason: ClickHouseCluster `sharding_key`, `codec` value `delta_zstd` (numeric columns only); `collation` stays YCSB only (decision 2026-10-30) | done | [Milestones](#milestones) |
 | M5 | Not started: `covering_indexes`, `projections`, `pk_order`; results change: `string_type`, `numeric_type`; script variant: `primary_keys`, `distribution_key` (probably the Citus join limit of item 14); BenchBase creates the PostgreSQL TPC-C schema, so not by scripts: `hash_partitions`; more than scripts: `tablespace_index` | open | [More candidates](#more-candidates-not-yet-prioritized) |
-| – | Catalog at its margin: at most 53,990 characters (LF-counted; test keeps 2,000 below the 56,000 limit), now 53,975. Next key for PostgreSQL needs a shorter catalog or a higher limit | decision | [Milestones](#milestones) |
-| – | Docs rerun: TPC-H cluster logs in docs/Example-ClickHouse.md are from the old all-distributed layout | open | – |
+| – | Catalog at its margin: 53,718 characters (LF-counted, catalog 1.14.0, 2026-11-24) of the 56,000 limit; test margin lowered to 500 (51650340, "until the contract is split"). Next key for PostgreSQL needs a shorter catalog or a higher limit | decision | [Milestones](#milestones) |
+| – | Docs rerun: TPC-H cluster logs in docs/Example-ClickHouse.md were from the old all-distributed layout; rerun `docs_tpch_clickhouse_cluster` 2026-11-05 (`-xdim replicated`) | done | – |
 | – | Cluster check of the `-schema` variants of the PostgreSQL scripts (tenancy): 1793387505, 1793387532, 1793387564 | done | – |
 | 11 | ~30 scripts still say "No curly braces: bexhoma may fill it with str.format()"; obsolete, harmless (durability copies are compared byte by byte) | optional | – |
-| 13b | Optional: refuse a post-load step a DBMS has no script for (ClickHouse/ClickHouseCluster constraints, indexes, statistics in TPC-H, TPC-DS, SSB); decide whether missing `.sql` and `.sh` scripts are reported alike (options A/B/C, see below); missing check scripts: `checkschema-tpch` for DatabaseService, PgDuckDB, `checkschema-ycsb` for DatabaseService | open | [Init scripts](#init-scripts-without-errors-item-13) |
+| 13b | Decided 2026-11-24: skip with a notice. Done (fea4aecc): `notice_missing_post_load_scripts()` prints at the start, per configuration, the requested steps (indexes, constraints, statistics) without a script; loading skips them and the summary lists them ("Init Scripts Not in Folder"); test tests/test_post_load_notice.py. Still open: (ClickHouse/ClickHouseCluster constraints, indexes, statistics in TPC-H, TPC-DS, SSB); decide whether missing `.sql` and `.sh` scripts are reported alike (options A/B/C, see below); missing check scripts: `checkschema-tpch` for DatabaseService, PgDuckDB, `checkschema-ycsb` for DatabaseService | open | [Init scripts](#init-scripts-without-errors-item-13) |
 | – | Separate: Python client calls (`get_pods` etc. in clusters.py) do not wait for a cluster outage (`MaxRetryError`), crashed check P | open, outside this plan | – |
 | – | Volumes with the old names (`bexhoma-storage-citus-nvme-tpch-*`, `bexhoma-storage-monetdb-nvme-tpch-*`, `bxw-bexhoma-worker-…`) created 2026-10-29 by runs with an older bexhoma from another machine; the new version does not find them | that machine needs the new version | [Short names](#short-volume-and-worker-names-decided-2026-10-29) |
 
@@ -743,6 +755,47 @@ like the existing `Index`/`Constraints` keys in `cluster.config`.
     it), now 53,975. The next key for PostgreSQL needs a shorter catalog or a
     higher limit.
   - Still open in M4: see [Open items](#open-items).
+
+  **Rest of M4, 2026-11-24** (branch silent-malfunctions, checked on local containers only):
+  - MySQL `row_format` (TPC-H, TPC-DS, SSB, `sql` empty for DYNAMIC, so the default reproduces the scripts),
+    `stats_sample_pages` and `histograms` (TPC-DS, SSB). TPC-DS and SSB `histograms` write the statements into
+    initstatistics, each line starting with `{histograms}` (`off` = `-- `), because SSB star and flat need
+    different statements and one key has one `sql` text. Local MySQL 9.7.2: COMPRESSED tables, 397 (TPC-DS),
+    52 (SSB), 36 (flat) histograms, no errors.
+  - MariaDB `row_format` (TPC-H requires `engine=InnoDB`, TPC-DS, SSB); local MariaDB 12.3.3 OK.
+  - PostgreSQL `index_method` TPC-DS (46 single-column indexes, multicolumn stay B-trees); `partition_by`
+    TPC-H (none/year): psql `\if` switches the schema (`PARTITION BY RANGE`, one partition per year
+    1992-1998 and a default one) and the constraints (primary keys with the date, no lineitem->orders foreign
+    key), so one key works in the `-schema` scripts too. All PostgreSQL-family scripts run through psql.
+    Catalog 1.14.0 (`partition_by`, 53,718 characters). Local PostgreSQL 18: 2 partitioned tables, 16
+    partitions, indexes (btree, brin, dedup off), constraints, statistics, reset, tenant scripts OK. PgDuckDB
+    and OrioleDB inherit the key; partitioned tables are untested there.
+  - ClickHouse(Cluster) SSB `order_lineorder` (date/key), and SSB and TPC-DS `index_granularity`,
+    `wide_parts`, `low_cardinality`, `codec` on the fact tables (TPC-DS: sales, returns, inventory;
+    `LowCardinality(Nullable(String))`). Not done, with reason: SSB partitions (star dates are Int32
+    yyyymmdd, flat dates are Date with a fixed yearly partition, one `sql` text cannot serve both); TPC-DS
+    sort and partition keys (the date columns are nullable surrogate keys). Local ClickHouse 26.8.34.13 OK,
+    the cluster scripts on a one-node local cluster.
+  - Citus BenchBase TPC-C `fillfactor` (updated tables: warehouse, district, customer, stock, oorder,
+    order_line). YugabyteDB BenchBase TPC-C `colocated` (off/small, psql `\if`: database `WITH colocation =
+    true`, the six large tables `WITH (colocation = false)`). Not checked on Citus or YugabyteDB; the `\if`
+    lines ran on PostgreSQL with `off`.
+  - Cluster checks 2026-11-25 (SF 1, `-ks no`, each key away from its default, logs
+    `logs_tests/local/ddl_m4_*.log`):
+    - All passed: 1795594191 ClickHouse+ClickHouseCluster SSB `order_lineorder=key index_granularity=4096
+      wide_parts=wide low_cardinality=on codec=zstd1`; 1795594627 the same `-xsv flat`; 1795595027 TPC-DS
+      the four keys without `order_lineorder`; 1795594651 PostgreSQL TPC-DS `index_method=hash`; 1795594211
+      Citus BenchBase `fillfactor=80`; MySQL+MariaDB `row_format=COMPRESSED`, MySQL also `histograms=on
+      stats_sample_pages=100`: 1795606511 TPC-DS, 1795608200 SSB, 1795608794 SSB flat.
+    - Keys work, test red by the node: 1795611403 TPC-H MySQL+MariaDB `row_format=COMPRESSED` and 1795611419
+      PostgreSQL+PgDuckDB `partition_by=year` with `-xii -xic -xis -ar -xrs 1` (-nc 2): loading, reset,
+      22 queries in all runs without errors, RF1/RF2 into the partitions (1,500 orders each way). One
+      benchmarker pod each was evicted on cl-worker25 (DiskPressure) and replaced by the job, so
+      `Benchmarker pods without errors` and `Pod log stored` failed (loaders and benchmarkers not pinned).
+    - Found and fixed: concurrent generators of one TPC-H chunk folder without completion marker deleted
+      each other's files (1795594171, 1795605580; fixed by the user, images rebuilt). YugabyteDB
+      `colocated=small` failed with "cannot colocate hash partitioned table" (district has a HASH key);
+      district now gets a range key `(d_w_id ASC, d_id ASC)` when colocated. Rerun 1795613830 passed.
 - **M5** "More candidates" that need only placeholders or script variants (done: `wide_parts`, `btree_dedup`, extended statistics, statistics target, `tpcc_item`);
   those needing images, volumes or loader changes are a separate decision.
 

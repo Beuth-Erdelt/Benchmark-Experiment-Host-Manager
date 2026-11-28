@@ -57,7 +57,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB  sf=1"
+report_result $? "TPC-H MonetDB  sf=1"
 
 
 ####################################################
@@ -77,7 +77,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB  sf=1"
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 3600                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
@@ -96,7 +95,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 3600 \
   -lc 16 \
@@ -106,7 +104,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB monitoring  sf=30"
+report_result $? "TPC-H MonetDB monitoring  sf=30"
 
 
 ####################################################
@@ -157,7 +155,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB storage  sf=1  nc=2"
+report_result $? "TPC-H MonetDB storage  sf=1  nc=2"
 
 
 ####################################################
@@ -177,7 +175,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB storage  sf=1  nc=2"
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 3600                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
@@ -199,7 +196,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 3600 \
   -lc 16 \
@@ -212,7 +208,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_sf100.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB power  sf=100  nc=1  ne=1"
+report_result $? "TPC-H MonetDB power  sf=100  nc=1  ne=1"
 
 
 # TPC-H power test at SF 100, repeated on the loaded volume
@@ -227,7 +223,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB power  sf=100  nc=1  ne=
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 3600                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
@@ -248,7 +243,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 3600 \
   -lc 16 \
@@ -260,7 +254,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_sf100_repeated.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB power  sf=100  nc=2  ne=1,1"
+report_result $? "TPC-H MonetDB power  sf=100  nc=2  ne=1,1"
 
 
 # TPC-H throughput test at SF 100, on the loaded volume
@@ -275,7 +269,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB power  sf=100  nc=2  ne=
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 3600                       query timeout in seconds
 # -lc 16                        CPU limit for the SUT container
@@ -296,7 +289,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 3600 \
   -lc 16 \
@@ -308,7 +300,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_sf100_throughput.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB throughput  sf=100  ne=1,1,3"
+report_result $? "TPC-H MonetDB throughput  sf=100  ne=1,1,3"
 
 
 ####################################################
@@ -328,7 +320,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB throughput  sf=100  ne=1
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -345,14 +336,13 @@ bexhoma tpcds \
   -nbp 1 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 128Gi \
   -rr 128Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpcds_monetdb.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB simple  sf=3"
+report_result $? "TPC-DS MonetDB simple  sf=3"
 
 
 # TPC-DS monitoring at SF 3
@@ -367,9 +357,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB simple  sf=3"
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -386,16 +374,14 @@ bexhoma tpcds \
   -nbp 1 \
   -xii -xic -xis \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 128Gi \
   -rr 128Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpcds_monetdb_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB monitoring  sf=3"
+report_result $? "TPC-DS MonetDB monitoring  sf=3"
 
 
 # TPC-DS throughput test at SF 3, on persistent storage
@@ -410,9 +396,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB monitoring  sf=3"
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -431,9 +415,7 @@ bexhoma tpcds \
   -nbp 1 \
   -xii -xic -xis \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 128Gi \
   -rr 128Gi \
   -rsr \
@@ -442,7 +424,7 @@ bexhoma tpcds \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpcds_monetdb_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB throughput  sf=3  ne=1,2"
+report_result $? "TPC-DS MonetDB throughput  sf=3  ne=1,2"
 
 
 ####################################################
@@ -462,7 +444,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB throughput  sf=3  ne=1,
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 14400                      query timeout in seconds
 # -lr 1024Gi                    RAM limit for the SUT container
@@ -480,7 +461,6 @@ bexhoma tpcds \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 14400 \
   -lr 1024Gi \
@@ -490,7 +470,7 @@ bexhoma tpcds \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB power  sf=30  nc=1  ne=1"
+report_result $? "TPC-DS MonetDB power  sf=30  nc=1  ne=1"
 
 
 # TPC-DS power test at SF 30, repeated on the loaded volume
@@ -505,7 +485,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB power  sf=30  nc=1  ne=
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 14400                      query timeout in seconds
 # -lr 1024Gi                    RAM limit for the SUT container
@@ -522,7 +501,6 @@ bexhoma tpcds \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 14400 \
   -lr 1024Gi \
@@ -531,7 +509,7 @@ bexhoma tpcds \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30_repeated.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB power  sf=30  nc=2  ne=1,1"
+report_result $? "TPC-DS MonetDB power  sf=30  nc=2  ne=1,1"
 
 
 # TPC-DS throughput test at SF 30, on the loaded volume
@@ -546,7 +524,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB power  sf=30  nc=2  ne=
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 14400                      query timeout in seconds
 # -lr 1024Gi                    RAM limit for the SUT container
@@ -563,7 +540,6 @@ bexhoma tpcds \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 14400 \
   -lr 1024Gi \
@@ -572,7 +548,7 @@ bexhoma tpcds \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30_throughput.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB throughput  sf=30  ne=1,1,3"
+report_result $? "TPC-DS MonetDB throughput  sf=30  ne=1,1,3"
 
 
 #### TPC-H Refresh Stream (Example-TPC-H.md)
@@ -587,7 +563,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS MonetDB throughput  sf=30  ne=1
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lc 16                        CPU limit for the SUT container
 # -lr 64Gi                      RAM limit for the SUT container
 # -rc 16                        CPU requested for the SUT container
@@ -603,7 +578,6 @@ bexhoma tpch \
   -nlt 8 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -lc 16 \
   -lr 64Gi \
   -rc 16 \
@@ -611,7 +585,7 @@ bexhoma tpch \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_monetdb_refresh.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB refresh  sf=1  ne=3"
+report_result $? "TPC-H MonetDB refresh  sf=1  ne=3"
 
 
 ###########################################
@@ -619,4 +593,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H MonetDB refresh  sf=1  ne=3"
 ###########################################
 
 
+report_total
 clean_logs

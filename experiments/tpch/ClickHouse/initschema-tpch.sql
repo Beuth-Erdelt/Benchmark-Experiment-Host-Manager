@@ -6,8 +6,8 @@
 -- Purpose: Create TPC-H tables in ClickHouse (database default).
 --          MergeTree needs a sorting key at creation; it is the TPC-H primary
 --          key of each table, which also is ClickHouse's sparse primary index.
---          There are no secondary indexes or constraints (-xii/-xic have no
---          scripts). CHAR/VARCHAR are String: FixedString pads with \0, not
+--          There are no secondary indexes or constraints (-xii/-xic run
+--          placeholders). CHAR/VARCHAR are String: FixedString pads with \0, not
 --          with blanks. Order keys are Int64 (SF 1000 exceeds Int32).
 --          Sort keys, partitions and part settings of orders and lineitem, and
 --          LowCardinality string columns are DDL parameters

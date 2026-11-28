@@ -10,7 +10,6 @@
 --          to a reference table. One ADD CONSTRAINT per ALTER TABLE: Citus rejects
 --          several subcommands ("cannot execute ADD CONSTRAINT command with other
 --          subcommands").
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE public.customer  ADD PRIMARY KEY (c_custkey);
 ALTER TABLE public.supplier  ADD PRIMARY KEY (s_suppkey);

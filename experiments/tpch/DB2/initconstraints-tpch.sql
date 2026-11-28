@@ -8,7 +8,6 @@
 --          against the loaded rows (ENFORCED, the default), so the optimizer may
 --          trust them. Runs in the schema DB2INST1 (default schema of the CLP
 --          session of /tmp/bexhoma-run.sh).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE nation
     ADD CONSTRAINT fk_n_r FOREIGN KEY (n_regionkey) REFERENCES region (r_regionkey);

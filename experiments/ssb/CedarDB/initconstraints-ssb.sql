@@ -7,7 +7,6 @@
 --          Keys as in the SSB specification (lineorder: lo_orderkey, lo_linenumber).
 --          Each ALTER TABLE combines all actions for that table so it is locked
 --          only once; dimensions come before lineorder, which references them.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE public.customer
     ADD PRIMARY KEY (c_custkey);

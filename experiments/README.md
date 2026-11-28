@@ -137,7 +137,7 @@ configuration and sweep combination before anything starts).
 | tpch/Citus, ssb/Citus, benchbase/tpcc/Citus | `num_worker_shards` |
 | ycsb/Citus | `num_worker_shards`, `num_worker_replicas` |
 | ycsb/CockroachDB | `num_worker_replicas`, `pk_hash` (hash, none) |
-| tpch/CockroachDB, benchbase/tpcc/TiDB | `num_worker_replicas` |
+| benchbase/tpcc/TiDB | `num_worker_replicas` |
 | ycsb/TiDB | `num_worker_replicas`, `clustered` (default, clustered, nonclustered), `split_regions` (none, 4 … 128; requires a clustered key) |
 | ycsb/YugabyteDB | `pk_sharding` (hash, asc), `num_tablets` (auto, 4 … 128; requires hash) |
 | ycsb/PostgreSQL | `fillfactor` (int, default 100) |
@@ -222,6 +222,25 @@ When removing a commented-out block that was an intentional exclusion
 (e.g. a FK that is deliberately not applied), replace it with a single
 `-- <table>-><table> FK not applied: <reason>` comment.
 
+### How a failing script is noticed
+
+bexhoma counts a script as failed when its client prints an error line it knows
+(`ERROR:`, `DB::Exception`, `Error from server`, redis-cli `ERR`, sqlplus `SP2-nnnn`, ...)
+or when `kubectl exec` exits non-zero: the script's exit code, or a broken connection
+(`script_failed()` in `bexhoma/configurations/loading.py`). Shell scripts run with
+`sh -e`, so the first failing command ends the script with its exit code. Two cases
+`sh -e` does not see; avoid them for a command whose failure matters:
+
+- a command inside a pipe (`client ... | cut -f2`): only the last command's exit code
+  counts. Check the result instead (e.g. an empty value) and `exit 1`.
+- a command before `&&` or `||`, or in an `if`/`while` condition.
+
+A check that fails must write to stderr and `exit 1`.
+
+Every pipe in `experiments/**/*.sh` is listed in `ALLOWED_PIPES` of
+`tests/test_loading_checks.py`, with how a failure of the command in front of it is
+noticed; a new pipe fails that test until it is checked and listed.
+
 ### Benchmark-specific findings
 
 #### TPC-H (`experiments/tpch/`)
@@ -274,8 +293,6 @@ folder declares.
 | MySQL / MariaDB | `tpch` database | `LOAD DATA INFILE … FIELDS TERMINATED BY '|'` | Full PK + FK; combined `ALTER TABLE` | `SET GLOBAL local_infile = 1`; zero-date mode |
 | MariaDBCS | `tpch` database | `LOAD DATA LOCAL` of the MariaDB loaders (`cpimport` inside), one pod | None (columnar engine) | `ENGINE = ColumnStore` on every table |
 | Clickhouse | `tpch` database | `cat … \| clickhouse-client --format_csv_delimiter="\|"` | None | `ENGINE = MergeTree() ORDER BY …`; uses `Int32` not `INTEGER` |
-| CockroachDB | varies | SQL `INSERT` / COPY | PK + FK | Similar to PostgreSQL syntax |
-| YugabyteDB | varies | SQL | PK + FK | PostgreSQL-compatible |
 | DB2 | `DB2INST1` (user `db2inst1`, database `BEXHOMA`) | remote external tables (`load.py` of the loaders) | PK + FK | dialect `DB2`; scripts run in one CLP session via `/tmp/bexhoma-run.sh`; statistics with `RUNSTATS`; YCSB in a 32 KiB table space |
 | MonetDB | varies | SQL COPY | PK; FK optional | `initschemadummy` needed |
 | CedarDB | `public` | SQL | PK + FK | Client `\COPY` of the PostgreSQL loaders; no `CHECKPOINT` |
@@ -296,8 +313,6 @@ folder declares.
 | `tpch/MariaDB` | Done |
 | `tpch/MariaDBCS` | Done |
 | `tpch/Clickhouse` | Done |
-| `tpch/CockroachDB` | Done |
-| `tpch/YugabyteDB` | Done |
 | `tpch/DB2` | Done |
 | `tpch/MonetDB` | Done |
 | `tpch/CedarDB` | Done |

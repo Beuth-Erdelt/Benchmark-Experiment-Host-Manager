@@ -52,7 +52,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `template.JDBC.driver` | yes¹ | Fully qualified Java class name of the JDBC driver |
 | `template.JDBC.auth` | yes¹ | `[username, password]` pair |
 | `template.JDBC.url` | yes¹ | JDBC URL template. Placeholders: `{serverip}`, `{database}`, `{schema}`, `{dbname}`, `{timeout_ms}`, `{namespace}` |
-| `template.JDBC.jar` | yes¹ | JDBC jar filename(s) expected in `jarfolder` |
+| `template.JDBC.jar` | yes¹ | JDBC jar filename(s) expected in the benchmarker image's `jars/` folder |
 | `template.JDBC.database` | no | Default database name (substituted into `{database}` in `loadData` and the JDBC URL; overridden per tenant in multi-tenant mode) |
 | `template.JDBC.schema` | no | Default schema name (substituted into `{schema}`; overridden per tenant) |
 | `template.init_SQL` | no | SQL statement executed after connection is established (e.g., `SET optimizer_switch = ...`) |
@@ -89,9 +89,9 @@ injection whenever `template.JDBC` is absent.
 ### Benchmarks of a DBMS
 
 The entry scripts (`tpch.py`, `tpcds.py`, `ssb.py`, `ycsb.py`, `benchbase.py`, `hammerdb.py`) contain nothing that is specific to a DBMS.
-Everything a script needs to know about a DBMS is in its `dockers` entry, so a DBMS is added by configuration alone, see [Adding a DBMS](Adding-a-DBMS.md).
+Everything a script needs to know about a DBMS is in its `dockers` entry, so a DBMS is added by configuration alone, see [Adding a DBMS](Modularity.md#adding-a-dbms).
 
-`benchmarks` has one key per benchmark the DBMS can run: `tpch`, `tpcds`, `ssb`, `ycsb`, `benchbase` and `tpcc` (HammerDB).
+`benchmarks` has one key per benchmark the DBMS can run: `tpch`, `tpcds`, `ssb`, `ycsb`, `benchbase` and `hammerdb`.
 **A missing key means that the DBMS cannot run that benchmark**: the `-dbms` of a script offers exactly the DBMS that have an entry for it.
 For example, MariaDB ColumnStore has no `ycsb` key:
 
@@ -305,9 +305,9 @@ These names must be used exactly:
 |---|---|---|
 | `dbms` | SUT Deployment / StatefulSet | Primary DBMS process. `start_sut()` reads its `args` for the summary and manages its volume mounts. |
 | `monitor-application` | SUT Deployment | Application metrics exporter (e.g. postgres-exporter). Removed when app monitoring is disabled. |
-| `cadvisor` | SUT / worker (sidecar) | Node metrics. Removed when cluster-level monitoring already exists. |
-| `dcgm-exporter` | SUT / worker (sidecar) | GPU metrics. Removed when cluster-level monitoring already exists. |
 | `pool` | Connection-pool Deployment | PGBouncer or equivalent. |
+
+Templates contain no container for system metrics: those come from a cluster-wide installation (see [Monitoring](Monitoring.md)).
 
 For **job templates** (loading and benchmarking) the reserved names are `datagenerator` (initContainer), `sensor` (loader), and `dbmsbenchmarker` (benchmarker).
 See the [Kubernetes manifests README](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/README.md) for details.
@@ -325,7 +325,7 @@ The following volume names in pod specs are matched by name in `start_sut()`:
 
 ### Service port names
 
-`start_sut()` strips Service ports by name when monitoring is disabled.
+`start_sut()` strips Service ports by name when application monitoring is disabled.
 Always name the DBMS connection port `port-dbms` so it is never stripped.
 
 | Port name | Always kept |
@@ -333,7 +333,7 @@ Always name the DBMS connection port `port-dbms` so it is never stripped.
 | `port-dbms` | Yes |
 | `port-bus` | Yes (cluster bus for distributed DBMSs) |
 | `port-web` | Yes |
-| `port-monitoring` | Stripped when monitoring inactive |
+| `port-sut-*` | Yes |
 | `port-monitoring-application` | Stripped when app monitoring inactive |
 
 ### Server options via `--set`
@@ -476,8 +476,10 @@ PostgreSQL: `--set` passes a value as `-c` on the command line, which `ALTER SYS
 
 Nothing reads the loaded tables to check a load. A load counts as failed if
 - a loader pod fails: a loader exits with 1 when the reply of a load statement is an error or reports fewer rows than the file has (`BEXHOMA_INGEST:...:failed` in its log); test `Loader pods without errors`,
-- a loading script fails (schema, durability, indexes, constraints, statistics, checks; shell scripts run with `sh -e`); test `Init scripts without errors`,
+- a loading script fails (schema, durability, indexes, constraints, statistics, checks; shell scripts run with `sh -e`), judged by its error lines and by the exit code of `kubectl exec`, which also covers a connection that broke while the script ran; test `Init scripts without errors`,
 - the SUT restarts during loading, or scripts cannot be uploaded; test `Loading completed without failures`.
+
+Generated raw data (TPC-H, TPC-DS, SSB) is reused only with the completion marker the generator writes after it succeeded; files without it are generated again.
 
 A failed loading job aborts the experiment (with diagnostics). A failed load never labels its volume `loaded=True`; such a volume is not reused, remove it with `-rsr`.
 
@@ -607,7 +609,7 @@ MariaDB ColumnStore (`MariaDBCS`) is the columnar storage engine of MariaDB, GPL
 The template runs the official image of MariaDB and installs the plugin at every start; loading always uses one loader pod.
 
 ```bash
-bexhoma tpch -dbms MariaDBCS -sf 1 -xis -tr run
+bexhoma tpch -dbms MariaDBCS -sf 1 -xis run
 ```
 
 See [Example: Benchmark MariaDB ColumnStore](Example-MariaDBCS.md) for deployment, loading, schema, query variants and examples.
@@ -690,7 +692,7 @@ CH-benCHmark runs, but `errors` is not 0 and no bexhoma test reports it; the SQL
 CedarDB has no Prometheus endpoint in bexhoma (`-ma`).
 
 ```bash
-bexhoma tpch -dbms CedarDB -sf 1 -nlp 8 -xii -xic -xis -tr run
+bexhoma tpch -dbms CedarDB -sf 1 -nlp 8 -xii -xic -xis run
 ```
 
 See [Example: Other DBMS](Example-Other-DBMS.md#cedardb) for the workloads and the test script.
@@ -744,7 +746,7 @@ YCSB `usertable` has `VARCHAR(MAX)` fields; Benchbase and HammerDB create their 
 TPC-DS and SSB are not supported: the query files have no `TSQL` variants (`LIMIT`, intervals).
 
 ```bash
-bexhoma tpch -dbms SQLServer -sf 1 -xii -xic -xis -tr run
+bexhoma tpch -dbms SQLServer -sf 1 -xii -xic -xis run
 ```
 
 See [Example: Other DBMS](Example-Other-DBMS.md#sql-server) for the workloads and the test script; its logs stay in the git-ignored `logs_tests/local`.
@@ -805,7 +807,7 @@ Benchbase TPC-C runs with `TRANSACTION_SERIALIZABLE` (the default of bexhoma): O
 TPC-DS and SSB are not supported: the query files have no `Oracle` variants (`LIMIT`, intervals).
 
 ```bash
-bexhoma tpch -dbms OracleDB -sf 1 -nlp 4 -xii -xic -xis -lr 8Gi -rr 8Gi -tr run
+bexhoma tpch -dbms OracleDB -sf 1 -nlp 4 -xii -xic -xis -lr 8Gi -rr 8Gi run
 ```
 
 See [Example: Other DBMS](Example-Other-DBMS.md#oracle-database-free) for the workloads and the test script; its logs stay in the git-ignored `logs_tests/local`.
@@ -887,7 +889,7 @@ TPC-DS: Q5, Q12, Q16, Q20, Q21, Q32, Q37, Q40, Q72, Q77, Q80, Q82, Q92, Q94, Q95
 Not supported: SSB (not ported), the other Benchbase benchmarks (no config) and HammerDB TPC-C (the HammerDB image has no Db2 client and no `db2tcl`).
 
 ```bash
-bexhoma tpch -dbms DB2 -sf 1 -nlp 4 -xii -xic -xis -tr run
+bexhoma tpch -dbms DB2 -sf 1 -nlp 4 -xii -xic -xis run
 ```
 
 See [Example: Other DBMS](Example-Other-DBMS.md#ibm-db2-community-edition) for the workloads and the test script; its logs stay in the git-ignored `logs_tests/local`.

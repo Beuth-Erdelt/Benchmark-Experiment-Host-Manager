@@ -14,9 +14,11 @@ from math import ceil
 from timeit import default_timer
 from typing import TYPE_CHECKING
 
-from ..clusters import CLUSTER_OUTAGE_BUDGET_SECONDS, is_cluster_connection_error, start_process, wait_for_cluster
+from ..clusters import (CLUSTER_OUTAGE_BUDGET_SECONDS, exit_code_line, is_cluster_connection_error,
+                        script_end_line, start_process, wait_for_cluster, wrap_script)
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
+from .. import sut_restarts
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -28,11 +30,21 @@ __all__ = ['LoadingCoordinator', 'load_data_asynch', 'loading_script_errors', 's
 # ("psql:/tmp/x.sql:14: ERROR:", mysql "ERROR 1146 ...", cockroach "ERROR: ...")
 # Client errors in other formats (#848): a client's own "<client>: error: ..." (e.g. a
 # connection failure), "Code: 60. DB::Exception: ...", "InvalidRequest: Error from server: ..."
+# "bexhoma: kubectl exit code N" is appended by bexhoma whenever kubectl exits non-zero
+# (clusters.exit_code_line): the script's own exit code, or a broken connection or stream,
+# after which the outcome is unknown. It covers clients whose error lines match nothing
+# here but that exit non-zero (mclient, cqlsh SyntaxException, sqlcmd -b).
 _SCRIPT_ERROR_STDERR = re.compile(
-    r'command terminated with exit code [1-9]|(^|:\s)(ERROR|FATAL|PANIC)\b'
+    r'command terminated with exit code [1-9]|^bexhoma: kubectl exit code [1-9]'
+    r'|^bexhoma: script ended without'
+    r'|(^|:\s)(ERROR|FATAL|PANIC)\b'
     r'|^[\w.-]+: error:|\bDB::Exception\b|\bError from server\b', re.M)
-# redis-cli prints error replies on stdout and exits 0
-_SCRIPT_ERROR_STDOUT = re.compile(r'^(\(error\) )?(ERR|WRONGTYPE|NOAUTH|NOPERM)\b', re.M)
+# redis-cli prints error replies on stdout and exits 0; sqlplus prints its own errors
+# (SP2-nnnn, e.g. an unknown command) on stdout, goes on even under WHENEVER SQLERROR
+# EXIT, and exits 0
+# Scripts run through clusters.wrap_script print BEXHOMA_SCRIPT_END:failed on a non-zero exit
+_SCRIPT_ERROR_STDOUT = re.compile(
+    r'^(\(error\) )?(ERR|WRONGTYPE|NOAUTH|NOPERM)\b|^SP2-\d{4}:|^BEXHOMA_SCRIPT_END:failed', re.M)
 
 
 def script_failed(stdout: str, stderr: str) -> bool:
@@ -102,7 +114,7 @@ def load_data_asynch(
         fullcommand = (
             'kubectl --context {context} exec {pod} --container=dbms -- bash -c "{command}"'
             .format(context=context, pod=pod,
-                    command=command.replace('"', '\\"').replace('\n', '\\n')))
+                    command=wrap_script(command).replace('"', '\\"').replace('\n', '\\n')))
         logger.debug(f'execute_command_in_pod_sut({fullcommand})')
         proc = start_process(
             subprocess.Popen,
@@ -111,7 +123,11 @@ def load_data_asynch(
         stdout, stderr = proc.communicate()
         logger.debug(stdout.decode('utf-8'))
         logger.debug(stderr.decode('utf-8'))
-        return "", stdout.decode('utf-8'), stderr.decode('utf-8')
+        # the end marker (wrap_script) is missing when the pod or the stream went away,
+        # which kubectl may end with exit code 0; kubectl's own exit code for the rest
+        stdout_text = stdout.decode('utf-8')
+        return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
+                                 + exit_code_line(proc.returncode))
 
     def kubectl(command, context):
         # Only used for reading and (over)writing labels, which is safe to
@@ -499,6 +515,26 @@ class LoadingCoordinator:
                 # restarts during the load make it a failed load (see check())
                 cfg.sut_restarts_at_loading_start = sum(
                     cfg.experiment.cluster.get_pod_restart_counts(pod_sut).values())
+                # a pod replaced during the load has a new UID, but no restarts.
+                # Its labels are gone, so it looks "not loaded yet" and would be
+                # loaded again while the old loader jobs may still write through the
+                # service: abort instead. The first UID of the repetition is kept
+                # (reset_sut() clears it between repetitions).
+                uid = cfg.experiment.cluster.get_pod_uid(pod_sut)
+                first_uid = getattr(cfg, 'sut_pod_uid_at_loading_start', '')
+                if first_uid and uid and uid != first_uid:
+                    # client is 1 until the first benchmark round of the repetition is submitted
+                    rounds = int(getattr(cfg, 'client', 1) or 1) - 1
+                    phase = (f"during benchmarking ({rounds} round{'s' if rounds > 1 else ''} submitted)"
+                             if rounds > 0 else "during loading")
+                    reason = (f"SUT pod {pod_sut} replaced {phase} "
+                              f"(UID {first_uid} -> {uid}); it is not loaded again")
+                    print(f"{cfg.configuration:30s}: {reason}")
+                    self.store_replaced_pod_snapshot(pod_sut, uid)
+                    self.fail_loading_fatally(reason)
+                    return False
+                if not first_uid:
+                    cfg.sut_pod_uid_at_loading_start = uid
                 cfg.apply_load_durability()
                 conflicts = cfg.load_durability_conflicts()
                 if conflicts:
@@ -804,12 +840,10 @@ class LoadingCoordinator:
                         if num_data_jobs > 1:
                             new_ready = int(pod_labels[pod].get('num_data_jobs_ready', 0)) + 1
                             is_last_data_job = new_ready >= num_data_jobs
-                            done_label = (
-                                f' data_job_{data_job_idx}_done=True'
-                                if data_job_idx is not None else ''
-                            )
-                            cfg.experiment.cluster.kubectl(
-                                f'label pods {pod} --overwrite num_data_jobs={num_data_jobs} num_data_jobs_ready={new_ready}{done_label}')
+                            job_labels = {'num_data_jobs': num_data_jobs, 'num_data_jobs_ready': new_ready}
+                            if data_job_idx is not None:
+                                job_labels[f'data_job_{data_job_idx}_done'] = True
+                            cfg.experiment.cluster.label_pod(pod, job_labels)
                             # Per-entry data_job_{i}_done labels (written above, persisted on the
                             # pod, and read back here from the labels fetched at the top of this
                             # iteration) let us name exactly which entries remain, rather than just
@@ -871,6 +905,9 @@ class LoadingCoordinator:
                         cfg.loading_timespans['datagenerator'] = timing_datagenerator
                         cfg.loading_timespans['sensor'] = timing_sensor
                         cfg.loading_timespans['total'] = timing_total
+                        if not timing_total:
+                            print(f"{cfg.configuration:30s}: no timing data found for job {job}")
+                            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
                         if len(timing_datagenerator) > 0:
                             cfg.experiment.cluster.logger.debug(
                                 f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
@@ -912,23 +949,22 @@ class LoadingCoordinator:
                         cfg.experiment.cluster.logger.debug(cfg.time_loading_start)
                         cfg.experiment.cluster.logger.debug(cfg.time_loading_end)
                         cfg.experiment.cluster.logger.debug(cfg.time_loading)
-                        data_label = ' data=True' if is_last_data_job else ''
-                        fullcommand = (
-                            'label pods ' + pod_sut
-                            + f' --overwrite time_loading_end="{cfg.time_loading_end}" time_loading_start="{cfg.time_loading_start}"'
-                              f' time_ingested={loader_time} time_loading={cfg.time_loading} time_generated={generator_time}{data_label}')
-                        cfg.experiment.cluster.kubectl(fullcommand)
+                        time_labels = {
+                            'time_loading_end': cfg.time_loading_end,
+                            'time_loading_start': cfg.time_loading_start,
+                            'time_ingested': loader_time,
+                            'time_loading': cfg.time_loading,
+                            'time_generated': generator_time,
+                        }
+                        if is_last_data_job:
+                            time_labels['data'] = True
+                        cfg.experiment.cluster.label_pod(pod_sut, time_labels)
                         use_storage = cfg.use_storage()
                         use_ramdisk = cfg.use_ramdisk()
                         if use_storage and not use_ramdisk:
                             volume = self.get_volume_to_label()
                             if volume:
-                                fullcommand = (
-                                    'label pvc ' + volume
-                                    + f' --overwrite time_loading_end="{cfg.time_loading_end}"'
-                                      f' time_loading_start="{cfg.time_loading_start}" time_ingested={loader_time}'
-                                      f' time_loading={cfg.time_loading} time_generated={generator_time}{data_label}')
-                                cfg.experiment.cluster.kubectl(fullcommand)
+                                cfg.experiment.cluster.label_pvc(volume, time_labels)
                     if is_last_data_job and len(cfg.indexscript):
                         if cfg.tenant_per == 'container' and not cfg.loading_finished:
                             cfg.tenant_ready_to_index = True
@@ -981,8 +1017,7 @@ class LoadingCoordinator:
             if cfg.loading_finished and pod_labels[pod].get('loaded') != 'True':
                 # the phase is over for the pod either way; the volume is marked
                 # loaded only after a clean load, so a failed one is never reused
-                cfg.experiment.cluster.kubectl(
-                    f'label pod {pod} --overwrite loaded=True')
+                cfg.experiment.cluster.label_pod(pod, {'loaded': True})
                 self.check_sut_restarts_during_loading(pod)
                 script_errors = loading_script_errors(pod_labels[pod])
                 failed = bool(cfg.loading_failed or script_errors)
@@ -992,8 +1027,7 @@ class LoadingCoordinator:
                             cfg.loading_failed
                             + [f"failed {phase} scripts: {count}"
                                for phase, count in script_errors.items()])))
-                    cfg.experiment.cluster.kubectl(
-                        f'label pod {pod} --overwrite loading_failed=True')
+                    cfg.experiment.cluster.label_pod(pod, {'loading_failed': True})
                 use_storage = cfg.use_storage()
                 use_ramdisk = cfg.use_ramdisk()
                 # an inherited volume keeps the labels of the load that filled it
@@ -1002,11 +1036,10 @@ class LoadingCoordinator:
                     if volume:
                         # what the volume holds: DDL and loading values, shape (see
                         # SutConfiguration.volume_parameter_labels); a reuse reads them
-                        labels = ''.join(f' {key}={value}'
-                                         for key, value in cfg.volume_parameter_labels().items())
-                        status = 'loaded=False loading_failed=True' if failed else 'loaded=True'
-                        cfg.experiment.cluster.kubectl(
-                            f'label pvc {volume} --overwrite {status}{labels}')
+                        labels = ({'loaded': False, 'loading_failed': True} if failed
+                                  else {'loaded': True})
+                        labels.update(cfg.volume_parameter_labels())
+                        cfg.experiment.cluster.label_pvc(volume, labels)
             if 'time_loading_start' in pod_labels[pod]:
                 cfg.time_loading_start = int(pod_labels[pod]['time_loading_start'])
             if 'time_loading_end' in pod_labels[pod]:
@@ -1025,6 +1058,34 @@ class LoadingCoordinator:
                 if key.startswith("time_"):
                     time_type = key[len("time_"):]
                     cfg.times_scripts[time_type] = float(value)
+
+    def store_replaced_pod_snapshot(self, pod: str, uid: str) -> None:
+        """Write this repetition's restart snapshot for a SUT pod that replaced the loaded one.
+
+        The experiment aborts right after, so the snapshot of the end of the
+        repetition (``bexhoma-sut-*-restarts.json``, with the pod UIDs) is never
+        written; this one is. The summary then sees the new UID (``SUT pods not
+        replaced``) and the new pod's restart counts.
+
+        :param pod: Name of the new SUT pod.
+        :param uid: Its UID.
+        """
+        cfg = self._config
+        try:
+            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod)
+            counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
+            experiment_run = str(cfg.num_experiment_to_apply_done + 1)
+            filename = cfg.experiment.result_filename_local(
+                f"bexhoma-sut-{cfg.configuration}-{cfg.code}-{experiment_run}-restarts.json".lower())
+            snapshot = {}
+            if os.path.isfile(filename):
+                with open(filename, encoding='utf-8') as handle:
+                    snapshot = json.load(handle)
+            snapshot[pod] = sut_restarts.restart_snapshot_entry(counts, per_container, uid=uid)
+            with open(filename, 'w', encoding='utf-8') as handle:
+                json.dump(snapshot, handle, indent=2)
+        except (AttributeError, OSError, TypeError, ValueError) as exc:
+            print(f"{cfg.configuration:30s}: restart snapshot of {pod} not stored: {exc}")
 
     def fail_loading_fatally(self, reason: str) -> None:
         """End this configuration's load before it ran, so the experiment aborts.
@@ -1122,7 +1183,8 @@ class LoadingCoordinator:
                 cfg.experiment.cluster.execute_command_in_pod(
                     f"sed -i 's/\\r$//' {target}", pod=pod, container='dbms')
                 _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
-                    f'sh -e {target}', pod=pod, container='dbms', retry_interrupted=False)
+                    f'sh -e {target}', pod=pod, container='dbms', retry_interrupted=False,
+                    report_exit=True)
                 if script_failed(stdout, stderr):
                     self.workers_failed.append(f'{script} ({pod})')
                 filename, file_extension = os.path.splitext(script)
@@ -1208,12 +1270,9 @@ class LoadingCoordinator:
         folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
-            # as in loading: only scripts of the folder run, missing shell scripts stay silent
+            # as in loading: only scripts of the folder run; one the folder does not
+            # have means nothing to do for this DBMS, not an error (#982)
             scripts = [s for s in scripts if s not in missing]
-            missing_sql = [s for s in missing if not s.lower().endswith('.sh')]
-            if missing_sql:
-                print("{:30s}: reset scripts not in folder, skipped: {}".format(
-                    cfg.configuration, ", ".join(missing_sql)))
             if not scripts:
                 return 0
         scripts, scripts_workers = self.split_worker_scripts(scripts)
@@ -1223,8 +1282,8 @@ class LoadingCoordinator:
             self._report_reset(script_type, elapsed_workers)
             cfg.pod_sut = cfg.experiment.cluster.get_pods(
                 component='sut', configuration=cfg.configuration, experiment=cfg.code)[0]
-            cfg.experiment.cluster.kubectl(
-                f'label pod {cfg.pod_sut} --overwrite {script_type}=True time_{script_type}={elapsed_workers}')
+            cfg.experiment.cluster.label_pod(
+                cfg.pod_sut, {script_type: True, f'time_{script_type}': elapsed_workers})
             return elapsed_workers
         self.prepare_init_dbms(scripts)
         pods = cfg.experiment.cluster.get_pods(
@@ -1267,7 +1326,7 @@ class LoadingCoordinator:
             cmd = cmd.replace('\n', '\\n')
             # A reset script may be half-applied when the connection breaks,
             # so it is only retried if it never reached the pod.
-            _, stdout, stderr = cfg.execute_command_in_pod_sut(cmd, retry_interrupted=False)
+            _, stdout, stderr = cfg.execute_command_in_pod_sut(cmd, retry_interrupted=False, report_exit=True)
             if script_failed(stdout, stderr):
                 name = f'{script} ({tenant_tag})' if tenant_tag else script
                 if name not in self.last_reset_failed:
@@ -1283,8 +1342,8 @@ class LoadingCoordinator:
                         fh.write(content)
         elapsed = int(default_timer() - t_start) + elapsed_workers
         self._report_reset(script_type, elapsed)
-        cfg.experiment.cluster.kubectl(
-            f'label pod {cfg.pod_sut} --overwrite {script_type}=True time_{script_type}={elapsed}')
+        cfg.experiment.cluster.label_pod(
+            cfg.pod_sut, {script_type: True, f'time_{script_type}': elapsed})
         return elapsed
 
     def load_data(
@@ -1308,21 +1367,21 @@ class LoadingCoordinator:
         cfg = self._config
         cfg.logger.debug('LoadingCoordinator.load_data()')
         cfg.loading_started = True
-        # shell scripts meant for the data nodes run there first (synchronously,
-        # short); their time is part of the loading time
-        scripts, scripts_workers = self.split_worker_scripts(scripts)
-        time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
-        # only scripts of the folder run (as worker scripts); missing SQL scripts are
-        # recorded as loading_skipped and listed in the summary, missing shell scripts
-        # stay silent (optional by design, e.g. save-snapshot.sh only for Redis/Dragonfly)
+        # Only scripts of the folder run. A listed script the folder does not have is
+        # not missing: the DBMS has nothing to do in that step (e.g. save-snapshot.sh
+        # only for Redis/Dragonfly). It is recorded (loading_skipped), not reported.
+        # The scripts of the folder must run: they are recorded (loading_expected),
+        # and the summary fails a test for one that left no log (#982).
         folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
             scripts = [s for s in scripts if s not in missing]
-            missing = [s for s in missing if not s.lower().endswith('.sh')]
-        if missing:
-            print("{:30s}: loading scripts not in folder, skipped: {}".format(cfg.configuration, ", ".join(missing)))
             cfg.loading_skipped = sorted(set(getattr(cfg, 'loading_skipped', [])) | set(missing))
+        cfg.loading_expected = list(dict.fromkeys(list(getattr(cfg, 'loading_expected', [])) + scripts))
+        # shell scripts meant for the data nodes run there first (synchronously,
+        # short); their time is part of the loading time
+        scripts, scripts_workers = self.split_worker_scripts(scripts)
+        time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
         self.prepare_init_dbms(scripts)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
         pods = cfg.experiment.cluster.get_pods(

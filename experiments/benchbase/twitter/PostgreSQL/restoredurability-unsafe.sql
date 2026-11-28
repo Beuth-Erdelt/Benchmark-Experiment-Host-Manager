@@ -8,7 +8,6 @@
 --          full_page_writes, then a checkpoint writes all dirty buffers.
 --          restoredurability-unsafe.sh runs next and flushes the OS cache:
 --          files written while fsync was off are not flushed by the checkpoint.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM RESET fsync;
 ALTER SYSTEM RESET full_page_writes;

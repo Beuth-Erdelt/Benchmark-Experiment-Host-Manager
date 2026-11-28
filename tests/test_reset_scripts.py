@@ -166,9 +166,9 @@ def _resets(config) -> dict:
 class ResetCompletenessTest(unittest.TestCase):
     """Every DBMS of every benchmark CLI has a reset list whose files exist (M9)."""
 
-    def assert_complete(self, script: str, *argv: str, benchmark: str = None) -> None:
+    def assert_complete(self, script: str, *argv: str, benchmark: str = None, expected: dict = None) -> None:
         folder, configurations = _run_script(script, *argv)
-        expected = EXPECTED[script]
+        expected = expected or EXPECTED[script]
         self.assertEqual(set(_dbms_choices(script)) - NO_RESET, set(expected),
                          f'{script}: -dbms choices without an entry in EXPECTED')
         seen = set()
@@ -202,6 +202,12 @@ class ResetCompletenessTest(unittest.TestCase):
 
     def test_ssb(self):
         self.assert_complete('ssb.py')
+
+    def test_ssb_flat(self):
+        """-xsv flat resets only lineorder_flat, with its own script on every DBMS that has one."""
+        flat = {dbms: [name.replace('reset-ssb.sql', 'reset-ssb-flat.sql') for name in names]
+                for dbms, names in EXPECTED['ssb.py'].items()}
+        self.assert_complete('ssb.py', '-xsv', 'flat', expected=flat)
 
     def test_benchbase(self):
         for benchmark in ('tpcc', 'twitter', 'ycsb', 'chbenchmark', 'auctionmark', 'epinions', 'hyadapt', 'noop', 'otmetrics', 'resourcestresser', 'seats', 'sibench', 'smallbank', 'tatp', 'voter', 'wikipedia'):
@@ -347,10 +353,11 @@ class ExecResetScriptTest(unittest.TestCase):
             experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(experiments_configfolder=tmp_dir.name)))
 
     def test_all_missing(self):
+        """A script the folder does not have means nothing to do: skipped without a message (#982)."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(LoadingCoordinator(self.cfg).exec_reset_script('reset_1_1_1', ['nope.sql']), 0)
-        self.assertIn("reset scripts not in folder, skipped: nope.sql", out.getvalue())
+        self.assertNotIn("nope.sql", out.getvalue())
 
     def test_missing_one_is_dropped(self):
         class Stop(Exception):
@@ -371,7 +378,7 @@ class ExecResetScriptTest(unittest.TestCase):
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
         cluster.get_pods = lambda **kw: ['sut-pod']
-        cluster.kubectl = lambda command: None
+        cluster.label_pod = lambda pod, labels: True
         self.cfg.experiment.path = self.cfg.experiment.cluster.experiments_configfolder
         self.cfg.__dict__.update(
             path_experiment_docker='MonetDB', appname='bexhoma', code='1', num_tenants=0, tenant_per='',
@@ -379,7 +386,7 @@ class ExecResetScriptTest(unittest.TestCase):
                 'loadData': "cd /home/monetdb;printf 'user=monetdb\npassword=monetdb\n' > .monetdb;mclient demo < {scriptname}",
                 'template': {'JDBC': {'database': 'demo'}}},
             get_service_sut=lambda configuration: 'svc',
-            execute_command_in_pod_sut=lambda cmd, retry_interrupted=True: sent.append(cmd) or ('', '', ''))
+            execute_command_in_pod_sut=lambda cmd, retry_interrupted=True, report_exit=False: sent.append(cmd) or ('', '', ''))
         with (
             mock.patch.object(LoadingCoordinator, 'prepare_init_dbms'),
             contextlib.redirect_stdout(io.StringIO()),
@@ -395,14 +402,14 @@ class ExecResetScriptTest(unittest.TestCase):
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
         cluster.get_pods = lambda **kw: ['sut-pod']
-        cluster.kubectl = lambda command: None
+        cluster.label_pod = lambda pod, labels: True
         self.cfg.experiment.path = cluster.experiments_configfolder
         self.cfg.__dict__.update(
             appname='bexhoma', code='1', num_tenants=3, tenant_per=tenant_per, script_target='sut',
             dockertemplate={'loadData': 'psql -d {database} < {scriptname}',
                             'template': {'JDBC': {'database': 'postgres'}}},
             get_service_sut=lambda configuration: 'svc',
-            execute_command_in_pod_sut=lambda cmd, retry_interrupted=True: sent.append(cmd) or ('', '', ''))
+            execute_command_in_pod_sut=lambda cmd, retry_interrupted=True, report_exit=False: sent.append(cmd) or ('', '', ''))
         with (
             mock.patch.object(LoadingCoordinator, 'prepare_init_dbms'),
             contextlib.redirect_stdout(io.StringIO()),
@@ -457,6 +464,9 @@ class SchemaTenancyScriptsTest(unittest.TestCase):
             with (
                 self.subTest(dbms),
                 mock.patch.object(sys, 'argv', ['benchbase.py', 'run', *dbms, '-mtb', 'schema', '-mtn', '2']),
+                # not refused: fail instead of starting an experiment on the real cluster
+                mock.patch('bexhoma.clusters.Kubernetes', side_effect=AssertionError('reached the cluster')),
+                mock.patch('bexhoma.clusters.AWS', side_effect=AssertionError('reached the cluster')),
                 contextlib.redirect_stdout(io.StringIO()),
                 contextlib.redirect_stderr(stderr),
                 self.assertRaises(SystemExit) as exit_,
@@ -516,22 +526,22 @@ class ResetFailedRecordedTest(unittest.TestCase):
                        'reset-flush.sh': ('', 'flush timeout\ncommand terminated with exit code 1\n')}
             cluster = types.SimpleNamespace(
                 experiments_configfolder=tmp_dir, namespace='ns',
-                get_pods=lambda **kw: ['sut-pod'], kubectl=lambda command: None)
+                get_pods=lambda **kw: ['sut-pod'], label_pod=lambda pod, labels: True)
             cfg = types.SimpleNamespace(
                 configuration='MySQL-1', path_experiment_docker='MySQL', appname='bexhoma', code='1',
                 num_tenants=0, tenant_per='', script_target='sut',
                 dockertemplate={'loadData': 'mysql < {scriptname}', 'template': {'JDBC': {'database': 'ycsb'}}},
                 experiment=types.SimpleNamespace(cluster=cluster, path=tmp_dir, volume='ycsb'),
                 get_service_sut=lambda configuration: 'svc',
-                execute_command_in_pod_sut=lambda cmd, retry_interrupted=True: (
+                execute_command_in_pod_sut=lambda cmd, retry_interrupted=True, report_exit=False: (
                     '', *outputs['reset-flush.sh' if 'reset-flush.sh' in cmd else 'reset-ycsb.sql']))
             loader = LoadingCoordinator(cfg)
             with mock.patch.object(LoadingCoordinator, 'prepare_init_dbms'), \
                     contextlib.redirect_stdout(io.StringIO()) as out:
                 loader.exec_reset_script('reset_1_1_1', ['reset-ycsb.sql', 'reset-flush.sh', 'gone.sql'])
-        # a script not in the folder is skipped, not failed (as in loading)
+        # a script not in the folder is skipped silently, not failed (as in loading, #982)
         self.assertEqual(loader.last_reset_failed, ['reset-flush.sh'])
-        self.assertIn('not in folder, skipped: gone.sql', out.getvalue())
+        self.assertNotIn('gone.sql', out.getvalue())
         self.assertIn('FAILED: reset-flush.sh', out.getvalue())
 
 

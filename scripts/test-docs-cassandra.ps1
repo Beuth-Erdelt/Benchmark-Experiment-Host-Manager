@@ -34,7 +34,6 @@ bexhoma ycsb `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 128                      <# threads per benchmarking pod #> `
   -xop 1                        <# number of operations for the benchmark phase (in millions) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -44,7 +43,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra single  sf=1  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra single  sf=1  nbp=1"
 
 
 ####################################################
@@ -69,8 +68,6 @@ bexhoma ycsb `
   -xop 10                       <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -80,7 +77,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra_monitoring.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra single monitoring  sf=3  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra single monitoring  sf=3  nbp=1"
 
 
 ####################################################
@@ -105,8 +102,6 @@ bexhoma ycsb `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -118,7 +113,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra single PVC  sf=1  nbp=1  nc=2"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra single PVC  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -144,8 +139,6 @@ bexhoma ycsb `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -155,7 +148,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra_cluster.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra cluster 3  sf=1  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra cluster 3  sf=1  nbp=1"
 
 
 # Variant replication: 3 Cassandra nodes and replication factor 3
@@ -177,8 +170,6 @@ bexhoma ycsb `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -188,7 +179,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra_replica.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra cluster 3 replication 3  sf=1  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra cluster 3 replication 3  sf=1  nbp=1"
 
 
 # Variant replication: 3 Cassandra nodes, replication factor 3 and persistent storage
@@ -210,8 +201,6 @@ bexhoma ycsb `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -ar                           <# flush and wait for compactions before each benchmarking round #> `
   -lr 16Gi                      <# RAM limit for the SUT container #> `
   -rr 16Gi                      <# RAM requested for the SUT container #> `
@@ -223,7 +212,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cassandra_replica_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra cluster 3 replication 3 PVC  sf=1  nbp=1  nc=2"
+Write-ExperimentResult $LASTEXITCODE "YCSB Cassandra cluster 3 replication 3 PVC  sf=1  nbp=1  nc=2"
 
 
 ###########################################
@@ -231,4 +220,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB Cassandra clus
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

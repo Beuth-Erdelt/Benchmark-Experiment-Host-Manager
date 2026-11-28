@@ -23,15 +23,13 @@ bexhoma ycsb `
   -dbms PostgreSQL              <# DBMS under test #> `
   -xwl c                        <# YCSB workload template (c = 100% read) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   start 2>&1 | Out-File "$LOG_DIR\docs_ycsb_postgresql_start.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB start PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "YCSB start PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=ycsb
 kubectl delete all -l app=bexhoma,usecase=ycsb
 
@@ -41,9 +39,7 @@ bexhoma ycsb `
   -nlp 8                        <# number of data loader pods #> `
   -nlt 64                       <# threads per loader pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -51,7 +47,7 @@ bexhoma ycsb `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   load 2>&1 | Out-File "$LOG_DIR\docs_ycsb_postgresql_load.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB load PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "YCSB load PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=ycsb
 kubectl delete all -l app=bexhoma,usecase=ycsb
 
@@ -63,10 +59,8 @@ bexhoma ycsb `
   -nbp 8                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 64                       <# threads per benchmarking pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -ss                           <# skip loading phase (reuse existing data) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -75,7 +69,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_postgresql_run.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB run PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "YCSB run PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=ycsb
 kubectl delete all -l app=bexhoma,usecase=ycsb
 
@@ -90,15 +84,13 @@ kubectl delete all -l app=bexhoma,usecase=ycsb
 bexhoma benchbase `
   -dbms PostgreSQL              <# DBMS under test #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   start 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_start.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase start PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "Benchbase start PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=benchbase_tpcc
 kubectl delete all -l app=bexhoma,usecase=benchbase_tpcc
 
@@ -107,9 +99,7 @@ bexhoma benchbase `
   -nlp 8                        <# number of data loader pods #> `
   -nlt 64                       <# threads per loader pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -117,7 +107,7 @@ bexhoma benchbase `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   load 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_load.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase load PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "Benchbase load PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=benchbase_tpcc
 kubectl delete all -l app=bexhoma,usecase=benchbase_tpcc
 
@@ -128,10 +118,8 @@ bexhoma benchbase `
   -nbp 8                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 64                       <# threads per benchmarking pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -ss                           <# skip loading phase (reuse existing data) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -140,7 +128,7 @@ bexhoma benchbase `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_postgresql_run.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase run PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "Benchbase run PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=benchbase_tpcc
 kubectl delete all -l app=bexhoma,usecase=benchbase_tpcc
 
@@ -155,15 +143,13 @@ kubectl delete all -l app=bexhoma,usecase=benchbase_tpcc
 bexhoma hammerdb `
   -dbms PostgreSQL              <# DBMS under test #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   start 2>&1 | Out-File "$LOG_DIR\docs_hammerdb_postgresql_start.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] HammerDB start PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "HammerDB start PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=hammerdb_tpcc
 kubectl delete all -l app=bexhoma,usecase=hammerdb_tpcc
 
@@ -172,9 +158,7 @@ bexhoma hammerdb `
   -nlp 1                        <# number of data loader pods #> `
   -nlt 1                        <# threads per loader pod #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -182,7 +166,7 @@ bexhoma hammerdb `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   load 2>&1 | Out-File "$LOG_DIR\docs_hammerdb_postgresql_load.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] HammerDB load PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "HammerDB load PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=hammerdb_tpcc
 kubectl delete all -l app=bexhoma,usecase=hammerdb_tpcc
 
@@ -193,10 +177,8 @@ bexhoma hammerdb `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 64                       <# threads per benchmarking pod (virtual users) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -ss                           <# skip loading phase (reuse existing data) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -205,7 +187,7 @@ bexhoma hammerdb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hammerdb_postgresql_run.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] HammerDB run PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "HammerDB run PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=hammerdb_tpcc
 kubectl delete all -l app=bexhoma,usecase=hammerdb_tpcc
 
@@ -220,15 +202,13 @@ kubectl delete all -l app=bexhoma,usecase=hammerdb_tpcc
 bexhoma tpch `
   -dbms PostgreSQL              <# DBMS under test #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   start 2>&1 | Out-File "$LOG_DIR\docs_tpch_postgresql_start.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H start PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-H start PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-h
 kubectl delete all -l app=bexhoma,usecase=tpc-h
 
@@ -240,9 +220,7 @@ bexhoma tpch `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -250,7 +228,7 @@ bexhoma tpch `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   load 2>&1 | Out-File "$LOG_DIR\docs_tpch_postgresql_load.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H load PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-H load PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-h
 kubectl delete all -l app=bexhoma,usecase=tpc-h
 
@@ -264,10 +242,8 @@ bexhoma tpch `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -ss                           <# skip loading phase (reuse existing data) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -276,7 +252,7 @@ bexhoma tpch `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_postgresql_run.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H run PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-H run PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-h
 kubectl delete all -l app=bexhoma,usecase=tpc-h
 
@@ -291,15 +267,13 @@ kubectl delete all -l app=bexhoma,usecase=tpc-h
 bexhoma tpcds `
   -dbms PostgreSQL              <# DBMS under test #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   start 2>&1 | Out-File "$LOG_DIR\docs_tpcds_postgresql_start.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS start PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS start PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-ds
 kubectl delete all -l app=bexhoma,usecase=tpc-ds
 
@@ -311,9 +285,7 @@ bexhoma tpcds `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -321,7 +293,7 @@ bexhoma tpcds `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   load 2>&1 | Out-File "$LOG_DIR\docs_tpcds_postgresql_load.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS load PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS load PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-ds
 kubectl delete all -l app=bexhoma,usecase=tpc-ds
 
@@ -335,10 +307,8 @@ bexhoma tpcds `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -ss                           <# skip loading phase (reuse existing data) #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -347,7 +317,7 @@ bexhoma tpcds `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_postgresql_run.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS run PostgreSQL"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS run PostgreSQL"
 kubectl get all -l app=bexhoma,usecase=tpc-ds
 kubectl delete all -l app=bexhoma,usecase=tpc-ds
 
@@ -357,4 +327,5 @@ kubectl delete all -l app=bexhoma,usecase=tpc-ds
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

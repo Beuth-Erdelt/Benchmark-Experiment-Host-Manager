@@ -11,7 +11,6 @@
 --          database, which wins over the postgres command line (-c, also from
 --          --set); fsync and full_page_writes are server-wide only: given on the
 --          command line they keep their value and the check at the end fails.
---          No curly braces in this file: bexhoma may fill it with str.format().
 -- server-wide: fsync=on full_page_writes=on
 --          (server-wide only: bexhoma refuses to load when --set fixes them differently)
 

@@ -2,7 +2,7 @@
 
 This page describes how the Python code of Bexhoma is organised, so that you know where a change belongs.
 For what runs inside the Kubernetes cluster (SUT, loaders, benchmarkers, monitoring, dashboard), see [Concepts](Concepts.md#architecture).
-For adding a benchmark or a DBMS, see [Adding a Benchmark](Adding-a-Benchmark.md) and [Adding a DBMS](Adding-a-DBMS.md).
+For adding a benchmark or a DBMS, and for making a benchmark run on a DBMS, see [Concept: Modularity](Modularity.md).
 
 Bexhoma is an orchestrator. It runs on your machine, talks to the cluster through `kubectl` and the Kubernetes API, and never runs a benchmark itself: every loader, benchmarker and evaluation runs in a pod.
 
@@ -38,7 +38,7 @@ The package has three layers: benchmark-specific code builds on generic orchestr
 | | `configurations/` | `SutConfiguration`: one DBMS configuration and its helpers, see [Configuration](#configuration) |
 | | `evaluators/`, `collectors/` | generic base classes for the results of one experiment (evaluator) or of several (collector); `evaluators/logger.py` has `LogEvaluator`, which parses benchmarker logs and is the parent of every benchmark-specific evaluator |
 | | `monitoring_math.py` | reduces monitoring time series to one value per connection (counter metrics across pod restarts and leftover pods) |
-| | `report_writer.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `test_status.py` | the Markdown report and the checks it shows; they read only the result folder |
+| | `report_writer.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `expected_metrics.py`, `test_status.py` | the Markdown report and the checks it shows; they read only the result folder |
 | | `spec.py`, `spec_argv.py`, `environment.py` | catalog contract: validate an `experiment.yml`, build the command line, describe the cluster in `environment.yml` |
 | | `system_descriptors.py`, `ddl_parameters.py`, `load_durability.py` | read DBMS-specific settings from the cluster configuration and the script folders |
 | Cluster access | `clusters.py` | `Kubernetes` (and `AWS`): pods, jobs, deployments, PVCs, `kubectl exec`/`cp`, the dashboard and message queue |
@@ -96,7 +96,7 @@ A benchmark is one folder `bexhoma/benchmarks/<name>/`. Its `__init__.py` regist
 - `evaluator.py` and `collector.py`: reading one result folder and comparing several,
 - `catalog.py`, if the benchmark can be run from an `experiment.yml`.
 
-Generic code must not name a benchmark; `test_no_benchmark_in_generic.py` checks that. Details: [Adding a Benchmark](Adding-a-Benchmark.md).
+Generic code must not name a benchmark; `test_no_benchmark_in_generic.py` checks that. Details: [Adding a Benchmark](Modularity.md#adding-a-benchmark).
 
 ## DBMS
 

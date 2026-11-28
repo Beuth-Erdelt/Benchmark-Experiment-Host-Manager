@@ -57,7 +57,6 @@ bexhoma ycsb \
   -nbp 1 \
   -nbt 128 \
   -xop 1 \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -81,7 +80,6 @@ This
   * workload A = 50% read / 50% update (`-xwl`)
   * target throughput is 4 * 16384 (`-xnbf`, `-xtb`)
   * threads = 128 (`-nbt`)
-* tests if results match workflow (`-tr`)
 * shows a summary
 
 ### Status
@@ -282,8 +280,6 @@ bexhoma ycsb \
   -xop 10 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -488,7 +484,7 @@ YCSB SF=3
 ### Application Metrics
 
 Collecting application metrics for Cassandra is supported and included in the run above, for a single node and for a cluster.
-It is activated by `-m -mc -ma`.
+It is activated by `-m -ma`.
 A [cassandra_exporter](https://github.com/criteo/cassandra_exporter) sidecar next to each node reads JMX on `127.0.0.1:7199` and exposes the metrics on port 8080.
 The request rates need a phase longer than the scrape interval of 30 s; they show 0 for shorter ones.
 The metric set `cassandra` in [cluster.config](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s-cluster.config) contains:
@@ -538,8 +534,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -818,8 +812,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -1087,8 +1079,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -1359,8 +1349,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -1727,7 +1715,7 @@ DBMSBenchmarker cannot connect, so only YCSB is offered.
 
 ### Deployment
 
-* Single node: [deploymenttemplate-Cassandra.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-Cassandra.yml), one SUT pod with Cassandra, a `cassandra_exporter` and a cAdvisor sidecar.
+* Single node: [deploymenttemplate-Cassandra.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-Cassandra.yml), one SUT pod with Cassandra and a `cassandra_exporter`.
 * Cluster (`-nw` > 0): [deploymenttemplate-CassandraCluster.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-CassandraCluster.yml), a stateful set of nodes with a headless service.
   * The first worker is the seed.
   * The nodes start one after the other, as Cassandra refuses to bootstrap them in parallel, and bexhoma starts loading when the last one has joined.

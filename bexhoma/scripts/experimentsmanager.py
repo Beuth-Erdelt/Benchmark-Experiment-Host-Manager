@@ -17,6 +17,7 @@ from dbmsbenchmarker import *  # noqa: F403
 import logging
 import urllib3
 import argparse
+import sys
 import pandas as pd
 from tabulate import tabulate
 from datetime import datetime
@@ -181,7 +182,7 @@ def manage():
             experiment.stop_benchmarker()
             cluster.kubectl('delete all -l experiment='+args.experiment)
             # "all" does not include Secrets (TLS material of the SUTs)
-            cluster.kubectl('delete secret -l experiment='+args.experiment+',component=tls')
+            cluster.delete_secrets('experiment='+args.experiment+',component=tls')
     elif args.mode == 'summary':
         if args.experiment is not None:
             # -fe re-evaluates by executing a command inside the running dashboard pod,
@@ -228,6 +229,8 @@ def manage():
                     # if the original run crashed before reaching this point.
                     experiment.store_workflow_results()
                 experiment.show_summary(write_report=args.report)
+                # exit 1 when a test of the summary failed, like a run
+                sys.exit(experiment.tests_outcome())
     elif args.mode == 'dashboard':
         cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
         if args.action == 'start':
@@ -244,7 +247,6 @@ def manage():
             cluster.start_messagequeue()
     elif args.mode == 'localdashboard':
         cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
-        import sys
         resultfolder = cluster.config['benchmarker']['resultfolder']
         sys.argv += ['-r',resultfolder]
         sys.argv.remove('localdashboard')

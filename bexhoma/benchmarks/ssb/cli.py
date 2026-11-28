@@ -12,8 +12,9 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import sys
 from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.ssb.benchmark import SCHEMA_VARIANTS, QUERY_VARIANTS, DIMENSION_VARIANTS, resolve_dimension_folder
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts
 from bexhoma.system_descriptors import dbms_choices, dimension_dockers
@@ -35,7 +36,8 @@ def main() -> None:
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
     # argparse
-    parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
+    parser = argparse.ArgumentParser(description=description,
+                                     parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test (default: PostgreSQL, MonetDB, ClickHouse)', choices=dbms_choices('ssb'), default=[], nargs='*')
     parser.add_argument('-xsv',   '--xschema-variant', help='normal: star schema (4 dimensions + lineorder); flat: one denormalized table lineorder_flat, generated as flat files', choices=SCHEMA_VARIANTS, default='normal', dest='schema_variant')
@@ -49,6 +51,7 @@ def main() -> None:
     parser.add_argument('-xic',   '--xinit-constraints', help='add primary-key and foreign-key constraints after loading (star schema only)', action='store_true', default=False, dest='init_constraints')
     parser.add_argument('-xis',   '--xinit-statistics', help='run ANALYZE after loading', action='store_true', default=False, dest='init_statistics')
     parser.add_argument('-xrcp',  '--xrecreate-parameter', help='with -xqv random: draw new random query parameters for each stream', action='store_true', default=False, dest='recreate_parameter')
+    parser.add_argument('-xrd',   '--xrecreate-data', help='generate the raw data again although it exists on the shared data volume, e.g. to measure the data generator (-mc); the new files replace the old ones atomically, so a loader of a parallel configuration keeps reading complete files', action='store_true', default=False, dest='recreate_data')
     parser.add_argument('-xshq',  '--xshuffle-queries', help='shuffle query execution order independently per stream', action='store_true', default=False, dest='shuffle_queries')
     parser.add_argument('-xaq',   '--xactive-queries', help='comma-separated 1-based query numbers to run, e.g. 1,4,7 for Q1.1, Q2.1, Q3.1 (all other queries are set inactive in the query config uploaded to the cluster; unset = run all 13 queries)', default='', dest='active_queries')
     parser.add_argument('-xdfe',  '--xduckdb-force-execution', help='run queries on PostgreSQL tables in pg_duckdb\'s DuckDB engine (PgDuckDB only); off by default, so they run in PostgreSQL\'s own executor', action='store_true', default=False, dest='duckdb_force_execution')
@@ -151,7 +154,7 @@ def main() -> None:
     experiment.set_default_loading_parameters(
         SF = SF,
         STORE_RAW_DATA = 1,
-        STORE_RAW_DATA_RECREATE = 0,
+        STORE_RAW_DATA_RECREATE = int(args.recreate_data),
         BEXHOMA_SYNCH_LOAD = 1,
         BEXHOMA_SYNCH_GENERATE = 1,
         SSB_SCHEMA_VARIANT = schema_variant,
@@ -191,8 +194,7 @@ def main() -> None:
     ### branch for workflows
     ##############
     experiment.add_benchmark_list(list_clients)
-    experiment.process()
-    exit()
+    sys.exit(experiment.process())
 
 
 if __name__ == '__main__':

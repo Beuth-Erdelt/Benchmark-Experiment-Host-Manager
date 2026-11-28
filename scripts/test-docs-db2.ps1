@@ -38,7 +38,6 @@ bexhoma tpch `
   -xis                          <# gather optimizer statistics (RUNSTATS) after data load #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -51,7 +50,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_db2_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H DB2 storage  sf=1"
+Write-ExperimentResult $LASTEXITCODE "TPC-H DB2 storage  sf=1"
 
 
 #### TPC-H refresh stream
@@ -64,7 +63,6 @@ bexhoma tpch `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# gather optimizer statistics (RUNSTATS) after data load #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rss 30Gi                     <# size of the persistent volume claim #> `
@@ -75,7 +73,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_db2_refresh.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H DB2 refresh  sf=1  ne=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-H DB2 refresh  sf=1  ne=3"
 
 
 #### TPC-DS with all post-load steps, persistent storage, reset
@@ -89,7 +87,6 @@ bexhoma tpcds `
   -xis                          <# gather optimizer statistics (RUNSTATS) after data load #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -102,7 +99,7 @@ bexhoma tpcds `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_db2_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS DB2 storage  sf=1"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS DB2 storage  sf=1"
 
 
 #### YCSB workload a, persistent storage, reset
@@ -120,7 +117,6 @@ bexhoma ycsb `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 32                       <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -133,7 +129,7 @@ bexhoma ycsb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_db2_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB DB2 workload a  sf=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB DB2 workload a  sf=1"
 
 
 #### YCSB workload e (scans with LIMIT)
@@ -151,7 +147,6 @@ bexhoma ycsb `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 32                       <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rss 30Gi                     <# size of the persistent volume claim #> `
@@ -161,7 +156,7 @@ bexhoma ycsb `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_db2_workload_e.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB DB2 workload e  sf=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB DB2 workload e  sf=1"
 
 
 #### Benchbase tpcc (profile db2 of the bexhoma image, the only Benchbase benchmark with a Db2 config)
@@ -176,7 +171,6 @@ bexhoma benchbase `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 16                       <# threads per benchmarking pod #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 12Gi                      <# RAM limit for the SUT container (Db2 uses at most 8 GB) #> `
   -rr 12Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete any existing PVC for the SUT before starting #> `
@@ -189,7 +183,7 @@ bexhoma benchbase `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_tpcc_db2_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase DB2 tpcc  sf=16"
+Write-ExperimentResult $LASTEXITCODE "Benchbase DB2 tpcc  sf=16"
 
 
 ###########################################
@@ -197,4 +191,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase DB2 tpcc 
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

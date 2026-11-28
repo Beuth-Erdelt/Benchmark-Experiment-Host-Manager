@@ -91,7 +91,6 @@ bexhoma ycsb \
   -nbt 64 \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_databaseservice.log
 ```
@@ -114,7 +113,6 @@ This
       * target throughput is `s` * 16384
       * threads = 64/`m` (`-nbt`)
     * with a maximum of 1 DBMS per time (`-ms`) (plus 1 for the placeholder)
-* tests if results match workflow (`-tr`)
 * shows a summary
 
 ### Status
@@ -290,8 +288,7 @@ This forwards ports, so you have
 
 [Monitoring](Monitoring.md) can be activated for DBMS only (`-m`) or for all components (`-mc`).
 
-The `-mc` option is mandatory here: The sidecar container approach is not working (since bexhoma does not manage the deployment), so either you have Prometheus / Node exporter already installed in your cluster or a daemonset is needed.
-Moreover the SUT itself cannot be monitored, since it is outside of the cluster.
+The `-mc` option is needed here: the SUT itself cannot be monitored, since it is outside of the cluster, so only the other components (loader, benchmarker) have system metrics.
 For further explanation see the monitoring section of this documentation.
 
 The following run skips loading (`-sl`), as the data of the run above is still present in the database, and monitors the components (`-m -mc`):
@@ -315,7 +312,6 @@ bexhoma ycsb \
   -mc \
   -ms $BEXHOMA_MS \
   -sl \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_databaseservice_monitoring.log
 ```
@@ -462,7 +458,6 @@ bexhoma ycsb \
   -m \
   -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
@@ -770,7 +765,6 @@ bexhoma benchbase \
   -nbp 1,2 \
   -nbt 16 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_databaseservice.log
 ```
@@ -935,7 +929,6 @@ bexhoma benchbase \
   -nbt 16 \
   -ms $BEXHOMA_MS \
   -sl \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_databaseservice_execution.log
 ```
@@ -1093,7 +1086,6 @@ bexhoma tpch \
   -mc \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_databaseservice.log
 ```
@@ -1314,7 +1306,6 @@ bexhoma tpch \
   -ms $BEXHOMA_MS \
   -sl \
   -t 1200 \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_databaseservice_execution.log
 ```
@@ -1518,7 +1509,6 @@ bexhoma tpch \
   -mc \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
@@ -1744,7 +1734,6 @@ bexhoma tpch \
   -mc \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -1937,7 +1926,6 @@ bexhoma tpch \
   -nlt 8 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_databaseservice_refresh.log
 ```

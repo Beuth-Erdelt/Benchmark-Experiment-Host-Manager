@@ -11,7 +11,6 @@
 --          The citus.* settings of the schema script are meant for the queries
 --          and stay. Used for both schema variants: it reports every table it finds.
 --          No VACUUM/ANALYZE here: statistics are -xis (initstatistics-ssb*.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Persist the loaded data now, not during the first queries
 CHECKPOINT;

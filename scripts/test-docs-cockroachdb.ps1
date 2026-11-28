@@ -37,7 +37,6 @@ bexhoma ycsb `
   -nwr 3                        <# replication factor #> `
   -xop 1                        <# number of operations for the benchmark phase (in millions) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -47,7 +46,7 @@ bexhoma ycsb `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cockroachdb.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB CockroachDB  sf=1  nw=3"
+Write-ExperimentResult $LASTEXITCODE "YCSB CockroachDB  sf=1  nw=3"
 
 
 ####################################################
@@ -73,9 +72,7 @@ bexhoma ycsb `
   -nwr 3                        <# replication factor #> `
   -xop 10                       <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -85,7 +82,7 @@ bexhoma ycsb `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cockroachdb_monitoring.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB CockroachDB ingestion  sf=1  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB CockroachDB ingestion  sf=1  nbp=1"
 
 
 # Application metrics (-ma): run in scripts/test-docs-appmetrics.ps1, logs docs_ycsb_cockroachdb_appmetrics.log and docs_benchbase_cockroachdb_appmetrics.log
@@ -114,9 +111,7 @@ bexhoma ycsb `
   -nwr 3                        <# replication factor #> `
   -xop 1                        <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete and recreate the PVC at experiment start #> `
@@ -128,7 +123,7 @@ bexhoma ycsb `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cockroachdb_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB CockroachDB storage  sf=1  nbp=1  nc=2"
+Write-ExperimentResult $LASTEXITCODE "YCSB CockroachDB storage  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -154,9 +149,7 @@ bexhoma ycsb `
   -nwr 3                        <# replication factor #> `
   -xop 10                       <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -166,7 +159,7 @@ bexhoma ycsb `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_cockroachdb_scale.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB CockroachDB scale  sf=10  nbp=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB CockroachDB scale  sf=10  nbp=1"
 
 
 ####################################################
@@ -186,7 +179,6 @@ bexhoma benchbase `
   -nw 3                         <# number of worker nodes #> `
   -nwr 3                        <# replication factor #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
@@ -196,7 +188,7 @@ bexhoma benchbase `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_cockroachdb.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase CockroachDB simple  sf=16  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase CockroachDB simple  sf=16  nbp=1,2"
 
 
 # Benchbase TPC-C: scaling the clients, with application metrics
@@ -212,9 +204,7 @@ bexhoma benchbase `
   -nwr 3                        <# number of worker node replicas #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 100Gi                    <# size of the persistent volume claim #> `
@@ -224,7 +214,7 @@ bexhoma benchbase `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_cockroachdb_scale.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase CockroachDB complex  sf=128  nbp=1,2,4,8"
+Write-ExperimentResult $LASTEXITCODE "Benchbase CockroachDB complex  sf=128  nbp=1,2,4,8"
 
 
 # Benchbase TPC-C: scaling the clients, on persistent storage
@@ -240,9 +230,7 @@ bexhoma benchbase `
   -nwr 3                        <# replication factor #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete and recreate the PVC at experiment start #> `
@@ -254,7 +242,7 @@ bexhoma benchbase `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_cockroachdb_scale_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase CockroachDB storage  sf=128  nbp=1,2,4,8"
+Write-ExperimentResult $LASTEXITCODE "Benchbase CockroachDB storage  sf=128  nbp=1,2,4,8"
 
 
 ###########################################
@@ -262,4 +250,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase Cockroach
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

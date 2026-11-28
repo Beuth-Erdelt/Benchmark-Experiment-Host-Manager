@@ -10,7 +10,6 @@
 --          timing of TiDB's auto-analyze job. Benchbase loads into the
 --          database of the JDBC configuration (test), which loadData also uses,
 --          so table names stay unqualified.
---          No curly braces in this file: bexhoma fills it with str.format().
 
 -- step 1 (statistics)
 ANALYZE TABLE customer;

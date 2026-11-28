@@ -8,7 +8,6 @@
 --          PostgreSQL script: CHECKPOINT, query_to_xml (so the tables are
 --          listed), pg_stat_wal, the source column of pg_settings. No
 --          load settings to restore: -xld has no effect on CedarDB.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SHOW synchronous_commit;
 

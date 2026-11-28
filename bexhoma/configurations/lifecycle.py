@@ -68,6 +68,41 @@ def init_containers_without_storage(init_containers: list) -> list:
     return [c for c in init_containers if c['name'] in INIT_CONTAINERS_WITHOUT_STORAGE]
 
 
+def record_manifest_containers(deployment_infos: dict, manifest: list) -> None:
+    """
+    Record the init containers and the Jobs of a final SUT manifest in ``deployment_infos``.
+
+    Read from the manifest as it is deployed, after every edit (e.g. a SUT
+    without storage keeps only some init containers). For each Deployment and
+    StatefulSet already in ``deployment_infos``, sets ``init_containers``;
+    ``containers`` (regular containers only) stays as recorded while editing.
+    Each Job is recorded under ``deployment_infos['job'][<component label>]``
+    with ``name``, ``containers`` and ``init_containers``. A Job's pods carry
+    the same component label as a StatefulSet's (e.g. CockroachDB's
+    ``cluster-init`` job, ``component=worker``), so they are told apart by the
+    Job's name.
+
+    :param deployment_infos: :attr:`SutConfiguration.deployment_infos`, changed in place.
+    :param manifest: The parsed objects of the manifest.
+    """
+    deployment_infos['job'] = {}
+    kinds = {'Deployment': 'deployment', 'StatefulSet': 'statefulset'}
+    for obj in manifest:
+        if not isinstance(obj, dict) or obj.get('kind') not in ('Deployment', 'StatefulSet', 'Job'):
+            continue
+        component = (obj.get('metadata', {}).get('labels') or {}).get('component', '')
+        pod_spec = obj.get('spec', {}).get('template', {}).get('spec', {}) or {}
+        init_containers = [c['name'] for c in (pod_spec.get('initContainers') or [])]
+        if obj['kind'] == 'Job':
+            deployment_infos['job'][component] = {
+                'name': obj['metadata']['name'],
+                'containers': [c['name'] for c in (pod_spec.get('containers') or [])],
+                'init_containers': init_containers,
+            }
+        elif component in deployment_infos.get(kinds[obj['kind']], {}):
+            deployment_infos[kinds[obj['kind']]][component]['init_containers'] = init_containers
+
+
 def blackbox_targets(application_monitoring: dict, tenant_per: str, num_tenants: int) -> str:
     """
     Return the blackbox probe targets of the application monitoring of a SUT.
@@ -217,6 +252,10 @@ class LifecycleManager:
     ) -> None:
         """Start a Prometheus monitoring deployment for this configuration.
 
+        It scrapes the application exporters (``-ma``) and, when the cluster has
+        no preinstalled Prometheus, the cAdvisor daemonset bexhoma deployed.
+        System metrics never come from a container inside the SUT pod.
+
         :param app: App label.
         :param component: Component label (default ``'monitoring'``).
         :param experiment: Experiment code.
@@ -224,8 +263,7 @@ class LifecycleManager:
         """
         cfg = self._config
         if not cfg.experiment.monitoring_active or (
-                cfg.experiment.cluster.monitor_cluster_active
-                and cfg.experiment.cluster.monitor_cluster_exists
+                cfg.experiment.cluster.monitor_cluster_exists
                 and not cfg.monitor_app_active):
             return
         if len(app) == 0:
@@ -275,20 +313,10 @@ class LifecycleManager:
                         dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
                         dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
                         envs = dep['spec']['template']['spec']['containers'][0]['env']
-                        prometheus_config = f"""global:
+                        prometheus_config = """global:
   scrape_interval: 15s
 
-scrape_configs:
-  - job_name: '{name_sut}'
-    scrape_interval: {cfg.prometheus_interval}
-    scrape_timeout: {cfg.prometheus_timeout}
-    static_configs:
-      - targets: ['{name_sut}:9300']
-  - job_name: 'monitor-gpu'
-    scrape_interval: {cfg.prometheus_interval}
-    scrape_timeout: {cfg.prometheus_timeout}
-    static_configs:
-      - targets: ['{name_sut}:9400']"""
+scrape_configs:"""
                         if cfg.monitor_app_active:
                             if 'monitor' in cfg.dockertemplate:
                                 for monitor_component, application_monitoring in cfg.dockertemplate['monitor'].items():
@@ -325,14 +353,8 @@ scrape_configs:
         replacement: {name_monitor_application}:9500"""
                                     elif ('headless' in application_monitoring
                                           and application_monitoring['headless']):
-                                        endpoints_cluster = []
-                                        endpoints_worker = cfg.get_worker_endpoints()
-                                        worker_idx = 0
-                                        for endpoint in endpoints_worker:
-                                            if endpoint in endpoints_cluster:
-                                                print(f"{configuration:30s}: found worker endpoint (cAdvisor) for application monitoring {endpoint} (already monitored by cluster)")
-                                                continue
-                                            print(f"{configuration:30s}: found worker endpoint (cAdvisor) for application monitoring {endpoint} (added to Prometheus) of sidecar container")
+                                        for endpoint in cfg.get_worker_endpoints():
+                                            print(f"{configuration:30s}: found worker endpoint for application monitoring {endpoint} (added to Prometheus)")
                                             prometheus_config += f"""
   - job_name: 'monitor-app-{endpoint}'
     scrape_interval: {cfg.prometheus_interval}
@@ -340,7 +362,6 @@ scrape_configs:
     metrics_path: /_status/vars
     static_configs:
       - targets: ['{endpoint}:8080']"""
-                                            worker_idx += 1
                                     else:
                                         prometheus_config += """
   - job_name: 'monitor-app'
@@ -355,33 +376,20 @@ scrape_configs:
                                             app_label=cfg.docker.lower() + '-app',
                                             prometheus_interval=cfg.prometheus_interval,
                                             prometheus_timeout=cfg.prometheus_timeout)
-                        endpoints_cluster = cfg.experiment.cluster.get_service_endpoints(
-                            service_name="bexhoma-service-monitoring-default")
-                        ep_idx = 0
-                        for endpoint in endpoints_cluster:
-                            print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
-                            prometheus_config += f"""
-  - job_name: 'monitor-gpu-{endpoint}'
-    scrape_interval: {cfg.prometheus_interval}
-    scrape_timeout: {cfg.prometheus_timeout}
-    static_configs:
-      - targets: ['{endpoint}:9300']"""
-                            ep_idx += 1
-                        if len(endpoints_cluster) == 0:
-                            endpoints_worker = cfg.get_worker_endpoints()
-                            worker_ep_idx = 0
-                            for endpoint in endpoints_worker:
-                                if endpoint in endpoints_cluster:
-                                    print(f"{configuration:30s}: found worker endpoint (cAdvisor) for monitoring GPUs of {endpoint} (already monitored by cluster)")
-                                    continue
-                                print(f"{configuration:30s}: found worker endpoint (cAdvisor) for monitoring GPUs of {endpoint} (added to Prometheus) of sidecar container")
+                        if not cfg.experiment.cluster.monitor_cluster_exists:
+                            # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
+                            endpoints_cluster = cfg.experiment.cluster.get_service_endpoints(
+                                service_name="bexhoma-service-monitoring-default")
+                            for endpoint in endpoints_cluster:
+                                print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
                                 prometheus_config += f"""
-  - job_name: 'monitor-gpu-{endpoint}'
+  - job_name: 'monitor-cadvisor-{endpoint}'
     scrape_interval: {cfg.prometheus_interval}
     scrape_timeout: {cfg.prometheus_timeout}
     static_configs:
       - targets: ['{endpoint}:9300']"""
-                                worker_ep_idx += 1
+                        if prometheus_config.endswith('scrape_configs:'):
+                            prometheus_config += ' []'
                         for env_idx, env_item in enumerate(envs):
                             if env_item['name'] == 'BEXHOMA_SERVICE':
                                 dep['spec']['template']['spec']['containers'][0]['env'][env_idx]['value'] = name_sut
@@ -570,21 +578,10 @@ scrape_configs:
         :rtype: str
         """
         cfg = self._config
-        context = cfg.experiment.cluster.context
-        app = cfg.appname
-        component = 'sut'
-        experiment = cfg.get_experiment_name()
-        configuration = cfg.configuration
         name = cfg.generate_component_name(
-            app=app, component=component,
-            experiment=experiment, configuration=configuration)
-        ports = cfg.experiment.cluster.get_ports_of_service(
-            app=app, component=component,
-            experiment=experiment, configuration=configuration)
-        forward = ['kubectl', f'--context {context}',
-                   'port-forward', 'service/' + name]
-        forward.extend(ports)
-        return " ".join(forward)
+            app=cfg.appname, component='sut',
+            experiment=cfg.get_experiment_name(), configuration=cfg.configuration)
+        return cfg.experiment.generate_port_forward(name)
 
     def start_sut(
         self,
@@ -1097,15 +1094,6 @@ scrape_configs:
                             override = cfg.resources.get(f'{kind}_{statefulset_type}') or {}
                             for resource_name, resource_value in override.items():
                                 c['resources'][kind][resource_name] = resource_value
-                    elif (not cfg.monitoring_active
-                          or cfg.experiment.cluster.monitor_cluster_active
-                          or cfg.experiment.cluster.monitor_cluster_exists):
-                        if container['name'] == 'cadvisor':
-                            del result[key]['spec']['template']['spec']['containers'][i_container]
-                            cfg.deployment_infos['statefulset'][statefulset_type]['containers'].pop()
-                        if container['name'] == 'dcgm-exporter':
-                            del result[key]['spec']['template']['spec']['containers'][i_container]
-                            cfg.deployment_infos['statefulset'][statefulset_type]['containers'].pop()
                 if 'volumes' in dep['spec']['template']['spec']:
                     for j, vol in enumerate(dep['spec']['template']['spec']['volumes']):
                         if vol['name'] == 'bxw':
@@ -1231,13 +1219,11 @@ scrape_configs:
                     dep['spec']['selector']['experiment'] = experiment
                     dep['spec']['selector']['dbms'] = cfg.docker
                     dep['spec']['selector']['volume'] = cfg.volume
-                if not cfg.monitoring_active or (
-                        cfg.experiment.cluster.monitor_cluster_exists
-                        and not cfg.monitor_app_active):
+                if not (cfg.monitoring_active and cfg.monitor_app_active):
                     # port-dbms/port-bus/port-web and port-sut-* are functional
                     # (SUT connectivity / Hardware benchmark traffic), not
-                    # monitoring sidecars, so they survive this monitoring-only
-                    # port cleanup - unlike e.g. port-monitoring (cadvisor).
+                    # application monitoring, so they survive this monitoring-only
+                    # port cleanup - unlike e.g. port-monitoring-application.
                     for i, ports in reversed(list(enumerate(dep['spec']['ports']))):
                         if ('name' in ports
                                 and ports['name'] not in SERVICE_PORT_NAMES_ALWAYS_KEPT
@@ -1328,15 +1314,6 @@ scrape_configs:
                                 # keep the unresolved placeholder for connections.config/summary display
                                 cfg.dockerimage = result[key]['spec']['template']['spec']['containers'][i_container]['image'].replace(
                                     "BEXHOMA_PACKAGE_VERSION", __version__)
-                    elif (not cfg.monitoring_active
-                          or cfg.experiment.cluster.monitor_cluster_active
-                          or cfg.experiment.cluster.monitor_cluster_exists):
-                        if container['name'] == 'cadvisor':
-                            del result[key]['spec']['template']['spec']['containers'][i_container]
-                            cfg.deployment_infos['deployment'][deployment_type]['containers'].pop()
-                        if container['name'] == 'dcgm-exporter':
-                            del result[key]['spec']['template']['spec']['containers'][i_container]
-                            cfg.deployment_infos['deployment'][deployment_type]['containers'].pop()
                 if ('volumes' in dep['spec']['template']['spec']
                         and dep['spec']['template']['spec']['volumes'] is not None):
                     for i, vol in reversed(list(enumerate(
@@ -1363,8 +1340,6 @@ scrape_configs:
                         if vol['name'] == 'benchmark-data-volume':
                             if not use_data:
                                 del result[key]['spec']['template']['spec']['volumes'][i]
-                        if 'hostPath' in vol and not cfg.monitoring_active:
-                            del result[key]['spec']['template']['spec']['volumes'][i]
                 if 'initContainers' in result[key]['spec']['template']['spec']:
                     if not use_storage:
                         kept = init_containers_without_storage(
@@ -1511,6 +1486,8 @@ scrape_configs:
                 apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
         # what the whole SUT requests (SUT pod plus all StatefulSets), for the summary
         cfg.connection_parameter['resources_total'] = sum_requested_resources(result)
+        # init containers and Jobs as deployed, so their logs get stored too
+        record_manifest_containers(cfg.deployment_infos, result)
         with open(deployment_experiment, "w+") as stream:
             try:
                 stream.write(yaml.dump_all(result))

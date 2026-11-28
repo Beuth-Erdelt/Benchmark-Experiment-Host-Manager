@@ -7,7 +7,6 @@
 --          before the check script): back to the configured values (template
 --          and --set arguments), which may be less durable than the load was.
 --          Resets the server and the database setting of synchronous_commit.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM RESET synchronous_commit;
 ALTER SYSTEM RESET fsync;

@@ -31,7 +31,6 @@ source ./scripts/testfunctions.sh
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -57,7 +56,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -74,7 +72,7 @@ bexhoma tpch \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].maintenance_work_mem=2GB \
   run &>$LOG_DIR/docs_tpch_pgduckdb.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB  sf=1"
+report_result $? "TPC-H PgDuckDB  sf=1"
 
 
 ####################################################
@@ -93,9 +91,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB  sf=1"
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 150Gi                    size of the persistent volume claim
@@ -121,9 +117,7 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 150Gi \
@@ -140,7 +134,7 @@ bexhoma tpch \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].maintenance_work_mem=2GB \
   run &>$LOG_DIR/docs_tpch_pgduckdb_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB monitoring  sf=10"
+report_result $? "TPC-H PgDuckDB monitoring  sf=10"
 
 
 ####################################################
@@ -160,7 +154,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB monitoring  sf=10"
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -189,7 +182,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -208,7 +200,7 @@ bexhoma tpch \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].maintenance_work_mem=2GB \
   run &>$LOG_DIR/docs_tpch_pgduckdb_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB storage  sf=1  nc=2"
+report_result $? "TPC-H PgDuckDB storage  sf=1  nc=2"
 
 
 ####################################################
@@ -226,7 +218,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB storage  sf=1  nc=2"
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -251,7 +242,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -268,7 +258,7 @@ bexhoma tpch \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].maintenance_work_mem=2GB \
   run &>$LOG_DIR/docs_tpch_pgduckdb_postgresql_engine.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB PostgreSQL engine  sf=1"
+report_result $? "TPC-H PgDuckDB PostgreSQL engine  sf=1"
 
 
 #### TPC-H Refresh Stream (Example-TPC-H.md)
@@ -283,7 +273,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB PostgreSQL engine  sf=1
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -299,14 +288,13 @@ bexhoma tpch \
   -nlt 8 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpch_pgduckdb_refresh.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB refresh  sf=1  ne=3"
+report_result $? "TPC-H PgDuckDB refresh  sf=1  ne=3"
 
 
 ###########################################
@@ -314,4 +302,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H PgDuckDB refresh  sf=1  ne=3"
 ###########################################
 
 
+report_total
 clean_logs

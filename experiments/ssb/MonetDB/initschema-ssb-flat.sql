@@ -8,7 +8,6 @@
 --          customer, supplier and part columns without their keys, in the column
 --          order the generator writes (images/ssb/generator/flat.awk).
 --          lo_orderdate and lo_commitdate are dates.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE lineorder_flat (
     lo_orderkey         BIGINT       NOT NULL,

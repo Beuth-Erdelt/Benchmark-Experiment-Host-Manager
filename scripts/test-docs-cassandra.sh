@@ -22,7 +22,7 @@ source ./scripts/testfunctions.sh
 # Main example: single host Cassandra, quick, without monitoring
 # -dbms Cassandra               DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -33,7 +33,6 @@ source ./scripts/testfunctions.sh
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 128                      threads per benchmarking pod
 # -xop 1                        number of operations for the benchmark phase (in millions)
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -55,7 +54,6 @@ bexhoma ycsb \
   -nbp 1 \
   -nbt 128 \
   -xop 1 \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -63,7 +61,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single  sf=1  nbp=1"
+report_result $? "YCSB Cassandra single  sf=1  nbp=1"
 
 
 ####################################################
@@ -74,7 +72,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single  sf=1  nbp=1"
 # Monitoring: single host Cassandra with application metrics, at least 1 minute of benchmarking
 # -dbms Cassandra               DBMS under test
 # -sf 3                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -87,8 +85,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single  sf=1  nbp=1"
 # -xop 10                       number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -112,8 +108,6 @@ bexhoma ycsb \
   -xop 10 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -121,7 +115,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single monitoring  sf=3  nbp=1"
+report_result $? "YCSB Cassandra single monitoring  sf=3  nbp=1"
 
 
 ####################################################
@@ -132,7 +126,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single monitoring  sf=3
 # Persistent storage: single host Cassandra
 # -dbms Cassandra               DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -145,8 +139,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single monitoring  sf=3
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -172,8 +164,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -183,7 +173,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single PVC  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Cassandra single PVC  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -194,7 +184,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single PVC  sf=1  nbp=1
 # Variant cluster: 3 Cassandra nodes
 # -dbms Cassandra               DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -208,8 +198,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra single PVC  sf=1  nbp=1
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -234,8 +222,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -244,13 +230,13 @@ bexhoma ycsb \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra_cluster.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3  sf=1  nbp=1"
+report_result $? "YCSB Cassandra cluster 3  sf=1  nbp=1"
 
 
 # Variant replication: 3 Cassandra nodes and replication factor 3
 # -dbms Cassandra               DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -265,8 +251,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3  sf=1  nbp=1"
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -292,8 +276,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -302,13 +284,13 @@ bexhoma ycsb \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra_replica.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3 replication 3  sf=1  nbp=1"
+report_result $? "YCSB Cassandra cluster 3 replication 3  sf=1  nbp=1"
 
 
 # Variant replication: 3 Cassandra nodes, replication factor 3 and persistent storage
 # -dbms Cassandra               DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -323,8 +305,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3 replication 3
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           flush and wait for compactions before each benchmarking round
 # -lr 16Gi                      RAM limit for the SUT container
 # -rr 16Gi                      RAM requested for the SUT container
@@ -352,8 +332,6 @@ bexhoma ycsb \
   -xop 5 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -ar \
   -lr 16Gi \
   -rr 16Gi \
@@ -364,7 +342,7 @@ bexhoma ycsb \
   -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_cassandra_replica_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3 replication 3 PVC  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Cassandra cluster 3 replication 3 PVC  sf=1  nbp=1  nc=2"
 
 
 ###########################################
@@ -372,4 +350,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Cassandra cluster 3 replication 3
 ###########################################
 
 
+report_total
 clean_logs

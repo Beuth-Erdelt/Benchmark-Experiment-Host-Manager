@@ -7,7 +7,6 @@
 --          by hammerdb.py). Steps of the reset contract (docs/DBMS.md):
 --          1 statistics, 2 persist, 3 counters. ANALYZE and the SQL stats
 --          reset are cluster-wide.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 ANALYZE customer;

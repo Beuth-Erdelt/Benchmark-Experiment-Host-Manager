@@ -8,7 +8,6 @@
 --          so far and the non-default configuration. Load settings (-xld) are
 --          restored before, by restoredurability-*.sql.
 --          No VACUUM/ANALYZE here: statistics are -xis (initstatistics-tpch.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SHOW synchronous_commit;
 

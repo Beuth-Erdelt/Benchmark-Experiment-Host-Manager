@@ -10,7 +10,6 @@
 --          that differ from the defaults.
 --          Load settings (-xld) are restored before, by restoredurability-*.sql.
 --          The schema is the current one (CURRENT_SCHEMA of /tmp/bexhoma-session.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Version and logging mode
 SELECT banner_full FROM v$version;

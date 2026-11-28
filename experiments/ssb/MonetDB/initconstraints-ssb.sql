@@ -8,7 +8,6 @@
 --          MonetDB does not support multiple actions in a single ALTER TABLE
 --          statement; each constraint is applied as a separate statement.
 --          Dimensions come before lineorder, which references them.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE customer
     ADD PRIMARY KEY (c_custkey);

@@ -1,8 +1,19 @@
 # Plan: software quality: lint, docs checks, shared argument checks, CI
 
-Status: written 2026-11-22. **S1, S3, S5, S7 done 2026-11-23**, merged in #931 (CI on `dev` green, the
-Python 3.10 job passes, diff coverage reported 74% on the PR). **S2 done 2026-11-24** on branch
-`software-quality-s2` (not pushed), except long lines. Open: S4, S6, and S7's blocking switch.
+Status: written 2026-11-22. **Done as a plan 2026-11-28**: what is left is tracked as issues.
+- **S1, S3, S5, S7 done 2026-11-23**, merged in #931 (CI on `dev` green, the Python 3.10 job passes, diff
+  coverage reported 74% on the PR).
+- **S2 done 2026-11-24**, merged in #933, except long lines.
+- **S7's blocking switch done 2026-11-28** (#957): the diff-coverage step has no `continue-on-error`
+  any more, a pull request into `dev` below 80% diff coverage fails.
+- Issues for the rest:
+  - #958: S4, one argument check; found on the way: `ssb/cli.py` runs neither check in `main()`, and
+    `agent/harness/submit.py` drops the exit code of `run()`.
+  - #959: S6, split `work_benchmark_list()`.
+  - #960: smaller leftovers: E501, star imports (F403/F405, 49 `noqa`), imports below code (E402, 28),
+    shadowed built-ins (A001/A002, 8, needs a decision), type checks.
+The text below is the plan as written; the issues are the current state.
+
 S2 as done (5 commits):
 - step 1: `__all__` of `experiments/base.py` named three classes that do not exist (star import raised);
   `.format()` arguments no template used (no placeholder was lost); `not in`/`is not`; 18 calls of the
@@ -15,8 +26,8 @@ S2 as done (5 commits):
 - Left with `noqa`, not part of S2: star imports and imports below code (F403/F405/E402, structural, about 77)
   and argument names that shadow built-ins (A002, public). E501 stays unselected: long lines only in modules
   that change anyway.
-- S7 is still `continue-on-error`: this branch changes hundreds of untested lines mechanically, so its own
-  diff coverage is low. Switch it to blocking in a small PR after this one is merged.
+- S7 stayed `continue-on-error` while S2 was open (its branch changed hundreds of untested lines
+  mechanically, so its own diff coverage was low); switched to blocking after #933, see #957.
 Deviations of S1, S3, S5, S7 from the text below:
 - S1: E501, UP032 and F401 are not selected yet (1,268 findings, fixed in bulk by S2 and then enabled);
   the other 204 findings carry `# noqa`. Ruff runs in its own CI job `lint`.

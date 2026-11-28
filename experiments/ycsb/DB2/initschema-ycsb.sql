@@ -13,7 +13,6 @@
 --          sized by the self-tuning memory manager), so the ten fields of
 --          VARCHAR(3000) fit into one row; the field length is set by the
 --          workload (default 100).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE BUFFERPOOL bp32k SIZE AUTOMATIC PAGESIZE 32K;
 

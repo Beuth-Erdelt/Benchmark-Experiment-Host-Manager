@@ -11,8 +11,9 @@ Copyright (C) 2023 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import sys
 from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts, tenancy_error
 from bexhoma.system_descriptors import dbms_choices
 from dbmsbenchmarker import *  # noqa: F403
@@ -32,7 +33,8 @@ def main() -> None:
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.
     """
     # argparse
-    parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
+    parser = argparse.ArgumentParser(description=description,
+                                     parents=[make_base_parser(unused=QUERY_CLIENT_SPLIT_UNUSED)])
     parser.add_argument('mode', help='experiment phase: profile import, run queries, start SUT only, load data, empty tables, or summarize results', choices=['profiling', 'run', 'start', 'load', 'empty', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test', choices=dbms_choices('tpcds'), default=[], nargs='*')
     parser.add_argument('-xlit',  '--xlimit-import-table', help='import only this table (useful for partial re-loads)', default='', dest='limit_import_table')
@@ -44,6 +46,7 @@ def main() -> None:
     parser.add_argument('-xis',   '--xinit-statistics', help='run ANALYZE / UPDATE STATISTICS after loading', action='store_true', default=False, dest='init_statistics')
     parser.add_argument('-xcol',  '--xinit-columns', help='use columnar storage (Citus only)', action='store_true', default=False, dest='init_columns')
     parser.add_argument('-xrcp',  '--xrecreate-parameter', help='regenerate random query parameters for each stream', action='store_true', default=False, dest='recreate_parameter')
+    parser.add_argument('-xrd',   '--xrecreate-data', help='generate the raw data again although it exists on the shared data volume, e.g. to measure the data generator (-mc); the new files replace the old ones atomically, so a loader of a parallel configuration keeps reading complete files', action='store_true', default=False, dest='recreate_data')
     parser.add_argument('-xshq',  '--xshuffle-queries', help='shuffle query execution order independently per stream', action='store_true', default=False, dest='shuffle_queries')
     parser.add_argument('-xaq',   '--xactive-queries', help='comma-separated 1-based query numbers to run, e.g. 3,5,6,7 (all other queries are set inactive in the query config uploaded to the cluster; unset = run all queries as defined in the query config file)', default='', dest='active_queries')
     parser.add_argument('-xve',   '--xverbose-explain', help='run and print configured EXPLAIN statements after each benchmark query (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='verbose_explain')
@@ -150,7 +153,7 @@ def main() -> None:
     experiment.set_default_loading_parameters(
         SF = SF,
         STORE_RAW_DATA = 1,
-        STORE_RAW_DATA_RECREATE = 0,
+        STORE_RAW_DATA_RECREATE = int(args.recreate_data),
         BEXHOMA_SYNCH_LOAD = 1,
         BEXHOMA_SYNCH_GENERATE = 1,
         TRANSFORM_RAW_DATA = 1,
@@ -185,8 +188,7 @@ def main() -> None:
     ### branch for workflows
     ##############
     experiment.add_benchmark_list(list_clients)
-    experiment.process()
-    exit()
+    sys.exit(experiment.process())
 
 
 if __name__ == '__main__':

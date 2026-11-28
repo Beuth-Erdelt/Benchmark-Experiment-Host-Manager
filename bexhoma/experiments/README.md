@@ -183,7 +183,8 @@ Delegates to `extract_job_timing(jobname, container)`:
 
 ```python
 def extract_job_timing(self, jobname, container):
-    # Scans {path}/*.{container}.log for files whose name starts with jobname
+    # Scans {path} for files named exactly <jobname>-<5 characters>.{container}.log
+    # (process() refuses job names of more than 57 characters, which Kubernetes would cut)
     # From each file, regex-extracts:
     #   BEXHOMA_START:(\d+)   (Unix epoch, measured after sync barriers)
     #   BEXHOMA_END:(\d+)
@@ -595,7 +596,12 @@ def show_summary(self, experiment, write_report: bool = False):
 | `### Application Metrics` | from `show_summary_header()`'s `monitoring_applications` — still prints directly |
 | `self.evaluator.record_tests(...)` | records metric-column/workflow pass/fail tests (see §9c2) |
 | `report_writer.write_markdown_report(...)` | only when `write_report=True` — writes `report/*.md` (§9h) |
-| `experiment._print_test_summary()` | `### Tests` pass/fail table |
+| `experiment._print_test_summary()` | `### Tests` pass/fail table; adds to `_tests_printed` / `_tests_failed`, which are never reset |
+
+After all summaries, `ExperimentBase.process()` calls `tests_outcome()`: it prints
+`Test successful!` or `Tests failed: N of M` and returns `1` if a test failed (skipped
+tests and warnings do not fail). The entry scripts exit with that code, so a run with a
+failed test exits 1.
 
 ### 9c. The hooks
 

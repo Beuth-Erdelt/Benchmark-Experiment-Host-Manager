@@ -20,7 +20,6 @@ images/tpch/
 ├── loader_mysql/
 │   ├── Dockerfile         — MySQL loader image
 │   ├── loader.sh          — loads .tbl via mysql LOAD DATA LOCAL INFILE
-│   ├── loader-parallel.sh — alternative using mysqlsh util.import_table (inactive)
 │   └── README.md          — environment variable reference + execution flow
 ├── loader_mariadb/
 │   ├── Dockerfile         — MariaDB loader image
@@ -64,7 +63,6 @@ of them.
 | `TRANSFORM_RAW_DATA` strips trailing `|` in generator | dbgen appends a trailing delimiter; stripping it at generation time avoids needing it in every loader variant |
 | MySQL/MariaDB loaders override BEXHOMA_DATABASE with BEXHOMA_VOLUME | MySQL needs the database name from a separate Bexhoma volume variable that differs from the generic BEXHOMA_DATABASE |
 | PostgreSQL loader has full multi-tenant support | TPC-H is used in schema/database isolation experiments; MySQL/MariaDB/MonetDB loaders do not have this |
-| `loader-parallel.sh` in loader_mysql is inactive | It uses `mysqlsh util.import_table` which collects all partitions from all pods into one loader (pod 1 only); the active `loader.sh` uses `mysql LOAD DATA` per pod independently |
 
 ## Per-DBMS loader differences
 

@@ -6,7 +6,6 @@
 -- Purpose: Create indexes after data loading (-xii): the foreign key columns of
 --          lineorder for the joins, and the dimension columns the 13 SSB queries
 --          filter on (region/nation/city, mfgr/category/brand, year/month/week).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX ON public.lineorder (lo_orderdate);
 CREATE INDEX ON public.lineorder (lo_custkey);

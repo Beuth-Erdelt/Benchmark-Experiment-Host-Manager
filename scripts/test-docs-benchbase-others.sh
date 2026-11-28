@@ -30,7 +30,6 @@ source ./scripts/testfunctions.sh
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 16                       threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -45,12 +44,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 16 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_twitter_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase twitter simple  sf=16  nbp=1"
+report_result $? "Benchbase twitter simple  sf=16  nbp=1"
 
 
 #### Benchbase Twitter Scale (Example-Benchbase-Others.md)
@@ -63,9 +61,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase twitter simple  sf=16  nbp=1
 # -nbp 1,2,4,8                  benchmarking pod counts to sweep (comma-separated)
 # -nbt 160                      threads per benchmarking pod
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 1600Gi                   size of the persistent volume claim
@@ -83,9 +79,7 @@ bexhoma benchbase \
   -nbp 1,2,4,8 \
   -nbt 160 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 128Gi \
   -rr 128Gi \
   -rss 1600Gi \
@@ -93,7 +87,7 @@ bexhoma benchbase \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_twitter_scale.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase twitter scale  sf=1600  nbp=1,2,4,8"
+report_result $? "Benchbase twitter scale  sf=1600  nbp=1,2,4,8"
 
 
 #### Benchbase CH-benCHmark Simple (Example-Benchbase-Others.md)
@@ -106,7 +100,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase twitter scale  sf=1600  nbp=
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 100                      threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -121,12 +114,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 100 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_chbenchmark_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase chbenchmark simple  sf=10  nbp=1"
+report_result $? "Benchbase chbenchmark simple  sf=10  nbp=1"
 
 
 #### Benchbase CH-benCHmark Scale (Example-Benchbase-Others.md)
@@ -139,7 +131,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase chbenchmark simple  sf=10  n
 # -nbp 1,2,5,10                 benchmarking pod counts to sweep (comma-separated)
 # -nbt 100                      threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 100Gi                    size of the persistent volume claim
@@ -156,28 +147,26 @@ bexhoma benchbase \
   -nbp 1,2,5,10 \
   -nbt 100 \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 128Gi \
   -rr 128Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_chbenchmark_scale.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase chbenchmark scale  sf=100  nbp=1,2,5,10"
+report_result $? "Benchbase chbenchmark scale  sf=100  nbp=1,2,5,10"
 
 
 #### Benchbase YCSB Workload C (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl c                        YCSB workload template (c = 100%% read)
+# -xwl c                        YCSB workload template (c = 100% read)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -193,26 +182,24 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_c.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload c  sf=1000  nbp=1,2"
+report_result $? "Benchbase YCSB workload c  sf=1000  nbp=1,2"
 
 
 #### Benchbase YCSB Workload A (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -228,26 +215,24 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_a.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload a  sf=1000  nbp=1,2"
+report_result $? "Benchbase YCSB workload a  sf=1000  nbp=1,2"
 
 
 #### Benchbase YCSB Workload B (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl b                        YCSB workload template (b = 95%% read / 5%% update)
+# -xwl b                        YCSB workload template (b = 95% read / 5% update)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -263,26 +248,24 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_b.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload b  sf=1000  nbp=1,2"
+report_result $? "Benchbase YCSB workload b  sf=1000  nbp=1,2"
 
 
 #### Benchbase YCSB Workload D (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl d                        YCSB workload template (d = 95%% read / 5%% insert)
+# -xwl d                        YCSB workload template (d = 95% read / 5% insert)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -298,26 +281,24 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_d.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload d  sf=1000  nbp=1"
+report_result $? "Benchbase YCSB workload d  sf=1000  nbp=1"
 
 
 #### Benchbase YCSB Workload E (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl e                        YCSB workload template (e = 95%% scan / 5%% insert)
+# -xwl e                        YCSB workload template (e = 95% scan / 5% insert)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -333,26 +314,24 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_e.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload e  sf=1000  nbp=1"
+report_result $? "Benchbase YCSB workload e  sf=1000  nbp=1"
 
 
 #### Benchbase YCSB Workload F (Example-Benchbase-Others.md)
 # -dbms PostgreSQL              DBMS under test
 # -sf 1000                      scaling factor (controls database size)
 # -xbt ycsb                     Benchbase benchmark type
-# -xwl f                        YCSB workload template (f = 50%% read / 50%% read-modify-write)
+# -xwl f                        YCSB workload template (f = 50% read / 50% read-modify-write)
 # -xsd 5                        benchmark duration in minutes
 # -xtb 1024                     base ops/s used to compute the throughput target (2^10)
 # -xnbf 16                      throughput target as a multiple of the base ops/s
 # -nlt 64                       threads per loader pod
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 32                       threads per benchmarking pod
-# -tr                           verify result meets basic sanity requirements
 # -rss 1000Gi                   size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -368,12 +347,11 @@ bexhoma benchbase \
   -nlt 64 \
   -nbp 1,2 \
   -nbt 32 \
-  -tr \
   -rss 1000Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_ycsb_f.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload f  sf=1000  nbp=1,2"
+report_result $? "Benchbase YCSB workload f  sf=1000  nbp=1,2"
 
 
 #### Benchbase auctionmark Simple (Example-Benchbase-Others.md)
@@ -386,7 +364,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase YCSB workload f  sf=1000  nb
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -401,12 +378,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_auctionmark_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase auctionmark simple  sf=1  nbp=1"
+report_result $? "Benchbase auctionmark simple  sf=1  nbp=1"
 
 
 #### Benchbase epinions Simple (Example-Benchbase-Others.md)
@@ -419,7 +395,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase auctionmark simple  sf=1  nb
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -434,12 +409,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_epinions_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase epinions simple  sf=1  nbp=1"
+report_result $? "Benchbase epinions simple  sf=1  nbp=1"
 
 
 #### Benchbase hyadapt Simple (Example-Benchbase-Others.md)
@@ -452,7 +426,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase epinions simple  sf=1  nbp=1
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -467,12 +440,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_hyadapt_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase hyadapt simple  sf=1  nbp=1"
+report_result $? "Benchbase hyadapt simple  sf=1  nbp=1"
 
 
 #### Benchbase noop Simple (Example-Benchbase-Others.md)
@@ -485,7 +457,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase hyadapt simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -500,12 +471,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_noop_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase noop simple  sf=1  nbp=1"
+report_result $? "Benchbase noop simple  sf=1  nbp=1"
 
 
 #### Benchbase otmetrics Simple (Example-Benchbase-Others.md)
@@ -518,7 +488,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase noop simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -533,12 +502,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_otmetrics_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase otmetrics simple  sf=1  nbp=1"
+report_result $? "Benchbase otmetrics simple  sf=1  nbp=1"
 
 
 #### Benchbase resourcestresser Simple (Example-Benchbase-Others.md)
@@ -551,7 +519,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase otmetrics simple  sf=1  nbp=
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -566,12 +533,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_resourcestresser_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase resourcestresser simple  sf=1  nbp=1"
+report_result $? "Benchbase resourcestresser simple  sf=1  nbp=1"
 
 
 #### Benchbase seats Simple (Example-Benchbase-Others.md)
@@ -584,7 +550,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase resourcestresser simple  sf=
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -599,12 +564,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_seats_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase seats simple  sf=1  nbp=1"
+report_result $? "Benchbase seats simple  sf=1  nbp=1"
 
 
 #### Benchbase sibench Simple (Example-Benchbase-Others.md)
@@ -617,7 +581,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase seats simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -632,12 +595,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_sibench_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase sibench simple  sf=1  nbp=1"
+report_result $? "Benchbase sibench simple  sf=1  nbp=1"
 
 
 #### Benchbase smallbank Simple (Example-Benchbase-Others.md)
@@ -650,7 +612,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase sibench simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -665,12 +626,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_smallbank_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase smallbank simple  sf=1  nbp=1"
+report_result $? "Benchbase smallbank simple  sf=1  nbp=1"
 
 
 #### Benchbase tatp Simple (Example-Benchbase-Others.md)
@@ -683,7 +643,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase smallbank simple  sf=1  nbp=
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -698,12 +657,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_tatp_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase tatp simple  sf=1  nbp=1"
+report_result $? "Benchbase tatp simple  sf=1  nbp=1"
 
 
 #### Benchbase voter Simple (Example-Benchbase-Others.md)
@@ -716,7 +674,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase tatp simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -731,12 +688,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_voter_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase voter simple  sf=1  nbp=1"
+report_result $? "Benchbase voter simple  sf=1  nbp=1"
 
 
 #### Benchbase wikipedia Simple (Example-Benchbase-Others.md)
@@ -749,7 +705,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase voter simple  sf=1  nbp=1"
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 4                        threads per benchmarking pod
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 10Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -764,12 +719,11 @@ bexhoma benchbase \
   -nbp 1 \
   -nbt 4 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 10Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_wikipedia_simple.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase wikipedia simple  sf=1  nbp=1"
+report_result $? "Benchbase wikipedia simple  sf=1  nbp=1"
 
 
 ###########################################
@@ -777,4 +731,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase wikipedia simple  sf=1  nbp=
 ###########################################
 
 
+report_total
 clean_logs

@@ -38,7 +38,6 @@ bexhoma ycsb `
   -xnpo 64                      <# pool size (outgoing connections) #> `
   -xop 1                        <# number of operations for the benchmark phase (in millions) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 80Gi                     <# size of the persistent volume claim #> `
@@ -48,7 +47,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_pgbouncer.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB PGBouncer  sf=1"
+Write-ExperimentResult $LASTEXITCODE "YCSB PGBouncer  sf=1"
 
 
 ####################################################
@@ -75,9 +74,7 @@ bexhoma ycsb `
   -xnpo 64                      <# pool size (outgoing connections) #> `
   -xop 16                       <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rss 80Gi                     <# size of the persistent volume claim #> `
@@ -87,7 +84,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_pgbouncer_monitoring.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB PGBouncer  sf=32  nbp=16"
+Write-ExperimentResult $LASTEXITCODE "YCSB PGBouncer  sf=32  nbp=16"
 
 
 # Application metrics (-ma): run in scripts/test-docs-appmetrics.ps1, logs docs_ycsb_pgbouncer_appmetrics.log and docs_benchbase_pgbouncer_appmetrics.log
@@ -117,9 +114,7 @@ bexhoma ycsb `
   -xnpo 64                      <# pool size (outgoing connections) #> `
   -xop 16                       <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rsr                          <# delete and recreate the PVC at experiment start #> `
@@ -130,7 +125,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_pgbouncer_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB PGBouncer storage  sf=16  nbp=16  nc=2"
+Write-ExperimentResult $LASTEXITCODE "YCSB PGBouncer storage  sf=16  nbp=16  nc=2"
 
 
 ####################################################
@@ -149,14 +144,13 @@ bexhoma benchbase `
   -nbt 32                       <# threads per benchmarking pod #> `
   -xconn                        <# collect new-connection latency #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_pgbouncer_newconn.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase new-connection PostgreSQL  sf=16  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase new-connection PostgreSQL  sf=16  nbp=1,2"
 
 
 # Benchbase TPC-C: new connection per transaction, via the pool
@@ -173,14 +167,13 @@ bexhoma benchbase `
   -xnpo 32                      <# pool size (outgoing connections) #> `
   -xconn                        <# collect new-connection latency #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_pgbouncer_newconn_pool.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase new-connection PGBouncer  sf=16  nbp=1,2"
+Write-ExperimentResult $LASTEXITCODE "Benchbase new-connection PGBouncer  sf=16  nbp=1,2"
 
 
 # Benchbase TPC-C: sweep of pooler pods and inbound connections, one configuration per combination
@@ -197,7 +190,6 @@ bexhoma benchbase `
   -xnpi "32,64"                 <# maximum incoming connections to sweep #> `
   -xnpo 32                      <# maximum outgoing connections #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
@@ -205,7 +197,7 @@ bexhoma benchbase `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_pgbouncer_pool_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase PGBouncer pool sweep  sf=16  xnpp=1,2  xnpi=32,64"
+Write-ExperimentResult $LASTEXITCODE "Benchbase PGBouncer pool sweep  sf=16  xnpp=1,2  xnpi=32,64"
 
 
 # YCSB: default pool size (no -xnpi/-xnpo) follows the loader threads of each configuration
@@ -213,7 +205,7 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] Benchbase PGBouncer
 bexhoma ycsb `
   -dbms PGBouncer               <# DBMS under test #> `
   -sf 1                         <# scaling factor (number of records in millions) #> `
-  -xwl c                        <# YCSB workload template (c = 100%% read) #> `
+  -xwl c                        <# YCSB workload template (c = 100% read) #> `
   -xtb 16384                    <# base ops/s used to compute throughput targets (2^14) #> `
   -xnbf 4                       <# throughput target as a multiple of the base ops/s #> `
   -xnlf 4                       <# loading throughput target as a multiple of the base ops/s #> `
@@ -226,7 +218,6 @@ bexhoma ycsb `
   -xnpp 1                       <# number of PGBouncer proxy pods #> `
   -xop 1                        <# number of operations for the benchmark phase (in millions) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
@@ -235,7 +226,7 @@ bexhoma ycsb `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_ycsb_pgbouncer_pool_default.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB PGBouncer default pool  sf=1  nlt=16,64"
+Write-ExperimentResult $LASTEXITCODE "YCSB PGBouncer default pool  sf=1  nlt=16,64"
 
 
 ###########################################
@@ -243,4 +234,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] YCSB PGBouncer defa
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

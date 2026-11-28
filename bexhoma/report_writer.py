@@ -72,6 +72,7 @@ import pandas as pd
 import yaml
 
 from bexhoma import evaluators
+from bexhoma import expected_metrics
 from bexhoma import failure_timeline
 from bexhoma import missing_metrics
 from bexhoma import sut_restarts
@@ -178,6 +179,10 @@ _FILE_KINDS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
      "Output of each Prometheus fetch bexhoma ran in the dashboard pod, one file "
      "per connection and component - a `Metrics missing for` line marks a "
      "metric that returned no data and was filled with zeros."),
+    ("metrics-expected", "Expected Metrics", ("bexhoma-metrics-expected.csv",),
+     "Every metric file a fetch was going to write (connection, component, metric, "
+     "window, fetched or copied); `report/metrics-check.csv` gives the status of "
+     "each row in this folder."),
     ("other", "Other Result Files", ("*",),
      "Further raw outputs of the benchmark driver and evaluator that no tier-2 "
      "page aggregates directly."),
@@ -240,7 +245,7 @@ quoting any number, not after:
 | `Data parameters as requested` | A reused volume was loaded with other DDL or loading values than requested (e.g. another storage engine, shard count, script variant or post-load variant): the listed configurations ran on the volume's values, so their results describe those, not the requested ones - compare configurations only by the values they ran with | `connections.md`'s `volume_check` and the summary's Data Parameters of Reused Volumes |
 | `Loader pods without errors` | A loader pod of the listed configurations failed (exit code != 0, e.g. a refused connection or an OOM kill), a loading job counted failed pods, or a loader reported a unit (table, chunk) whose ingest failed or whose reported row count differs from the expected one: their data may be incomplete, so every metric of these configurations is in doubt | the summary's Loader Pods with Errors, and the `bexhoma-loading-<configuration>-<code>-*.describe.log` and `*.sensor.log` files |
 | `Loading completed without failures` | The load of the listed configurations failed for the named reason (e.g. the SUT restarted during loading, scripts could not be uploaded): the data may be incomplete; the volume is not marked as loaded and will not be reused | the summary's Failed Loading and `connections.md`'s `loading_failed` |
-| `Init scripts without errors` | A loading script of the listed configurations failed or was missing (schema, constraints, indexes, statistics, the final checks that restore load relaxations), or a reused volume was loaded with failed scripts: tables, keys or indexes may be missing, statistics stale or relaxations still active - their results may not describe the intended setup | the `bexhoma-loading-<configuration>-<script>-*.stderr.log` files and the summary's Init Scripts with Errors |
+| `Init scripts without errors` | A loading script of the listed configurations failed or did not run (schema, constraints, indexes, statistics, the final checks that restore load relaxations), or a reused volume was loaded with failed scripts: tables, keys or indexes may be missing, statistics stale or relaxations still active - their results may not describe the intended setup | the `bexhoma-loading-<configuration>-<script>-*.stderr.log` files and the summary's Init Scripts with Errors |
 | `Geo Times [s]` / `Power@Size [~Q/h]` / `Throughput@Size` contains 0 or NaN | That metric column is incomplete for at least one row - for DBMSBenchmarker usually because a query failed somewhere, which removes it from every row; the note under the Per Phase table says which | `benchmarking.md`'s Per Phase table, Query Completion per Phase, and Per Phase (Complete Phases Only) for the phases that still measured every query |
 | `{component} contains 0 or NaN in CPU [CPUs]` | Monitoring data for that component/phase | `monitoring.md` |
 | `Monitoring metrics missing` | The listed metrics returned no data from Prometheus and were filled with zeros - their values in `monitoring.md` are not measurements. Skipped (not failed) when every gap has an `expected` reason; a warning when the remaining gaps have a `warning` reason (a metric whose series needs activity, e.g. disk I/O, is missing for pods that were scraped) | `monitoring.md`'s Missing Metrics |
@@ -1162,6 +1167,10 @@ def write_markdown_report(
     result_dir = Path(benchmark.evaluator.path)
     report_dir = result_dir / "report"
     report_dir.mkdir(parents=True, exist_ok=True)
+    # status of every expected metric, as the summary's test saw it (before the -rp cleanup)
+    expected_result = getattr(experiment, '_expected_metrics_result', None)
+    if expected_result is not None and expected_result.rows:
+        expected_metrics.write_check(report_dir / "metrics-check.csv", expected_result)
 
     connections_index = _connections_index(df_connections)
     written_sections: list[dict] = []
@@ -1209,7 +1218,8 @@ def write_markdown_report(
         _write_tier2_file(
             report_dir, "monitoring.md", "monitoring",
             "SUT CPU/RAM/application monitoring, and the full catalog of every collected metric.",
-            monitoring_sections, connections_index, _provenance_lines(groups, ("monitoring", "metrics-fetch")),
+            monitoring_sections, connections_index,
+            _provenance_lines(groups, ("monitoring", "metrics-fetch", "metrics-expected")),
         )
         written_sections.append({"title": "Monitoring", "file": "monitoring.md", "description": "CPU/RAM/application metrics, Ceph storage when the SUT's volume is on Ceph, plus the full metric catalog (all configured Prometheus metrics, not just the curated few)."})
 

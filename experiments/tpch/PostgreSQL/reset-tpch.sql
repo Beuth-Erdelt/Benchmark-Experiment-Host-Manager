@@ -12,7 +12,6 @@
 --          elapsed time per statement on stdout; VERBOSE reports page/tuple
 --          counts as NOTICEs, which psql sends to stderr. Whole database, so
 --          every tenant schema is covered.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 \timing on
 

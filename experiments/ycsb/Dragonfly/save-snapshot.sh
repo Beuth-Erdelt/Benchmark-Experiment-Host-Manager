@@ -9,7 +9,6 @@
 #          (docs/DBMS.md): 1 statistics, 2 persist, 3 counters. SAVE runs
 #          twice with a 5-second delay to ensure the snapshot is written to
 #          disk.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 # step 1 (statistics): n/a - key-value store without optimizer statistics
 

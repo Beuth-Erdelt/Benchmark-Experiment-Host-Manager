@@ -33,6 +33,7 @@ import math
 from typing import TYPE_CHECKING, Tuple, Optional
 
 from bexhoma import evaluators
+from bexhoma import expected_metrics
 from bexhoma import missing_metrics
 from bexhoma import test_status
 from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable_window, read_connections,
@@ -336,20 +337,26 @@ class ExperimentBase():
         self.evaluators: dict = {}                                        # benchmark.name → evaluator instance
         self._test_results: list[tuple[bool, str]] = []                  # collected (passed, label) pairs for show_summary; passed: True/False/None/test_status.WARNING
         self._runtime_test_results: list[tuple[bool, str]] = []          # failures detected before show_summary rebuilds its test list
+        self._tests_printed = 0                                          # tests printed by all summaries of this process (never reset)
+        self._tests_failed = 0                                           # failed tests among them; non-zero makes process() return 1
+        self.exit_code = 0                                               # what process() returned: 1 if a test failed
         self._benchmark_rounds_starting: dict[str, tuple[str, datetime]] = {}  # configuration → (round counter key, submission time) until all round pods started
         self._image_pull_waits_seen: set[str] = set()                    # loading pods already reported as waiting for their image
         self.set_eval_parameters(code = self.code)
-    def process(self) -> None:
+    def process(self) -> int:
         """
         Run the experiment according to self.args.mode.
 
         Dispatches to the appropriate workflow branch (start, load, summary,
         or the default full benchmark run) and prints timing information.
+
+        :return: exit code for the entry script: ``1`` if a test of the summary
+            failed, ``0`` otherwise
+        :rtype: int
         """
         self.resolve_ddl_parameters()
         self.expand_resource_cells()
-        # should results be tested for validity?
-        test_result = self.args.test_result
+        self.check_job_name_lengths()
         if self.args.mode == 'start':
             start = default_timer()
             start_datetime = str(datetime.now())
@@ -412,6 +419,7 @@ class ExperimentBase():
             print("{:30s}: starts at {} ({})".format("Experiment", start_datetime, start))
             print("{:30s}: {}".format("Experiment", self.workload['info']))
             self.warn_missing_reset_scripts()
+            self.notice_missing_post_load_scripts()
             # persist workflow_planned before work_benchmark_list() so a crash mid-run
             # (e.g. during cube building on resume) still leaves it in queries.config
             self.store_workflow_results()
@@ -427,11 +435,26 @@ class ExperimentBase():
             self.evaluate_results()
             self.store_workflow_results()
             # zip() skipped: causes OOM (exit code 137) in large experiments
-            if test_result and self._has_result_files():
-                test_result_code = self.test_results()
-                if test_result_code == 0:
-                    print("Test successful!")
             self._show_summary_or_abort_note()
+        self.exit_code = self.tests_outcome()
+        return self.exit_code
+    def tests_outcome(self) -> int:
+        """Print the outcome of all tests printed by this process and return the exit code.
+
+        Every summary prints its tests with :meth:`_print_test_summary`, which
+        counts them; a mixed experiment prints one block per benchmark.
+        Skipped tests and warnings do not fail.
+
+        :return: ``1`` if a test failed, ``0`` otherwise
+        :rtype: int
+        """
+        failed, printed = getattr(self, '_tests_failed', 0), getattr(self, '_tests_printed', 0)
+        if failed:
+            print(f"\nTests failed: {failed} of {printed}")
+            return 1
+        if printed:
+            print("\nTest successful!")
+        return 0
     def _has_result_files(self) -> bool:
         """Whether the result folder has the files a summary is built from.
 
@@ -444,8 +467,91 @@ class ExperimentBase():
         return all(os.path.isfile(self.result_filename_local(name))
                    for name in ('queries.config', 'connections.config'))
 
+    #: Result file with the failed tests found while the experiment ran (one reason per entry).
+    RUNTIME_FAILURES_FILE = 'bexhoma-runtime-failures.json'
+
+    def _record_runtime_failure(self, reason: str) -> None:
+        """Record a failed test found while the experiment ran, once per reason.
+
+        The reasons are also written to :attr:`RUNTIME_FAILURES_FILE` in the result
+        folder, so a later ``bexhoma summary`` shows them as well
+        (:meth:`runtime_test_results`).
+
+        :param reason: Label of the failed test.
+        """
+        if (False, reason) in self._runtime_test_results:
+            return
+        self._runtime_test_results.append((False, reason))
+        filename = self._runtime_failures_filename()
+        if filename is None:
+            # stand-ins without a result folder; the reason is kept in memory
+            return
+        try:
+            reasons = self._read_runtime_failures(filename)
+            if reason not in reasons:
+                reasons.append(reason)
+                tmp_filename = filename + '.tmp'
+                with open(tmp_filename, 'w', encoding='utf-8') as handle:
+                    json.dump(reasons, handle, indent=2)
+                os.replace(tmp_filename, filename)
+        except OSError as exc:
+            print(f"{'Experiment':30s}: runtime failure not stored in the result folder: {exc}")
+
+    def _runtime_failures_filename(self):
+        """Path of :attr:`RUNTIME_FAILURES_FILE`, or ``None`` without an existing result folder.
+
+        :rtype: str | None
+        """
+        folder = getattr(self, 'path', '')
+        if not folder or not os.path.isdir(folder):
+            return None
+        return self.result_filename_local(self.RUNTIME_FAILURES_FILE)
+
+    @staticmethod
+    def _read_runtime_failures(filename: str) -> list:
+        """The reasons stored in a :attr:`RUNTIME_FAILURES_FILE`; empty if there is none.
+
+        :param filename: Path of the file.
+        :rtype: list[str]
+        """
+        if not os.path.isfile(filename):
+            return []
+        try:
+            with open(filename, encoding='utf-8') as handle:
+                reasons = json.load(handle)
+        except (OSError, ValueError):
+            return []
+        return [str(reason) for reason in reasons] if isinstance(reasons, list) else []
+
+    def runtime_test_results(self) -> list:
+        """Failed tests found while the experiment ran: in memory and stored in the result folder.
+
+        A summary built later (``bexhoma summary``) has nothing in memory; the
+        stored reasons are its only source. Each reason appears once.
+
+        :return: ``(False, reason)`` pairs.
+        :rtype: list[tuple[bool, str]]
+        """
+        results = list(getattr(self, '_runtime_test_results', []))
+        filename = self._runtime_failures_filename()
+        for reason in (self._read_runtime_failures(filename) if filename else []):
+            if (False, reason) not in results:
+                results.append((False, reason))
+        return results
+
+    def _record_runtime_gaps(self) -> None:
+        """Record what the cluster layer gave up on while the experiment ran as failed tests.
+
+        So far: pod logs that could not be stored (:meth:`bexhoma.clusters.Kubernetes.store_pod_log`).
+        A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
+        a missing loader log would otherwise go unnoticed.
+        """
+        for filename in sorted(set(getattr(getattr(self, 'cluster', None), 'logs_not_stored', []) or [])):
+            self._record_runtime_failure(f"Pod log stored: {filename}")
+
     def _show_summary_or_abort_note(self) -> None:
         """Print the summary, or a short one when the experiment ended before its first result."""
+        self._record_runtime_gaps()
         if self._has_result_files():
             self.show_summary(write_report=getattr(self.args, 'write_report', False))
         else:
@@ -463,10 +569,12 @@ class ExperimentBase():
         if self.workload.get('info'):
             print("* " + self.workload['info'].replace('\n', '\n  * '))
         print("* No results: the experiment ended before its first result was written, see the tests")
-        self._test_results = list(self._runtime_test_results)
-        # the loader pods' logs and descriptions are in the result folder even then
-        self._show_loader_pod_checks([{'name': c.configuration, 'configuration': c.configuration}
-                                      for c in getattr(self, 'configurations', [])])
+        self._test_results = self.runtime_test_results()
+        # the logs of the loading scripts and loader pods are in the result folder even then
+        connections = [{'name': c.configuration, 'configuration': c.configuration}
+                       for c in getattr(self, 'configurations', [])]
+        self._show_init_script_checks(connections)
+        self._show_loader_pod_checks(connections)
         self._print_test_summary()
 
     def benchmarking_is_active(self) -> bool:
@@ -783,7 +891,6 @@ class ExperimentBase():
         # entry scripts with their own parser may not know -ks
         self.keep_sut = resolve_keep_sut(
             mode, getattr(args, 'keep_sut', 'auto'), getattr(args, 'skip_shutdown', False))
-        test_result = args.test_result
         num_worker = int(args.num_worker)
         num_worker_replicas = int(args.num_worker_replicas)
         num_worker_shards = int(args.num_worker_shards)
@@ -824,19 +931,18 @@ class ExperimentBase():
         self.cluster.start_messagequeue()
         bexhoma_version = version('bexhoma')
         self.workload['info'] = self.workload['info']+f"\nExperiment uses bexhoma version {bexhoma_version}."
-        if monitoring_cluster:
-            # monitor all nodes of cluster (for not missing any component)
+        if monitoring or monitoring_cluster:
+            # system metrics always come from a cluster-wide installation;
+            # -m and -mc only differ in the components whose metrics are fetched
             self.monitoring_active = True
+            self.cluster.monitor_cluster_active = bool(monitoring_cluster)
             if numRun > 0:
                 self.set_querymanagement_monitoring(numRun=numRun, delay=10, datatransfer=datatransfer)
             self.cluster.start_monitoring_cluster()
-            self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by a cluster-wide installation."
-        elif monitoring:
-            # we want to monitor resource consumption
-            self.monitoring_active = True
-            if numRun > 0:
-                self.set_querymanagement_monitoring(numRun=numRun, delay=10, datatransfer=datatransfer)
-            self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by sidecar containers."
+            if monitoring_cluster:
+                self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by a cluster-wide installation for all components."
+            else:
+                self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by a cluster-wide installation for the SUT."
         else:
             # we want to just run the queries
             self.set_querymanagement_quicktest(numRun=numRun, datatransfer=datatransfer)
@@ -985,8 +1091,6 @@ class ExperimentBase():
             self.workload['info'] = self.workload['info']+"\nThe SUT of each configuration's last repetition is kept running after the experiment finishes, unless another configuration waits for its slot."
         elif mode == 'load':
             self.workload['info'] = self.workload['info']+"\nSUT pods are stopped after loading."
-        if test_result:
-            self.workload['info'] = self.workload['info']+"\nResults are validated against basic correctness requirements."
         if len(self.dbms_args) > 0:
             self.workload['info'] = self.workload['info']+f"\nDeployment parameter overrides: {self.dbms_args}."
         if num_worker > 0:
@@ -1007,11 +1111,12 @@ class ExperimentBase():
         Generate a ``kubectl port-forward`` command string for a given service.
 
         :param service: Name of the Kubernetes service to forward.
-        :return: Shell command string that forwards the cluster port to localhost.
+        :return: Shell command string that forwards the service's ``port-dbms``
+            to the context's local ``port``.
         """
         context = self.cluster.context
         port = self.cluster.port
-        forward = ['kubectl', f'--context {context}', 'port-forward', 'service/'+service, f"{port}:{port}"]
+        forward = ['kubectl', f'--context {context}', 'port-forward', 'service/'+service, f"{port}:port-dbms"]
         command = " ".join(forward)
         #print("{:30s}: {}".format(configuration, command))
         return command
@@ -1037,21 +1142,6 @@ class ExperimentBase():
                     status = self.cluster.get_pod_status(pod_dashboard)
                     self.cluster.logger.debug(pod_dashboard+status)
         return pod_dashboard
-    def test_results(self) -> None:
-        """
-        Run test script locally.
-        Extract exit code.
-
-        :return: exit code of test script
-        """
-        self.cluster.logger.debug('base.test_results()')
-        self.evaluator.test_results()
-        # not yet implemented in detail for dbmsbenchmarker:
-        #workflow = self.get_workflow_list()
-        #if workflow == self.evaluator.workflow:
-        #    print("Result workflow complete")
-        #else:
-        #    print("Result workflow not complete")
     def wait(self,
              sec: int,
              silent: bool = False) -> None:
@@ -1281,6 +1371,21 @@ class ExperimentBase():
         :param configuration: Configuration object
         """
         self.configurations.append(configuration)
+
+    def check_job_name_lengths(self) -> None:
+        """Refuse configurations whose loading or benchmarker job names are too long.
+
+        Called by :meth:`process` before anything is started, after
+        :meth:`expand_resource_cells` has given the clones their names. Mode
+        ``start`` and ``summary`` create no jobs, ``load`` only loading jobs.
+
+        :raises ValueError: See :meth:`~bexhoma.configurations.base.SutConfiguration.check_job_name_lengths`.
+        """
+        mode = getattr(getattr(self, 'args', None), 'mode', None)
+        if mode in ('start', 'summary'):
+            return
+        for config in self.configurations:
+            config.check_job_name_lengths(benchmarking=mode != 'load')
 
     def resolve_ddl_parameters(self) -> None:
         """
@@ -1708,7 +1813,7 @@ class ExperimentBase():
         self.stop_sut()
         self.cluster.kubectl('delete all -l experiment='+self.code)
         # "all" does not include Secrets (TLS material of the SUTs, see bexhoma.tls)
-        self.cluster.kubectl('delete secret -l experiment='+self.code+',component='+TLS_COMPONENT)
+        self.cluster.delete_secrets('experiment='+self.code+',component='+TLS_COMPONENT)
     def start_monitoring(self):
         """
         Start monitoring for all dbms configurations of this experiment.
@@ -1998,6 +2103,35 @@ class ExperimentBase():
         else:
             self._record_test(True, "Loader pods without errors")
 
+    def _show_benchmarker_pod_checks(self, connections_sorted: list) -> None:
+        """
+        Print failed benchmarker pods and record the test ``Benchmarker pods without errors``.
+
+        Judged from the stored pod and job descriptions of the benchmarking jobs
+        (:func:`bexhoma.loading_checks.check_benchmarker_pods`). A pod that
+        failed and was started again by its job (e.g. evicted) counts, even
+        when the job ended complete. Records nothing when no benchmarker pod
+        description was stored.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        """
+        from bexhoma.loading_checks import check_benchmarker_pods
+        configurations = sorted({c.get('configuration', c['name']) for c in connections_sorted})
+        checks = check_benchmarker_pods(getattr(self, 'path', ''), getattr(self, 'appname', 'bexhoma'),
+                                        getattr(self, 'code', ''), configurations)
+        if not checks:
+            return
+        failed = {configuration: check.failures for configuration, check in checks.items() if check.failures}
+        if failed:
+            print("\n### Benchmarker Pods with Errors")
+            for configuration, failures in sorted(failed.items()):
+                for failure in failures:
+                    print(f"* {configuration}: {failure}")
+            self._record_test(False, "Benchmarker pods without errors (failed: {})".format("; ".join(
+                f"{configuration}: {len(failures)}" for configuration, failures in sorted(failed.items()))))
+        else:
+            self._record_test(True, "Benchmarker pods without errors")
+
     def _show_loading_failures(self, connections_sorted: list) -> None:
         """
         Print why a load counts as failed, and record the test ``Loading completed without failures``.
@@ -2066,16 +2200,67 @@ class ExperimentBase():
                 errors.setdefault(original[configuration], []).append(script[len(configuration) + 1:])
         return {configuration: sorted(scripts) for configuration, scripts in errors.items()}
 
+    def _init_scripts_not_run(self, connections_sorted: list) -> dict:
+        """
+        Loading scripts of the folder that should have run but left no log (#982).
+
+        A configuration that loaded (not reused, inherited or switched off) records
+        the listed scripts its folder has (``loading_expected``). Every script run
+        leaves a log: its stdout carries the end marker of
+        :func:`bexhoma.clusters.wrap_script`, a lost connection a line on stderr.
+        A script without any log of its configuration (SUT pod
+        ``<app>-loading-<configuration>-[<tenant>-]<script>-<database>.<ext>``, worker
+        pods ``<app>-<phase>-<configuration>-<script>-<pod>.<ext>``) did not run.
+        Results written before ``loading_expected`` was recorded are not checked.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: Scripts not run per configuration.
+        :rtype: dict[str, list[str]]
+        """
+        expected = {}
+        for c in connections_sorted:
+            if (c.get('storage_reused') or c.get('loading_inherited') or c.get('loading_deactivated')
+                    or not c.get('loading_expected')):
+                continue
+            scripts = expected.setdefault(c.get('configuration', c['name']), [])
+            scripts += [s for s in c['loading_expected'] if s not in scripts]
+        if not expected:
+            return {}
+        folder = getattr(self, 'path', '')
+        pattern = re.compile(r'^{}-(?:loading|schema|index|tenants)-(.+)\.(?:stdout|stderr)\.log$'.format(
+            re.escape(getattr(self, 'appname', 'bexhoma').lower())))
+        # log names are lower case; longest name first: 'postgresql-1-0' before 'postgresql-1'
+        names = sorted({c.lower() for c in expected}, key=len, reverse=True)
+        logs = {}
+        for filename in sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []:
+            match = pattern.match(filename)
+            if not match:
+                continue
+            configuration = next((name for name in names if match.group(1).startswith(name + '-')), None)
+            if configuration is not None:
+                logs.setdefault(configuration, []).append(match.group(1)[len(configuration) + 1:])
+        not_run = {}
+        for configuration, scripts in expected.items():
+            for script in scripts:
+                stem, extension = os.path.splitext(script.lower())
+                ran = re.compile(rf'^(?:\d+-)?{re.escape(stem)}-.+{re.escape(extension)}$')
+                if not any(ran.match(log) for log in logs.get(configuration.lower(), [])):
+                    not_run.setdefault(configuration, []).append(script)
+        return not_run
+
     def _show_init_script_checks(self, connections_sorted: list) -> None:
         """
         Print the loading scripts that failed, and record the test ``Init scripts without errors``.
 
         Scripts of this experiment are judged from their logs
-        (:meth:`_init_script_errors`); a reused volume brings its count of failed
+        (:meth:`_init_script_errors`), and a script of the folder that left no
+        log did not run (:meth:`_init_scripts_not_run`); both fail the test. A
+        listed script the folder does not have is not reported: the DBMS has
+        nothing to do in that step. A reused volume brings its count of failed
         scripts per phase (PVC labels ``errors_<phase>``, in ``volume_check``).
         A reused volume without that count (loaded before it existed) makes
         the test skipped, unless something failed. Records nothing when no
-        loading script ran and no volume was reused.
+        loading script ran or was expected and no volume was reused.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
         """
@@ -2095,24 +2280,21 @@ class ExperimentBase():
         ran = any(re.match(r'^{}-loading-.+\.log$'.format(re.escape(getattr(self, 'appname', 'bexhoma').lower())), f)
                   for f in (os.listdir(folder) if folder and os.path.isdir(folder) else []))
         reused = any(c.get('storage_reused') for c in connections_sorted)
-        skipped = {}
-        for c in connections_sorted:
-            if c.get('loading_skipped'):
-                skipped.setdefault(c.get('configuration', c['name']), c['loading_skipped'])
-        if skipped:
-            print("\n### Init Scripts Not in Folder")
-            for configuration, scripts in sorted(skipped.items()):
-                print("* {}: skipped {}".format(configuration, ", ".join(scripts)))
-        if not ran and not reused:
+        not_run = self._init_scripts_not_run(connections_sorted)
+        if not ran and not reused and not not_run:
             return
-        if errors or volume_errors:
+        if errors or volume_errors or not_run:
             print("\n### Init Scripts with Errors")
             for configuration, scripts in sorted(errors.items()):
                 print("* {}: {}".format(configuration, ", ".join(scripts)))
+            for configuration, scripts in sorted(not_run.items()):
+                print("* {}: not run: {}".format(configuration, ", ".join(scripts)))
             for configuration, phases in sorted(volume_errors.items()):
                 print("* {}: reused volume was loaded with failed scripts: {}".format(
                     configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items())))
             failed = ["{}: {}".format(configuration, ", ".join(scripts)) for configuration, scripts in sorted(errors.items())]
+            failed += ["{}: not run {}".format(configuration, ", ".join(scripts))
+                       for configuration, scripts in sorted(not_run.items())]
             failed += ["{}: volume {}".format(configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
                        for configuration, phases in sorted(volume_errors.items())]
             self._record_test(False, "Init scripts without errors (failed: {})".format("; ".join(failed)))
@@ -2191,6 +2373,10 @@ class ExperimentBase():
         print("\n### Tests")
         for passed, label in self._test_results:
             print(f"* TEST {test_status.status_of(passed)}: {label}")
+        # getattr: summaries replayed on stand-ins built without __init__
+        self._tests_printed = getattr(self, '_tests_printed', 0) + len(self._test_results)
+        self._tests_failed = getattr(self, '_tests_failed', 0) + sum(
+            1 for passed, _ in self._test_results if passed is False)
     def update_workload(self):
         """
         Updates query.config locally and remotely via dashboard pod.
@@ -2332,7 +2518,7 @@ class ExperimentBase():
             f"{'Experiment':30s}: {reason}; capturing diagnostics and "
             "removing all components"
         )
-        self._runtime_test_results.append((False, reason))
+        self._record_runtime_failure(reason)
         self.remove_experiment()
         return True
 
@@ -2362,7 +2548,7 @@ class ExperimentBase():
                       f"({', '.join(sorted(set(reasons)))}); loading times of repetition "
                       f"{config.num_experiment_to_apply_done + 1} include that wait")
             print(f"{config.configuration:30s}: {reason}")
-            self._runtime_test_results.append((False, reason))
+            self._record_runtime_failure(reason)
 
     def _benchmark_start_abort_reason(
         self,
@@ -2411,7 +2597,7 @@ class ExperimentBase():
         if reason is None:
             return False
         print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
-        self._runtime_test_results.append((False, reason))
+        self._record_runtime_failure(reason)
         pods = self.cluster.get_job_pods(
             app=self.cluster.appname, component='benchmarker',
             experiment=self.code, configuration=config.configuration)
@@ -2612,6 +2798,36 @@ class ExperimentBase():
                 print(f"{config.configuration:30s}: WARNING - reset scripts {missing} not found in {folder}, they will be skipped")
                 warned.append(config.configuration)
         return warned
+
+    #: Prefix of a post-load script → the step it performs (``-xii``, ``-xic``, ``-xis``).
+    POST_LOAD_STEPS = {'initindexes': 'indexes', 'initconstraints': 'constraints', 'initstatistics': 'statistics'}
+
+    def notice_missing_post_load_scripts(self) -> dict:
+        """Tell at the start which requested post-load steps a DBMS has no script for.
+
+        A step (indexes, constraints, statistics) whose script is not in the
+        configuration's experiment folder is skipped at loading time without a
+        message, like any listed script the folder does not have. A step the
+        command line asks for is different: this notice says so before anything
+        runs, so the run is not mistaken for one with the step.
+
+        :return: Skipped steps per configuration.
+        :rtype: dict[str, list[str]]
+        """
+        if not self.loading_is_active():
+            return {}
+        skipped = {}
+        for config in self.configurations:
+            if getattr(config, 'loading_deactivated', False):
+                continue
+            folder = self.cluster.experiments_configfolder + '/' + config.path_experiment_docker
+            for script in config.indexscript or []:
+                step = next((name for prefix, name in self.POST_LOAD_STEPS.items() if script.startswith(prefix)), None)
+                if step and not os.path.isfile(folder + '/' + script):
+                    skipped.setdefault(config.configuration, []).append(step)
+        for configuration, steps in skipped.items():
+            print(f"{configuration:30s}: no script for {', '.join(steps)} in this DBMS, skipped")
+        return skipped
 
     def _next_round_position(self, config) -> Optional[tuple[int, int]]:
         """Return the client round a configuration runs next, as ``(repetition, client)``.
@@ -2835,7 +3051,7 @@ class ExperimentBase():
                     continue
                 reason = f"Benchmarking job {job} for {configuration} reached Kubernetes' terminal Failed condition"
                 print(f"{'Experiment':30s}: {reason}")
-                self._runtime_test_results.append((False, reason))
+                self._record_runtime_failure(reason)
             # status per pod
             for p in pods:
                 status = self.cluster.get_pod_status(p)
@@ -2945,6 +3161,8 @@ class ExperimentBase():
                 elapsed_minutes = (datetime.now(timezone.utc).replace(tzinfo=None) - experiment_start_time).total_seconds() / SECONDS_PER_MINUTE
                 if elapsed_minutes >= self.max_experiment_minutes:
                     print("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing all components".format("Experiment", self.max_experiment_minutes, elapsed_minutes))
+                    self._record_runtime_failure(
+                        f"Experiment ended by --experiment-timeout after {self.max_experiment_minutes} minutes")
                     self.remove_experiment()
                     return
             _benchmark_just_submitted = False
@@ -3248,38 +3466,40 @@ class ExperimentBase():
                             print(f"{config.configuration:30s}: can be stopped")
                             app = self.cluster.appname
                             pod_restarts: dict[str, dict] = {}
-                            deployments = list(config.deployment_infos['deployment'].keys())
-                            for deployment in deployments:
-                                pods = self.cluster.get_pods(app, deployment, self.code, config.configuration)
-                                for pod in pods:
-                                    for container in config.deployment_infos['deployment'][deployment]['containers']:
-                                        self.cluster.store_pod_log(pod, container, number=config.num_experiment_to_apply_done+1)
-                                    # one read of the restart counts for the previous logs, the summary and the snapshot
-                                    per_container = self.cluster.get_pod_restart_counts(pod)
-                                    self.cluster.store_previous_pod_logs(pod, number=config.num_experiment_to_apply_done+1, counts=per_container)
-                                    if not self.cluster.pod_description_exists(pod_name=pod):
-                                        self.cluster.logger.debug(f"Store description of pod {pod}")
-                                        self.cluster.store_pod_description(pod_name=pod, number=config.num_experiment_to_apply_done+1)
-                                    restarts = config.host.get_host_restarts(pod, counts=per_container)
-                                    pod_restarts[pod] = sut_restarts.restart_snapshot_entry(restarts, per_container)
-                                    summary = sut_restarts.format_restart_summary(restarts, per_container)
-                                    print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
-                            statefulsets = list(config.deployment_infos['statefulset'].keys())
-                            for statefulset in statefulsets:
-                                pods = config.get_worker_pods(component=statefulset)
-                                for pod in pods:
-                                    for container in config.deployment_infos['statefulset'][statefulset]['containers']:
-                                        self.cluster.store_pod_log(pod, container, number=config.num_experiment_to_apply_done+1)
-                                    # one read of the restart counts for the previous logs, the summary and the snapshot
-                                    per_container = self.cluster.get_pod_restart_counts(pod)
-                                    self.cluster.store_previous_pod_logs(pod, number=config.num_experiment_to_apply_done+1, counts=per_container)
-                                    if not self.cluster.pod_description_exists(pod_name=pod):
-                                        self.cluster.logger.debug(f"Store description of pod {pod}")
-                                        self.cluster.store_pod_description(pod_name=pod, number=config.num_experiment_to_apply_done+1)
-                                    restarts = config.host.get_host_restarts(pod, counts=per_container)
-                                    pod_restarts[pod] = sut_restarts.restart_snapshot_entry(restarts, per_container)
-                                    summary = sut_restarts.format_restart_summary(restarts, per_container)
-                                    print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
+                            # the pods of the SUT's Deployments, StatefulSets and Jobs, each with the containers
+                            # and init containers of its manifest (deployment_infos)
+                            infos = config.deployment_infos
+                            pods_with_containers = []
+                            for deployment, info in infos.get('deployment', {}).items():
+                                for pod in self.cluster.get_pods(app, deployment, self.code, config.configuration):
+                                    pods_with_containers.append((pod, info))
+                            # a Job's pods carry the component label of a StatefulSet (e.g. CockroachDB's
+                            # cluster-init job, component=worker): found by the Job's name, they are kept
+                            # out of the StatefulSet's pods
+                            job_pods = []
+                            for info in infos.get('job', {}).values():
+                                for pod in self.cluster.get_job_pods(app=app, experiment=self.code, configuration=config.configuration, jobname=info['name']) or []:
+                                    job_pods.append((pod, info))
+                            job_pod_names = {pod for pod, _ in job_pods}
+                            for statefulset, info in infos.get('statefulset', {}).items():
+                                for pod in config.get_worker_pods(component=statefulset):
+                                    if pod not in job_pod_names:
+                                        pods_with_containers.append((pod, info))
+                            pods_with_containers.extend(job_pods)
+                            for pod, info in pods_with_containers:
+                                for container in info.get('containers', []) + info.get('init_containers', []):
+                                    self.cluster.store_pod_log(pod, container, number=config.num_experiment_to_apply_done+1)
+                                # one read of the restart counts for the previous logs, the summary and the snapshot
+                                per_container = self.cluster.get_pod_restart_counts(pod)
+                                self.cluster.store_previous_pod_logs(pod, number=config.num_experiment_to_apply_done+1, counts=per_container)
+                                if not self.cluster.pod_description_exists(pod_name=pod):
+                                    self.cluster.logger.debug(f"Store description of pod {pod}")
+                                    self.cluster.store_pod_description(pod_name=pod, number=config.num_experiment_to_apply_done+1)
+                                restarts = config.host.get_host_restarts(pod, counts=per_container)
+                                pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
+                                    restarts, per_container, uid=self.cluster.get_pod_uid(pod))
+                                summary = sut_restarts.format_restart_summary(restarts, per_container)
+                                print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
                             experiment_run = str(config.num_experiment_to_apply_done + 1)
                             restarts_filename = self.result_filename_local(
                                 f"bexhoma-sut-{config.configuration}-{self.code}-{experiment_run}-restarts.json".lower())
@@ -3454,11 +3674,15 @@ class ExperimentBase():
         directory = os.fsencode(self.path)
         #print(jobname)
         timing = []
-        self.cluster.logger.debug(f"Looking for files {jobname}*.{container}.log")
-        for file in os.listdir(directory):
+        # Kubernetes names a job's pods <jobname>-<5 characters> (same rule as
+        # SutConfiguration.job_pods_pattern()). A plain prefix match would let
+        # job ...-1 also take the logs of ...-10 to ...-19.
+        pattern_logfile = re.compile(
+            re.escape(jobname + "-") + "[a-z0-9]{5}" + re.escape(f".{container}.log"))
+        self.cluster.logger.debug(f"Looking for files {pattern_logfile.pattern}")
+        for file in sorted(os.listdir(directory)):
             filename = os.fsdecode(file)
-            #if filename.startswith("bexhoma-loading-"+jobname) and filename.endswith(".{container}.log".format(container=container)):
-            if filename.startswith(jobname) and filename.endswith(f".{container}.log"):
+            if pattern_logfile.fullmatch(filename):
                 self.cluster.logger.debug(f"Found jobcontainer file {filename}")
                 filename_local = self.result_filename_local(filename)
                 (timing_start, timing_end) = get_job_timing(filename_local)
@@ -3466,6 +3690,8 @@ class ExperimentBase():
                 self.cluster.logger.debug(f"Found times {(timing_start, timing_end)}")
                 if (timing_start, timing_end) == (0,0):
                     print(f"Error in {filename}: no start and end times")
+                    # the pod is left out of the job's timing, so the phase may look shorter
+                    self._record_runtime_failure(f"Start and end time in pod log {filename}")
                 else:
                     timing.append((timing_start, timing_end))
             # when log does not contain container name (when is it true?)
@@ -3518,6 +3744,7 @@ class ExperimentBase():
             #print("timing_benchmarker", timing_benchmarker)
             if not timing_benchmarker:
                 print(f"{jobname:30s}: no timing data found for job {jobname}")
+                self._record_runtime_failure(f"Start and end times of job {jobname}")
                 return
             # Unzip the pairs into two separate lists: firsts and seconds
             firsts, seconds = zip(*timing_benchmarker)
@@ -3723,9 +3950,8 @@ class ExperimentBase():
                             self.cluster.logger.debug(stdout)
                             """
                     # get metrics of benchmarker components
-                    # only if general monitoring is on
-                    endpoints_cluster = self.cluster.get_service_endpoints(service_name="bexhoma-service-monitoring-default")
-                    if len(endpoints_cluster)>0 or self.cluster.monitor_cluster_exists:
+                    # they are not part of the SUT: only -mc fetches them
+                    if self.cluster.monitor_cluster_active:
                         print(f"{connection:30s}: collecting metrics of benchmarker at connection {connection}")
                         fetch(
                             title="Benchmarking phase: component benchmarker",
@@ -3873,20 +4099,20 @@ class ExperimentBase():
                     # currently: only first component, only benchmarking
                     # TODO: make dynamical
                     #break
-            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
+            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
             for info in infos:
                 print(info)
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
                     print(f"  * sut {i}")
-                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
+                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
                     for info in infos:
                         print(info)
             if 'worker' in c and len(c['worker']) > 0:
                 for worker_type in c['worker'].keys():
                     for i, worker in enumerate(c['worker'][worker_type]):
                         print(f"  * {worker_type} {i}")
-                        infos = [f"    * {key}:{info}" for key, info in worker.items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
+                        infos = [f"    * {key}:{info}" for key, info in worker.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
                         for info in infos:
                             print(info)
             if 'connection_parameter' in c['parameter'] and len(c['parameter']['connection_parameter']) > 0:
@@ -3932,7 +4158,91 @@ class ExperimentBase():
                 self._record_skipped_test("SUT data survived container restarts (no describe log)")
             else:
                 self._record_skipped_test("SUT data survived container restarts (no restarts)")
+        self._test_sut_pods_not_replaced(connections_sorted, sut_restarts.read_snapshot_uids(result_dir, code))
+        self._test_host_info_complete(connections_sorted)
         return connections_sorted, monitoring_applications
+    #: Host information every SUT pod must report; a failed probe leaves '' or 0.
+    HOST_INFO_REQUIRED = ('RAM', 'CPU', 'Cores', 'node')
+    def _test_host_info_complete(self, connections_sorted: list) -> None:
+        """
+        Record whether the SUT host information of every connection is complete.
+
+        The probes (:class:`bexhoma.configurations.host.HostProbe`) return ``''``
+        or ``0`` when a command in the pod fails, e.g. a missing tool in the
+        image; the summary then prints nothing for that value. A warning, as
+        the results themselves are not affected.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        """
+        incomplete = set()
+        for c in connections_sorted:
+            host = c.get('hostsystem') or {}
+            if not host:
+                continue
+            missing = [key for key in self.HOST_INFO_REQUIRED if str(host.get(key, '')).strip() in ('', '0', 'None')]
+            if missing:
+                incomplete.add(f"{c.get('configuration', c['name'])}: {', '.join(missing)}")
+        if not any(c.get('hostsystem') for c in connections_sorted):
+            return
+        if incomplete:
+            self._record_warning_test("Host information incomplete (" + "; ".join(sorted(incomplete)) + ")")
+        else:
+            self._record_test(True, "Host information complete")
+    def _test_sut_pods_not_replaced(self, connections_sorted: list, snapshot_uids: Optional[dict] = None) -> None:
+        """
+        Record the test ``SUT pods not replaced``: the SUT pod and every worker pod
+        kept their UID through each repetition.
+
+        Kubernetes replaces an evicted or rescheduled pod by a new one; its
+        containers start with no restarts, so the restart test does not see it.
+        The UIDs come from three readings: the SUT pod's when loading started
+        (``sut_pod_uid_loading``), every pod's when a benchmarking round started
+        (``pod_uid`` of the host information in ``connections.config``) and every
+        pod's at the end of the repetition (``snapshot_uids``, from the restart
+        snapshots). A UID at the end that no earlier reading saw is a pod replaced
+        during the last round. Records nothing for results without UIDs.
+
+        A benchmark that replaces pods on purpose (e.g. to measure the time to
+        recover) has to declare it; this test does not know about that yet.
+
+        :param connections_sorted: Connection dicts of ``connections.config``.
+        :param snapshot_uids: ``(configuration lower case, experiment_run)`` to pod
+            name to UID, see :func:`bexhoma.sut_restarts.read_snapshot_uids`.
+        """
+        uids: dict = {}
+        known: dict = {}
+        def add(key, uid):
+            if uid:
+                uids.setdefault(key, set()).add(uid)
+                known.setdefault((key[0].lower(), key[1]), set()).add(uid)
+        for c in connections_sorted:
+            run = (c.get('configuration', c['name']), str(c.get('parameter', {}).get('numExperiment', '')))
+            add(run + ('sut',), c.get('sut_pod_uid_loading', ''))
+            add(run + ('sut',), c.get('hostsystem', {}).get('pod_uid', ''))
+            for index, sut in enumerate(c.get('sut') or []):
+                if isinstance(sut, dict):
+                    add(run + (f'sut {index}',), sut.get('pod_uid', ''))
+            for component, workers in (c.get('worker') or {}).items():
+                for index, worker in enumerate(workers or []):
+                    if isinstance(worker, dict):
+                        add(run + (f'{component} {index}',), worker.get('pod_uid', ''))
+        if not uids:
+            return
+        replaced = sorted(f"{configuration} repetition {run} {pod}"
+                          for (configuration, run, pod), found in uids.items() if len(found) > 1)
+        for (configuration, run), pods in sorted((snapshot_uids or {}).items()):
+            seen = known.get((configuration, run))
+            if not seen:
+                continue
+            replaced += [f"{configuration} repetition {run} {pod} (after the last round started)"
+                         for pod, uid in sorted(pods.items()) if uid not in seen]
+        if replaced:
+            print("\n### SUT Pods Replaced")
+            for entry in replaced:
+                print(f"* {entry}")
+            self._record_test(False, "SUT pods replaced during a repetition: " + ", ".join(replaced))
+        else:
+            self._record_test(True, "SUT pods not replaced")
     def show_summary(self, write_report: bool = False):
         """
         Tell that this experiment has no summary.
@@ -3942,11 +4252,16 @@ class ExperimentBase():
         this base class has none: ``bexhoma summary`` arrives here for a result folder
         whose workload ``type`` no registered benchmark claims.
 
+        Recorded as a failed test, so ``bexhoma summary`` exits 1 instead of
+        ending without any test.
+
         :param write_report: Accepted for signature parity; no report is written.
         """
         workload_type = self.workload.get('type', '')
         print(f"No summary: experiment {self.code} has the workload type {workload_type!r}, "
               f"which belongs to no benchmark that bexhoma knows.")
+        self._test_results = [(False, f"No summary: workload type {workload_type!r} belongs to no benchmark")]
+        self._print_test_summary()
 
     def scrape_interval(self) -> float:
         """
@@ -4096,6 +4411,19 @@ class ExperimentBase():
                 else:
                     suffix = "no 0 or NaN" if passed else "0 or NaN"
                     self._record_test(passed, f"{title} contains {suffix} in CPU [CPUs]")
+        # Without any data no CPU test above is recorded, and the fetch logs that
+        # collect_missing_metrics() reads below may be missing too: nothing would fail.
+        # Per component, no data can be right (a phase that did not run, e.g. loading
+        # from a reused volume), so only an experiment without any data fails.
+        try:
+            phase_ran = self.benchmarking_is_active() or self.loading_is_active()
+        except AttributeError:
+            # neither flag known (e.g. a summary built from parts): a phase ran
+            phase_ran = True
+        if self.workload['monitoring_components'] and phase_ran:
+            self._record_test(header_printed, "Monitoring returned data" if header_printed
+                              else "Monitoring returned no data for any component")
+        self._show_expected_metrics_check()
         # dbmsbenchmarker zero-fills a metric Prometheus did not return, so a
         # missing metric is only visible in the logs of the processes fetching it
         missing = missing_metrics.collect_missing_metrics(
@@ -4106,7 +4434,8 @@ class ExperimentBase():
                 connection = f" for connection {entry.connection}" if entry.connection else ""
                 expected = f", expected: {entry.expected}" if entry.expected else ""
                 warning = f", warning: {entry.warning}" if entry.warning else ""
-                print(f"* {entry.title}{connection} ({entry.source}{expected}{warning})")
+                failed = ", request failed" if entry.failed else ""
+                print(f"* {entry.title}{connection} ({entry.source}{failed}{expected}{warning})")
         unexpected = [entry for entry in missing if not entry.expected and not entry.warning]
         warned = [entry for entry in missing if entry.warning]
         if unexpected:
@@ -4123,6 +4452,48 @@ class ExperimentBase():
             self._record_skipped_test(f"Monitoring metrics missing ({reasons})")
         else:
             self._record_test(True, "No monitoring metrics missing")
+
+    def _show_expected_metrics_check(self) -> None:
+        """Record ``All expected metrics present`` from the result folder (see :mod:`bexhoma.expected_metrics`).
+
+        Every metric a fetch was going to write must be in the folder, as its own
+        file or, after ``-rp``, as a column of the aggregate. Only presence is
+        checked: 0 or NaN over a whole window can be a correct value. Reads only
+        local files, so ``bexhoma summary`` gives the same result on the run's
+        folder, on one cleaned by ``-rp`` and on a published copy. The outcome is
+        kept for ``report/metrics-check.csv``.
+        """
+        path = Path(self.evaluator.path)
+        result = expected_metrics.check(path, self.workload.get(expected_metrics.WORKLOAD_KEY))
+        self._expected_metrics_result = result
+        label = "All expected metrics present"
+        if result.skipped:
+            if self.workload.get('monitoring_components'):
+                self._record_skipped_test(f"{label} ({result.skipped})")
+            return
+        if result.list_missing:
+            rows = self.workload.get(expected_metrics.WORKLOAD_KEY)
+            self._record_test(False, f"{label} (list missing: {expected_metrics.FILENAME} "
+                                     f"although queries.config records {rows} rows)")
+            return
+        if not result.rows:
+            return
+        if result.passed:
+            self._record_test(True, f"{label} ({len(result.rows)} metric files)")
+            return
+        groups = expected_metrics.describe(result)
+        print("\n### Expected Monitoring Metrics Missing")
+        for connection, component_type, text in groups:
+            print(f"* {connection} {component_type}: {text}")
+            # the fetch log names the cause (traceback, kubectl exit code), when it is in the folder
+            log = path / missing_metrics.fetch_log_name(connection, component_type)
+            if log.is_file():
+                lines = [line for line in log.read_text(encoding='utf-8', errors='replace').splitlines() if line.strip()]
+                for line in lines[-3:]:
+                    print(f"  * `{line[:200]}`")
+        total = len(result.rows) + sum(1 for m in result.misses if m.status == expected_metrics.STATUS_NOT_FETCHED)
+        examples = "; ".join(f"{c} {t}" for c, t, _ in groups[:5]) + ("; ..." if len(groups) > 5 else "")
+        self._record_test(False, f"{label} (missing: {len(result.misses)} of {total}; {examples})")
 
 
 

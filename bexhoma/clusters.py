@@ -31,6 +31,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from urllib3.exceptions import MaxRetryError, ProtocolError
 from urllib3.util.retry import Retry
 
 from dbmsbenchmarker import *  # noqa: F403
@@ -88,6 +89,27 @@ CLUSTER_API_BACKOFF_MAX_SECONDS = 30
 #: handshake to a hung backend) blocks for minutes instead of being retried.
 #: The connect timeout also covers the TLS handshake.
 CLUSTER_API_TIMEOUT_SECONDS = (5, 60)
+
+
+class ClusterUnreachable(ApiException):
+    """The Kubernetes API could not be reached, after the client's own retries.
+
+    urllib3 raises ``MaxRetryError`` once :data:`CLUSTER_API_RETRIES` are spent
+    (an outage longer than about :data:`CLUSTER_OUTAGE_BUDGET_SECONDS`). That
+    error is no ``ApiException``, so it went past every handler and ended the
+    experiment (#986). As an ``ApiException`` with status 0 it reaches them: they
+    get a new access token and ask again, so a run waits out a longer outage,
+    and status 0 never matches the 404 or 409 a handler takes as an answer.
+    Converted are ``MaxRetryError`` (urllib3 retries a request whose connection
+    broke after sending only for idempotent methods) and a ``ProtocolError``
+    while reading the answer of an idempotent method (GET, HEAD, PUT, DELETE,
+    OPTIONS, TRACE, as urllib3's ``Retry.DEFAULT_ALLOWED_METHODS``), e.g. a
+    connection reset in the middle of a pod list (1795897394). So asking again
+    never applies a request twice.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(status=0, reason=f"cluster unreachable: {reason}")
 
 #: kubectl messages meaning the request was never carried out, so any command
 #: can be repeated. They are matched at the start of a line because the
@@ -170,10 +192,42 @@ MESSAGEQUEUE_FILL_MAX_ATTEMPTS = 3
 #: :meth:`Kubernetes.upload_file` uses between its retries.
 MESSAGEQUEUE_FILL_RETRY_SECONDS = 10
 
+#: Returned by :meth:`Kubernetes._call_api` when a request could not be
+#: answered through the API (no client, or the API keeps failing): the caller
+#: then asks kubectl as before.
+API_NOT_CALLED = object()
+
 #: Returned by :meth:`Kubernetes._read_pod` when the Pod could not be read
-#: through the API (no client, or the API keeps failing): the caller then
-#: asks kubectl as before.
-POD_NOT_READ = object()
+#: through the API; the same sentinel as :data:`API_NOT_CALLED`.
+POD_NOT_READ = API_NOT_CALLED
+
+#: Encodings tried, in this order, to decode the bytes of an API reply.
+OUTPUT_ENCODINGS = ("utf-8", "latin1", "cp1252")
+
+
+def decode_output(raw: bytes) -> str:
+    """
+    Decode the bytes of an API reply.
+
+    :param raw: Raw bytes.
+    :return: Text decoded with the first of :data:`OUTPUT_ENCODINGS` that fits.
+    """
+    for encoding in OUTPUT_ENCODINGS:
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
+def label_arguments(labels: dict) -> str:
+    """
+    Render labels as the ``key="value"`` arguments of ``kubectl label``.
+
+    :param labels: Label name to value.
+    :return: Space-separated arguments.
+    """
+    return " ".join(f'{key}="{value}"' for key, value in labels.items())
 
 
 def is_cluster_connection_error(output: str, include_interrupted: bool = True) -> bool:
@@ -198,6 +252,63 @@ def is_cluster_connection_error(output: str, include_interrupted: bool = True) -
                 and any(message in line for message in CLUSTER_INTERRUPTED_MESSAGES)):
             return True
     return False
+
+
+def exit_code_line(returncode) -> str:
+    """
+    Line to append to the stderr of a script run through ``kubectl exec``.
+
+    kubectl exits with the script's exit code, and with a code of its own when
+    the connection or the stream breaks (then the script's outcome is unknown,
+    and kubectl's own message need not look like an error of the script).
+    The line makes either visible to a check that reads the output only.
+
+    :param returncode: Exit code of the kubectl process.
+    :return: ``"bexhoma: kubectl exit code N\\n"`` for a non-zero code, else ``""``.
+    :rtype: str
+    """
+    if not isinstance(returncode, int) or returncode == 0:
+        return ''
+    return f'\nbexhoma: kubectl exit code {returncode}\n'
+
+
+#: Printed by a script run in a pod (see :func:`wrap_script`): ``ok`` or ``failed``.
+SCRIPT_END_MARKER = 'BEXHOMA_SCRIPT_END:'
+
+
+def wrap_script(command: str) -> str:
+    """
+    Make a script run in a pod print whether it ended, and how.
+
+    The command runs in a subshell; ``BEXHOMA_SCRIPT_END:ok`` or
+    ``BEXHOMA_SCRIPT_END:failed`` follows on stdout, by its exit code. When
+    the pod or the stream goes away before the script ends, the marker is
+    missing, whatever exit code kubectl reports (:func:`script_end_line`).
+    No ``$?``: the command passes the local shell (cmd.exe or sh) inside
+    double quotes, where only the remote shell may expand.
+
+    :param command: Shell command run by ``sh -c`` or ``bash -c`` in the pod.
+    :return: The wrapped command; an empty command stays empty.
+    :rtype: str
+    """
+    if not command.strip():
+        return command
+    return f'( {command} ) && echo {SCRIPT_END_MARKER}ok || echo {SCRIPT_END_MARKER}failed'
+
+
+def script_end_line(command: str, stdout: str) -> str:
+    """
+    Line to append to the stderr of a wrapped script that printed no end marker.
+
+    :param command: The command before :func:`wrap_script`.
+    :param stdout: Standard output of the script.
+    :return: ``"bexhoma: script ended without BEXHOMA_SCRIPT_END ..."``, or ``""``
+        when the marker is there or the command was empty.
+    :rtype: str
+    """
+    if not command.strip() or SCRIPT_END_MARKER in (stdout or ''):
+        return ''
+    return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
 
 
 def wait_for_cluster(deadline: float) -> bool:
@@ -343,21 +454,18 @@ class Kubernetes():
         self.yamlfolder = yamlfolder
         self.contextdata = {}
         self.host = 'localhost'
-        self.port = None
+        # Local base port for port-forwards to the SUT (the remote port is the service's port-dbms)
+        self.port = 9091
         self.storage_classes = []
 
+        # The given context, otherwise the current one of the kubeconfig
         if context is None:
             try:
                 context = kubernetes_config.list_kube_config_contexts()[1]['name']
-                self.contextdata = self.config['credentials']['k8s']['context'][context]
-                self.host = 'localhost'
-                self.port = self.contextdata['port']
-                self.namespace = self.contextdata['namespace']
-                self.appname = self.config['credentials']['k8s']['appname']
-                self.yamlfolder = yamlfolder
-                self.storage_classes = self.contextdata.get('storage_classes', [])
-            except Exception:
-                print("WARN: No Kubernetes context found")
+            except (kubernetes_config.ConfigException, OSError) as e:
+                print(f"WARN: No current Kubernetes context found in kubeconfig: {e}")
+        if context is not None:
+            self._read_context_config(context)
 
         self.context = context
         self.experiments = []
@@ -378,6 +486,7 @@ class Kubernetes():
         self.workload = {}
         self.monitoring_active = True
         self.monitor_app_active = True
+        # True with -mc: fetch system metrics of all components, not only of the SUT
         self.monitor_cluster_active = False
         # True if cAdvisors and Prometheus run independently of bexhoma
         self.monitor_cluster_exists = False
@@ -400,6 +509,31 @@ class Kubernetes():
         if connect:
             self.cluster_access()
         self.experiments = []
+
+    def _read_context_config(self, context):
+        """
+        Read the settings of a context from ``credentials.k8s`` in ``cluster.config``.
+
+        Sets ``contextdata``, ``port``, ``namespace``, ``appname`` and
+        ``storage_classes``. Missing entries keep their defaults and print a
+        warning naming what is missing.
+
+        :param context: kubectl context name.
+        """
+        config_k8s = self.config.get('credentials', {}).get('k8s', {})
+        contexts = config_k8s.get('context', {})
+        if context not in contexts:
+            print(f"WARN: Kubernetes context {context} not found in {self.clusterconfig} "
+                  f"(credentials.k8s.context has: {', '.join(contexts) or 'none'})")
+            return
+        self.contextdata = contexts[context]
+        for key in ('port', 'namespace'):
+            if key not in self.contextdata:
+                print(f"WARN: Kubernetes context {context} in {self.clusterconfig} has no '{key}'")
+        self.port = self.contextdata.get('port', self.port)
+        self.namespace = self.contextdata.get('namespace', self.namespace)
+        self.appname = config_k8s.get('appname', self.appname)
+        self.storage_classes = self.contextdata.get('storage_classes', [])
 
     def cluster_access(self):
         """
@@ -430,6 +564,11 @@ class Kubernetes():
         urllib3 error that none of the ``ApiException`` handlers catch.
         Requests that do not set ``_request_timeout`` themselves get
         :data:`CLUSTER_API_TIMEOUT_SECONDS`, so a stalled connection is retried.
+        When the retries are spent, the request raises :class:`ClusterUnreachable`
+        (an ``ApiException``) instead of urllib3's ``MaxRetryError``. The body of
+        the answer is read in the wrapper too: a connection the API server resets
+        while it sends the body raises urllib3's ``ProtocolError`` there, which
+        becomes :class:`ClusterUnreachable` for an idempotent method.
         The token refresh hook is throttled (see
         :class:`~bexhoma.cluster_calls.ThrottledTokenRefresh`), so an exec
         token plugin runs about once a minute instead of before every request.
@@ -451,7 +590,22 @@ class Kubernetes():
         def request_with_timeout(*args, _request_timeout=None, **kwargs):
             started = time.monotonic()
             try:
-                return request(*args, _request_timeout=_request_timeout or CLUSTER_API_TIMEOUT_SECONDS, **kwargs)
+                response = request(*args, _request_timeout=_request_timeout or CLUSTER_API_TIMEOUT_SECONDS, **kwargs)
+                # The client reads the body only later, outside urllib3's retries and
+                # this wrapper; read it here (read() caches it for the client).
+                try:
+                    if callable(getattr(response, 'read', None)):
+                        response.read()
+                except ProtocolError as error:
+                    method = str(args[0] if args else kwargs.get('method', '')).upper()
+                    if method not in Retry.DEFAULT_ALLOWED_METHODS:
+                        raise   # may have been applied already: never asked again
+                    print(f"Cluster connection broken while reading the answer of {method}: {error}")
+                    raise ClusterUnreachable(f"connection broken while reading the answer: {error}") from error
+                return response
+            except MaxRetryError as error:
+                print(f"Cluster unreachable through the Kubernetes API, retries spent: {error.reason}")
+                raise ClusterUnreachable(str(error.reason)) from error
             finally:
                 CALL_STATS.record_api(time.monotonic() - started)
 
@@ -637,12 +791,84 @@ class Kubernetes():
 
     def delete_deployment(self, deployment):
         """
-        Delete a Kubernetes Deployment by name.
+        Delete a Kubernetes Deployment by name, with its ReplicaSets and Pods.
 
         :param deployment: Name of the Deployment to delete.
         """
         self.logger.debug('Kubernetes.delete_deployment()')
-        self.kubectl('delete deployment ' + deployment)
+        result = self._call_api(
+            'AppsV1Api->delete_namespaced_deployment',
+            lambda: self.v1apps.delete_namespaced_deployment(
+                name=deployment, namespace=self.namespace,
+                body=kubernetes_client.V1DeleteOptions(propagation_policy='Background')),
+            client='v1apps')
+        if result is API_NOT_CALLED:
+            self.kubectl('delete deployment ' + deployment)
+
+    def delete_secrets(self, label_selector):
+        """
+        Delete all Secrets matching a label selector.
+
+        :param label_selector: Label selector, e.g. ``experiment=123,component=tls``.
+        """
+        self.logger.debug(f'Kubernetes.delete_secrets({label_selector})')
+        result = self._call_api(
+            'CoreV1Api->delete_collection_namespaced_secret',
+            lambda: self.v1core.delete_collection_namespaced_secret(
+                namespace=self.namespace, label_selector=label_selector))
+        if result is API_NOT_CALLED:
+            self.kubectl('delete secret -l ' + label_selector)
+
+    def label_pod(self, pod, labels):
+        """
+        Set labels of a Pod, overwriting existing values.
+
+        :param pod: Name of the Pod.
+        :param labels: Label name to value; values are written as strings.
+        :return: ``True`` if the labels were written, ``None`` otherwise.
+        """
+        return self._label_object('pod', pod, labels)
+
+    def label_pvc(self, pvc, labels):
+        """
+        Set labels of a PersistentVolumeClaim, overwriting existing values.
+
+        :param pvc: Name of the PVC.
+        :param labels: Label name to value; values are written as strings.
+        :return: ``True`` if the labels were written, ``None`` otherwise.
+        """
+        return self._label_object('pvc', pvc, labels)
+
+    def _label_object(self, kind, name, labels):
+        """
+        Patch the labels of a Pod or PVC, like ``kubectl label --overwrite``.
+
+        :param kind: ``pod`` or ``pvc``.
+        :param name: Name of the object.
+        :param labels: Label name to value.
+        :return: ``True`` if the labels were written, ``None`` otherwise.
+        """
+        self.logger.debug(f'Kubernetes.label_{kind}({name}, {labels})')
+        if not labels:
+            return True
+        body = {'metadata': {'labels': {key: str(value) for key, value in labels.items()}}}
+        if kind == 'pod':
+            api_name = 'CoreV1Api->patch_namespaced_pod'
+
+            def call():
+                return self.v1core.patch_namespaced_pod(name=name, namespace=self.namespace, body=body)
+        else:
+            api_name = 'CoreV1Api->patch_namespaced_persistent_volume_claim'
+
+            def call():
+                return self.v1core.patch_namespaced_persistent_volume_claim(
+                    name=name, namespace=self.namespace, body=body)
+        result = self._call_api(api_name, call, definitive=(400, 404, 422))
+        if result is API_NOT_CALLED:
+            if self.kubectl(f'label {kind} {name} --overwrite {label_arguments(labels)}') is None:
+                return None
+            return True
+        return None if result is None else True
 
     def get_deployments(self, app='', component='', experiment='', configuration=''):
         """
@@ -789,6 +1015,48 @@ class Kubernetes():
                 app=app, nodegroup_type=nodegroup_type, nodegroup_name=nodegroup_name
             )
 
+    def _call_api(self, name, call, client='v1core', definitive=(404,), attempts=3):
+        """
+        Send one request through the Kubernetes API; the caller falls back to kubectl.
+
+        An API error is retried with a new access token. A status in
+        ``definitive`` is the answer itself (e.g. 404: the object does not
+        exist), on which kubectl would fail as well.
+
+        :param name: API method, for messages.
+        :param call: Function without arguments that sends the request; it
+            looks the client up when called, so a retry uses the new one.
+        :param client: Attribute holding the API client the request needs.
+        :param definitive: HTTP statuses returned as ``None`` without a retry.
+        :param attempts: API errors tolerated before giving up.
+        :return: The reply; ``None`` for a status in ``definitive``;
+            :data:`API_NOT_CALLED` if there is no API client or the API keeps
+            failing, so the caller falls back to kubectl.
+        """
+        if getattr(self, client, None) is None:
+            return API_NOT_CALLED
+        try:
+            return call()
+        except ClusterUnreachable as e:
+            # the client's retries are spent; kubectl waits for the cluster to come back
+            print(f"Exception when calling {name}: {e}\n")
+            return API_NOT_CALLED
+        except ApiException as e:
+            if e.status in definitive:
+                return None
+            print(f"Exception when calling {name}: {e}\n")
+        except Exception as e:
+            # a connection error the client's own retries did not overcome;
+            # kubectl waits for the cluster to come back
+            print(f"Exception when calling {name}: {e}\n")
+            return API_NOT_CALLED
+        if attempts <= 1:
+            return API_NOT_CALLED
+        print("Create new access token")
+        self.cluster_access()
+        self.wait(2)
+        return self._call_api(name, call, client=client, definitive=definitive, attempts=attempts - 1)
+
     def _read_pod(self, pod, attempts=3):
         """
         Read one Pod through the API.
@@ -799,21 +1067,31 @@ class Kubernetes():
             :data:`POD_NOT_READ` if there is no API client or the API keeps
             failing, so the caller falls back to kubectl.
         """
-        v1core = getattr(self, 'v1core', None)
-        if v1core is None or not pod:
+        if not pod:
             return POD_NOT_READ
-        try:
-            return v1core.read_namespaced_pod(name=pod, namespace=self.namespace)
-        except ApiException as e:
-            if e.status == 404:
-                return None
-            print(f"Exception when calling CoreV1Api->read_namespaced_pod: {e}\n")
-            if attempts <= 1:
-                return POD_NOT_READ
-            print("Create new access token")
-            self.cluster_access()
-            self.wait(2)
-            return self._read_pod(pod, attempts - 1)
+        return self._call_api(
+            'CoreV1Api->read_namespaced_pod',
+            lambda: self.v1core.read_namespaced_pod(name=pod, namespace=self.namespace),
+            attempts=attempts)
+
+    def get_pod_uid(self, pod) -> str:
+        """
+        Return the UID of a named Pod.
+
+        A Pod that Kubernetes replaces (evicted, rescheduled) gets a new UID,
+        also a StatefulSet Pod that keeps its name.
+
+        :param pod: Name of the Pod.
+        :return: The UID, or ``''`` if the Pod does not exist or cannot be read.
+        :rtype: str
+        """
+        pod_object = self._read_pod(pod)
+        if pod_object is None:
+            return ''
+        if pod_object is not POD_NOT_READ:
+            return pod_object.metadata.uid or ''
+        result = self.kubectl(f'get pod {pod} -o jsonpath="{{.metadata.uid}}"')
+        return (result or '').strip().strip('"')
 
     def get_pod_status(self, pod, app=''):
         """
@@ -1783,7 +2061,7 @@ class Kubernetes():
         return run_with_fallback(fullcommand)
 
     def execute_command_in_pod(self, command, pod='', container='', params='',
-                               retry_interrupted: bool = True):
+                               retry_interrupted: bool = True, report_exit: bool = False):
         """
         Execute a shell command inside a container of a running Pod.
 
@@ -1798,6 +2076,10 @@ class Kubernetes():
         :param container: Container name within the Pod (optional for single-container pods).
         :param params: Unused; reserved for future use.
         :param retry_interrupted: Whether to retry after a connection broke mid-command.
+        :param report_exit: Run the command as a script that is judged by its
+            output (see :func:`bexhoma.configurations.loading.script_failed`):
+            wrapped by :func:`wrap_script`, with :func:`script_end_line` and
+            :func:`exit_code_line` appended to stderr.
         :return: Tuple ``("", stdout_str, stderr_str)``.
         """
         if not pod:
@@ -1805,6 +2087,9 @@ class Kubernetes():
                 f'Kubernetes.execute_command_in_pod({command}): empty pod name given for command'
             )
             return "", "", ""
+        original_command = command
+        if report_exit:
+            command = wrap_script(command)
         command_clean = command.replace('"', '\\"')
         if container:
             fullcommand = (
@@ -1835,6 +2120,8 @@ class Kubernetes():
             if (is_cluster_connection_error(str_stderr, include_interrupted=retry_interrupted)
                     and wait_for_cluster(deadline)):
                 continue
+            if report_exit:
+                str_stderr += script_end_line(original_command, str_stdout) + exit_code_line(proc.returncode)
             return "", str_stdout, str_stderr
 
     def execute_command_in_pod_api(self, command, pod='', container='',
@@ -2287,15 +2574,30 @@ class Kubernetes():
 
     def pod_log(self, pod, container='', previous=False):
         """
-        Return the ``kubectl logs --tail=-1`` output for a given Pod or container.
+        Return the whole log of a given Pod or container.
+
+        Read through the API (``read_namespaced_pod_log``), with
+        ``kubectl logs --tail=-1`` as fallback.
 
         :param pod: Name of the Pod.
         :param container: Container name within the Pod (optional).
         :param previous: Return the log of the container's previous,
             terminated instance (``--previous``) instead of the running one.
             Only that log says why a restarted container died.
-        :return: kubectl output string.
+        :return: The log; ``None`` if it cannot be read (Pod or container
+            gone, no previous instance, or kubectl failed).
         """
+        def read_log():
+            kwargs = {'container': container} if container else {}
+            # the raw reply, decoded here: the client would fail on a log that is not UTF-8
+            return self.v1core.read_namespaced_pod_log(
+                name=pod, namespace=self.namespace, previous=previous, _preload_content=False, **kwargs)
+
+        response = self._call_api('CoreV1Api->read_namespaced_pod_log', read_log, definitive=(400, 404))
+        if response is None:
+            return None
+        if response is not API_NOT_CALLED:
+            return decode_output(response.data)
         if container:
             fullcommand = 'logs ' + pod + ' --container=' + container
         else:
@@ -2326,6 +2628,27 @@ class Kubernetes():
         if len(names) != len(counts):
             return {}
         return {name: int(count) for name, count in zip(names, counts) if count.isdigit()}
+
+    def get_terminated_containers(self, pod):
+        """
+        Return the regular containers of a Pod whose current instance has terminated.
+
+        E.g. the container of a completed Job pod. The kubelet keeps only the
+        last instance of a terminated container, so it has no previous
+        instance whose log could be read.
+
+        :param pod: Name of the Pod.
+        :return: Set of container names; empty if the Pod is gone.
+        """
+        pod_object = self._read_pod(pod)
+        if pod_object is None:
+            return set()
+        if pod_object is not POD_NOT_READ:
+            statuses = (pod_object.status.container_statuses or []) if pod_object.status else []
+            return {status.name for status in statuses
+                    if status.state is not None and status.state.terminated is not None}
+        names = self.kubectl('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[?(@.state.terminated)].name}"')
+        return set(names.split()) if names else set()
 
     def get_pod_waiting_reasons(self, pod):
         """
@@ -2604,7 +2927,10 @@ class Kubernetes():
                 )
                 jobname = jobs[0]
             self.logger.debug(f'Kubernetes.delete_job({jobname})')
-            self.v1batches.delete_namespaced_job(jobname, self.namespace)
+            # The API default for Jobs is to orphan their pods (kubectl cascades, the
+            # client does not): e.g. a completed cluster-init pod outlived its SUT.
+            self.v1batches.delete_namespaced_job(
+                jobname, self.namespace, propagation_policy='Background')
             return True
         except ApiException as e:
             print(f"Exception when calling BatchV1Api->delete_namespaced_job: {e}\n")
@@ -2777,7 +3103,7 @@ class Kubernetes():
         config_k8s = self.config['credentials']['k8s']
         if 'service_monitoring' in config_k8s['monitor']:
             url = config_k8s['monitor']['service_monitoring'].format(
-                namespace=self.contextdata['namespace'], service="monitoring"
+                namespace=self.namespace, service="monitoring"
             )
             query = "sum(node_memory_MemTotal_bytes)"
             safe_query = urllib.parse.quote_plus(query)
@@ -2808,15 +3134,16 @@ class Kubernetes():
 
     def start_monitoring_cluster(self, app='', component='monitoring'):
         """
-        Start cluster-level monitoring (Prometheus + node exporters) if not healthy.
+        Make sure cluster-wide system metrics exist: a preinstalled Prometheus, or else the cAdvisor daemonset.
 
         Waits up to 100 seconds for an existing Prometheus to become healthy before
         deploying the daemonset.  Manifest template: ``daemonsettemplate-monitoring.yml``.
+        The daemonset is scraped by the per-experiment Prometheus.
+        Used by ``-m`` and ``-mc`` alike; :attr:`monitor_cluster_active` tells them apart.
 
         :param app: App name (unused; kept for API consistency).
         :param component: Component label.  Defaults to ``monitoring``.
         """
-        self.monitor_cluster_active = True
         self.monitor_cluster_exists = self.is_monitoring_healthy()
         if self.monitor_cluster_exists:
             return
@@ -3082,9 +3409,34 @@ class Kubernetes():
             fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address 0.0.0.0'
             self.kubectl(fullcommand)
 
+    @staticmethod
+    def find_free_local_port(base_port, tries=100, address='0.0.0.0'):
+        """
+        Return the first local port from ``base_port`` on that can be bound.
+
+        Tries ``base_port``, ``base_port+1``, ... so that several port-forwards
+        (several DBMS, several clusters) can run at the same time.
+
+        :param base_port: First port to try (the context's ``port``).
+        :param tries: Number of ports to try.
+        :param address: Local address the port-forward listens on.
+        :return: Free port number, or ``None`` if none of the ports is free.
+        """
+        for port in range(int(base_port), int(base_port) + tries):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                try:
+                    s.bind((address, port))
+                    return port
+                except OSError:
+                    continue
+        return None
+
     def forward_sut_port(self, experiment='', configuration=''):
         """
         Forward the SUT master service port to localhost.
+
+        The local port is the first free one from the context's ``port`` on,
+        the remote port is the service's ``port-dbms``.
 
         :param experiment: Filter by experiment code (optional).
         :param configuration: Filter by DBMS configuration name (optional).
@@ -3099,8 +3451,12 @@ class Kubernetes():
         )
         if pods_master:
             pod_master = pods_master[0]
-            print(f"Connect to {pod_master}")
-            fullcommand = f'port-forward svc/{pod_master} {self.port} --address 0.0.0.0'
+            port = self.find_free_local_port(self.port)
+            if port is None:
+                print(f"ERROR: No free local port from {self.port} on")
+                return
+            print(f"Connect to {pod_master} via localhost:{port}")
+            fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
             self.kubectl(fullcommand)
 
     def add_to_messagequeue(self, queue, data):
@@ -3300,6 +3656,17 @@ class Kubernetes():
         :return: List of endpoint IP strings, or ``[]`` on error.
         """
         self.logger.debug(f"get_service_endpoints({service_name})")
+        endpoints = self._call_api(
+            'CoreV1Api->read_namespaced_endpoints',
+            lambda: self.v1core.read_namespaced_endpoints(name=service_name, namespace=self.namespace))
+        if endpoints is None:
+            return []
+        if endpoints is not API_NOT_CALLED:
+            endpoints_list = [address.ip
+                              for subset in (endpoints.subsets or [])
+                              for address in (subset.addresses or [])]
+            self.logger.debug(f"endpoints: {endpoints_list}")
+            return endpoints_list
         endpoints_raw = self.kubectl(
             "get endpoints -o jsonpath=\"{range .items[*]}{.metadata.name},"
             "{.subsets[*].addresses[*].ip}{'\\n'}{end}\""
@@ -3466,6 +3833,14 @@ class Kubernetes():
                     return
                 else:
                     attempt += 1
+            # An empty log can be right (a container that prints nothing); only a log
+            # that could not be read at all is a gap. The experiment records these as
+            # failed tests (ExperimentBase._record_runtime_gaps).
+            if stdout is None:
+                print(f"{'Bexhoma':30s}: gave up storing log {filename_log}")
+                if not hasattr(self, 'logs_not_stored'):
+                    self.logs_not_stored = []
+                self.logs_not_stored.append(os.path.basename(filename_log))
 
     def store_previous_pod_logs(self, pod_name, number=None, counts=None):
         """
@@ -3474,7 +3849,10 @@ class Kubernetes():
         The running container's log starts after the restart, so it never says
         why the container died; ``kubectl logs --previous`` does, until the
         next restart replaces it. Containers that never restarted have no
-        previous instance and are skipped.
+        previous instance and are skipped. So are containers that have
+        terminated (:meth:`get_terminated_containers`): the kubelet has already
+        removed their previous instances, and their own log is the log of the
+        last instance.
 
         :param pod_name: Name of the Pod.
         :param number: Optional experiment-run index, as for :meth:`store_pod_log`.
@@ -3483,8 +3861,12 @@ class Kubernetes():
         """
         if counts is None:
             counts = self.get_pod_restart_counts(pod_name)
-        for container, restarts in counts.items():
-            if restarts > 0:
+        restarted = [container for container, restarts in counts.items() if restarts > 0]
+        if not restarted:
+            return
+        terminated = self.get_terminated_containers(pod_name)
+        for container in restarted:
+            if container not in terminated:
                 self.store_pod_log(pod_name, container, number=number, previous=True)
 
     def pod_log_exists(self, pod_name, container=''):

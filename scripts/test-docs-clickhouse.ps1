@@ -28,7 +28,6 @@ bexhoma tpch `
   -nlp 8                        <# number of data loader pods #> `
   -xdt                          <# also measure data transfer volume per query #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -39,7 +38,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouse  sf=1"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouse  sf=1"
 
 
 ####################################################
@@ -58,9 +57,7 @@ bexhoma tpch `
   -xdt                          <# also measure data transfer volume per query #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
-  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -71,7 +68,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_monitoring.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouse monitoring  sf=10"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouse monitoring  sf=10"
 
 
 ####################################################
@@ -90,7 +87,6 @@ bexhoma tpch `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -104,7 +100,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_storage.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouse  sf=10  nc=2"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouse  sf=10  nc=2"
 
 
 ####################################################
@@ -124,7 +120,6 @@ bexhoma tpch `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container and each worker #> `
   -lr 64Gi                      <# RAM limit for the SUT container and each worker #> `
   -rc 16                        <# CPU requested for the SUT container and each worker #> `
@@ -139,7 +134,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_cluster.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
 
 
 ####################################################
@@ -158,7 +153,6 @@ bexhoma tpcds `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -172,7 +166,7 @@ bexhoma tpcds `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_clickhouse.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS ClickHouse  sf=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouse  sf=3"
 
 
 # TPC-DS on ClickHouseCluster with 3 shards
@@ -187,7 +181,6 @@ bexhoma tpcds `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container and each worker #> `
   -lr 64Gi                      <# RAM limit for the SUT container and each worker #> `
   -rc 16                        <# CPU requested for the SUT container and each worker #> `
@@ -202,7 +195,7 @@ bexhoma tpcds `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_clickhouse_cluster.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-DS ClickHouseCluster  sf=3  nw=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseCluster  sf=3  nw=3"
 
 
 ####################################################
@@ -219,7 +212,6 @@ bexhoma tpch `
   -xrs 3                        <# refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams #> `
   -nlp 8                        <# number of data loader pods #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rc 16                        <# CPU requested for the SUT container #> `
@@ -229,7 +221,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_refresh.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouse refresh  sf=1  ne=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouse refresh  sf=1  ne=3"
 
 
 #### TPC-H Refresh Stream on ClickHouseCluster (Example-ClickHouse.md)
@@ -242,7 +234,6 @@ bexhoma tpch `
   -nlp 8                        <# number of data loader pods #> `
   -nw 3                         <# number of worker nodes (shards) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 16                        <# CPU limit for the SUT container and each worker #> `
   -lr 64Gi                      <# RAM limit for the SUT container and each worker #> `
   -rc 16                        <# CPU requested for the SUT container and each worker #> `
@@ -255,7 +246,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_cluster_refresh.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouseCluster refresh  sf=1  nw=3  ne=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseCluster refresh  sf=1  nw=3  ne=3"
 
 
 ###########################################
@@ -263,4 +254,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] TPC-H ClickHouseClu
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

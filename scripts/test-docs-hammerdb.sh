@@ -28,7 +28,6 @@ source ./scripts/testfunctions.sh
 # -nbp 1,2                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 16                       threads per benchmarking pod (virtual users)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -43,14 +42,13 @@ bexhoma hammerdb \
   -nbp 1,2 \
   -nbt 16 \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_hammerdb_postgresql_scale.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB scale  sf=16  nbp=1,2"
+report_result $? "HammerDB scale  sf=16  nbp=1,2"
 
 
 #### HammerDB Monitoring (Example-HammerDB.md)
@@ -62,9 +60,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB scale  sf=16  nbp=1,2"
 # -nbt 16                       threads per benchmarking pod (virtual users)
 # -xlat                         collect per-operation latency histograms
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -80,16 +76,52 @@ bexhoma hammerdb \
   -nbt 16 \
   -xlat \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_hammerdb_postgresql_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB monitoring  sf=48  nbp=1,2"
+report_result $? "HammerDB monitoring  sf=48  nbp=1,2"
+
+#### HammerDB client resources (Example-HammerDB.md)
+# Resources of the clients: loader and benchmarker for a growing number of virtual users
+# -dbms PostgreSQL              DBMS under test
+# -sf 48                        scaling factor (number of warehouses)
+# -xsd 5                        benchmark duration in minutes
+# -nlt 16                       threads per loader pod (virtual users building the schema)
+# -nbp 1                        one benchmarking pod
+# -nbt 8,16,32,64               virtual users to sweep (comma-separated)
+# -m                            collect SUT resource metrics
+# -mc                           collect metrics of loader and benchmarker
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -lr 64Gi                      RAM limit for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rsr                          delete and recreate the PVC at experiment start, so the loader is measured
+# -rss 50Gi                     size of the persistent volume claim
+# -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
+# -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
+# -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
+bexhoma hammerdb \
+  -dbms PostgreSQL \
+  -sf 48 \
+  -xsd 5 \
+  -nlt 16 \
+  -nbp 1 \
+  -nbt 8,16,32,64 \
+  -m \
+  -mc \
+  -ms $BEXHOMA_MS \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  run &>$LOG_DIR/docs_hammerdb_postgresql_clients.log
+
+report_result $? "HammerDB clients  sf=48  nbt=8,16,32,64"
+
 
 
 #### HammerDB Transaction Counter (Example-HammerDB.md)
@@ -105,7 +137,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB monitoring  sf=48  nbp=1,2"
 # -xlat                         collect per-operation latency histograms
 # -ar                           reset script before each round (VACUUM ANALYZE, CHECKPOINT, stats reset)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -125,14 +156,13 @@ bexhoma hammerdb \
   -xlat \
   -ar \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_hammerdb_postgresql_timeseries.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB transaction counter  sf=16  nbp=1,2"
+report_result $? "HammerDB transaction counter  sf=16  nbp=1,2"
 
 
 #### HammerDB Persistent Storage (Example-HammerDB.md)
@@ -146,7 +176,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB transaction counter  sf=16  n
 # -nbt 16                       threads per benchmarking pod (virtual users)
 # -xlat                         collect per-operation latency histograms
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -166,7 +195,6 @@ bexhoma hammerdb \
   -nbt 16 \
   -xlat \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -175,7 +203,7 @@ bexhoma hammerdb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_hammerdb_postgresql_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB storage  sf=16  nbp=1  nc=2"
+report_result $? "HammerDB storage  sf=16  nbp=1  nc=2"
 
 
 #### HammerDB Keying and Thinking Time (Example-HammerDB.md)
@@ -190,9 +218,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB storage  sf=16  nbp=1  nc=2"
 # -xkey                         simulate user think time and keying delays
 # -xlat                         collect per-operation latency histograms
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -213,9 +239,7 @@ bexhoma hammerdb \
   -xkey \
   -xlat \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -224,7 +248,7 @@ bexhoma hammerdb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_hammerdb_postgresql_keytime.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB keytime  sf=32  nbp=1,2  nc=2"
+report_result $? "HammerDB keytime  sf=32  nbp=1,2  nc=2"
 
 
 ###########################################
@@ -232,4 +256,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB keytime  sf=32  nbp=1,2  nc=2
 ###########################################
 
 
+report_total
 clean_logs

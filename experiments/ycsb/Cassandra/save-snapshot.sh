@@ -9,7 +9,6 @@
 #          2 persist, 3 counters. Writes the memtables to SSTables and waits for
 #          the compactions they cause, which would otherwise run during the
 #          benchmark. Fails after 30 minutes.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 # step 1 (statistics): n/a - no optimizer statistics to compute
 

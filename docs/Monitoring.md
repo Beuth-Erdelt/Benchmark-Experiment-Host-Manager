@@ -9,15 +9,17 @@ Metrics are fetched from Prometheus after each phase completes and are included 
 
 Three CLI flags control how deeply bexhoma monitors an experiment:
 
-| Flag | Scope | What is deployed |
+| Flag | Scope | What is collected |
 |---|---|---|
 | (none) | No monitoring | No metrics are collected |
-| `-m` | SUT only | cAdvisor sidecar in the SUT pod + per-experiment Prometheus |
-| `-mc` | All components | cAdvisor DaemonSet on every node + per-experiment Prometheus |
-| `-ma` | Application metrics | DBMS-specific exporter sidecar (e.g., pgexporter) + same Prometheus |
+| `-m` | SUT only | System metrics of the SUT and its workers |
+| `-mc` | All components | System metrics of the SUT, its workers, the loader, the data generator and the benchmarker |
+| `-ma` | Application metrics | DBMS-internal metrics from an exporter sidecar (e.g., pgexporter) in the SUT pod |
 
-`-m` and `-mc` cover hardware metrics (CPU, memory, network, disk). Network and disk metrics need a preinstalled Prometheus whose exporters report them: the cAdvisor bexhoma installs itself runs with `--disable_metrics disk,network,...` (see below).
+`-m` and `-mc` cover hardware metrics (CPU, memory, network, disk) and use the same cluster-wide source (see [Prometheus and cAdvisor Provisioning](#prometheus-and-cadvisor-provisioning)); they differ only in which components' metrics are fetched.
+Network and disk metrics need a preinstalled Prometheus whose exporters report them: the cAdvisor bexhoma installs itself runs with `--disable_metrics disk,network,...` (see below).
 `-ma` adds DBMS-internal statistics (buffer pool hits, query rates, replication lag, etc.) scraped from an exporter sidecar.
+Sidecar containers in the SUT pod are only used for application metrics, never for system metrics.
 `-ma` is experimental.
 
 Which hardware metrics are collected is decided by each metric's `active` flag in `cluster.config` (see [Config](Config.md)).
@@ -40,26 +42,18 @@ No additional components are installed.
 
 ### Auto-Installed Prometheus
 
-If no preinstalled Prometheus is reachable, bexhoma installs the required components automatically:
+If no preinstalled Prometheus is reachable, bexhoma installs the required components automatically, for `-m` and `-mc` alike:
 
-| Monitoring mode | cAdvisor | Prometheus |
+| Component | Scope | Template file |
 |---|---|---|
-| `-m` | Sidecar container in the SUT pod | One per experiment |
-| `-mc` | DaemonSet on every cluster node | One per experiment |
+| cAdvisor DaemonSet | One pod on every cluster node, shared by all experiments | `k8s/daemonsettemplate-monitoring.yml` |
+| Prometheus server | One per experiment, removed during the cleanup phase | `k8s/deploymenttemplate-bexhoma-prometheus.yml` |
 
-All installed components are labelled with the experiment code and removed during the cleanup phase.
-The per-experiment Prometheus is configured at startup to scrape the cAdvisor instances bexhoma just deployed.
-
-#### Kubernetes manifest templates
-
-| Component | Template file |
-|---|---|
-| cAdvisor sidecar (per SUT) | `k8s/deploymenttemplate-PostgreSQL.yml` (and equivalents for other DBMS) |
-| cAdvisor DaemonSet (cluster-wide) | `k8s/daemonsettemplate-monitoring.yml` |
-| Prometheus server | `k8s/deploymenttemplate-bexhoma-prometheus.yml` |
-
-cAdvisor runs in a container named `cadvisor` with a service port named `port-monitoring` on port 9300.
+The per-experiment Prometheus is configured at startup to scrape the cAdvisor pods of the DaemonSet.
+cAdvisor runs in a container named `cadvisor` behind the headless service `bexhoma-service-monitoring-default` on port 9300.
 Prometheus runs with a service port named `port-prometheus` on port 9090.
+
+With a preinstalled Prometheus, the per-experiment Prometheus is only started for `-ma`, to scrape the exporter sidecars.
 
 ---
 
@@ -162,12 +156,14 @@ The cAdvisor queries in `k8s-cluster.config` handle this in two ways:
 
   | Query set | `{pods}` | Used for |
   |---|---|---|
-  | `metrics` | `(.*)<configuration>-<experiment>(.*)` | the SUT and other deployments |
+  | `metrics` | `(<deployment>\|...)-.*`, e.g. `(bexhoma-pool-pg-1-<experiment>\|bexhoma-sut-pg-1-<experiment>)-.*` | the SUT and the other Deployments of the configuration (e.g. a pool), not its loading and benchmarker jobs. Without Deployments of bexhoma: `bexhoma-[a-z0-9]+-<configuration>-<experiment>-.*` |
   | `metrics_benchmarker` | `<benchmarker job name>-[a-z0-9]{5}` | the benchmarker job of exactly this connection |
   | `metrics_loading` | `bexhoma-loading-<configuration>-<experiment>-<run>-.+` | all loading jobs of this repetition (loader, data generator) |
   | `metrics_<statefulset>` | `(.*)<worker name>-(.*)` | workers |
 
   The job names are those of the job manifests, so a job's queries see only its own pods, whatever the gap to the previous round.
+  The SUT's network and "CPU Others" queries have no `container="dbms"` filter; results of bexhoma v0.12.3 and earlier also count the configuration's loading and benchmarker pods.
+  A pool (e.g. PGBouncer) belongs to the SUT: every request passes through it. It has no `dbms` container, so it adds only to network and "CPU Others", and traffic between pool and DBMS counts on both sides.
   Several benchmarker jobs in one round each get their own row instead of the sum of all of them.
 - **Stale series filter**: every instant selector `X` is written `(X and (time() - timestamp(X)) < 90)`, which drops a series whose newest sample is older than 90 s.
   This keeps the previous SUT pod out of the next repetition, which starts minutes later.
@@ -177,6 +173,7 @@ The cAdvisor queries in `k8s-cluster.config` handle this in two ways:
 `{namespace}` keeps pods of other namespaces out: worker pod names carry no experiment code.
 
 A scoped job's counter starts at 0 before its first scrape, so its first value counts as growth: a loader with a single scrape gets its CPU total instead of 0.
+What a job pod does after its last scrape is lost: its counter totals are too low by up to one scrape interval of work per pod (see [Malfunctions](Malfunctions.md#not-noticed)).
 Whether a connection is scoped is read from its stored queries (its job query set differs from `metrics`); with a literal pod pattern in `cluster.config`, the job query sets equal `metrics` and the rule is `max - min`, without a message.
 The scoped queries are the cAdvisor metric definitions of `k8s-cluster.config`.
 
@@ -282,6 +279,7 @@ The `type` field must be `application` so bexhoma routes queries to `service_mon
 ## Missing Metrics
 
 When Prometheus returns no data for a query, dbmsbenchmarker does not fail: it logs `Metrics missing for <title> (<query>)` and stores a series of zeros, which would otherwise read like a measured idle component.
+When the request itself fails (Prometheus unreachable, an HTTP error), it logs `Caught an error fetching <title> (<query>): <error>` and stores zeros as well; such a gap is always unexpected, none of the reasons below excuses it, and the summary marks it `request failed`.
 Bexhoma scans the metric-fetch logs (`bexhoma-metrics-*.log`) and the benchmarker pod logs for these lines and reports each gap once, even when both processes logged it.
 
 Some gaps are expected, and their zeros are correct:
@@ -300,6 +298,24 @@ Some gaps need judgement, and their zeros are probably correct:
 
 The test `No monitoring metrics missing` fails only on unexpected gaps. When every remaining gap needs judgement it is a warning (`* TEST warning: Monitoring metrics missing (...)`, naming the metrics and components), and when every gap is expected it is recorded as skipped, with the reasons.
 The report lists all gaps in `monitoring.md`'s Missing Metrics, with an `expected` and a `warning` column, and counts expected gaps, gaps that need judgement and unexpected gaps separately in `index.md`'s Health Summary (see [AgentReport](AgentReport.md)).
+
+## Expected Metrics
+
+A fetch that fails before it queries Prometheus (the dashboard pod is gone, the connection breaks, `metrics.py` ends with an exception) logs no `Metrics missing for` line, and a fetch that never runs logs nothing at all.
+So every fetch writes down, when it is queued, the metric files it is going to produce: `bexhoma-metrics-expected.csv` in the result folder, one row per connection, component and metric, with the window and whether the files are fetched or copied from another connection (the loading metrics of a repetition are fetched once).
+Metrics that are switched off (`active: False`, or a storage placeholder that cannot be resolved), application metrics of another component, and application metrics outside the loading and benchmarking phases of the SUT get no row, as DBMSBenchmarker writes no file for them.
+The number of rows is stored in `queries.config` (`monitoring_expected_metrics`).
+
+The test `All expected metrics present` checks each row against the result folder:
+
+* A row is present when its file `query_<component>_metric_<metric>_<connection>.csv` exists, or, after `-rp` merged these files into `query_<component>_metric_<metric>.csv` and deleted them, when that file has a column for the connection.
+* Only presence is checked, never values: a metric that is 0 or NaN over the whole window can be correct (e.g. the number of vacuums when none ran). Values are judged by `No monitoring metrics missing` (above) and the CPU test per component.
+* A connection that loaded (not from a reused volume, not with loading switched off) must have rows for `loading` and `loader`, one with a benchmarker job that ran must have rows for `benchmarking` and `benchmarker`, when other connections of the same configuration have rows of that type. Otherwise it is listed as `not fetched`.
+
+A failed test names the connection and component of each gap, and the summary prints the last lines of the fetch log (`bexhoma-metrics-<connection>-<component>.log`) when it is in the folder; with `-rp`, `report/metrics-check.csv` gives the status of every row.
+
+The check reads only the result folder, never the dashboard pod (which may have deleted the results), so `bexhoma summary` gives the same tests on the folder of the run, on a folder cleaned by `-rp`, and on a published copy. It needs `queries.config`, `connections.config`, `bexhoma-metrics-expected.csv` and the metric files (at least the merged ones); the fetch logs are optional.
+Results from before the list are skipped (`no expected-metrics list (older result)`). A folder whose `queries.config` records a list that is no longer there fails (`list missing`), so removing the list does not switch the test off.
 
 ---
 

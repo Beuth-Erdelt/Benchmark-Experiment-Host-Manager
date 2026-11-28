@@ -160,13 +160,14 @@ class BenchmarkRunner:
         cfg.host.check_volumes(measured={cfg.pod_sut: (
             c['hostsystem'].get('volume_size'), c['hostsystem'].get('volume_used'))})
         if 'JDBC' in c:
+            # connections.config is read inside the DBMSBenchmarker pod, whose
+            # image keeps the drivers in jars/ relative to its working directory
+            jar_folder = './jars/'
             if isinstance(c['JDBC']['jar'], list):
                 for idx, jar_entry in enumerate(c['JDBC']['jar']):
-                    c['JDBC']['jar'][idx] = (
-                        cfg.experiment.cluster.config['benchmarker']['jarfolder'] + jar_entry)
+                    c['JDBC']['jar'][idx] = jar_folder + jar_entry
             elif isinstance(c['JDBC']['jar'], str):
-                c['JDBC']['jar'] = (
-                    cfg.experiment.cluster.config['benchmarker']['jarfolder'] + c['JDBC']['jar'])
+                c['JDBC']['jar'] = jar_folder + c['JDBC']['jar']
         cfg.logger.debug(f'BenchmarkRunner.run_pod(): {connection}')
         # connections.config, protocol.json and experiments.config are read and
         # rewritten by every connection: one configuration at a time
@@ -318,9 +319,8 @@ class BenchmarkRunner:
                 print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
                 fetches.append(dict(title=f"Loading phase: component {name}", container="dbms", component=name,
                                     component_type=f"{name}loading", metrics_type=f"metrics_{name}"))
-        endpoints_cluster = cfg.experiment.cluster.get_service_endpoints(
-            service_name="bexhoma-service-monitoring-default")
-        if len(endpoints_cluster) > 0 or cfg.experiment.cluster.monitor_cluster_exists:
+        # loader components are not part of the SUT: only -mc fetches them
+        if cfg.experiment.cluster.monitor_cluster_active:
             if "datagenerator" in cfg.experiment.components["loader"]:
                 print(f"{connection:30s}: collecting metrics of data generator at connection {connection}")
                 fetches.append(dict(title="Loading phase: component data generator", container="datagenerator",

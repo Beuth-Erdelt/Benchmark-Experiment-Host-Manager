@@ -7,7 +7,6 @@
 --          to the startup value of the database: delayed durability DISABLED
 --          (the value of a new database; the template sets nothing else).
 --          Ends with an ERROR (sqlcmd -b exits 1) if the value is not back.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER DATABASE CURRENT SET DELAYED_DURABILITY = DISABLED;
 GO

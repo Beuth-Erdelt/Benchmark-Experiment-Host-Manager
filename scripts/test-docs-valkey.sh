@@ -23,7 +23,7 @@ source ./scripts/testfunctions.sh
 # Main example: single host Valkey, quick, without monitoring
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -34,7 +34,6 @@ source ./scripts/testfunctions.sh
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 128                      threads per benchmarking pod
 # -xop 1                        number of operations for the benchmark phase (in millions)
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -55,14 +54,13 @@ bexhoma ycsb \
   -nbp 1 \
   -nbt 128 \
   -xop 1 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single  sf=1  nbp=1"
+report_result $? "YCSB Valkey single  sf=1  nbp=1"
 
 
 ####################################################
@@ -73,7 +71,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single  sf=1  nbp=1"
 # Monitoring: single host Valkey, at least 1 minute of benchmarking
 # -dbms Valkey                  DBMS under test
 # -sf 3                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -85,8 +83,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single  sf=1  nbp=1"
 # -nbt 128                      threads per benchmarking pod
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -108,21 +104,19 @@ bexhoma ycsb \
   -nbt 128 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single monitoring  sf=3  nbp=1"
+report_result $? "YCSB Valkey single monitoring  sf=3  nbp=1"
 
 
 # Application metrics: 3 Valkey instances with 1 replica each (exporter on the workers only)
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -137,8 +131,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single monitoring  sf=3  n
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -163,15 +155,13 @@ bexhoma ycsb \
   -xop 10 \
   -m \
   -ma \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_appmetrics.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey appmetrics  sf=1  nbp=1"
+report_result $? "YCSB Valkey appmetrics  sf=1  nbp=1"
 
 
 ####################################################
@@ -182,7 +172,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey appmetrics  sf=1  nbp=1"
 # Persistent storage: single host Valkey
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -194,8 +184,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey appmetrics  sf=1  nbp=1"
 # -nbt 128                      threads per benchmarking pod
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete and recreate the PVC at experiment start
@@ -219,8 +207,6 @@ bexhoma ycsb \
   -nbt 128 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -229,7 +215,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single PVC  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Valkey single PVC  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -240,7 +226,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single PVC  sf=1  nbp=1  n
 # Variant cluster: 3 Valkey instances
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -253,8 +239,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey single PVC  sf=1  nbp=1  n
 # -nw 3                         number of worker nodes in the cluster
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -277,21 +261,19 @@ bexhoma ycsb \
   -nw 3 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_cluster.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3  sf=1  nbp=1"
+report_result $? "YCSB Valkey cluster 3  sf=1  nbp=1"
 
 
 # Variant cluster: 3 Valkey instances on persistent storage
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -304,8 +286,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3  sf=1  nbp=1"
 # -nw 3                         number of worker nodes in the cluster
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete and recreate the PVC at experiment start
@@ -330,8 +310,6 @@ bexhoma ycsb \
   -nw 3 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -340,13 +318,13 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_cluster_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3 PVC  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Valkey cluster 3 PVC  sf=1  nbp=1  nc=2"
 
 
 # Variant replication: 3 Valkey instances with 1 replica each
 # -dbms Valkey                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -360,8 +338,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3 PVC  sf=1  nbp=1
 # -nwr 1                        number of worker node replicas
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -385,15 +361,13 @@ bexhoma ycsb \
   -nwr 1 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_valkey_replica.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3 replication  sf=1  nbp=1"
+report_result $? "YCSB Valkey cluster 3 replication  sf=1  nbp=1"
 
 
 ###########################################
@@ -401,4 +375,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Valkey cluster 3 replication  sf=
 ###########################################
 
 
+report_total
 clean_logs

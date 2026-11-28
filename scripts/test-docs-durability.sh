@@ -34,7 +34,7 @@
 #       Citus:             synchronous_commit off on coordinator and every worker -> on again
 #   - durable with --set (TPC-H MySQL): flush 1 during the load, back to the --set value 2
 #     (initconstraints adds the FKs with foreign_key_checks=0; before, durable was OOM-killed there)
-#   - -tr passes, no SUT restarts
+#   - all tests pass, no SUT restarts
 #   - loading times: relaxed < durable expected; unsafe <= relaxed
 #   - TPC-H PostgreSQL unsafe on -rst with -nc 2: repetition 2 finds the loaded volume
 #     (no durability scripts, loading inherited) and the data is complete
@@ -68,7 +68,6 @@ source ./scripts/testfunctions.sh
 # -xis                          recompute statistics after loading
 # -xld durable                  load durability: crash-safe load
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -82,11 +81,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld durable \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_postgresql_durable.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL durable"
+report_result $? "TPC-H durability PostgreSQL durable"
 
 
 #### TPC-H Durability PostgreSQL relaxed
@@ -101,7 +99,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL durable"
 # -xis                          recompute statistics after loading
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -115,11 +112,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_postgresql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL relaxed"
+report_result $? "TPC-H durability PostgreSQL relaxed"
 
 
 #### TPC-H Durability PostgreSQL unsafe
@@ -134,7 +130,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL relaxed"
 # -xis                          recompute statistics after loading
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -148,11 +143,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_postgresql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL unsafe"
+report_result $? "TPC-H durability PostgreSQL unsafe"
 
 
 #### TPC-H Durability PostgreSQL unsafe on persistent storage
@@ -167,7 +161,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL unsafe"
 # -xis                          recompute statistics after loading
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rsr                          remove an existing volume first, so the load runs
 # -rss 10Gi                     volume size
 # -rst $BEXHOMA_STORAGE_CLASS   storage class
@@ -184,14 +177,13 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rsr \
   -rss 10Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_postgresql_unsafe_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL unsafe on storage"
+report_result $? "TPC-H durability PostgreSQL unsafe on storage"
 
 
 #### TPC-H Durability PostgreSQL relaxed with schema tenancy
@@ -206,7 +198,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL unsafe on 
 # -xis                          recompute statistics after loading
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -mtb schema                   one schema per tenant
 # -mtn 2                        number of tenants
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -222,13 +213,12 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -mtb schema \
   -mtn 2 \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_postgresql_tenants_schema.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL schema tenancy"
+report_result $? "TPC-H durability PostgreSQL schema tenancy"
 
 
 #### TPC-H Durability PgDuckDB unsafe
@@ -243,7 +233,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PostgreSQL schema ten
 # -xis                          recompute statistics after loading
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -257,11 +246,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_pgduckdb_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PgDuckDB unsafe"
+report_result $? "TPC-H durability PgDuckDB unsafe"
 
 
 #### TPC-H Durability MySQL durable
@@ -278,7 +266,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability PgDuckDB unsafe"
 # --set deployment[bexhoma-deployment-mysql].container[dbms].innodb_flush_log_at_trx_commit=2 relaxed benchmark, visible in the command
 # --set deployment[bexhoma-deployment-mysql].container[dbms].innodb_buffer_pool_size=10G same pool as the -xld comparison 1792540834/1792542350 (template: 8G)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -294,11 +281,10 @@ bexhoma tpch \
   --set deployment[bexhoma-deployment-mysql].container[dbms].innodb_flush_log_at_trx_commit=2 \
   --set deployment[bexhoma-deployment-mysql].container[dbms].innodb_buffer_pool_size=10G \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_mysql_durable.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL durable"
+report_result $? "TPC-H durability MySQL durable"
 
 
 #### TPC-H Durability MySQL relaxed
@@ -313,7 +299,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL durable"
 # -xis                          recompute statistics after loading
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -327,11 +312,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_mysql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL relaxed"
+report_result $? "TPC-H durability MySQL relaxed"
 
 
 #### TPC-H Durability MySQL unsafe
@@ -346,7 +330,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL relaxed"
 # -xis                          recompute statistics after loading
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -360,11 +343,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_mysql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL unsafe"
+report_result $? "TPC-H durability MySQL unsafe"
 
 
 #### TPC-H Durability MariaDB relaxed
@@ -379,7 +361,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MySQL unsafe"
 # -xis                          recompute statistics after loading
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -393,11 +374,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_mariadb_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MariaDB relaxed"
+report_result $? "TPC-H durability MariaDB relaxed"
 
 
 #### TPC-H Durability Citus unsafe
@@ -413,7 +393,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability MariaDB relaxed"
 # -xis                          recompute statistics after loading
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -428,11 +407,10 @@ bexhoma tpch \
   -xii -xic -xis \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpch_citus_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability Citus unsafe"
+report_result $? "TPC-H durability Citus unsafe"
 
 
 
@@ -455,7 +433,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H durability Citus unsafe"
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       timeout per query in seconds
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -470,11 +447,10 @@ bexhoma tpcds \
   -xld relaxed \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpcds_postgresql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability PostgreSQL relaxed"
+report_result $? "TPC-DS durability PostgreSQL relaxed"
 
 
 #### TPC-DS Durability MySQL relaxed
@@ -490,7 +466,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability PostgreSQL relaxed"
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       timeout per query in seconds
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -505,11 +480,10 @@ bexhoma tpcds \
   -xld relaxed \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpcds_mysql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability MySQL relaxed"
+report_result $? "TPC-DS durability MySQL relaxed"
 
 
 #### TPC-DS Durability MySQL unsafe
@@ -525,7 +499,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability MySQL relaxed"
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       timeout per query in seconds
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -540,11 +513,10 @@ bexhoma tpcds \
   -xld unsafe \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_tpcds_mysql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability MySQL unsafe"
+report_result $? "TPC-DS durability MySQL unsafe"
 
 
 
@@ -557,7 +529,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability MySQL unsafe"
 #### YCSB Durability PostgreSQL relaxed
 # -dbms PostgreSQL              new: synchronous_commit off during the load
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -570,7 +542,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-DS durability MySQL unsafe"
 # -xld relaxed                  load durability (default)
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -590,17 +561,16 @@ bexhoma ycsb \
   -xld relaxed \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_postgresql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability PostgreSQL relaxed"
+report_result $? "YCSB durability PostgreSQL relaxed"
 
 
 #### YCSB Durability PGBouncer unsafe
 # -dbms PGBouncer               PostgreSQL scripts in the dbms container behind the pooler
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -613,7 +583,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability PostgreSQL relaxed"
 # -xld unsafe                   load durability
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -633,17 +602,16 @@ bexhoma ycsb \
   -xld unsafe \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_pgbouncer_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability PGBouncer unsafe"
+report_result $? "YCSB durability PGBouncer unsafe"
 
 
 #### YCSB Durability OrioleDB durable
 # -dbms OrioleDB                PostgreSQL scripts (path PostgreSQL), OrioleDB tables
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -656,7 +624,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability PGBouncer unsafe"
 # -xld durable                  load durability
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -676,17 +643,16 @@ bexhoma ycsb \
   -xld durable \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_orioledb_durable.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability OrioleDB durable"
+report_result $? "YCSB durability OrioleDB durable"
 
 
 #### YCSB Durability OrioleDB unsafe
 # -dbms OrioleDB                PostgreSQL scripts (path PostgreSQL), OrioleDB tables
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -699,7 +665,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability OrioleDB durable"
 # -xld unsafe                   load durability
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -719,17 +684,16 @@ bexhoma ycsb \
   -xld unsafe \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_orioledb_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability OrioleDB unsafe"
+report_result $? "YCSB durability OrioleDB unsafe"
 
 
 #### YCSB Durability MySQL relaxed
 # -dbms MySQL                   flush 0 and 1G log buffer (YCSB variant)
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -742,7 +706,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability OrioleDB unsafe"
 # -xld relaxed                  load durability (default)
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -762,17 +725,16 @@ bexhoma ycsb \
   -xld relaxed \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_mysql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability MySQL relaxed"
+report_result $? "YCSB durability MySQL relaxed"
 
 
 #### YCSB Durability MySQL unsafe
 # -dbms MySQL                   also InnoDB redo log off during the load
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -785,7 +747,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability MySQL relaxed"
 # -xld unsafe                   load durability
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -805,17 +766,16 @@ bexhoma ycsb \
   -xld unsafe \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_mysql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability MySQL unsafe"
+report_result $? "YCSB durability MySQL unsafe"
 
 
 #### YCSB Durability Citus relaxed
 # -dbms Citus                   new: synchronous_commit off on coordinator and workers
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -831,7 +791,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability MySQL unsafe"
 # -xld relaxed                  load durability (default)
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -854,17 +813,16 @@ bexhoma ycsb \
   -xld relaxed \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_ycsb_citus_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability Citus relaxed"
+report_result $? "YCSB durability Citus relaxed"
 
 
 #### YCSB Durability TiDB relaxed
 # -dbms TiDB                    no durability scripts: loads as configured, scripts []
 # -sf 1                         scaling factor
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute the throughput target
 # -xnbf 1                       benchmarking throughput target as a multiple of the base ops/s
 # -xnlf 1                       loading throughput target as a multiple of the base ops/s
@@ -881,7 +839,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability Citus relaxed"
 # -xld relaxed                  load durability (default)
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 bexhoma ycsb \
   -dbms TiDB \
   -sf 1 \
@@ -902,10 +859,9 @@ bexhoma ycsb \
   -xld relaxed \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   run &>$LOG_DIR/docs_durability_ycsb_tidb_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability TiDB relaxed"
+report_result $? "YCSB durability TiDB relaxed"
 
 
 
@@ -926,7 +882,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB durability TiDB relaxed"
 # -nbt 4                        threads per benchmarking pod
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -941,11 +896,10 @@ bexhoma hammerdb \
   -nbt 4 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_hammerdb_postgresql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability PostgreSQL relaxed"
+report_result $? "HammerDB durability PostgreSQL relaxed"
 
 
 #### HammerDB Durability MySQL relaxed
@@ -959,7 +913,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability PostgreSQL relaxed
 # -nbt 4                        threads per benchmarking pod
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -974,11 +927,10 @@ bexhoma hammerdb \
   -nbt 4 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_hammerdb_mysql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability MySQL relaxed"
+report_result $? "HammerDB durability MySQL relaxed"
 
 
 #### HammerDB Durability MySQL unsafe
@@ -992,7 +944,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability MySQL relaxed"
 # -nbt 4                        threads per benchmarking pod
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1007,11 +958,10 @@ bexhoma hammerdb \
   -nbt 4 \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_hammerdb_mysql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability MySQL unsafe"
+report_result $? "HammerDB durability MySQL unsafe"
 
 
 #### HammerDB Durability Citus relaxed
@@ -1026,7 +976,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability MySQL unsafe"
 # -nw 3                         number of worker nodes
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1042,11 +991,10 @@ bexhoma hammerdb \
   -nw 3 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_hammerdb_citus_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability Citus relaxed"
+report_result $? "HammerDB durability Citus relaxed"
 
 
 
@@ -1068,7 +1016,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB durability Citus relaxed"
 # -nbt 40                       threads per benchmarking pod
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1084,11 +1031,10 @@ bexhoma benchbase \
   -nbt 40 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_postgresql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C PostgreSQL relaxed"
+report_result $? "Benchbase durability TPC-C PostgreSQL relaxed"
 
 
 #### Benchbase Durability TPC-C PGBouncer relaxed
@@ -1106,7 +1052,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C PostgreSQL 
 # -xnpo 64                      maximum outgoing connections per PGBouncer instance
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1125,11 +1070,10 @@ bexhoma benchbase \
   -xnpo 64 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_pgbouncer_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C PGBouncer relaxed"
+report_result $? "Benchbase durability TPC-C PGBouncer relaxed"
 
 
 #### Benchbase Durability TPC-C MySQL relaxed
@@ -1144,7 +1088,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C PGBouncer r
 # -nbt 40                       threads per benchmarking pod
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1160,11 +1103,10 @@ bexhoma benchbase \
   -nbt 40 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_mysql_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C MySQL relaxed"
+report_result $? "Benchbase durability TPC-C MySQL relaxed"
 
 
 #### Benchbase Durability TPC-C MySQL unsafe
@@ -1179,7 +1121,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C MySQL relax
 # -nbt 40                       threads per benchmarking pod
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1195,11 +1136,10 @@ bexhoma benchbase \
   -nbt 40 \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_mysql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C MySQL unsafe"
+report_result $? "Benchbase durability TPC-C MySQL unsafe"
 
 
 #### Benchbase Durability TPC-C Citus relaxed
@@ -1217,7 +1157,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C MySQL unsaf
 # -nws 48                       number of shards
 # -xld relaxed                  load durability (default)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1236,11 +1175,10 @@ bexhoma benchbase \
   -nws 48 \
   -xld relaxed \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_citus_relaxed.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C Citus relaxed"
+report_result $? "Benchbase durability TPC-C Citus relaxed"
 
 
 #### Benchbase Durability Twitter PostgreSQL unsafe
@@ -1256,7 +1194,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability TPC-C Citus relax
 # -nbt 40                       threads per benchmarking pod
 # -xld unsafe                   load durability
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -1273,11 +1210,10 @@ bexhoma benchbase \
   -nbt 40 \
   -xld unsafe \
   -ms $BEXHOMA_MS \
-  -tr \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_durability_benchbase_twitter_postgresql_unsafe.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability Twitter PostgreSQL unsafe"
+report_result $? "Benchbase durability Twitter PostgreSQL unsafe"
 
 
 
@@ -1287,4 +1223,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase durability Twitter PostgreSQ
 ###########################################
 
 
+report_total
 clean_logs

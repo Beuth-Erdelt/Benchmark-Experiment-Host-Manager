@@ -23,7 +23,7 @@ source ./scripts/testfunctions.sh
 # Main example: single host Garnet, quick, without monitoring
 # -dbms Garnet                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -34,7 +34,6 @@ source ./scripts/testfunctions.sh
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 128                      threads per benchmarking pod
 # -xop 1                        number of operations for the benchmark phase (in millions)
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -55,14 +54,13 @@ bexhoma ycsb \
   -nbp 1 \
   -nbt 128 \
   -xop 1 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single  sf=1  nbp=1"
+report_result $? "YCSB Garnet single  sf=1  nbp=1"
 
 
 ####################################################
@@ -73,7 +71,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single  sf=1  nbp=1"
 # Monitoring: single host Garnet, at least 1 minute of benchmarking
 # -dbms Garnet                  DBMS under test
 # -sf 3                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -85,8 +83,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single  sf=1  nbp=1"
 # -nbt 128                      threads per benchmarking pod
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -108,15 +104,13 @@ bexhoma ycsb \
   -nbt 128 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single monitoring  sf=3  nbp=1"
+report_result $? "YCSB Garnet single monitoring  sf=3  nbp=1"
 
 
 ####################################################
@@ -127,7 +121,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single monitoring  sf=3  n
 # Persistent storage: single host Garnet
 # -dbms Garnet                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -139,8 +133,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single monitoring  sf=3  n
 # -nbt 128                      threads per benchmarking pod
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           run save-snapshot.sh (SAVE) before each benchmarking round
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
@@ -165,8 +157,6 @@ bexhoma ycsb \
   -nbt 128 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -ar \
   -lr 64Gi \
   -rr 64Gi \
@@ -176,7 +166,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single PVC  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Garnet single PVC  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -187,7 +177,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single PVC  sf=1  nbp=1  n
 # Variant cluster: 3 Garnet instances
 # -dbms Garnet                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -200,8 +190,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet single PVC  sf=1  nbp=1  n
 # -nw 3                         number of worker nodes in the cluster
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           run save-snapshot.sh (SAVE) before each benchmarking round
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
@@ -225,8 +213,6 @@ bexhoma ycsb \
   -nw 3 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -ar \
   -lr 64Gi \
   -rr 64Gi \
@@ -234,13 +220,13 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet_cluster.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3  sf=1  nbp=1"
+report_result $? "YCSB Garnet cluster 3  sf=1  nbp=1"
 
 
 # Variant replication: 3 Garnet instances with 1 replica each
 # -dbms Garnet                  DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -254,8 +240,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3  sf=1  nbp=1"
 # -nwr 1                        number of worker node replicas
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           run save-snapshot.sh (SAVE) before each benchmarking round
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
@@ -280,8 +264,6 @@ bexhoma ycsb \
   -nwr 1 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -ar \
   -lr 64Gi \
   -rr 64Gi \
@@ -289,14 +271,14 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet_replica.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3 replication  sf=1  nbp=1"
+report_result $? "YCSB Garnet cluster 3 replication  sf=1  nbp=1"
 
 
 #### Variants
 # Variant cluster: 3 Garnet instances on persistent storage
 # -dbms Garnet                  DBMS under test
 # -sf 3                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 12                      loading throughput target as a multiple of the base ops/s
@@ -309,8 +291,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3 replication  sf=
 # -nw 3                         number of Garnet instances (cluster mode)
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
-# -tr                           verify result meets basic sanity requirements
 # -ar                           run save-snapshot.sh (SAVE) before each benchmarking round
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
@@ -336,8 +316,6 @@ bexhoma ycsb \
   -nw 3 \
   -xop 10 \
   -m \
-  -mc \
-  -tr \
   -ar \
   -lr 64Gi \
   -rr 64Gi \
@@ -347,7 +325,7 @@ bexhoma ycsb \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_garnet_cluster_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3 single PVC  sf=3  nbp=1  nc=2"
+report_result $? "YCSB Garnet cluster 3 single PVC  sf=3  nbp=1  nc=2"
 
 
 ###########################################
@@ -355,4 +333,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Garnet cluster 3 single PVC  sf=3
 ###########################################
 
 
+report_total
 clean_logs

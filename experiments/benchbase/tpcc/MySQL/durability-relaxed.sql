@@ -7,7 +7,6 @@
 --          script. Commits without flushing the redo log and skips key checks.
 --          Startup values are saved in bexhoma.saved_settings;
 --          restoredurability-relaxed.sql restores them after the load.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Save the startup values of the settings relaxed below (first save wins)
 CREATE DATABASE IF NOT EXISTS bexhoma;

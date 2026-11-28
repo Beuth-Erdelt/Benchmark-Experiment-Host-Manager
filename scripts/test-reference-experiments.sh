@@ -5,8 +5,11 @@
 # monitoring and persistent storage, BEXHOMA_PARALLEL of them at a time. The commands
 # are copied unchanged from the test-docs-* scripts (tests/test_reference_experiments.py
 # checks that they agree), so the logs are those of the documentation, in logs_tests.
-# At the end it checks every log: at least one passed test, no failed test, no
-# traceback, and the installed bexhoma version. A minor release needs all of them to pass.
+# Each run reports [DONE] or [FAIL] with the exit code of bexhoma when it ends, and
+# [SUMMARY] counts the failed runs. At the end it checks every log: at least one passed
+# test, no failed test, no traceback, and the installed bexhoma version. The script
+# exits with 0 only if every run returned 0 and every log passed; a minor release
+# needs that.
 #
 # Runs:
 #    1. TPC-H with monitoring                        docs_tpch_postgresql_monitoring (test-docs-tpch)
@@ -52,9 +55,7 @@ reference_tpch_postgresql_monitoring() {
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 150Gi                    size of the persistent volume claim
@@ -79,9 +80,7 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 150Gi \
@@ -112,7 +111,6 @@ reference_tpch_postgresql_storage() {
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -140,7 +138,6 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -172,7 +169,6 @@ reference_tpch_postgresql_refresh() {
 # -xic
 # -xis
 # -ms $BEXHOMA_MS
-# -tr
 # -xrs 3
 # -lr 64Gi
 # -rr 64Gi
@@ -198,7 +194,6 @@ bexhoma tpch \
   -nlt 8 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -xrs 3 \
   -lr 64Gi \
   -rr 64Gi \
@@ -230,7 +225,6 @@ reference_tpcds_postgresql() {
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       query timeout in seconds
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -256,7 +250,6 @@ bexhoma tpcds \
   -xdt \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -286,7 +279,6 @@ reference_ssb_postgresql() {
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       query timeout in seconds
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -312,7 +304,6 @@ bexhoma ssb \
   -xdt \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -336,7 +327,7 @@ bexhoma ssb \
 reference_ycsb_postgresql_monitoring() {
 # -dbms PostgreSQL              DBMS under test
 # -sf 3                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 2,3                     throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -347,9 +338,7 @@ reference_ycsb_postgresql_monitoring() {
 # -nbp 1,8                      benchmarking pod counts to sweep (comma-separated)
 # -nbt 64                       threads per benchmarking pod
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -368,9 +357,7 @@ bexhoma ycsb \
   -nbp 1,8 \
   -nbt 64 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_postgresql_monitoring.log
@@ -385,10 +372,8 @@ reference_benchbase_postgresql_run() {
 # -nbp 8                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 64                       threads per benchmarking pod
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -ss                           skip data generation (assume data exists)
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -402,10 +387,8 @@ bexhoma benchbase \
   -nbp 8 \
   -nbt 64 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -ss \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -422,10 +405,8 @@ reference_hammerdb_postgresql_run() {
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 64                       threads per benchmarking pod (virtual users)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -ss                           skip data generation (assume data exists)
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -439,10 +420,8 @@ bexhoma hammerdb \
   -nbp 1 \
   -nbt 64 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -ss \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -462,9 +441,7 @@ reference_benchbase_postgresql_appmetrics() {
 # -nbt 160                      threads per benchmarking pod
 # -m                            collect SUT resource metrics
 # -ma                           collect application-level metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rss 50Gi                     size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -479,9 +456,7 @@ bexhoma benchbase \
   -nbt 160 \
   -m \
   -ma \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_benchbase_postgresql_appmetrics.log
@@ -510,7 +485,6 @@ reference_hardware_fio_wal_sync_fdatasync() {
 # -nbt 1                        threads per benchmarking pod, fixed (single backend)
 # -m                            collect SUT resource metrics
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -rsr                          delete any existing PVC, so every command starts from a clean volume
 # -rss 50Gi                     size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
@@ -532,7 +506,6 @@ bexhoma hardware \
   -nbt 1 \
   -m \
   -ms $BEXHOMA_MS \
-  -tr \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
@@ -556,19 +529,32 @@ RUNS=(
 
 
 #### run them, BEXHOMA_PARALLEL at a time
+# Each run reports [DONE] or [FAIL] (exit code of bexhoma) when it ends, as in the
+# test-docs-* scripts. It runs in a subshell of its own, so its exit code goes to a
+# file for the [SUMMARY] and the exit code of this script.
+EXIT_DIR=$(mktemp -d)
+trap 'rm -rf "$EXIT_DIR"' EXIT
 for run in "${RUNS[@]}"; do
     while (( $(jobs -rp | wc -l) >= BEXHOMA_PARALLEL )); do
         wait -n
     done
     echo "$(date '+%Y-%m-%d %H:%M:%S') [START] $run"
-    ( $run; echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] $run" ) &
+    ( $run; code=$?; echo "$code" > "$EXIT_DIR/$run"; report_result "$code" "$run" ) &
     sleep 30
 done
 wait
+for run in "${RUNS[@]}"; do
+    BEXHOMA_RUNS=$((BEXHOMA_RUNS + 1))
+    # no file: the run did not end normally
+    [[ "$(cat "$EXIT_DIR/$run" 2>/dev/null)" == "0" ]] || BEXHOMA_RUNS_FAILED=$((BEXHOMA_RUNS_FAILED + 1))
+done
+report_total
 
 
 #### check the logs
+# a run that failed fails the script as well (exit code 1), not only a log with problems
 failed=0
+(( BEXHOMA_RUNS_FAILED )) && failed=1
 for log in docs_tpch_postgresql_monitoring docs_tpch_postgresql_storage docs_tpch_postgresql_refresh docs_tpcds_postgresql docs_ssb_postgresql docs_ycsb_postgresql_monitoring docs_benchbase_postgresql_run docs_hammerdb_postgresql_run docs_benchbase_postgresql_appmetrics docs_hardware_fio_wal_sync_fdatasync; do
     file="$LOG_DIR/$log.log"
     problems=()

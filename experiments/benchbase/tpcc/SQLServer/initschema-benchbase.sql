@@ -8,7 +8,6 @@
 --          recovery model SIMPLE), which also switches to it; Benchbase creates
 --          the tables itself (--create=true of the loading job).
 --          This script only reports the database it runs in.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT DB_NAME() AS current_database, SUSER_SNAME() AS current_user_name;
 

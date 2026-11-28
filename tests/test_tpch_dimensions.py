@@ -32,7 +32,7 @@ DIMENSION_DBMS = dimension_dockers(load_dockers(os.path.join(_REPO, 'k8s-cluster
 _EXP = os.path.join(_REPO, 'experiments', 'tpch')
 #: Files of <DBMS>/distributed that depend on the placement.
 _OWN = {
-    'ClickHouseCluster': {'initschema-tpch.sql', 'checkschema-tpch.sql', 'reset-tpch.sql'},
+    'ClickHouseCluster': {'initschema-tpch.sql', 'checkschema-tpch.sql', 'reset-tpch.sql', 'initstatistics-tpch.sql'},
 }
 
 
@@ -74,6 +74,9 @@ class EntryScriptTest(unittest.TestCase):
         stderr = io.StringIO()
         with (
             mock.patch.object(sys, 'argv', ['tpch.py', 'run', '-dbms', 'Citus', '-xdim', 'distributed']),
+            # not refused: fail instead of starting an experiment on the real cluster
+            mock.patch('bexhoma.clusters.Kubernetes', side_effect=AssertionError('reached the cluster')),
+            mock.patch('bexhoma.clusters.AWS', side_effect=AssertionError('reached the cluster')),
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(stderr),
             self.assertRaises(SystemExit) as exit_,

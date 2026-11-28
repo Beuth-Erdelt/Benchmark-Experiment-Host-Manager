@@ -11,7 +11,6 @@
 --          all when started with OFF (then this last statement fails and
 --          doublewrite stays OFF). The startup value is saved in
 --          bexhoma.saved_settings; restoredurability-unsafe.sql enables both again.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Save the startup value of doublewrite (first save wins)
 CREATE DATABASE IF NOT EXISTS bexhoma;

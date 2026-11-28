@@ -23,7 +23,7 @@ source ./scripts/testfunctions.sh
 # Main example: YCSB on Citus with 3 workers, quick, without monitoring
 # -dbms Citus                   DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -38,7 +38,6 @@ source ./scripts/testfunctions.sh
 # -nws 48                       number of shards per worker node
 # -xop 1                        number of operations for the benchmark phase (in millions)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 50Gi                     size of the persistent volume claim
@@ -64,7 +63,6 @@ bexhoma ycsb \
   -nws 48 \
   -xop 1 \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -72,7 +70,7 @@ bexhoma ycsb \
   -rnw $BEXHOMA_NODES_WORKER \
   run &>$LOG_DIR/docs_ycsb_citus.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus  sf=1  nw=3"
+report_result $? "YCSB Citus  sf=1  nw=3"
 
 
 ####################################################
@@ -83,7 +81,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus  sf=1  nw=3"
 # Monitoring: YCSB on Citus with 3 workers
 # -dbms Citus                   DBMS under test
 # -sf 5                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -98,9 +96,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus  sf=1  nw=3"
 # -nws 48                       number of shards per worker node
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 50Gi                     size of the persistent volume claim
@@ -126,9 +122,7 @@ bexhoma ycsb \
   -nws 48 \
   -xop 10 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -136,7 +130,7 @@ bexhoma ycsb \
   -rnw $BEXHOMA_NODES_WORKER \
   run &>$LOG_DIR/docs_ycsb_citus_monitoring.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus  sf=5  nbp=1"
+report_result $? "YCSB Citus  sf=5  nbp=1"
 
 
 ####################################################
@@ -150,7 +144,7 @@ sleep 30
 
 # -dbms Citus                   DBMS under test
 # -sf 1                         scaling factor (number of records in millions)
-# -xwl a                        YCSB workload template (a = 50%% read / 50%% update)
+# -xwl a                        YCSB workload template (a = 50% read / 50% update)
 # -xtb 16384                    base ops/s used to compute throughput targets (2^14)
 # -xnbf 4                       throughput target as a multiple of the base ops/s
 # -xnlf 4                       loading throughput target as a multiple of the base ops/s
@@ -165,9 +159,7 @@ sleep 30
 # -nws 48                       number of shards per worker node
 # -xop 10                       number of operations for the benchmark phase (in millions)
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -195,9 +187,7 @@ bexhoma ycsb \
   -nws 48 \
   -xop 10 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -207,7 +197,7 @@ bexhoma ycsb \
   -rnw $BEXHOMA_NODES_WORKER \
   run &>$LOG_DIR/docs_ycsb_citus_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus storage  sf=1  nbp=1  nc=2"
+report_result $? "YCSB Citus storage  sf=1  nbp=1  nc=2"
 
 
 ####################################################
@@ -227,7 +217,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] YCSB Citus storage  sf=1  nbp=1  nc=2"
 # -nwr 1                        number of worker node replicas
 # -nws 48                       number of shards per worker node
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 50Gi                     size of the persistent volume claim
@@ -247,7 +236,6 @@ bexhoma benchbase \
   -nwr 1 \
   -nws 48 \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -255,7 +243,7 @@ bexhoma benchbase \
   -rnw $BEXHOMA_NODES_WORKER \
   run &>$LOG_DIR/docs_benchbase_citus.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase Citus  sf=16  nbp=1,2"
+report_result $? "Benchbase Citus  sf=16  nbp=1,2"
 
 
 # Benchbase TPC-C: scaling the clients, on persistent storage
@@ -273,9 +261,7 @@ sleep 30
 # -nwr 1                        number of worker node replicas
 # -nws 48                       number of shards per worker node
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -297,9 +283,7 @@ bexhoma benchbase \
   -nwr 1 \
   -nws 48 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -309,7 +293,7 @@ bexhoma benchbase \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_benchbase_citus_scale.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase Citus scale  sf=128  nbp=1,2,4,8"
+report_result $? "Benchbase Citus scale  sf=128  nbp=1,2,4,8"
 
 
 # Benchbase TPC-C: realistic, with keying and thinking time
@@ -327,9 +311,7 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase Citus scale  sf=128  nbp=1,2
 # -xkey                         simulate user think time and keying delays
 # -xli 30                       log status to stdout every x seconds
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 100Gi                    size of the persistent volume claim
@@ -355,9 +337,7 @@ bexhoma benchbase \
   -xkey \
   -xli 30 \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 100Gi \
@@ -368,7 +348,7 @@ bexhoma benchbase \
   --set statefulset[bexhoma-worker].container[dbms].max_connections=2000 \
   run &>$LOG_DIR/docs_benchbase_citus_keytime.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase Citus keytime  sf=128  nbp=1,2,5,10  nc=2"
+report_result $? "Benchbase Citus keytime  sf=128  nbp=1,2,5,10  nc=2"
 
 
 ####################################################
@@ -389,7 +369,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] Benchbase Citus keytime  sf=128  nbp=1
 # -nws 48                       number of shards per worker node
 # -xlat                         collect per-operation latency histograms
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 50Gi                     size of the persistent volume claim
@@ -410,7 +389,6 @@ bexhoma hammerdb \
   -nws 48 \
   -xlat \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -418,7 +396,7 @@ bexhoma hammerdb \
   -rnw $BEXHOMA_NODES_WORKER \
   run &>$LOG_DIR/docs_hammerdb_citus.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB Citus  sf=16  nbp=1"
+report_result $? "HammerDB Citus  sf=16  nbp=1"
 
 
 # HammerDB TPC-C: scaling the clients, on persistent storage
@@ -439,9 +417,7 @@ sleep 30
 # -nws 48                       number of shards per worker node
 # -xlat                         collect per-operation latency histograms
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -466,9 +442,7 @@ bexhoma hammerdb \
   -nws 48 \
   -xlat \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -478,7 +452,7 @@ bexhoma hammerdb \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_hammerdb_citus_scale.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB Citus scale  sf=128  nbp=1,2,4,8"
+report_result $? "HammerDB Citus scale  sf=128  nbp=1,2,4,8"
 
 
 # HammerDB TPC-C: setup of the referenced paper
@@ -499,9 +473,7 @@ sleep 30
 # -nws 48                       number of shards per worker node
 # -xlat                         collect per-operation latency histograms
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -526,9 +498,7 @@ bexhoma hammerdb \
   -nws 48 \
   -xlat \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -538,7 +508,7 @@ bexhoma hammerdb \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_hammerdb_citus_paper.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB Citus large  sf=500  nbp=1,2,5,10  nc=2"
+report_result $? "HammerDB Citus large  sf=500  nbp=1,2,5,10  nc=2"
 
 
 ####################################################
@@ -562,7 +532,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] HammerDB Citus large  sf=500  nbp=1,2,
 # -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1200                       query timeout in seconds
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rss 50Gi                     size of the persistent volume claim
@@ -584,7 +553,6 @@ bexhoma tpch \
   -xdt \
   -ms $BEXHOMA_MS \
   -t 1200 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -592,7 +560,7 @@ bexhoma tpch \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_tpch_citus.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus  sf=1  nbp=1"
+report_result $? "TPC-H Citus  sf=1  nbp=1"
 
 
 # TPC-H: on persistent storage, with monitoring
@@ -613,10 +581,8 @@ sleep 30
 # -xis                          run ANALYZE after data load
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 14400                      query timeout in seconds
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -639,10 +605,8 @@ bexhoma tpch \
   -xii -xic -xis \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 14400 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -652,7 +616,7 @@ bexhoma tpch \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_tpch_citus_storage.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus storage  sf=10  ne=1,1  nc=2"
+report_result $? "TPC-H Citus storage  sf=10  ne=1,1  nc=2"
 
 
 # TPC-H: columnar storage
@@ -671,10 +635,8 @@ sleep 30
 # -xcol                         use columnar storage for tables
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
-# -mc                           collect metrics for all cluster nodes
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 14400                      query timeout in seconds
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT and worker containers
 # -rr 64Gi                      RAM requested for the SUT and worker containers
 # -rsr                          delete any existing PVC for the SUT before starting
@@ -697,10 +659,8 @@ bexhoma tpch \
   -xcol \
   -xdt \
   -m \
-  -mc \
   -ms $BEXHOMA_MS \
   -t 14400 \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rsr \
@@ -710,7 +670,7 @@ bexhoma tpch \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_tpch_citus_columnar.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus columnar  sf=10  ne=1,1  nc=2"
+report_result $? "TPC-H Citus columnar  sf=10  ne=1,1  nc=2"
 
 
 ####################################################
@@ -732,7 +692,6 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus columnar  sf=10  ne=1,1  n
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -tr                           verify result meets basic sanity requirements
 # -lr 64Gi                      RAM limit for the SUT container
 # -rr 64Gi                      RAM requested for the SUT container
 # -rss 50Gi                     size of the persistent volume claim
@@ -751,7 +710,6 @@ bexhoma tpch \
   -nws 48 \
   -xii -xic -xis \
   -ms $BEXHOMA_MS \
-  -tr \
   -lr 64Gi \
   -rr 64Gi \
   -rss 50Gi \
@@ -759,7 +717,7 @@ bexhoma tpch \
   -rnw $BEXHOMA_NODES_WORKER_4 \
   run &>$LOG_DIR/docs_tpch_citus_refresh.log
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus refresh  sf=1  nw=4  ne=3"
+report_result $? "TPC-H Citus refresh  sf=1  nw=4  ne=3"
 
 
 ###########################################
@@ -767,4 +725,5 @@ echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] TPC-H Citus refresh  sf=1  nw=4  ne=3"
 ###########################################
 
 
+report_total
 clean_logs

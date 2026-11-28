@@ -36,7 +36,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -44,7 +43,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_depth_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 1. Hardware fio depth sweep  rw=randread,randwrite  iodepth=1..128"
+Write-ExperimentResult $LASTEXITCODE "1. Hardware fio depth sweep  rw=randread,randwrite  iodepth=1..128"
 
 
 #### 2. Hardware fio block-size sweep at fixed queue depth (throughput curve)
@@ -66,7 +65,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs), fixed #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -74,7 +72,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_blocksize_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 2. Hardware fio block-size sweep  rw=randread,randwrite  iodepth=64  bs=4k..1M"
+Write-ExperimentResult $LASTEXITCODE "2. Hardware fio block-size sweep  rw=randread,randwrite  iodepth=64  bs=4k..1M"
 
 
 ###########################################
@@ -103,7 +101,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -111,7 +108,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_random_page_cost.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 3. Hardware fio random_page_cost calibration  rw=read,randread  iodepth=64"
+Write-ExperimentResult $LASTEXITCODE "3. Hardware fio random_page_cost calibration  rw=read,randread  iodepth=64"
 
 
 ###########################################
@@ -142,7 +139,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (single backend) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -150,7 +146,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_wal_sync_fsync.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 4. Hardware fio WAL sync-write fsync  bs=8k  iodepth=1"
+Write-ExperimentResult $LASTEXITCODE "4. Hardware fio WAL sync-write fsync  bs=8k  iodepth=1"
 
 
 ###########################################
@@ -177,7 +173,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -185,7 +180,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_depth_sweep_refine.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 1. Hardware fio depth sweep refine  rw=randread,randwrite  iodepth=64,80,96,112,128"
+Write-ExperimentResult $LASTEXITCODE "1. Hardware fio depth sweep refine  rw=randread,randwrite  iodepth=64,80,96,112,128"
 
 
 #### 6. Hardware fio numjobs sweep at fixed queue depth (elbow check) (Example-Hardware.md)
@@ -207,7 +202,6 @@ bexhoma hardware `
   -nbt 1,2,4,8,16               <# numjobs per pod to sweep (comma-separated) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 80Gi                     <# fio makes one -xts-sized file per numjobs thread; 16*4G=64G peak, so 50Gi is not enough #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -215,7 +209,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_numjobs_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 2. Hardware fio numjobs sweep  rw=randread,randwrite  iodepth=64  numjobs=1..16"
+Write-ExperimentResult $LASTEXITCODE "2. Hardware fio numjobs sweep  rw=randread,randwrite  iodepth=64  numjobs=1..16"
 
 
 #### 7. Hardware fio depth sweep at PostgreSQL's page size (8k) (Example-Hardware.md)
@@ -236,7 +230,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -244,7 +237,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_depth_sweep_8k.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 3. Hardware fio depth sweep 8k  rw=randread,randwrite  iodepth=1..128"
+Write-ExperimentResult $LASTEXITCODE "3. Hardware fio depth sweep 8k  rw=randread,randwrite  iodepth=1..128"
 
 
 #### 8. Hardware fio WAL sync-write latency (fdatasync) (Example-Hardware.md)
@@ -269,7 +262,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (single backend) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -277,7 +269,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_wal_sync_fdatasync.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 4. Hardware fio WAL sync-write fdatasync  bs=8k  iodepth=1"
+Write-ExperimentResult $LASTEXITCODE "4. Hardware fio WAL sync-write fdatasync  bs=8k  iodepth=1"
 
 
 #### 9. Hardware fio WAL group-commit scaling (Example-Hardware.md)
@@ -303,7 +295,6 @@ bexhoma hardware `
   -nbt 1,2,4,8,16,32            <# concurrent committing backends to sweep (comma-separated) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 150Gi                    <# fio makes one -xts-sized file per backend; 32*4G=128G peak, so 50Gi is not enough #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -311,7 +302,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_wal_group_commit.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 5. Hardware fio WAL group commit  bs=8k  iodepth=1  backends=1..32"
+Write-ExperimentResult $LASTEXITCODE "5. Hardware fio WAL group commit  bs=8k  iodepth=1  backends=1..32"
 
 
 #### 10. Hardware fio WAL record-size sweep (Example-Hardware.md)
@@ -335,7 +326,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (single backend) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -343,7 +333,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_wal_record_size.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 6. Hardware fio WAL record size  bs=1k..64k  iodepth=1"
+Write-ExperimentResult $LASTEXITCODE "6. Hardware fio WAL record size  bs=1k..64k  iodepth=1"
 
 
 #### 11. Hardware fio checkpoint writeback bandwidth (Example-Hardware.md)
@@ -364,7 +354,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -372,7 +361,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_checkpoint_writeback.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 7. Hardware fio checkpoint writeback  bs=1M..16M  iodepth=4,16"
+Write-ExperimentResult $LASTEXITCODE "7. Hardware fio checkpoint writeback  bs=1M..16M  iodepth=4,16"
 
 
 #### 12. Hardware fio OLTP/WAL contention proxy (Example-Hardware.md)
@@ -400,7 +389,6 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod (fio numjobs) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rsr                          <# delete any existing PVC, so every command starts from a clean volume #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
@@ -408,7 +396,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_fio_oltp_wal_contention_proxy.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 8. Hardware fio OLTP/WAL contention proxy  randrw 70/30  bs=8k  iodepth=64"
+Write-ExperimentResult $LASTEXITCODE "8. Hardware fio OLTP/WAL contention proxy  randrw 70/30  bs=8k  iodepth=64"
 
 
 ###########################################
@@ -426,7 +414,7 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 8. Hardware fio OLT
 # -xtd 60 caps each of run_sysbench.sh's two phases (CPU, then memory) at 60s
 # (see images/hardware/benchmarker/run_sysbench.sh); without it, sysbench
 # falls back to its own short built-in default and a round can finish before
-# -m/-mc's Prometheus scrape interval ever samples it, showing no monitoring
+# -m's Prometheus scrape interval ever samples it, showing no monitoring
 # data at all. Total round length is therefore roughly up to 2x60s (memory
 # can finish earlier if its 10G transfers before the time limit) plus SSH/pod
 # overhead - about 1-2 minutes per round, the "duration" column in the result
@@ -438,28 +426,26 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 8. Hardware fio OLT
 # bursting). Sweeps sysbench's own thread count (-nbt) at fixed -nbp 1: events
 # per second should roughly double from 1->2 threads, then flatten for 4 and 8
 # (a 2-core cgroup can't run more concurrent CPU-bound threads than it has
-# cores), and -mc's CPU utilization for this SUT container should plateau at
+# cores), and -m's CPU utilization for this SUT container should plateau at
 # ~2 cores from -nbt=2 onward. The threads-per-pod value found here where
 # events/sec first plateaus is the "saturation point" used as a fixed
 # parameter in commands 14-16.
 bexhoma hardware `
   -dbms Hardware                <# hardware target(s) to test #> `
   -xht sysbench                 <# benchmark tool: sysbench (CPU/memory) #> `
-  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m/-mc to sample #> `
+  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m to sample #> `
   -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
   -nbp 1                        <# benchmarking pod count, fixed #> `
   -nbt 1,2,4,8                  <# sysbench --threads to sweep (comma-separated) #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect node-level cluster metrics (CPU throttling) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 2                         <# CPU limit for the SUT pod: calibration ceiling #> `
   -rc 2                         <# CPU request for the SUT pod, matches -lc #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sysbench_cpu_quota_calibration.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 5. Hardware sysbench CPU quota calibration  lc=2  threads=1,2,4,8"
+Write-ExperimentResult $LASTEXITCODE "5. Hardware sysbench CPU quota calibration  lc=2  threads=1,2,4,8"
 
 
 #### 14. Sysbench harness-overhead sweep (-nbp)
@@ -473,21 +459,19 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 5. Hardware sysbenc
 bexhoma hardware `
   -dbms Hardware                <# hardware target(s) to test #> `
   -xht sysbench                 <# benchmark tool: sysbench (CPU/memory) #> `
-  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m/-mc to sample #> `
+  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m to sample #> `
   -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
   -nbp 1,2,4                    <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 4                        <# total sysbench threads, fixed, split across -nbp #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect node-level cluster metrics (CPU throttling) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 2                         <# CPU limit for the SUT pod, fixed #> `
   -rc 2                         <# CPU request for the SUT pod, matches -lc #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sysbench_nbp_overhead_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 6. Hardware sysbench nbp overhead sweep  lc=2  threads=4  pods=1,2,4"
+Write-ExperimentResult $LASTEXITCODE "6. Hardware sysbench nbp overhead sweep  lc=2  threads=4  pods=1,2,4"
 
 
 #### 15. Sysbench shared-SUT saturation sweep (-ne)
@@ -502,21 +486,19 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 6. Hardware sysbenc
 bexhoma hardware `
   -dbms Hardware                <# hardware target(s) to test #> `
   -xht sysbench                 <# benchmark tool: sysbench (CPU/memory) #> `
-  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m/-mc to sample #> `
+  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m to sample #> `
   -ne 1,2,4,8                   <# parallel client counts to sweep (comma-separated) #> `
   -nbp 1                        <# benchmarking pod count, fixed #> `
   -nbt 2                        <# threads per benchmarking pod, fixed at the saturation point #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect node-level cluster metrics (CPU throttling) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 2                         <# CPU limit for the SUT pod, fixed #> `
   -rc 2                         <# CPU request for the SUT pod, matches -lc #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sysbench_ne_saturation_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 7. Hardware sysbench ne saturation sweep  lc=2  threads=2  clients=1,2,4,8"
+Write-ExperimentResult $LASTEXITCODE "7. Hardware sysbench ne saturation sweep  lc=2  threads=2  clients=1,2,4,8"
 
 
 #### 16. Sysbench co-located noisy-neighbor test (-mtn/-mtb container)
@@ -536,14 +518,12 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 7. Hardware sysbenc
 bexhoma hardware `
   -dbms Hardware                <# hardware target(s) to test #> `
   -xht sysbench                 <# benchmark tool: sysbench (CPU/memory) #> `
-  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m/-mc to sample #> `
+  -xtd 60                       <# seconds per phase (CPU, then memory); long enough for -m to sample #> `
   -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
   -nbp 1                        <# benchmarking pod count per tenant, fixed #> `
   -nbt 2                        <# threads per benchmarking pod, fixed at the saturation point #> `
   -m                            <# collect SUT resource metrics #> `
-  -mc                           <# collect node-level cluster metrics (CPU throttling) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -lc 2                         <# CPU limit per tenant SUT pod #> `
   -rc 2                         <# CPU request per tenant SUT pod, matches -lc #> `
   -mtb container                <# tenancy granularity: one SUT pod per tenant #> `
@@ -552,7 +532,7 @@ bexhoma hardware `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sysbench_noisy_neighbor.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 8. Hardware sysbench noisy-neighbor test  lc=2  threads=2  tenants=4"
+Write-ExperimentResult $LASTEXITCODE "8. Hardware sysbench noisy-neighbor test  lc=2  threads=2  tenants=4"
 
 
 ###########################################
@@ -596,12 +576,11 @@ bexhoma hardware `
   -xnpp tcp                     <# netperf protocol: tcp (selects TCP_RR, matches PostgreSQL's wire protocol) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_netperf_postgresql_query_latency.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 9. Hardware netperf PostgreSQL query round-trip latency  protocol=tcp  nbt=1"
+Write-ExperimentResult $LASTEXITCODE "9. Hardware netperf PostgreSQL query round-trip latency  protocol=tcp  nbt=1"
 
 
 #### 18. Netperf PostgreSQL concurrent-connection scaling (TCP_RR, -nbt sweep)
@@ -627,12 +606,11 @@ bexhoma hardware `
   -xnpp tcp                     <# netperf protocol: tcp (selects TCP_RR, matches PostgreSQL's wire protocol) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_netperf_postgresql_connection_scaling_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 10. Hardware netperf PostgreSQL connection scaling  protocol=tcp  nbt=1,8,16,32,64"
+Write-ExperimentResult $LASTEXITCODE "10. Hardware netperf PostgreSQL connection scaling  protocol=tcp  nbt=1,8,16,32,64"
 
 
 #### 19. Netperf PostgreSQL pod-count scaling at fixed total concurrency (TCP_RR, -nbp sweep)
@@ -655,12 +633,11 @@ bexhoma hardware `
   -xnpp tcp                     <# netperf protocol: tcp (selects TCP_RR, matches PostgreSQL's wire protocol) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod(s) on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_netperf_postgresql_pod_scaling_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 11. Hardware netperf PostgreSQL pod scaling  protocol=tcp  nbp=1,2  nbt=64"
+Write-ExperimentResult $LASTEXITCODE "11. Hardware netperf PostgreSQL pod scaling  protocol=tcp  nbp=1,2  nbt=64"
 
 
 ###########################################
@@ -712,13 +689,13 @@ bexhoma hardware `
   -nbp 1,2,4,8,16               <# benchmarking pod counts to sweep, capped at the server pool size #> `
   -nbt 1                        <# threads per benchmarking pod, fixed (unused by sockperf, one process per pod) #> `
   -m                            <# collect SUT resource metrics #> `
+  -mc                           <# collect metrics for all cluster nodes #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod(s) on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sockperf_pod_scaling_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 12. Hardware sockperf pod scaling sweep  mode=ul  protocol=tcp  msgsize=64  mps=max  nbp=1,2,4,8,16"
+Write-ExperimentResult $LASTEXITCODE "12. Hardware sockperf pod scaling sweep  mode=ul  protocol=tcp  msgsize=64  mps=max  nbp=1,2,4,8,16"
 
 
 #### 21. Sockperf PostgreSQL simple-query round-trip latency (ping-pong, TCP)
@@ -740,12 +717,11 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (unused by sockperf) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sockperf_postgresql_query_latency.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 13. Hardware sockperf PostgreSQL query round-trip latency  mode=pp  protocol=tcp  msgsize=64"
+Write-ExperimentResult $LASTEXITCODE "13. Hardware sockperf PostgreSQL query round-trip latency  mode=pp  protocol=tcp  msgsize=64"
 
 
 #### 22. Sockperf PostgreSQL streaming/bulk throughput (WAL sender/COPY, TCP, 8k)
@@ -768,12 +744,11 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (unused by sockperf) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sockperf_postgresql_streaming_throughput.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 14. Hardware sockperf PostgreSQL streaming throughput  mode=ul  protocol=tcp  msgsize=8192"
+Write-ExperimentResult $LASTEXITCODE "14. Hardware sockperf PostgreSQL streaming throughput  mode=ul  protocol=tcp  msgsize=8192"
 
 
 #### 23. Sockperf PostgreSQL query latency under concurrent connections (ping-pong, TCP, -nbp sweep)
@@ -800,12 +775,11 @@ bexhoma hardware `
   -nbt 1                        <# threads per benchmarking pod, fixed (unused by sockperf, one process per pod) #> `
   -m                            <# collect SUT resource metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
-  -tr                           <# verify result meets basic sanity requirements #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pod(s) on this node #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_hardware_sockperf_postgresql_latency_scaling_sweep.log" -Encoding utf8
 
-Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 15. Hardware sockperf PostgreSQL query latency under concurrency  mode=pp  protocol=tcp  msgsize=64  nbp=1,2,4,8,16"
+Write-ExperimentResult $LASTEXITCODE "15. Hardware sockperf PostgreSQL query latency under concurrency  mode=pp  protocol=tcp  msgsize=64  nbp=1,2,4,8,16"
 
 
 ###########################################
@@ -813,4 +787,5 @@ Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [DONE] 15. Hardware sockpe
 ###########################################
 
 
+Write-ExperimentTotal
 Invoke-CleanLogs

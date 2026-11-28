@@ -9,7 +9,6 @@
 --          restored before, by restoredurability-*.sql.
 --          The planner settings of initschema-tpcds.sql are meant for the
 --          queries and stay. No VACUUM/ANALYZE here (initstatistics-tpcds.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SHOW synchronous_commit;
 

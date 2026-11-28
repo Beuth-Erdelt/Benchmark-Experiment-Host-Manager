@@ -62,6 +62,30 @@ class ParseMissingMetricsTest(unittest.TestCase):
         self.assertEqual(entry.component, "benchmarking")
 
 
+class FailedRequestTest(unittest.TestCase):
+    """A request that raised (Prometheus unreachable, HTTP error) is zero-filled too, and never excused."""
+
+    _ERROR = ('ERROR:root:Caught an error fetching CPU Throttle (sum(rate(x[1m]))) for connection pg-1: '
+              "HTTPConnectionPool(host='x', port=9090): Max retries exceeded (Caused by NewConnectionError(...))")
+
+    def test_parsed_as_failed(self) -> None:
+        [entry] = missing_metrics.parse_missing_metrics(self._ERROR + "\nTraceback (most recent call last):\n")
+        self.assertEqual((entry.title, entry.query, entry.connection, entry.failed),
+                         ("CPU Throttle", "sum(rate(x[1m]))", "pg-1", True))
+        [entry] = missing_metrics.parse_missing_metrics(_LINE_CONNECTION)
+        self.assertFalse(entry.failed)
+
+    def test_not_excused_by_sparse_or_optional(self) -> None:
+        connections = [{"name": "pg-1", "monitoring": {"metrics": {
+            "throttle": {"title": "CPU Throttle", "sparse": True}}}}]
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            result_dir = Path(tmp_dir)
+            (result_dir / "connections.config").write_text(repr(connections))
+            (result_dir / missing_metrics.fetch_log_name("pg-1", "datagenerator")).write_text(self._ERROR)
+            [entry] = missing_metrics.collect_missing_metrics(result_dir, ["datagenerator"])
+        self.assertEqual((entry.expected, entry.warning, entry.failed), ("", "", True))
+
+
 class CollectMissingMetricsTest(unittest.TestCase):
     """Both the dashboard-pod fetch logs and the benchmarker pod logs are scanned."""
 
@@ -115,6 +139,38 @@ class CollectMissingMetricsTest(unittest.TestCase):
             ("datagenerator", "CPU Memory"): missing_metrics.EXPECTED_DATA_PREEXISTING,
             ("loader", "CPU Throttle"): missing_metrics.EXPECTED_SPARSE,
             ("benchmarking", "CPU Memory"): "",
+        })
+
+    def test_optional_component_that_ran_is_not_pre_existing(self) -> None:
+        """A data generator with CPU data ran (-xrd): its gaps are judged like any other.
+
+        One that left no CPU data either did not run: the data was pre-existing.
+        """
+        connections = [{"name": "pg", "monitoring": {"metrics": {
+            "total_cpu_util": {"title": "CPU Utilization"},
+            "throttle": {"title": "CPU Throttle", "sparse": True},
+            "fs_write": {"title": "FS Write", "activity_dependent": "total_cpu_util"},
+        }}}]
+
+        def line(title: str, connection: str) -> str:
+            return f'ERROR:root:Metrics missing for {title} (sum(x)) for connection {connection}: {_URL}'
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            result_dir = Path(tmp_dir)
+            (result_dir / "connections.config").write_text(repr(connections))
+            # pg-1: the generator ran, only throttling and disk writes have no series
+            (result_dir / missing_metrics.fetch_log_name("pg-1", "datagenerator")).write_text(
+                line("CPU Throttle", "pg-1") + "\n" + line("FS Write", "pg-1"))
+            # pg-2: the generator left no trace, CPU utilization is missing too
+            (result_dir / missing_metrics.fetch_log_name("pg-2", "datagenerator")).write_text(
+                "\n".join(line(title, "pg-2") for title in ("CPU Utilization", "CPU Throttle", "FS Write")))
+            missing = missing_metrics.collect_missing_metrics(result_dir, ["datagenerator"])
+        reasons = {(entry.connection, entry.title): (entry.expected, entry.warning) for entry in missing}
+        self.assertEqual(reasons, {
+            ("pg-1", "CPU Throttle"): (missing_metrics.EXPECTED_SPARSE, ""),
+            ("pg-1", "FS Write"): ("", missing_metrics.WARNING_NO_ACTIVITY),
+            ("pg-2", "CPU Utilization"): (missing_metrics.EXPECTED_DATA_PREEXISTING, ""),
+            ("pg-2", "CPU Throttle"): (missing_metrics.EXPECTED_DATA_PREEXISTING, ""),
+            ("pg-2", "FS Write"): (missing_metrics.EXPECTED_DATA_PREEXISTING, ""),
         })
 
     def test_sparse_components_only_excuse_the_listed_components(self) -> None:
