@@ -5,8 +5,11 @@
 # monitoring and persistent storage, BEXHOMA_PARALLEL of them at a time. The commands
 # are copied unchanged from the test-docs-* scripts (tests/test_reference_experiments.py
 # checks that they agree), so the logs are those of the documentation, in logs_tests.
-# At the end it checks every log: at least one passed test, no failed test, no
-# traceback, and the installed bexhoma version. A minor release needs all of them to pass.
+# Each run reports [DONE] or [FAIL] with the exit code of bexhoma when it ends, and
+# [SUMMARY] counts the failed runs. At the end it checks every log: at least one passed
+# test, no failed test, no traceback, and the installed bexhoma version. The script
+# exits with 0 only if every run returned 0 and every log passed; a minor release
+# needs that.
 #
 # Runs:
 #    1. TPC-H with monitoring                        docs_tpch_postgresql_monitoring (test-docs-tpch)
@@ -526,19 +529,32 @@ RUNS=(
 
 
 #### run them, BEXHOMA_PARALLEL at a time
+# Each run reports [DONE] or [FAIL] (exit code of bexhoma) when it ends, as in the
+# test-docs-* scripts. It runs in a subshell of its own, so its exit code goes to a
+# file for the [SUMMARY] and the exit code of this script.
+EXIT_DIR=$(mktemp -d)
+trap 'rm -rf "$EXIT_DIR"' EXIT
 for run in "${RUNS[@]}"; do
     while (( $(jobs -rp | wc -l) >= BEXHOMA_PARALLEL )); do
         wait -n
     done
     echo "$(date '+%Y-%m-%d %H:%M:%S') [START] $run"
-    ( $run; echo "$(date '+%Y-%m-%d %H:%M:%S') [DONE] $run" ) &
+    ( $run; code=$?; echo "$code" > "$EXIT_DIR/$run"; report_result "$code" "$run" ) &
     sleep 30
 done
 wait
+for run in "${RUNS[@]}"; do
+    BEXHOMA_RUNS=$((BEXHOMA_RUNS + 1))
+    # no file: the run did not end normally
+    [[ "$(cat "$EXIT_DIR/$run" 2>/dev/null)" == "0" ]] || BEXHOMA_RUNS_FAILED=$((BEXHOMA_RUNS_FAILED + 1))
+done
+report_total
 
 
 #### check the logs
+# a run that failed fails the script as well (exit code 1), not only a log with problems
 failed=0
+(( BEXHOMA_RUNS_FAILED )) && failed=1
 for log in docs_tpch_postgresql_monitoring docs_tpch_postgresql_storage docs_tpch_postgresql_refresh docs_tpcds_postgresql docs_ssb_postgresql docs_ycsb_postgresql_monitoring docs_benchbase_postgresql_run docs_hammerdb_postgresql_run docs_benchbase_postgresql_appmetrics docs_hardware_fio_wal_sync_fdatasync; do
     file="$LOG_DIR/$log.log"
     problems=()

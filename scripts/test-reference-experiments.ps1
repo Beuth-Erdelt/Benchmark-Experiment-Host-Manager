@@ -5,8 +5,11 @@
 # monitoring and persistent storage, BEXHOMA_PARALLEL of them at a time. The commands
 # are copied unchanged from the test-docs-* scripts (tests/test_reference_experiments.py
 # checks that they agree), so the logs are those of the documentation, in logs_tests.
-# At the end it checks every log: at least one passed test, no failed test, no
-# traceback, and the installed bexhoma version. A minor release needs all of them to pass.
+# Each run reports [DONE] or [FAIL] with the exit code of bexhoma when it ends, and
+# [SUMMARY] counts the failed runs. At the end it checks every log: at least one passed
+# test, no failed test, no traceback, and the installed bexhoma version. The script
+# exits with 0 only if every run returned 0 and every log passed; a minor release
+# needs that.
 #
 # Runs:
 #    1. TPC-H with monitoring                        docs_tpch_postgresql_monitoring (test-docs-tpch)
@@ -313,28 +316,50 @@ bexhoma hardware `
 
 
 #### run them, BEXHOMA_PARALLEL at a time
+# Each job returns the exit code of bexhoma ($LASTEXITCODE also holds it behind
+# | Out-File); a job is reported with [DONE] or [FAIL] as soon as it has ended, as in
+# the test-docs-* scripts.
 $repo = (Get-Location).Path
 $jobs = @()
+$reported = @{}
+function Write-EndedRuns {
+    foreach ($job in $jobs) {
+        if ($job.State -eq "Running" -or $reported.ContainsKey($job.Name)) { continue }
+        $codes = @(Receive-Job $job 6>$null | Where-Object { $_ -is [int] })
+        # no code: the job broke before bexhoma returned
+        $code = if ($job.State -eq "Completed" -and $codes.Count) { $codes[-1] } else { 1 }
+        Write-ExperimentResult -ExitCode $code -Label $job.Name
+        $reported[$job.Name] = $true
+    }
+}
 foreach ($log in $RUNS.Keys) {
     while (@($jobs | Where-Object { $_.State -eq "Running" }).Count -ge $BEXHOMA_PARALLEL) {
         Start-Sleep -Seconds 30
+        Write-EndedRuns
     }
     Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [START] $log"
     $jobs += Start-Job -Name $log -ArgumentList $repo, $RUNS[$log].ToString() -ScriptBlock {
         param($repo, $command)
         Set-Location $repo
         . .\scripts\testfunctions.ps1 | Out-Null
+        $global:LASTEXITCODE = $null
         Invoke-Expression $command
+        if ($null -eq $global:LASTEXITCODE) { 1 } else { [int]$global:LASTEXITCODE }
     }
     Start-Sleep -Seconds 30
+    Write-EndedRuns
 }
-$jobs | Wait-Job | Out-Null
-$jobs | Receive-Job | Out-Null
+while ($reported.Count -lt $jobs.Count) {
+    Start-Sleep -Seconds 30
+    Write-EndedRuns
+}
 $jobs | Remove-Job
+Write-ExperimentTotal
 
 
 #### check the logs
-$failed = $false
+# a run that failed fails the script as well (exit code 1), not only a log with problems
+$failed = $script:BEXHOMA_RUNS_FAILED -gt 0
 foreach ($log in $RUNS.Keys) {
     $file = Join-Path $LOG_DIR "$log.log"
     $text = if (Test-Path $file) { Get-Content $file -Raw } else { "" }
