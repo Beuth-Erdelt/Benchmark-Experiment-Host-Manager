@@ -1,9 +1,9 @@
-Data Directory                : is running
+﻿Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1795801660
-Experiment                    : starts at 2026-11-27 18:47:40.295551 (1063112.2431512)
+Experiment                    : has code 1795902228
+Experiment                    : starts at 2026-11-28 22:43:49.871757 (121630.918991)
 Experiment                    : This experiment compares run time and resource consumption of SSB queries in different DBMS.
 Schema is the star schema (-xsv normal).
 SSB (SF=1) data is loaded and benchmark is executed.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.12.4.
+Experiment uses bexhoma version 0.13.0.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -32,8 +32,8 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1795801660
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1795801660
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1795902228
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1795902228
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost = 1.1
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency = 200
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].io_method = io_uring
@@ -44,64 +44,73 @@ PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size = 48GB
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].work_mem = 1GB
 PostgreSQL-1                  : deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem already set to desired value
-Loop pass                     : took 1.4s (1 kubectl calls 0.5s, 9 API requests 0.6s)
+Loop pass                     : took 6.7s (1 kubectl calls 3.4s, 9 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 16 API requests 0.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 16 API requests 0.5s)
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795801660-754d9f89ff-xsflc to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795902228-8f9bc68c7-rpmbt to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-1                  : Schema scripts done after 4s
+PostgreSQL-1                  : Schema scripts done after 21s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 10.2s (8 kubectl calls 4.1s, 39 API requests 1.9s)
+Loop pass                     : took 84.8s (8 kubectl calls 50.9s, 47 API requests 7.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 43 API requests 1.4s)
+Loop pass                     : took 7.4s (0 kubectl calls 0.0s, 43 API requests 2.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (ssb-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1795801844, 1795801853), (1795801842, 1795801853), (1795801839, 1795801854), (1795801850, 1795801854), (1795801853, 1795801853), (1795801840, 1795801853), (1795801841, 1795801854), (1795801841, 1795801854)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1795801864, 1795801868), (1795801864, 1795801868), (1795801865, 1795801869), (1795801864, 1795801866), (1795801864, 1795801867), (1795801864, 1795801866), (1795801865, 1795801868), (1795801865, 1795801868)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1795801844, 1795801853), (1795801842, 1795801853), (1795801839, 1795801854), (1795801850, 1795801854), (1795801853, 1795801853), (1795801840, 1795801853), (1795801841, 1795801854), (1795801841, 1795801854), (1795801864, 1795801868), (1795801864, 1795801868), (1795801865, 1795801869), (1795801864, 1795801866), (1795801864, 1795801867), (1795801864, 1795801866), (1795801865, 1795801868), (1795801865, 1795801868)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 15
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1795902508, 1795902508), (1795902507, 1795902508), (1795902490, 1795902509), (1795902497, 1795902509), (1795902501, 1795902508), (1795902487, 1795902509), (1795902499, 1795902509), (1795902492, 1795902509)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1795902519, 1795902524), (1795902519, 1795902523), (1795902520, 1795902524), (1795902520, 1795902524), (1795902520, 1795902524), (1795902520, 1795902524), (1795902519, 1795902524), (1795902520, 1795902524)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1795902508, 1795902508), (1795902507, 1795902508), (1795902490, 1795902509), (1795902497, 1795902509), (1795902501, 1795902508), (1795902487, 1795902509), (1795902499, 1795902509), (1795902492, 1795902509), (1795902519, 1795902524), (1795902519, 1795902523), (1795902520, 1795902524), (1795902520, 1795902524), (1795902520, 1795902524), (1795902520, 1795902524), (1795902519, 1795902524), (1795902520, 1795902524)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 22
 PostgreSQL-1                  : loader timespan (first to last [s]) = 5
-PostgreSQL-1                  : total timespan (first to last [s]) = 30
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795801660-754d9f89ff-xsflc to load scripts
+PostgreSQL-1                  : total timespan (first to last [s]) = 37
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795902228-8f9bc68c7-rpmbt to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 17.0s (24 kubectl calls 13.3s, 80 API requests 3.0s)
+Loop pass                     : took 174.8s (24 kubectl calls 155.9s, 80 API requests 5.9s)
 - waiting 30s -               : done
+Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
+Reason: Unauthorized
+HTTP response headers: HTTPHeaderDict({'Audit-Id': 'c02fa277-838d-4ff5-a395-4fb739ad5130', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:52:34 GMT', 'Content-Length': '129'})
+HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
+
+
+
+Create new access token
+- waiting 2s -                : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1795801660 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1795902228 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1795801660
-PostgreSQL-1                  : submitted benchmarker job in 7.8s (4 kubectl calls 2.1s, 24 API requests 2.2s)
-Loop pass                     : took 9.4s (4 kubectl calls 2.1s, 47 API requests 3.5s)
+PostgreSQL-1                  : benchmarking results in folder C:\data\benchmarks/1795902228
+PostgreSQL-1                  : submitted benchmarker job in 13.4s (4 kubectl calls 10.2s, 24 API requests 3.0s)
+Loop pass                     : took 31.8s (4 kubectl calls 10.2s, 48 API requests 5.5s)
 - waiting 30s -               : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1795801660/postgresql-1-1-1-1.config
+postgresql-1-1-1-1            : wrote benchmarking_timespans to /data/benchmarks/1795902228/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1795801943 to 1795801975
-postgresql-1-1-1-1            : benchmarker timespan pods from 1795801950 to 1795801958
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 8
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1795801950, 1795801958)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1795801950, 1795801958)]}
-Loop pass                     : took 2.7s (3 kubectl calls 1.6s, 25 API requests 1.0s)
+postgresql-1-1-1-1            : benchmarker timespan job from 1795902784 to 1795902821
+postgresql-1-1-1-1            : benchmarker timespan pods from 1795902801 to 1795902807
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 6
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1795902801, 1795902807)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1795902801, 1795902807)]}
+Loop pass                     : took 16.3s (3 kubectl calls 14.7s, 25 API requests 1.5s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1795801660-754d9f89ff-xsflc
-Loop pass                     : took 2.2s (1 kubectl calls 0.5s, 33 API requests 1.5s)
-Experiment                    : ends at 2026-11-27 18:52:58.926430 (1063430.8682156) - 318.63s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1795902228-8f9bc68c7-rpmbt
+Loop pass                     : took 13.1s (1 kubectl calls 5.4s, 33 API requests 2.3s)
+Experiment                    : ends at 2026-11-28 22:54:08.753895 (122249.7984092) - 618.88s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -113,8 +122,8 @@ Experiment                    : uploading workload file
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 319s 
-* Code: 1795801660
+* Duration: 619s 
+* Code: 1795902228
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -125,7 +134,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
+  * Experiment uses bexhoma version 0.13.0.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -147,10 +156,10 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:746921
+  * disk:839651
   * datadisk:1581
   * volume_size:1.8T
-  * volume_used:730G
+  * volume_used:821G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -160,13 +169,13 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795801660
+    * code:1795902228
 
 ### Ingestion
 * PostgreSQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1795801660-754d9f89ff-xsflc: 0
+* bexhoma-sut-postgresql-1-1795902228-8f9bc68c7-rpmbt: 0
 
 ### Workflow
 
@@ -184,7 +193,7 @@ SSB Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       46.00 |           3.00 |           15.00 |          5.00 |           13.00 |              8 |         0 |             | None           |             0 | False         |               78.26 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       96.00 |          16.00 |           22.00 |          5.00 |           43.00 |              8 |         0 |             | None           |             0 | False         |               37.50 | False               |
 
 ### Benchmarking
 
@@ -192,13 +201,13 @@ SSB Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          8 |            0.08 |            45755.30 |           5850.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          6 |            0.10 |            39167.34 |           7800.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          8 |            0.08 |            45755.30 |           5850.00 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          6 |            0.10 |            39167.34 |           7800.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -211,19 +220,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   postgresql-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|-----------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 580.25 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  23.56 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                   8.21 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 162.86 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  59.02 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   7.54 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 214.31 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 145.89 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  42.94 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  40.46 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                 243.03 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 313.16 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 131.67 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 570.77 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  23.50 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                   7.17 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 177.72 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  61.43 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   7.01 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 215.11 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 133.18 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  39.76 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  59.02 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                1379.17 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 323.44 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 151.28 |
 
 ### Errors (failed queries)
 
