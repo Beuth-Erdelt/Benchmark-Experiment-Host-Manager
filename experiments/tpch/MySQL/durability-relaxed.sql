@@ -6,7 +6,6 @@
 -- Purpose: Load durability 'relaxed' for TPC-H (-xld relaxed, the default).
 --          Flush 2, key checks off, autocommit off (the TPC-H loaders commit).
 --          restoredurability-relaxed.sql restores all of it.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Save the startup values of the settings relaxed below (first save wins)
 CREATE DATABASE IF NOT EXISTS bexhoma;

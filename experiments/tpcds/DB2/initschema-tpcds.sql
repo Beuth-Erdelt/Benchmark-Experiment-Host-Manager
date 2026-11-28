@@ -9,7 +9,6 @@
 --          BEXHOMA, so the tables are in the schema DB2INST1, the default schema
 --          of the user all clients log in as. Row-organized tables in the
 --          default table space (4 KiB pages; the widest row, of item, fits).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE dbgen_version
 (

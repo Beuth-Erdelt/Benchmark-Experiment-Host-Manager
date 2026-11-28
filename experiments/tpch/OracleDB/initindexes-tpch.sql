@@ -7,7 +7,6 @@
 --          (the same as for MySQL and SQL Server). The primary keys are declared
 --          in initschema-tpch.sql. Runs in the schema BEXHOMA (CURRENT_SCHEMA of
 --          /tmp/bexhoma-session.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX n_r  ON nation   (n_regionkey);
 CREATE INDEX c_n  ON customer (c_nationkey);

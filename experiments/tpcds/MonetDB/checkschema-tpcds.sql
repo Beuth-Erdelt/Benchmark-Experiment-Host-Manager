@@ -6,7 +6,6 @@
 -- Purpose: Last post-load script, always run (also without -xii/-xic/-xis).
 --          Reports row counts and storage sizes. MonetDB's init scripts relax
 --          no setting, so nothing is restored here.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Row counts per table (exact counts)
 SELECT 'call_center' AS table_name, COUNT(*) AS row_count FROM sys.call_center

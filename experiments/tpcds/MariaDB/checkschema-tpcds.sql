@@ -7,7 +7,6 @@
 --          Reports row counts, primary and foreign keys, sizes, the redo log
 --          written so far and the non-default configuration. The init scripts relax no durability
 --          setting, so nothing is restored here.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Row counts per table (exact counts)
 SELECT 'call_center' AS table_name, COUNT(*) AS row_count FROM tpcds.call_center

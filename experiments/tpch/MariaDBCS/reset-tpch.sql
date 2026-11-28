@@ -6,7 +6,6 @@
 -- Purpose: Pre-benchmark reset for TPCH on MariaDB ColumnStore, run before each
 --          benchmarking round with -ar. Steps of the reset contract
 --          (docs/DBMS.md): 1 statistics, 2 persist, 3 counters.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 ANALYZE TABLE tpch.customer;

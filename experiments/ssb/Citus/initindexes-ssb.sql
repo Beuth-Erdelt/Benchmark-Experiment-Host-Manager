@@ -7,7 +7,6 @@
 --          foreign key columns of lineorder for the joins, and the dimension
 --          columns the 13 SSB queries filter on. Citus creates each index on
 --          every shard (and every copy of a reference table).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX idx_lineorder_orderdate ON public.lineorder (lo_orderdate);
 CREATE INDEX idx_lineorder_custkey   ON public.lineorder (lo_custkey);

@@ -5,7 +5,6 @@
 -- See LICENSE for details.
 -- Purpose: Collect table statistics after data loading (-xis). ANALYZE of a
 --          distributed or reference table is passed on to its shards.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ANALYZE VERBOSE public.customer;
 ANALYZE VERBOSE public.supplier;

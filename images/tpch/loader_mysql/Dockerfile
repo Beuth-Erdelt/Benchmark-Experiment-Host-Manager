@@ -122,8 +122,6 @@ ENV STORE_RAW_DATA=0
 ENV BEXHOMA_SYNCH_LOAD=0
 ENV TPCH_TABLE=""
 ENV MYSQL_LOADING_FROM=LOCAL
-ENV MYSQL_LOADING_THREADS=8
-ENV MYSQL_LOADING_PARALLEL=0
 
 ######################################################################################
 # Working directory and data folder

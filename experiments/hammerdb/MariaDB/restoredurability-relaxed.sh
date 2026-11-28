@@ -8,7 +8,6 @@
 #          durability-relaxed.sh (a missing row keeps the current value), then
 #          clears the saved values, so a later load on the same volume saves the
 #          server's values again. Runs as root (SET GLOBAL).
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 MYSQL="mariadb --user=root --password=$MARIADB_ROOT_PASSWORD"
 

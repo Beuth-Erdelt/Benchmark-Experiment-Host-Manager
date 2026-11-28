@@ -5,7 +5,6 @@
 -- See LICENSE for details.
 -- Purpose: Collect table statistics after data loading (-xis). Tables are
 --          referenced with the sys schema prefix as that is where they reside.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ANALYZE sys.customer;
 ANALYZE sys.supplier;

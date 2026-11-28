@@ -9,7 +9,6 @@
 --          nation and region, fails if a node holds other rows of them than the
 --          coordinator, then reports row counts and storage per table and node.
 --          ClickHouse's init scripts relax no setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SYSTEM FLUSH DISTRIBUTED part;
 SYSTEM FLUSH DISTRIBUTED supplier;

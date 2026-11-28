@@ -5,7 +5,6 @@
 -- See LICENSE for details.
 -- Purpose: Last post-load script of the flat variant (-xsv flat), always run.
 --          Reports row count and storage size of lineorder_flat.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Row count (exact; for reference: SF 10 = 59,986,052)
 SELECT 'lineorder_flat' AS table_name, count() AS row_count FROM lineorder_flat

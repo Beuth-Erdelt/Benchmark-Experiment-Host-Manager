@@ -8,7 +8,6 @@
 --          foreign_key_checks is off for this session, as for TPC-H: InnoDB then
 --          adds a foreign key as a metadata change instead of checking every row.
 --          One ALTER TABLE for all foreign keys, so lineorder is locked once.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SET SESSION foreign_key_checks = 0;
 

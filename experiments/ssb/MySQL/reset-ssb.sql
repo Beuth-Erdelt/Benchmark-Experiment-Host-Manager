@@ -7,7 +7,6 @@
 --          SSB (star schema) on MySQL, run before each benchmarking round with -ar.
 --          ANALYZE TABLE refreshes optimizer statistics on every SSB table.
 --          Steps 2 (persist) and 3 (counters) follow in reset-flush.sh.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ANALYZE TABLE ssb.customer;
 ANALYZE TABLE ssb.supplier;

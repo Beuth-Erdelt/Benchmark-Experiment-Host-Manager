@@ -8,7 +8,6 @@
 --          (docs/DBMS.md): 1 statistics, 2 persist, 3 counters. \timing reports
 --          elapsed time per statement on stdout. -xsv flat uses
 --          reset-ssb-flat.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 \timing on
 

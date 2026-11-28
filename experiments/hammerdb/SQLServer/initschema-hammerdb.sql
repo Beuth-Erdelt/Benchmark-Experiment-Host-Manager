@@ -8,7 +8,6 @@
 --          recovery model SIMPLE), which also switches to it; HammerDB builds
 --          the schema in it (mssqls_dbase), as it uses an existing database.
 --          This script only reports the database it runs in.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT DB_NAME() AS current_database, SUSER_SNAME() AS current_user_name;
 

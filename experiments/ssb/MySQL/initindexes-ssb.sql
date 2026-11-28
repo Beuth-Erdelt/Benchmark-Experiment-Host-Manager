@@ -6,7 +6,6 @@
 -- Purpose: Create indexes after data loading (-xii), as for PostgreSQL: the
 --          foreign key columns of lineorder for the joins, and the dimension
 --          columns the 13 SSB queries filter on.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX lo_od ON ssb.lineorder (lo_orderdate);
 CREATE INDEX lo_c  ON ssb.lineorder (lo_custkey);

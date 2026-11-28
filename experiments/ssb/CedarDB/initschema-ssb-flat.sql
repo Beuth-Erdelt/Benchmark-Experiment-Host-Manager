@@ -11,7 +11,6 @@
 --          dates. The date dimension is not joined: the queries take year, month
 --          and week from lo_orderdate.
 --          Import settings (load durability, -xld) are in durability-*.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE public.lineorder_flat (
     lo_orderkey         BIGINT       NOT NULL,

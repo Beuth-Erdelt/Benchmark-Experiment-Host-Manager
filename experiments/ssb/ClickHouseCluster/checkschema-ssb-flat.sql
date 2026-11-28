@@ -8,7 +8,6 @@
 --          shards, then rows and storage per shard (active parts of
 --          lineorder_flat_local; a high part count means merges are still running).
 --          ClickHouse's init scripts relax no setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SYSTEM FLUSH DISTRIBUTED lineorder_flat;
 

@@ -7,7 +7,6 @@
 --          They are enforced and checked against the loaded rows (ENFORCED, the
 --          default), so the optimizer may trust them. Several ADD clauses of one
 --          ALTER TABLE are separated by blanks. Runs in the schema DB2INST1.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE household_demographics
     ADD CONSTRAINT hd_ib FOREIGN KEY (hd_income_band_sk) REFERENCES income_band (ib_income_band_sk);

@@ -8,7 +8,6 @@
 --          images are logged: a crash of the server or node during the load can
 --          corrupt the database. restoredurability-unsafe.sql/.sh switch both
 --          back, checkpoint and flush the OS cache after the load.
---          No curly braces in this file: bexhoma may fill it with str.format().
 -- server-wide: fsync=off full_page_writes=off
 --          (server-wide only: bexhoma refuses to load when --set fixes them differently)
 

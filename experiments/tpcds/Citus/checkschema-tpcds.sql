@@ -8,7 +8,6 @@
 --          row counts, sizes, the distribution, the WAL written so far and the
 --          non-default configuration. The citus.* settings of initschema-tpcds.sql
 --          are meant for the queries and stay.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Persist the loaded data now, not during the first queries
 CHECKPOINT;

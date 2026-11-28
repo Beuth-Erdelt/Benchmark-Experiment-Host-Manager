@@ -9,7 +9,6 @@
 --          refreshes the column statistics of each SSB table. MonetDB applies
 --          its write-ahead log in the background and has no call to force it.
 --          -xsv flat uses reset-ssb-flat.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 ANALYZE sys.customer;

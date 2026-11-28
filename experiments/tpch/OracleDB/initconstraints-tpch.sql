@@ -7,7 +7,6 @@
 --          same as for SQL Server. They are validated (ENABLE VALIDATE, the
 --          default), so the optimizer may trust them. Runs in the schema BEXHOMA
 --          (CURRENT_SCHEMA of /tmp/bexhoma-session.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE nation
     ADD CONSTRAINT fk_n_r FOREIGN KEY (n_regionkey) REFERENCES region (r_regionkey);

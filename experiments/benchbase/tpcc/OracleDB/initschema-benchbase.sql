@@ -7,7 +7,6 @@
 --          its tables itself, in the schema of the user it logs in as (BEXHOMA,
 --          created by the template). This script only reports the container,
 --          the schema and the users.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS container,
        SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') AS current_schema

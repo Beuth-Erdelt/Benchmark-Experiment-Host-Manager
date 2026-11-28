@@ -8,7 +8,6 @@
 --          IMMEDIATE, the behaviour of the unset parameters, which the template
 --          does not set). Ends with an ERROR if a value is not back.
 --          Runs in the post-load list before checkschema, as SYSDBA in FREEPDB1.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM SET commit_wait = 'WAIT' SCOPE = MEMORY;
 ALTER SYSTEM SET commit_logging = 'IMMEDIATE' SCOPE = MEMORY;

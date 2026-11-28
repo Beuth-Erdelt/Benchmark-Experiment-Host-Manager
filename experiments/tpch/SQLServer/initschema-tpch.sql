@@ -10,7 +10,6 @@
 --          loader (bcp, TABLOCK) loads into them. Keys are INT, the order keys
 --          BIGINT (more than 2^31 orders above SF 300); foreign keys have the
 --          type of the key they reference (initconstraints-tpch.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;

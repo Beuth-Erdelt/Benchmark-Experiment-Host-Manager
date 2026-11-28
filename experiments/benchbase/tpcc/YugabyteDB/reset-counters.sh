@@ -12,7 +12,6 @@
 #          until a name does not resolve. Exits 1 if no tserver was reached
 #          or a reset failed; the round starts anyway.
 #          The same file is in every benchmark folder that has a YugabyteDB reset.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 status=0
 i=0

@@ -6,7 +6,6 @@
 -- Purpose: Undo load durability 'relaxed' after the load (post-load phase, right
 --          before the check script): back to the configured value. Resets the
 --          server and the database setting of synchronous_commit.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM RESET synchronous_commit;
 SELECT pg_reload_conf();

@@ -11,7 +11,6 @@
 --          Step 2 (persist): ALTER SYSTEM CHECKPOINT writes the dirty blocks of
 --          the pluggable database; it comes after step 1, as gathering
 --          statistics writes blocks again.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- step 1 (statistics)
 BEGIN

@@ -13,7 +13,6 @@
 --          URL cannot name the database: the database (sqlcmd variable database)
 --          becomes the default database of the login sa. The SUT runs only this
 --          benchmark, and the setting is kept in master on the volume.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER LOGIN sa WITH DEFAULT_DATABASE = [$(database)];
 GO

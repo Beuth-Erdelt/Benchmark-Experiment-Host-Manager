@@ -6,7 +6,6 @@
 -- Purpose: Last post-load script, always run (also without -xii/-xic/-xis).
 --          Reports row counts, the sizes on disk and the configuration of the server.
 --          ColumnStore has no keys, so there are none to count.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Row counts per table (exact counts)
 SELECT 'call_center' AS table_name, COUNT(*) AS row_count FROM tpcds.call_center

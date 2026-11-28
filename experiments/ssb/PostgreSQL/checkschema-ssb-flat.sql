@@ -9,7 +9,6 @@
 --          restored before, by restoredurability-*.sql. Same as checkschema-ssb.sql
 --          (it reports every table it finds), named for the flat lists (-xsv flat).
 --          No VACUUM/ANALYZE here: statistics are -xis (initstatistics-ssb*.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SHOW synchronous_commit;
 

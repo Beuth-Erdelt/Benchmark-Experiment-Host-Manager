@@ -9,7 +9,6 @@
 --          configured state after the load. synchronous_commit is also set for
 --          this database (coordinator and workers), which wins over the postgres
 --          command line (-c, also from --set).
---          No curly braces in this file: bexhoma may fill it with str.format().
 -- server-wide: fsync=on full_page_writes=on
 --          (server-wide only: bexhoma refuses to load when --set fixes them differently)
 

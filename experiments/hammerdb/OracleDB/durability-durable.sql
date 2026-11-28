@@ -8,7 +8,6 @@
 --          behaviour of the unset parameters, which the template does not set),
 --          so the load is crash-safe. Nothing to restore afterwards.
 --          Runs before initschema (pre-load list), as SYSDBA in FREEPDB1.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM SET commit_wait = 'WAIT' SCOPE = MEMORY;
 ALTER SYSTEM SET commit_logging = 'IMMEDIATE' SCOPE = MEMORY;

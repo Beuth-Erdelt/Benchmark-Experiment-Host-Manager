@@ -11,7 +11,6 @@
 --          started (ON by default, unless --set ...innodb_doublewrite=OFF).
 --          The startup value is saved in bexhoma.saved_settings;
 --          restoredurability-durable.sql restores it after the load.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Save the startup values of the settings changed below (first save wins)
 CREATE DATABASE IF NOT EXISTS bexhoma;

@@ -12,7 +12,6 @@
 #          pages stay in the buffer pool, so caches stay warm. On timeout it
 #          writes a message to stderr and exits 1; the round starts anyway.
 #          The same file is in every benchmark folder that has a MySQL reset.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 TIMEOUT=600
 MYSQL="mysql --batch --skip-column-names"

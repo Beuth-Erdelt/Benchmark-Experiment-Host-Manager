@@ -8,7 +8,6 @@
 --          shards, then per shard (active parts of the <name>_local tables:
 --          exact row counts; a high part count means merges are still running).
 --          ClickHouse's init scripts relax no setting, so nothing is restored.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT replaceRegexpOne(table, '_local$', '') AS table_name,
        sum(rows) AS rows,

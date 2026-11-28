@@ -6,7 +6,6 @@
 -- Purpose: Pre-benchmark reset for SSB (-xsv flat) on PostgreSQL, run before
 --          each benchmarking round with -ar. As reset-ssb.sql, for the one
 --          table lineorder_flat.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 \timing on
 

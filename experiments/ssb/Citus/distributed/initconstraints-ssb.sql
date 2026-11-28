@@ -9,7 +9,6 @@
 --          allows a foreign key between distributed tables only when they are
 --          co-located and the key includes the distribution column, and
 --          lineorder is distributed by lo_orderkey, not by a dimension key.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER TABLE public.customer  ADD PRIMARY KEY (c_custkey);
 ALTER TABLE public.supplier  ADD PRIMARY KEY (s_suppkey);

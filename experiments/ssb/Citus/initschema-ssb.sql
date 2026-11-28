@@ -9,7 +9,6 @@
 --          distributed by lo_orderkey, so every join runs on the workers
 --          against the local copies. Columns as in experiments/ssb/PostgreSQL.
 --          Import settings (load durability, -xld) are in durability-*.sql.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SELECT * FROM master_get_active_worker_nodes();
 

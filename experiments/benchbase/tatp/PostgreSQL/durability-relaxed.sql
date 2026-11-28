@@ -10,7 +10,6 @@
 --          for this database, which wins over the postgres command line (-c,
 --          also from --set): -xld relaxed --set synchronous_commit=on loads
 --          relaxed and benchmarks with synchronous commits.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER SYSTEM SET synchronous_commit = off;
 SELECT pg_reload_conf();

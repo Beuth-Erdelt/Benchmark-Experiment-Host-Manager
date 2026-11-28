@@ -8,7 +8,6 @@
 --          schema (sys by default). Column types follow doc/ssb.ddl of the
 --          generator (eyalroz/ssb-dbgen); lo_orderkey is BIGINT. The date
 --          dimension is named dates (date is a reserved word).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE customer (
     c_custkey     INTEGER      NOT NULL,

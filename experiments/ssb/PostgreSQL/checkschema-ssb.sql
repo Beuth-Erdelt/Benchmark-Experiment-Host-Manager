@@ -9,7 +9,6 @@
 --          restored before, by restoredurability-*.sql. Used for both schema
 --          variants (normal and flat): it reports every table it finds.
 --          No VACUUM/ANALYZE here: statistics are -xis (initstatistics-ssb*.sql).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 SHOW synchronous_commit;
 

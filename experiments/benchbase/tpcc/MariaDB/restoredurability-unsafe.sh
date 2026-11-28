@@ -7,7 +7,6 @@
 #          restoredurability-relaxed.sh (which clears the saved values).
 #          Restores doublewrite to its saved startup value (a missing row keeps
 #          the current value). Runs as root (SET GLOBAL).
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 MYSQL="mariadb --user=root --password=$MARIADB_ROOT_PASSWORD"
 

@@ -8,7 +8,6 @@
 --          bexhoma.saved_settings by durability-relaxed.sql (any of the MySQL
 --          folders' variants), then clears the saved values, so a later load on
 --          the same volume saves the server's values again.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 -- Restore the settings saved before the load (SET GLOBAL x = DEFAULT would give
 -- compiled defaults, not the server's startup values). @v starts at the current

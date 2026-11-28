@@ -13,7 +13,6 @@
 --          inserts into them. Keys are INTEGER, the order keys BIGINT; amounts
 --          are DECIMAL(15,2). Foreign keys are added by initconstraints-tpch.sql.
 --          Per TPC-H spec section 1.4.1/1.4.2.1 all columns may be NOT NULL.
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE TABLE nation (
     n_nationkey     INTEGER         NOT NULL,

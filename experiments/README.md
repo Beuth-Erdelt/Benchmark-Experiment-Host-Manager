@@ -137,7 +137,7 @@ configuration and sweep combination before anything starts).
 | tpch/Citus, ssb/Citus, benchbase/tpcc/Citus | `num_worker_shards` |
 | ycsb/Citus | `num_worker_shards`, `num_worker_replicas` |
 | ycsb/CockroachDB | `num_worker_replicas`, `pk_hash` (hash, none) |
-| tpch/CockroachDB, benchbase/tpcc/TiDB | `num_worker_replicas` |
+| benchbase/tpcc/TiDB | `num_worker_replicas` |
 | ycsb/TiDB | `num_worker_replicas`, `clustered` (default, clustered, nonclustered), `split_regions` (none, 4 … 128; requires a clustered key) |
 | ycsb/YugabyteDB | `pk_sharding` (hash, asc), `num_tablets` (auto, 4 … 128; requires hash) |
 | ycsb/PostgreSQL | `fillfactor` (int, default 100) |
@@ -293,8 +293,6 @@ folder declares.
 | MySQL / MariaDB | `tpch` database | `LOAD DATA INFILE … FIELDS TERMINATED BY '|'` | Full PK + FK; combined `ALTER TABLE` | `SET GLOBAL local_infile = 1`; zero-date mode |
 | MariaDBCS | `tpch` database | `LOAD DATA LOCAL` of the MariaDB loaders (`cpimport` inside), one pod | None (columnar engine) | `ENGINE = ColumnStore` on every table |
 | Clickhouse | `tpch` database | `cat … \| clickhouse-client --format_csv_delimiter="\|"` | None | `ENGINE = MergeTree() ORDER BY …`; uses `Int32` not `INTEGER` |
-| CockroachDB | varies | SQL `INSERT` / COPY | PK + FK | Similar to PostgreSQL syntax |
-| YugabyteDB | varies | SQL | PK + FK | PostgreSQL-compatible |
 | DB2 | `DB2INST1` (user `db2inst1`, database `BEXHOMA`) | remote external tables (`load.py` of the loaders) | PK + FK | dialect `DB2`; scripts run in one CLP session via `/tmp/bexhoma-run.sh`; statistics with `RUNSTATS`; YCSB in a 32 KiB table space |
 | MonetDB | varies | SQL COPY | PK; FK optional | `initschemadummy` needed |
 | CedarDB | `public` | SQL | PK + FK | Client `\COPY` of the PostgreSQL loaders; no `CHECKPOINT` |
@@ -315,8 +313,6 @@ folder declares.
 | `tpch/MariaDB` | Done |
 | `tpch/MariaDBCS` | Done |
 | `tpch/Clickhouse` | Done |
-| `tpch/CockroachDB` | Done |
-| `tpch/YugabyteDB` | Done |
 | `tpch/DB2` | Done |
 | `tpch/MonetDB` | Done |
 | `tpch/CedarDB` | Done |

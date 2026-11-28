@@ -8,7 +8,6 @@
 --          Enables the InnoDB redo log again (a no-op when it is enabled) and
 --          restores doublewrite to its saved startup value (a missing row
 --          keeps the current value).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER INSTANCE ENABLE INNODB REDO_LOG;
 SHOW GLOBAL STATUS LIKE 'Innodb_redo_log_enabled';

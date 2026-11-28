@@ -7,7 +7,6 @@
 --          lineorder for the joins, and the dimension columns the 13 SSB queries
 --          filter on. Same set as for PostgreSQL; MonetDB uses them as per-column
 --          access paths (it may also ignore them).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 CREATE INDEX lo_od ON lineorder (lo_orderdate);
 CREATE INDEX lo_c  ON lineorder (lo_custkey);

@@ -9,7 +9,6 @@
 --          restoredurability-relaxed.sql. 'unsafe' is the same (no other
 --          setting of SQL Server trades crash safety for speed).
 --          The database is the current one (loadData creates it and switches to it).
---          No curly braces in this file: bexhoma may fill it with str.format().
 
 ALTER DATABASE CURRENT SET DELAYED_DURABILITY = FORCED;
 GO

@@ -39,11 +39,13 @@ def _notices(script: str, *argv: str) -> tuple:
 
 class PostLoadNoticeTest(unittest.TestCase):
 
-    def test_tpch_clickhouse_skips_all_three_steps(self):
+    def test_tpch_clickhouse_skips_statistics(self):
+        """ClickHouse has placeholders for indexes and constraints (#981), no statistics script."""
         skipped, output = _notices('tpch.py', '-xii', '-xic', '-xis')
-        self.assertEqual(skipped['ClickHouse'], ['indexes', 'constraints', 'statistics'])
+        self.assertEqual(skipped['ClickHouse'], ['statistics'])
+        self.assertEqual(skipped['ClickHouseCluster'], ['statistics'])
         self.assertIsNone(skipped['PostgreSQL'])
-        self.assertIn('no script for indexes, constraints, statistics in this DBMS, skipped', output)
+        self.assertIn('no script for statistics in this DBMS, skipped', output)
 
     def test_no_notice_without_post_load_steps(self):
         skipped, output = _notices('tpch.py')

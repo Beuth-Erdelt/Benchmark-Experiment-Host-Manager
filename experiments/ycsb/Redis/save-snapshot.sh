@@ -11,7 +11,6 @@
 #          fails while a background save is running (e.g. one triggered by
 #          the save schedule after the writes of the previous round), so the
 #          script first waits for that to finish.
-#          No curly braces in this file: bexhoma may fill it with str.format().
 
 # step 1 (statistics): n/a - key-value store without optimizer statistics
 
