@@ -32,10 +32,10 @@ References:
 
 You will have to change the node selectors there (to names of nodes, that exist in your cluster - or to leave out the corresponding parameters):
 ```bash
-BEXHOMA_NODE_SUT="cl-worker36"
+BEXHOMA_NODE_SUT="cl-worker37"
 BEXHOMA_NODE_LOAD="cl-worker38"
 BEXHOMA_NODE_BENCHMARK="cl-worker38"
-BEXHOMA_NODES_WORKER="cl-worker36+cl-worker37+cl-worker29"
+BEXHOMA_NODES_WORKER="cl-worker37+cl-worker29+cl-worker39"
 LOG_DIR="./logs_tests"
 BEXHOMA_STORAGE_CLASS="nvme"
 
@@ -168,5 +168,12 @@ The metric set `aerospike` in `cluster.config`:
 | `aerospike_data_used` | Data Used incl. Replicas [MiB] |
 | `aerospike_client_connections` | Client Connections [count] |
 | `aerospike_migrations_remaining` | Partitions to Migrate [count] |
+
+### Nodes with md Arrays
+
+At its first statistics request, the server scans the block devices of the node in `/sys/class/block`, including the members of md arrays, and stops (`CRITICAL (hardware): error while checking path /sys/class/block/md1/slaves/...`) when a member listed there has no sysfs entry.
+The SUT and the workers then have to run on other nodes (`-rnn`, `-rnw`).
+
+### Node Settings
 
 The server warns at the start that `min-free-kbytes` and `swappiness` of the node are not set as Aerospike recommends; these are settings of the node, which bexhoma does not change.

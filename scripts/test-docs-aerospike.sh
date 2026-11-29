@@ -11,6 +11,11 @@
 
 source ./scripts/testfunctions.sh
 
+# Aerospike stops on cl-worker36: its md array lists a member without a sysfs
+# entry, and the device scan of the server cannot stat it. Nodes without md arrays:
+BEXHOMA_NODE_SUT="cl-worker37"
+BEXHOMA_NODES_WORKER="cl-worker37+cl-worker29+cl-worker39"
+
 
 
 
