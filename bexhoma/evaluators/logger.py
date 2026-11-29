@@ -14,13 +14,12 @@ See LICENSE for details.
 import pandas as pd
 import os
 import matplotlib.pyplot as plt
+import pickle
+import ast
+from dbmsbenchmarker import monitor
+from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
-import pickle  # noqa: E402
-import ast  # noqa: E402
-from dbmsbenchmarker import monitor  # noqa: E402
-
-from .base import EvaluatorBase, natural_sort, resolve_within_result_folder  # noqa: E402
 
 __all__ = ["LogEvaluator"]
 

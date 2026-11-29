@@ -13,15 +13,14 @@ See LICENSE for details.
 import pandas as pd
 import os
 import re
+import json
+import traceback
+from datetime import datetime
+import glob
+from bexhoma.evaluators.base import natural_sort, natural_sort_rows
+from bexhoma.evaluators.logger import LogEvaluator
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
-import json  # noqa: E402
-import traceback  # noqa: E402
-from datetime import datetime  # noqa: E402
-import glob  # noqa: E402
-
-from bexhoma.evaluators.base import natural_sort, natural_sort_rows  # noqa: E402
-from bexhoma.evaluators.logger import LogEvaluator  # noqa: E402
 
 __all__ = ["BenchbaseEvaluator"]
 

@@ -4077,7 +4077,7 @@ class ExperimentBase():
                         #print(metric['type'])
                         if num_metrics_included >= 5:
                             continue
-                        if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712
+                        if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
                             df = self.evaluator.get_monitoring_metric(metric=metricname, component=component) # 'benchmarking')#
                             if not df.empty:
                                 if metric['metric'] == 'counter':

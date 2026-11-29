@@ -171,7 +171,7 @@ class CollectorBase:
             print(evaluation.code, "is empty")
         return df
 
-    def get_performance_aggregated_per_phase(self, type="benchmarking"):  # noqa: A002
+    def get_performance_aggregated_per_phase(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated performance results per phase from all experiment codes.
 
@@ -206,7 +206,7 @@ class CollectorBase:
             df_performance = pd.concat([df_performance, df_aggregated])
         return df_performance
 
-    def get_performance_aggregated_per_job(self, type="benchmarking"):  # noqa: A002
+    def get_performance_aggregated_per_job(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated performance results per job from all experiment codes.
 
@@ -244,7 +244,7 @@ class CollectorBase:
             df_performance = pd.concat([df_performance, df_aggregated])
         return df_performance
 
-    def get_performance_aggregated_per_phase_multitenant(self, type="benchmarking"):  # noqa: A002
+    def get_performance_aggregated_per_phase_multitenant(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated multi-tenant performance results from all experiment codes into one DataFrame.
 
@@ -315,7 +315,7 @@ class CollectorBase:
         return [self.df_metrics.loc[key, 'title'] for key in self.SHARED_METRICS
                 if key in self.df_metrics.index]
 
-    def get_monitoring_aggregated_per_phase_multitenant(self, type="benchmarking"):  # noqa: A002
+    def get_monitoring_aggregated_per_phase_multitenant(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated multi-tenant monitoring metrics from all experiment codes into one DataFrame.
 
@@ -468,7 +468,7 @@ class CollectorBase:
                 df['job'] = code_str + '-' + df['job'].astype(str)
             return df
 
-    def show_summary_monitoring_table(self, evaluation, type='benchmarking'):  # noqa: A002
+    def show_summary_monitoring_table(self, evaluation, type='benchmarking'):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Collects all active monitoring metrics for a given component without aggregation.
 
@@ -493,7 +493,7 @@ class CollectorBase:
         connections = read_connections(path) if path else []
         for metric_key, row in self.df_metrics.iterrows():
             # a DataFrame cell holds numpy.bool_, for which `is False` never holds
-            if row["active"] is False or row["active"] == False:  # noqa: E712
+            if row["active"] is False or row["active"] == False:  # noqa: E712 - the cell may be a numpy.bool_, which is not False
                 continue
             reduction = {'counter': 'diff', 'ratio': 'max'}.get(row["metric"], 'mean')
             col_name = row["title"]
@@ -535,7 +535,7 @@ class CollectorBase:
         df.index = code + '-' + df.index.astype(str)
         return df.T
 
-    def get_monitoring_aggregated_per_job(self, type="benchmarking"):  # noqa: A002
+    def get_monitoring_aggregated_per_job(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated monitoring metrics from all experiment codes into one DataFrame.
 
@@ -566,7 +566,7 @@ class CollectorBase:
         df_monitoring_all.drop('connection', axis=1, inplace=True, errors='ignore')
         return df_monitoring_all
 
-    def get_monitoring_aggregated_per_phase(self, type="benchmarking"):  # noqa: A002
+    def get_monitoring_aggregated_per_phase(self, type="benchmarking"):  # noqa: A002 - public keyword type=, callers and notebooks pass it by name (kept, #960)
         """
         Combines aggregated monitoring metrics per phase from all experiment codes.
 

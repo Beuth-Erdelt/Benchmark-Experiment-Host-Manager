@@ -13,15 +13,14 @@ See LICENSE for details.
 import pandas as pd
 import os
 import shutil
+from dbmsbenchmarker import parameter, inspector
+from datetime import datetime
+from scipy.stats import gmean
+import numpy as np
+from bexhoma.evaluators.base import natural_sort, resolve_within_result_folder
+from bexhoma.evaluators.logger import LogEvaluator
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
-from dbmsbenchmarker import parameter, inspector  # noqa: E402
-from datetime import datetime  # noqa: E402
-from scipy.stats import gmean  # noqa: E402
-import numpy as np  # noqa: E402
-
-from bexhoma.evaluators.base import natural_sort, resolve_within_result_folder  # noqa: E402
-from bexhoma.evaluators.logger import LogEvaluator  # noqa: E402
 
 __all__ = ["DbmsBenchmarkerEvaluator", "map_index_to_queryname"]
 
