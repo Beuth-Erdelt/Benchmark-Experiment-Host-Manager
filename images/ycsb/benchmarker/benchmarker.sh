@@ -209,7 +209,7 @@ echo "YCSB_INSERTORDER:$YCSB_INSERTORDER"
 echo "YCSB_MAX_EXECUTION:$YCSB_MAX_EXECUTION"
 
 ######################## Generate driver file ########################
-# Redis, Cassandra or JDBC
+# Redis, Cassandra, Aerospike or JDBC
 #redis.cluster=false  # Set to true if using Redis Cluster
 #redis.pipeline=true  # Enable pipelining for performance
 #redis.pipeline.maxsize=50  # Adjust based on workload
@@ -240,6 +240,13 @@ port=9042
 port=$BEXHOMA_PORT
 " > db.properties
     fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
+    echo "BEXHOMA_DBMS_TYPE is set to Aerospike"
+    # The client learns all nodes of a cluster from the seed and connects to each of them.
+    echo "as.host=$BEXHOMA_HOST
+as.port=$BEXHOMA_PORT
+as.namespace=${AEROSPIKE_NAMESPACE:-ycsb}
+" > db.properties
 else
     echo "db.driver=$BEXHOMA_DRIVER
 db.url=$URL
@@ -319,6 +326,14 @@ elif [[ "$BEXHOMA_DBMS_TYPE" == "cassandra" ]]; then
         time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
     else
         time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG
     fi
 else
     if test $YCSB_STATUS -ne 0

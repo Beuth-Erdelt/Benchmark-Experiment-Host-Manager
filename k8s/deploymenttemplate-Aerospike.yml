@@ -1,0 +1,196 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 3000}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-aerospike
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      terminationGracePeriodSeconds: 180
+      containers:
+      - name: dbms
+        # Community Edition, index digest sha256:efc554e47965cc8a27f89398f2316d736e7c28ca9c8abb009b891e905f84f75c
+        image: aerospike/aerospike-server:8.2.0.2
+        # The script writes aerospike.conf from the arguments below (change them with --set,
+        # e.g. container[dbms].storage-engine=device) and starts asd through the entrypoint
+        # of the image, which overwrites /etc/aerospike/aerospike.conf with its own template.
+        #   storage-engine      memory: data in RAM, persisted to a file on the volume;
+        #                       device: data in the file, primary index in RAM
+        #   filesize            size of the data file; empty: the size of an existing file,
+        #                       else 90% of the free space of the volume, for memory at most
+        #                       half of the memory limit of the container
+        #   replication-factor  empty: 1 + BEXHOMA_REPLICAS (-nwr)
+        #   service-threads     empty: the CPU limit of the container (Aerospike takes the
+        #                       cores of the node otherwise)
+        command:
+          - "/bin/bash"
+          - "-c"
+          - |
+            set -e
+            ENGINE=memory; FILESIZE=; RF=; THREADS=
+            for a in "$@"; do
+              case "$a" in
+                --storage-engine=*) ENGINE="${a#*=}" ;;
+                --filesize=*) FILESIZE="${a#*=}" ;;
+                --replication-factor=*) RF="${a#*=}" ;;
+                --service-threads=*) THREADS="${a#*=}" ;;
+                *) echo "unknown argument $a"; exit 1 ;;
+              esac
+            done
+            case "$ENGINE" in memory|device) ;; *) echo "storage-engine must be memory or device, not $ENGINE"; exit 1 ;; esac
+            # mesh heartbeat: every node of the cluster is a seed (none for a single node)
+            SEEDS=""
+            NODES=0
+            for w in $BEXHOMA_WORKER_LIST_SPACE; do
+              SEEDS="$SEEDS
+                    mesh-seed-address-port $w 3002"
+              NODES=$((NODES+1))
+            done
+            if [ "$NODES" -gt 8 ]; then echo "the Community Edition allows at most 8 nodes, not $NODES"; exit 1; fi
+            DATA=/opt/aerospike/data
+            FILE=$DATA/ycsb.dat
+            mkdir -p $DATA /var/log/aerospike
+            if [ -z "$FILESIZE" ]; then
+              if [ -f "$FILE" ]; then
+                SIZE_MIB=$(( $(stat -c %s "$FILE") / 1048576 ))
+              else
+                SIZE_MIB=$(( $(df -Pk $DATA | awk 'NR==2 {print $4}') / 1024 * 9 / 10 ))
+                if [ "$ENGINE" = memory ] && [ $(( MEMORY_LIMIT_MIB / 2 )) -lt "$SIZE_MIB" ]; then SIZE_MIB=$(( MEMORY_LIMIT_MIB / 2 )); fi
+                if [ "$SIZE_MIB" -gt 2097152 ]; then SIZE_MIB=2097152; fi
+              fi
+              FILESIZE="${SIZE_MIB}M"
+            fi
+            RF="${RF:-$(( 1 + ${BEXHOMA_REPLICAS:-0} ))}"
+            THREADS="${THREADS:-$CPU_LIMIT}"
+            CONF=/etc/aerospike/bexhoma.conf
+            cat > $CONF <<EOF
+            service {
+                cluster-name bexhoma
+                service-threads $THREADS
+                proto-fd-max 15000
+            }
+            logging {
+                console {
+                    context any info
+                }
+                file /var/log/aerospike/aerospike.log {
+                    context any info
+                }
+            }
+            network {
+                service {
+                    address any
+                    port 3000
+                }
+                heartbeat {
+                    mode mesh
+                    address any
+                    port 3002$SEEDS
+                    interval 150
+                    timeout 10
+                }
+                fabric {
+                    address any
+                    port 3001
+                }
+            }
+            namespace ycsb {
+                replication-factor $RF
+                storage-engine $ENGINE {
+                    file $FILE
+                    filesize $FILESIZE
+                }
+            }
+            EOF
+            cat $CONF
+            exec /entrypoint.sh asd --config-file $CONF
+          - "aerospike"
+        args: ["--storage-engine=memory", "--filesize=", "--replication-factor=", "--service-threads="]
+        env:
+          - name: MEMORY_LIMIT_MIB
+            valueFrom:
+              resourceFieldRef:
+                containerName: dbms
+                resource: limits.memory
+                divisor: "1Mi"
+          - name: CPU_LIMIT
+            valueFrom:
+              resourceFieldRef:
+                containerName: dbms
+                resource: limits.cpu
+                divisor: "1"
+        ports:
+          - containerPort: 3000
+            name: server
+        readinessProbe:
+          exec:
+            command: ["sh", "-c", "asinfo -v status | grep -q ok"]
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        volumeMounts:
+        - {mountPath: /opt/aerospike/data, name: benchmark-storage-volume}
+      - name: monitor-application
+        image: aerospike/aerospike-prometheus-exporter:1.36.0
+        env:
+          - {name: AS_HOST, value: "127.0.0.1"}
+          - {name: AS_PORT, value: "3000"}
+        ports:
+          - containerPort: 9145
+            name: metrics
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {memory: 512Mi}
+      volumes:
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}
+      - name: dshm
+        emptyDir:
+          medium: Memory

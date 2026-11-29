@@ -3,14 +3,32 @@ Third-party components in this image
 
 This image is part of Bexhoma (https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager),
 licensed under the GNU Affero General Public License v3.0 or later.
-It contains the following software of others, unmodified; their licence texts
-are in /licenses/. Sources are at the addresses given.
+It contains the following software of others, unmodified unless stated below;
+their licence texts are in /licenses/. Sources are at the addresses given.
 
 YCSB 0.17.0 (https://github.com/brianfrankcooper/YCSB), in /opt/ycsb
   Licence: Apache-2.0, /licenses/ycsb/
 
 jemalloc (https://github.com/jemalloc/jemalloc), built from source
   Licence: BSD-2-Clause, /licenses/jemalloc-COPYING
+
+aerospike binding of YCSB 0.17.0, modified and built from source (aerospike/AerospikeClient.java),
+in /opt/ycsb/aerospike-binding/lib/aerospike-binding-0.17.0-bexhoma.jar
+  Licence: Apache-2.0, /licenses/ycsb/
+  Changes: built against the Aerospike Java client 10.5.0; timeouts set as totalTimeout and
+  socketTimeout; update() uses UPDATE_ONLY instead of REPLACE_ONLY (see the header of the source)
+
+Libraries of the aerospike binding, in /opt/ycsb/aerospike-binding/lib/ (Maven Central)
+  Aerospike Java Client 10.5.0 (https://github.com/aerospike/aerospike-client-java)
+    Licence: Apache-2.0, /licenses/aerospike/aerospike-client-java-LICENSE.md
+  GNU Crypto 2.0.1 (https://www.gnu.org/software/gnu-crypto/)
+    Licence: GPL-2.0-or-later WITH Classpath-exception-2.0, /licenses/aerospike/gnu-crypto-*
+  LuaJ 3.0.1 (https://github.com/luaj/luaj)
+    Licence: MIT, /licenses/aerospike/luaj-README-MIT.html
+  jBCrypt 0.4 (https://github.com/jeremyh/jBCrypt)
+    Licence: ISC, /licenses/aerospike/jbcrypt-LICENSE
+  SnakeYAML 2.4 (https://github.com/snakeyaml/snakeyaml)
+    Licence: Apache-2.0, /licenses/aerospike/snakeyaml-Apache-2.0.txt
 
 redis-cli, built from redis-stable (https://github.com/redis/redis)
   Licence: RSALv2, SSPLv1 or AGPL-3.0 at the user's choice, /licenses/redis/
