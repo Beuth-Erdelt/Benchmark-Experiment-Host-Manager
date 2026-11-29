@@ -601,5 +601,72 @@ class CollectResultsTest(unittest.TestCase):
         self.assertEqual(result.per_node['n1']['cpu_mem']['value'], 111)
 
 
+class BaselinePartsTest(unittest.TestCase):
+    """Only the selected parts of the sweep are scheduled (#965)."""
+
+    def setUp(self) -> None:
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+        self.stub_cluster = _HardwareStubCluster(resultfolder=self.tmp_dir.name)
+        self.captured_experiment = None
+
+        def _capture_and_noop(experiment_self) -> None:
+            self.captured_experiment = experiment_self
+
+        for patcher in (mock.patch.object(HardwareExperiment, 'process', _capture_and_noop),
+                        mock.patch.object(HardwareExperiment, 'remove_experiment', lambda self: None)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_full_schedule_keeps_the_fixed_round_order(self) -> None:
+        schedule = hardware_baseline._round_schedule(['n1', 'n2'], {'n1': ['n2'], 'n2': [None]})
+        self.assertEqual(schedule['n1'], [('cpu_mem', None), ('fio', None), ('network', 'n2')])
+        self.assertEqual(schedule['n2'][hardware_baseline._FIRST_NETWORK_ROUND - 1], ('network', None))
+
+    def test_network_only_runs_just_the_network_rounds(self) -> None:
+        hardware_baseline.run_hardware_baseline(
+            self.stub_cluster, ['n1', 'n2', 'n3'], network_topology='star', hub='n1', parts=['network'])
+        configs = {config.alias: config for config in self.captured_experiment.configurations}
+        self.assertEqual(configs['n2'].benchmark_list_template, [1])
+        self.assertEqual(configs['n2'].benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'sockperf')
+        self.assertEqual(configs['n1'].benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'sysbench')
+
+    def test_fio_only_runs_one_fio_round_per_node(self) -> None:
+        result = hardware_baseline.run_hardware_baseline(
+            self.stub_cluster, ['n1', 'n2'], network_topology='star', parts=['fio'])
+        for config in self.captured_experiment.configurations:
+            self.assertEqual(config.benchmark_list_template, [1])
+            self.assertEqual(config.benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'fio')
+        self.assertEqual(result.missing, ['nodes.n1.fio', 'nodes.n2.fio'])
+
+    def test_storage_fio_only_deploys_no_per_node_suts(self) -> None:
+        result = hardware_baseline.run_hardware_baseline(
+            self.stub_cluster, ['n1', 'n2'], storage_classes=['cephcsi'], parts=['storage_fio'])
+        self.assertEqual(len(self.captured_experiment.configurations), 1)
+        self.assertEqual(result.missing, ['storage_classes.cephcsi.fio'])
+        self.assertEqual(result.failed_nodes, [])
+
+    def test_unknown_part_and_empty_selection_are_refused(self) -> None:
+        with self.assertRaises(hardware_baseline.HardwareBaselineError):
+            hardware_baseline.run_hardware_baseline(self.stub_cluster, ['n1'], parts=['gpu'])
+        with self.assertRaises(hardware_baseline.HardwareBaselineError):
+            hardware_baseline.run_hardware_baseline(self.stub_cluster, ['n1'], parts=['storage_fio'])
+
+    def test_results_follow_a_subset_schedule(self) -> None:
+        df = pd.DataFrame([
+            {'configuration': 'hw-n1', 'client': 1, 'value': 1},
+            {'configuration': 'hw-n1', 'client': 2, 'value': 2},
+        ])
+        result = hardware_baseline.HardwareBaselineResult(code='c')
+        hardware_baseline._collect_results(
+            cluster=None, experiment=_fake_experiment(df),
+            configs_by_node={'n1': SimpleNamespace(configuration='hw-n1')},
+            network_targets={'n1': ['n2']}, result=result,
+            rounds_by_node={'n1': [('fio', None), ('network', 'n2')]})
+        self.assertEqual(result.per_node['n1']['fio']['value'], 1)
+        self.assertNotIn('cpu_mem', result.per_node['n1'])
+        self.assertEqual(result.network_matrix['n1->n2']['value'], 2)
+
+
 if __name__ == '__main__':
     unittest.main()
