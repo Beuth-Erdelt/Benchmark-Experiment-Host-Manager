@@ -15,9 +15,18 @@ See LICENSE for details.
 """
 from bexhoma import configurations
 from bexhoma import system_descriptors as descriptors
+from bexhoma.cli_args import threads_per_pod_error
 
 __all__ = ["context_of", "selected_dockers", "entry_of", "set_loading_template", "entry_parameters", "limit_loading_pods", "loading_variants",
-           "pooling_variants", "apply_sut_attributes", "tenant_ids", "tenancy_error", "loading_layouts", "build_configuration"]
+           "pooling_variants", "apply_sut_attributes", "tenant_ids", "tenancy_error", "argument_error", "loading_layouts",
+           "build_configuration"]
+
+#: Thread total and pod count of each split a benchmark can declare
+#: (``BenchmarkDescriptor.thread_splits``): argparse names and option names.
+_THREAD_SPLITS = {
+    'loading': ('num_loading_threads', 'num_loading_pods', '-nlt', '-nlp'),
+    'benchmarking': ('num_benchmarking_threads', 'num_benchmarking_pods', '-nbt', '-nbp'),
+}
 
 #: Command line options that are numbers in the descriptors' placeholders.
 _INTEGER_OPTIONS = ("num_worker", "num_worker_replicas", "num_worker_shards", "num_sut_replicas", "num_pd_nodes")
@@ -70,6 +79,37 @@ def tenancy_error(benchmark: str, args, clusterconfig: str = 'cluster.config') -
     dockers = descriptors.load_dockers(clusterconfig)
     return descriptors.unsupported_tenancy(
         dockers, benchmark, _selection(dockers, benchmark, list(getattr(args, 'dbms', None) or [])), *_tenancy(args))
+
+
+def argument_error(benchmark: str, args, clusterconfig: str = 'cluster.config') -> str:
+    """Why the command line cannot run, or ``''``: the one check of ``main()`` and ``run()`` (#958).
+
+    The tenancy (:func:`tenancy_error`) and an even split of the thread totals the
+    benchmark declares in its descriptor (``thread_splits``, see
+    :class:`~bexhoma.benchmarks.registry.BenchmarkDescriptor`;
+    :func:`~bexhoma.cli_args.threads_per_pod_error`). ``main()`` hands the reason to
+    ``parser.error``; ``run()``, which the catalog path calls without ``main()``,
+    raises ``SystemExit`` with it, so a catalog experiment is refused like the
+    command line.
+
+    :param benchmark: Benchmark key.
+    :param args: The parsed command line.
+    :param clusterconfig: Path of the cluster configuration.
+    :return: The reason, ``''`` when the run is fine.
+    :rtype: str
+    """
+    reason = tenancy_error(benchmark, args, clusterconfig)
+    if reason:
+        return reason
+    # imported here: the registry imports the benchmark folders, which import this module
+    from bexhoma.benchmarks.registry import descriptor_of
+    descriptor = descriptor_of(benchmark)
+    for split in (descriptor.thread_splits if descriptor else ()):
+        threads, pods, threads_option, pods_option = _THREAD_SPLITS[split]
+        reason = threads_per_pod_error(getattr(args, threads), getattr(args, pods), threads_option, pods_option)
+        if reason:
+            return reason
+    return ''
 
 
 def selected_dockers(dockers: dict, benchmark: str, dbms: list, args=None) -> list:
