@@ -62,6 +62,9 @@ spec:
           - "-c"
           - |
             set -e
+            # asd needs proto-fd-max (15000) file descriptors; the soft limit of the
+            # container may be 1024, the hard limit is higher: raise the soft limit
+            ulimit -n "$(ulimit -Hn)"
             ENGINE=memory; FILESIZE=; RF=; THREADS=
             for a in "$@"; do
               case "$a" in
