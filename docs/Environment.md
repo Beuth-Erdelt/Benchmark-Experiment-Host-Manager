@@ -10,13 +10,14 @@ Before an experiment runs, it's useful to know what the target Kubernetes cluste
   * `free` — allocatable minus the requests of all Pending and Running pods on the node.
   * `requested` — those requests summed.
   * `limits_pct` — their limits as a percentage of allocatable. Above 100 the node is overcommitted: a pod can be squeezed even when `free` leaves room.
+  * `current_load` — only with `--current-load` (see below): what the node is actually doing.
 * **`occupancy_source`** — where the occupancy came from: `prometheus`, `kubernetes_api` or `unavailable` (see below).
 * **`excluded_nodes`** — nodes carrying a taint. Bexhoma's node placement (`-rnn`/`-rnl`/`-rnb`/`-rnp`, `-rct`/`-rgt`) is `nodeSelector`-only with no toleration mechanism, so a tainted node can't be scheduled onto anyway; it's still listed here so its absence from `nodes` is visible rather than silent.
 * **`storage_classes`** — every Kubernetes `StorageClass` the cluster has. `usable` is true for the classes declared in the cluster config's `storage_classes` (see [Config](Config.md)), the only ones bexhoma accepts for `-rst`; an experiment's `resources.storage_class` must name one of them. The cluster may list others — legacy provisioners, classes meant for other workloads — which stay visible but are refused. A Ceph CSI class carries `ceph: {pool, kind}` (`kind` is `rbd` or `cephfs`) and, when Prometheus could be asked, `pool_metrics` and `volume_metrics`: whether the Ceph storage metrics (see [Monitoring](Monitoring.md#ceph-storage-metrics)) can be collected for a SUT volume on it.
 * **`resource_limits`** — the largest node by CPU/memory (both static allocatable and free-right-now), plus any namespace `ResourceQuota`/`LimitRange` objects.
-* **`monitoring`** — the cluster-wide hardware metrics from `cluster.config`'s `monitor.metrics` (see [Monitoring](Monitoring.md)), one entry per metric with its `title`, `kind` (`gauge`, `counter` or `ratio`), default `active` flag, and `required` (true for the four CPU/RAM metrics bexhoma's own summary and result checks read). `needs` (`ceph_pool` or `ceph_volume`) marks the Ceph storage metrics, which only a matching storage class can serve. `available` says whether the cluster's Prometheus holds every series the metric's query reads; it is left out, and `availability_checked` is `false`, when Prometheus could not be reached. `source_sha256` fingerprints the metric definitions, so a file older than `cluster.config` can be detected. Application metrics are not listed: they depend on a system's exporter, not on the cluster. These keys are what an experiment can switch individually: on or off with `-mm` on the command line, and on (as a list of the metrics the hypothesis relies on) with `observe.metrics` in an agent's `experiment.yml` (see [Monitoring](Monitoring.md)).
+* **`monitoring`** — the cluster-wide hardware metrics from `cluster.config`'s `monitor.metrics` (see [Monitoring](Monitoring.md)), one entry per metric with its `title`, `kind` (`gauge`, `counter` or `ratio`), default `active` flag, and `required` (true for the four CPU/RAM metrics bexhoma's own summary and result checks read). `needs` (`ceph_pool` or `ceph_volume`) marks the Ceph storage metrics, which only a matching storage class can serve. `available` says whether the cluster's Prometheus holds every series the metric's query reads; it is left out, and `availability_checked` is `false`, when Prometheus could not be reached. `collector` says who serves these metrics when an experiment runs: `cluster_prometheus` (the Prometheus at `service_monitoring` answered, bexhoma uses it), `bexhoma_cadvisor` (it did not answer or none is configured, so bexhoma installs its own cAdvisor) or `unknown` (no dashboard pod to ask from). bexhoma's own cAdvisor reports container CPU, memory and filesystem I/O, but not network traffic, and it is not a node-exporter, DCGM or Ceph exporter; with `bexhoma_cadvisor`, every metric it cannot serve is `available: false`, and `unavailable_reason` names what is missing. `source_sha256` fingerprints the metric definitions: validation refuses a file whose fingerprint differs from the `cluster.config` it can see (see [Validation](#validation-against-clusterconfig)). Application metrics are not listed: they depend on a system's exporter, not on the cluster. These keys are what an experiment can switch individually: on or off with `-mm` on the command line, and on (as a list of the metrics the hypothesis relies on) with `observe.metrics` in an agent's `experiment.yml` (see [Monitoring](Monitoring.md)).
 
-The values are a snapshot: `cluster.collected_at` records when they were taken.
+The values are a snapshot. `collected_at` records per section when it was taken (`nodes`, `occupancy`, `storage_classes`, `limits`, `monitoring`, `current_load`, and per part for `baseline`); `cluster.collected_at` is when the file was last written.
 
 ## Occupancy: Prometheus first, then the pod listing
 
@@ -28,9 +29,38 @@ Occupancy is read in this order:
 
 The same Prometheus route checks metric availability for the `monitoring` section.
 
+## Current load (optional)
+
+`free` comes from requests: a node whose pods request little can still be busy. `--current-load` adds each node's `current_load` from node-exporter in the cluster's Prometheus, by the same route as the occupancy queries:
+
+* `cpu_busy_pct` — CPU time not idle, averaged over all cores and the last `window` (5 minutes).
+* `memory_used` — total minus available memory, in bytes.
+* `collected_at`, `source` (`prometheus`), `window`.
+
+It is a snapshot and changes between collection and a run; refresh it on its own right before deciding where to place an experiment (`--refresh current_load`). A node node-exporter does not report gets no entry, with a warning. Without Prometheus or a dashboard pod it is not collected.
+
+## Refreshing selected sections
+
+`--refresh` reads the existing file (the output path, or `-i`) and collects only the named sections again: `nodes`, `occupancy`, `storage_classes`, `limits`, `monitoring`, `current_load`, `baseline`, or `all`. Every other section is carried over unchanged, with its original `collected_at`. `nodes` and `occupancy` also refresh `limits`, which is derived from them. Per-node values of sections that are kept (occupancy, current load, hardware baseline) stay with their node by name; a new node has none.
+
+`--refresh baseline` reruns the hardware baseline sweep with the `-xhw*` options; `--baseline-parts` limits it to some of its parts, and only those are replaced:
+
+* `cpu_mem` — sysbench on every node.
+* `fio` — fio on every node's ephemeral storage.
+* `network` — the node-to-node test (needs `-xhwnet star` or `full`).
+* `storage_fio` — fio on the classes named by `-xhwsc`; other classes keep their result.
+
+A part that is rerun and yields no result for an entry loses the old one; it is listed in `hardware_baseline_status.missing`, while missing entries of parts not rerun stay listed.
+
+A refresh is refused when the file shares no node with the cluster, or describes another namespace without `limits` being refreshed. The in-cluster agent refreshes `nodes,occupancy,storage_classes,limits,monitoring` of its `environment.yml` on every start (on the first start, of an `environment.yml` given with its inputs, if any), so a hardware baseline in it survives.
+
+## Validation against cluster.config
+
+`validate_experiment.py` (with `-cc`, default `cluster.config` when it exists) and the agent's validation compare `monitoring.source_sha256` with the metric definitions of `cluster.config`. When they differ, or the file has no fingerprint, the experiment is refused: `environment.yml is stale`. Refresh the `monitoring` section (`--refresh monitoring`) after changing `monitor.metrics`.
+
 ## Progress output
 
-`bexhoma environment create` prints one line per step: the context and namespace, how many nodes are schedulable or excluded, which occupancy source was used (and the Prometheus URL and pod), the storage classes found, how many monitoring metrics have data, the hardware baseline sweep when requested, and the path written.
+`bexhoma environment create` prints one line per step: the context and namespace, how many nodes are schedulable or excluded, which occupancy source was used (and the Prometheus URL and pod), the storage classes found, how many monitoring metrics have data, the collector, the current load when requested, the sections refreshed and kept, the hardware baseline sweep when requested, and the path written.
 
 ## Hardware baseline (optional)
 
@@ -48,6 +78,8 @@ bexhoma environment create [-h] [-cx CONTEXT] [-o OUTPUT] [-xhw]
                             [-xhwnet {none,star,full}]
                             [-xhwt HARDWARE_BASELINE_TIMEOUT]
                             [-xhwsc HARDWARE_BASELINE_STORAGE_CLASSES]
+                            [--baseline-parts BASELINE_PARTS]
+                            [--current-load] [--refresh REFRESH] [-i INPUT]
 ```
 
 Write `environment.yml` for the current kubectl context, to the default path (`environment.yml` in the current directory):
@@ -84,6 +116,24 @@ Recommended hardware baseline settings — skip the network test, 10s per round,
 
 ```powershell
 bexhoma environment create -xhw -xhwnet none -xhwd 10 -xhwt 40
+```
+
+Also record the current load of every node:
+
+```powershell
+bexhoma environment create --current-load
+```
+
+Refresh only the monitoring section after changing `cluster.config`, keeping everything else:
+
+```powershell
+bexhoma environment create --refresh monitoring
+```
+
+Refresh nodes and occupancy, and rerun only the network part of the baseline:
+
+```powershell
+bexhoma environment create --refresh nodes,occupancy,baseline --baseline-parts network -xhwnet star
 ```
 
 Full option reference:

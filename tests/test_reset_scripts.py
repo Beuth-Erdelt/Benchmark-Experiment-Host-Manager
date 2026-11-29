@@ -101,6 +101,7 @@ EXPECTED = {
         'DB2': ['reset-tpch.sql'],
         'ClickHouse': [_FLUSH],
         'ClickHouseCluster': ['reset-tpch.sql', _FLUSH],
+        'StarRocks': [_FLUSH],
     },
     'tpcds.py': {
         'PostgreSQL': ['reset-tpcds.sql'],
@@ -111,6 +112,7 @@ EXPECTED = {
         'DB2': ['reset-tpcds.sql'],
         'ClickHouse': [_FLUSH],
         'ClickHouseCluster': ['reset-tpcds.sql', _FLUSH],
+        'StarRocks': [_FLUSH],
     },
     'ssb.py': {
         'PostgreSQL': ['reset-ssb.sql'],
@@ -123,6 +125,7 @@ EXPECTED = {
         'MySQL': ['reset-ssb.sql', _FLUSH],
         'MariaDB': ['reset-ssb.sql', _FLUSH],
         'MariaDBCS': ['reset-ssb.sql'],
+        'StarRocks': [_FLUSH],
     },
 }
 

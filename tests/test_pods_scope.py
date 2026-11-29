@@ -89,6 +89,17 @@ class TemplateTest(unittest.TestCase):
                 formatted = metric['query'].format(**_FORMAT_KEYS)
                 self.assertNotIn('{pods}', formatted)
 
+    def test_every_metric_set_formats(self) -> None:
+        """bexhoma fills every query with str.format(): PromQL braces must be doubled."""
+        config = ast.literal_eval((_ROOT / 'k8s-cluster.config').read_text(encoding='utf-8'))
+        sets = {name: value['metrics'] for name, value in config['credentials']['k8s']['monitor'].items()
+                if isinstance(value, dict) and isinstance(value.get('metrics'), dict)}
+        self.assertIn('starrocks', sets)
+        for name, metrics in sets.items():
+            for key, metric in metrics.items():
+                with self.subTest(set=name, metric=key):
+                    metric['query'].format(**_FORMAT_KEYS)
+
     def test_old_template_formats_with_the_new_keys(self) -> None:
         old = 'sum(container_cpu_usage_seconds_total{{pod=~"(.*){configuration}-{experiment}(.*)", container="dbms"}})'
         self.assertEqual(old.format(**_FORMAT_KEYS),

@@ -16,7 +16,7 @@
 # never reads it, and an experiment.yml systems[] entry that sets engine: is
 # rejected as an unknown field.
 
-catalog_contract_version: "1.15.0"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
+catalog_contract_version: "1.15.1"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
 
 catalog_concepts:
   experimental_design:
@@ -323,8 +323,9 @@ experiment_schema:
             kind rbd); other cells show it as n/a"
           out_of_scope: "available: true only says the cluster's Prometheus
             holds the series somewhere, not that it will cover this
-            experiment: when bexhoma has to install its own collector, that
-            collector reports no disk or network metrics. A metric covers the
+            experiment. When bexhoma has to install its own collector
+            (monitoring.collector: bexhoma_cadvisor), metrics it cannot report,
+            such as network traffic, are available: false. A metric covers the
             SUT container, its pod or its whole node, as its title says; a
             node-level reading includes every other workload on that node.
             Container filesystem metrics count block-device I/O, so I/O to a

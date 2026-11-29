@@ -35,6 +35,10 @@ images/tpch_refresh/
 │   ├── Dockerfile         — ClickHouse loader image (clickhouse-server base, client only, + redis-cli)
 │   ├── loader.sh          — applies RF1 via INSERT ... FORMAT CSV, RF2 via lightweight DELETE by order key
 │   └── README.md          — environment variable reference + execution flow
+├── loader_starrocks/
+│   ├── Dockerfile         — StarRocks loader image (alpine + curl, jq, mariadb-client, redis)
+│   ├── loader.sh          — applies RF1 via Stream Load, RF2 via DELETE by order key
+│   └── README.md          — environment variable reference + execution flow
 ├── loader_sqlserver/
 │   ├── Dockerfile         — SQL Server loader image (ubuntu:22.04 + redis-cli, no Microsoft software)
 │   ├── install-tools.sh   — copy of images/tpch/loader_sqlserver/install-tools.sh
@@ -94,6 +98,7 @@ or reload the database before repeating.
 | MariaDB | `mysql LOAD DATA LOCAL INFILE` | column-mapped LOAD DATA per table | regular key table `_tpch_refresh_delete_<K>` in the engine of `lineitem` + `DELETE l FROM lineitem l WHERE ...`, table dropped; MariaDBCS: a temporary table is never ColumnStore, and ColumnStore's cross-engine join needs credentials in `Columnstore.xml` and cannot see session temp tables |
 | MonetDB | `mclient COPY N RECORDS INTO ... FROM STDIN` | count lines, pipe file to mclient per table | all statements in one stdin pipeline; temp table persists within the session |
 | ClickHouse | `clickhouse-client` (native port) | `INSERT ... FORMAT CSV` (delimiter `|`) | lightweight `DELETE ... WHERE key IN (...)` in chunks of 10000 keys; `ClickHouseCluster`: on `orders_local` / `lineitem_local` of every host listed in `system.clusters` (a Distributed table cannot be deleted from, and `ON CLUSTER` does not reach the shards from the coordinator) |
+| StarRocks | `curl` (Stream Load), `mariadb` (MySQL protocol) | Stream Load per file, `columns` header in file order for `lineitem` | `DELETE ... WHERE key IN (...)` in chunks of 10000 keys (`max_allowed_in_element_num_of_delete`); a delete predicate on Duplicate Key tables, a delete by key on Primary Key tables |
 | SQL Server | `bcp`, `sqlcmd` (mssql-tools18) | `bcp ... in` per table, one transaction per file | staging table `tpch_refresh_delete_<K>` (bcp), both DELETEs in one transaction, table dropped |
 | Oracle | `sqlldr`, `sqlplus` (Instant Client) | `sqlldr` per table, conventional path | staging table `tpch_refresh_delete_<K>` (sqlldr), both DELETEs in one transaction, table dropped |
 | Db2 | `load.py`, `rf2.py` (`ibm_db`) | `load.py` per table, remote external table, one transaction per chunk | both DELETEs in one transaction, the delete file read as a remote external table (no staging table) |

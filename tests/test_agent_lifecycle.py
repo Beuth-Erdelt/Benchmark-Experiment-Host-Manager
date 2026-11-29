@@ -1408,5 +1408,37 @@ def _clock(step: float = 60.0):
         current += step
 
 
+class EnvironmentRefreshCommandTest(unittest.TestCase):
+    """The in-cluster start refreshes an existing environment.yml and keeps its baseline (#965)."""
+
+    def test_new_file_without_seed_is_created(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            command = controller_module._environment_command(destination, Path(temporary) / "absent.yml")
+        self.assertNotIn("--refresh", command)
+        self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+    def test_existing_file_is_refreshed_without_the_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            destination.write_text("{}\n", encoding="utf-8")
+            seed = Path(temporary) / "seed.yml"
+            seed.write_text("{}\n", encoding="utf-8")
+            command = controller_module._environment_command(destination, seed)
+        sections = command[command.index("--refresh") + 1].split(",")
+        self.assertNotIn("baseline", sections)
+        self.assertNotIn("current_load", sections)
+        self.assertEqual(command[command.index("--input") + 1], str(destination))
+
+    def test_seed_from_the_inputs_is_refreshed_into_the_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            seed = Path(temporary) / "seed.yml"
+            seed.write_text("{}\n", encoding="utf-8")
+            command = controller_module._environment_command(destination, seed)
+        self.assertEqual(command[command.index("--input") + 1], str(seed))
+        self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+
 if __name__ == "__main__":
     unittest.main()

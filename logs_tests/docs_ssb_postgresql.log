@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -82,14 +82,6 @@ PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
 Loop pass                     : took 174.8s (24 kubectl calls 155.9s, 80 API requests 5.9s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': 'c02fa277-838d-4ff5-a395-4fb739ad5130', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:52:34 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
 Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1795902228 initialized to 1.
