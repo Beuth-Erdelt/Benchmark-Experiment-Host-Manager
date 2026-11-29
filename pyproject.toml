@@ -17,6 +17,12 @@ authors         = [
 keywords        = ["DBMS", "benchmarking", "performance evaluation", "Kubernetes", "cloud-native", "reproducibility"]
 classifiers     = [
     "Programming Language :: Python :: 3",
+    # the versions CI tests (matrix of the pytest job in .github/workflows/tests.yml)
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Intended Audience :: Science/Research",
     "Topic :: Database",
