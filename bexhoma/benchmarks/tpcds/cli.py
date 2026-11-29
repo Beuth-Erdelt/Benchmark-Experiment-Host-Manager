@@ -12,11 +12,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
-from bexhoma import *  # noqa: F403
+from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts, tenancy_error
 from bexhoma.system_descriptors import dbms_choices
-from dbmsbenchmarker import *  # noqa: F403
 import logging
 import urllib3
 import argparse
@@ -107,11 +106,11 @@ def main() -> None:
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.AWS(context=args.context)  # noqa: F405
+        cluster = clusters.AWS(context=args.context)
         # scale up
         #cluster.scale_nodegroups(node_sizes)
     else:
-        cluster = clusters.Kubernetes(context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(context=args.context)
     # limit number of sut
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
