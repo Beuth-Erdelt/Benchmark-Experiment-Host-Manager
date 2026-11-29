@@ -124,16 +124,101 @@ Also record the current load of every node:
 bexhoma environment create --current-load
 ```
 
-Refresh only the monitoring section after changing `cluster.config`, keeping everything else:
+### Refresh examples
+
+Refresh only the monitoring section after changing `monitor.metrics` in `cluster.config`, keeping everything else:
 
 ```powershell
 bexhoma environment create --refresh monitoring
+```
+
+Refresh only the current load of an existing file right before deciding where to place an experiment:
+
+```powershell
+bexhoma environment create --refresh current_load
+```
+
+Refresh the occupancy (which also refreshes `limits`) of a file kept somewhere else:
+
+```powershell
+bexhoma environment create -o config/my-cluster.yml --refresh occupancy
+```
+
+Read one file and write the refreshed result to another, leaving the original untouched:
+
+```powershell
+bexhoma environment create -i config/my-cluster.yml -o config/my-cluster-now.yml --refresh nodes,occupancy
+```
+
+Refresh everything that does not deploy pods, keeping an existing hardware baseline:
+
+```powershell
+bexhoma environment create --refresh nodes,occupancy,storage_classes,limits,monitoring
+```
+
+Refresh every section, including a full hardware baseline sweep:
+
+```powershell
+bexhoma environment create --refresh all -xhwnet none -xhwd 10 -xhwt 40
 ```
 
 Refresh nodes and occupancy, and rerun only the network part of the baseline:
 
 ```powershell
 bexhoma environment create --refresh nodes,occupancy,baseline --baseline-parts network -xhwnet star
+```
+
+Rerun only sysbench and the ephemeral-storage fio on every node, keeping network and storage-class results:
+
+```powershell
+bexhoma environment create --refresh baseline --baseline-parts cpu_mem,fio -xhwd 10
+```
+
+After adding a StorageClass to `cluster.config`: refresh the class list and measure only the new class:
+
+```powershell
+bexhoma environment create --refresh storage_classes,baseline --baseline-parts storage_fio -xhwsc local-hdd
+```
+
+After a refresh of `monitoring` and `current_load`, `collected_at` shows which sections are new and which were kept (timestamps for illustration):
+
+```yaml
+collected_at:
+  nodes: '2026-01-10T08:12:31.418204+00:00'
+  occupancy: '2026-01-10T08:12:31.418204+00:00'
+  storage_classes: '2026-01-10T08:12:31.418204+00:00'
+  limits: '2026-01-10T08:12:31.418204+00:00'
+  monitoring: '2026-01-12T14:03:05.902117+00:00'
+  current_load: '2026-01-12T14:03:05.902117+00:00'
+  baseline:
+    cpu_mem: '2026-01-10T08:30:47.066531+00:00'
+    fio: '2026-01-10T08:30:47.066531+00:00'
+```
+
+### Validation examples
+
+Validate an experiment against the catalog, an `environment.yml` and the `cluster.config` in the current directory (the default when it exists):
+
+```powershell
+python validate_experiment.py experiment.yml -e environment.yml
+```
+
+Name the `cluster.config` explicitly:
+
+```powershell
+python validate_experiment.py experiment.yml -e environment.yml -cc config/cluster.config
+```
+
+Skip the staleness check, e.g. for an example `environment.yml` that was not generated from this `cluster.config`:
+
+```powershell
+python validate_experiment.py dev/catalog/experiment-ycsb.yml -e example-environment.yml -cc ""
+```
+
+A stale file is refused with a hint how to fix it:
+
+```
+environment.yml is stale: it was generated from other metric definitions than cluster.config has now; regenerate it with 'bexhoma environment create --refresh monitoring'
 ```
 
 Full option reference:
