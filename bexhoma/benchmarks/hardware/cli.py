@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
-from bexhoma import *  # noqa: F403
+from bexhoma import clusters, configurations
 from bexhoma.cli_args import make_base_parser, threads_per_pod_error
 import itertools
 import logging
@@ -113,9 +113,9 @@ def main() -> None:
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.AWS(context=args.context)  # noqa: F405
+        cluster = clusters.AWS(context=args.context)
     else:
-        cluster = clusters.Kubernetes(context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
     # set experiment
@@ -201,7 +201,7 @@ def main() -> None:
             # sysbench/fio runs start at the same synchronized instant instead
             # of drifting apart with each pod's own scheduling/startup jitter.
             for tenant in range(experiment.num_tenants):
-                config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')  # noqa: F405
+                config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
                 # PVC name mirrors the tenant naming used by benchbase.py/ycsb.py
                 # ('{docker}-{tenant}-{num_tenants}'), so each tenant's SUT gets
                 # its own volume instead of colliding on the shared 'hardware' one.
@@ -270,7 +270,7 @@ def main() -> None:
                                                             )
                 config.add_benchmark_list(executor_list)
         else:
-            config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')  # noqa: F405
+            config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
             # storageClassName follows -rst as usual (defaults to None — no PVC,
             # /database lives in the SUT container's own ephemeral storage; see
             # images/hardware/sut/Dockerfile, which bakes the directory in so it
