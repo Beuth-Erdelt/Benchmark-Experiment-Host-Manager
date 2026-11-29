@@ -7,9 +7,8 @@ Prometheus query comes back empty: it logs
 and stores NaN for every step of the window (DBMSBenchmarker before 0.18.0
 stored a series of zeros, which then reads like a measured idle component).
 A failed request is logged as ``Caught an error fetching`` and writes no file
-(before 0.18.0: zeros). Only a metric marked ``sparse`` is set to 0 again,
-when :meth:`bexhoma.evaluators.logger.Logger.transform_monitoring_results`
-combines the files. The logs of the fetching processes are in the result folder:
+(before 0.18.0: zeros). Only a metric marked ``sparse`` is 0 again, when
+:meth:`bexhoma.evaluators.logger.LogEvaluator.get_monitoring_metric` reads it. The logs of the fetching processes are in the result folder:
 
 * ``bexhoma-metrics-{connection}-{component_type}.log`` — output of
   ``metrics.py`` in the dashboard pod, written by

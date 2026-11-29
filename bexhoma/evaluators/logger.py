@@ -480,11 +480,6 @@ class LogEvaluator(EvaluatorBase):
         write per-pod files), a connection's own per-pod file is tried as a
         fallback and stands in for the whole identity.
 
-        A metric that ``cluster.config`` marks sparse for the component
-        (:func:`bexhoma.monitoring_math.is_sparse`) has a series only while its
-        value is not 0, so its steps without data (NaN since DBMSBenchmarker
-        0.18.0) are set to 0. Other gaps stay NaN.
-
         Every per-connection file read along the way is deleted afterward,
         since the combined file is the only one downstream code
         (:meth:`get_monitoring_metric`) reads. Each filename is resolved via
@@ -528,9 +523,6 @@ class LogEvaluator(EvaluatorBase):
                 if df is None:
                     continue
                 processed_names.add(connectionname)
-                if is_sparse(connection, metric_key, component):
-                    # the series exists only while the value is not 0: a step without data is 0
-                    df = df.fillna(0.0)
                 df.columns = [connectionname]
                 if df_all is None:
                     df_all = df
@@ -548,7 +540,13 @@ class LogEvaluator(EvaluatorBase):
         Returns a wide-format DataFrame of a single monitoring metric for a component.
 
         Reads the pre-combined CSV produced by :meth:`transform_monitoring_results`
+        (or by DBMSBenchmarker's ``metrics.evaluation.py`` in the dashboard pod)
         and returns it transposed so that rows are timestamps and columns are connections.
+
+        A metric that ``cluster.config`` marks sparse for the component
+        (:func:`bexhoma.monitoring_math.is_sparse`) has a series only while its
+        value is not 0, so in its columns a step without data (NaN since
+        DBMSBenchmarker 0.18.0) is 0. Other gaps stay NaN.
 
         :param metric: Metric key (e.g. ``'cpu_throttled_seconds_total'``).
         :type metric: str
@@ -561,9 +559,29 @@ class LogEvaluator(EvaluatorBase):
         if os.path.isfile(self.path+"/"+filename):
             df = pd.read_csv(self.path+"/"+filename).T
             df = df.reindex(index=natural_sort(df.index))
-            return df.T
+            df = df.T
+            sparse = self._sparse_columns(df.columns, metric, component)
+            if sparse:
+                # the series exists only while the value is not 0: a step without data is 0
+                df[sparse] = df[sparse].fillna(0.0)
+            return df
         else:
             return pd.DataFrame()
+    def _sparse_columns(self, columns, metric, component):
+        """The columns whose connection marks the metric sparse for the component.
+
+        A column is named after the connection's ``orig_name`` or ``name``, as
+        :meth:`transform_monitoring_results` writes it.
+        """
+        try:
+            connections = self.get_connection_config()
+        except (OSError, SyntaxError, ValueError):
+            return []
+        sparse = set()
+        for connection in connections:
+            if is_sparse(connection, metric, component):
+                sparse.update((connection.get('orig_name'), connection.get('name')))
+        return [column for column in columns if column in sparse]
     def get_monitoring_metrics(self):
         """
         Returns the list of metric keys defined in the first connection's monitoring block.

@@ -1,10 +1,10 @@
 """
 Metrics marked sparse in cluster.config: no data means 0.
 
-DBMSBenchmarker stores a step without data as NaN. When
-LogEvaluator.transform_monitoring_results() combines the files of the
-connections, it sets those steps to 0 for sparse metrics and keeps them NaN
-for all others.
+DBMSBenchmarker stores a step without data as NaN. LogEvaluator.get_monitoring_metric()
+reads those steps as 0 for sparse metrics and keeps them NaN for all others, whether
+transform_monitoring_results() (-rp) or DBMSBenchmarker's metrics.evaluation.py in the
+dashboard pod combined the files of the connections.
 
 Run from the repository root: python -m unittest tests.test_sparse_metric_fill
 """
@@ -51,7 +51,7 @@ class IsSparseTest(unittest.TestCase):
         self.assertTrue(is_sparse(connection, 'total_cpu_throttled', 'loader'))
 
 
-class TransformFillTest(unittest.TestCase):
+class ReadFillTest(unittest.TestCase):
 
     def _combined(self, metric: str, component: str) -> pd.DataFrame:
         with tempfile.TemporaryDirectory() as folder:
@@ -78,6 +78,20 @@ class TransformFillTest(unittest.TestCase):
         self.assertEqual(df['a'].tolist()[::2], [1.0, 3.0])
         self.assertTrue(math.isnan(df['a'].iloc[1]))
         self.assertTrue(df['b'].isna().all())
+
+    def test_combined_file_of_the_dashboard_pod(self) -> None:
+        # metrics.evaluation.py writes the combined file and keeps the per-connection files
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'connections.config').write_text(
+                repr([_connection('a'), _connection('b')]), encoding='utf-8')
+            monitor.metrics.saveMetricsDataframe(
+                f"{folder}/query_benchmarking_metric_total_cpu_throttled.csv",
+                pd.DataFrame({'a': [1.0, math.nan], 'b': [math.nan, math.nan]}))
+            evaluator = LogEvaluator.__new__(LogEvaluator)
+            evaluator.path = folder
+            df = evaluator.get_monitoring_metric(metric='total_cpu_throttled', component='benchmarking')
+        self.assertEqual(df['a'].tolist(), [1.0, 0.0])
+        self.assertEqual(df['b'].tolist(), [0.0, 0.0])
 
     def test_sparse_only_for_the_listed_component(self) -> None:
         self.assertEqual(self._combined('total_fs_read', 'loader')['a'].tolist(), [1.0, 0.0, 3.0])
