@@ -147,7 +147,7 @@ _EXTENDED_GPU_RESOURCE_SUFFIX = "gpu"
 
 
 # shadows the built-in alias of OSError; a public name, so it is kept (see CONTRIBUTING, Code style)
-class EnvironmentError(Exception):  # noqa: A001
+class EnvironmentError(Exception):  # noqa: A001 - public name bexhoma.environment.EnvironmentError (kept, #960)
     """Raised when the live cluster cannot be inspected (e.g. unreachable)."""
 
 

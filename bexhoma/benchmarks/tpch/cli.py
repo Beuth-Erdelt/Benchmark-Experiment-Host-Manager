@@ -12,7 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
-from bexhoma import *  # noqa: F403
+from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
 from bexhoma.system_descriptors import (IncompatibleBenchmark, dbms_choices, default_dockers, dimension_dockers,
@@ -21,7 +21,6 @@ from bexhoma.experiments.system_builder import (build_configuration, entry_param
                                                 argument_error, tenant_ids)
 # resource sweeps (-rc/-lc/-rr/-lr/-rst lists) are expanded for every DBMS by
 # ExperimentBase.expand_resource_cells(); kept here under its old name
-from dbmsbenchmarker import *  # noqa: F403
 import logging
 import urllib3
 import argparse
@@ -190,11 +189,11 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.AWS(context=args.context)  # noqa: F405
+        cluster = clusters.AWS(context=args.context)
         # scale up
         #cluster.scale_nodegroups(node_sizes)
     else:
-        cluster = clusters.Kubernetes(context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(context=args.context)
     # the DBMS -xdim applies to
     dimension_dbms = dimension_dockers(cluster.dockers, 'tpch')
     # limit number of sut
