@@ -202,7 +202,7 @@ A volume whose load did not finish or failed (`loaded=False`, `loading_failed=Tr
 | Custom SQL | Analytical / mixed | DBMSBenchmarker | [Custom SQL](Example-custom.md) |
 
 Further examples show how to run these benchmarks against specific DBMS:
-[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
+[PostgreSQL](Example-PostgreSQL.md), [PgDuckDB](Example-PgDuckDB.md), [OrioleDB](Example-OrioleDB.md), [MySQL](Example-MySQL.md), [MariaDB](Example-MariaDB.md), [MariaDB ColumnStore](Example-MariaDBCS.md), [MonetDB](Example-MonetDB.md), [ClickHouse](Example-ClickHouse.md), [StarRocks](Example-StarRocks.md), [Citus](Example-Citus.md), [YugabyteDB](Example-YugaByteDB.md), [CockroachDB](Example-CockroachDB.md), [TiDB](Example-TiDB.md), [Redis](Example-Redis.md), [Dragonfly](Example-Dragonfly.md), [Valkey](Example-Valkey.md), [Garnet](Example-Garnet.md), [Cassandra](Example-Cassandra.md), [cloud databases](Example-CloudDatabase.md) and [other DBMS](Example-Other-DBMS.md).
 Examples for specific features: [PgBouncer](Example-PGBouncer.md), [Multi-Tenancy](Example-Multi-Tenant.md), [Application Metrics](Example-Metrics.md) and [Collectors](Example-Collectors.md).
 
 ---
