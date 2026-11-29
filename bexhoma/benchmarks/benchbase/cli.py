@@ -13,7 +13,7 @@ import sys
 from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor, threads_per_pod_error
 from bexhoma.experiments.system_builder import (build_configuration, entry_parameters, pooling_variants,
-                                                selected_dockers, tenancy_error, tenant_ids)
+                                                selected_dockers, argument_error, tenant_ids)
 from bexhoma.system_descriptors import benchmark_entry, dbms_choices, expand, storage_prefix
 import logging
 import urllib3
@@ -107,18 +107,16 @@ def main() -> None:
     parser.set_defaults(num_worker=1, num_loading_threads="0")
     # evaluate args
     args = parser.parse_args()
-    reason = tenancy_error('benchbase', args)
+    reason = argument_error('benchbase', args)
     if reason:
         parser.error(reason)
     loading_values = [value for value in str(args.num_loading_threads).split(',') if value]
     if not all(value.isdigit() for value in loading_values):
         parser.error(f"-nlt {args.num_loading_threads} must be comma-separated integers of at least 0 "
                      f"(0 = one loader thread per processor)")
-    checks = [(args.num_benchmarking_threads, args.num_benchmarking_pods, '-nbt', '-nbp')]
+    # the loading split only for thread counts of 1 or more (0 = one per processor)
     if all(int(value) > 0 for value in loading_values):
-        checks.append((args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp'))
-    for threads, pods, threads_option, pods_option in checks:
-        reason = threads_per_pod_error(threads, pods, threads_option, pods_option)
+        reason = threads_per_pod_error(args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp')
         if reason:
             parser.error(reason)
     if args.debug:

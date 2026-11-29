@@ -17,7 +17,6 @@ import io
 import os
 import runpy
 import sys
-import tempfile
 import types
 import unittest
 from unittest import mock
@@ -27,8 +26,7 @@ from bexhoma.benchmarks.tpch import cli as tpch
 from bexhoma import system_descriptors as sd
 from bexhoma.experiments import system_builder as builder
 
-from .test_reset_scripts import _AnyVolumes, _run_script
-from .test_resource_sweep import _SweepStubCluster
+from .test_reset_scripts import _run_script
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: Placeholders the loader replaces by the durability scripts of the DBMS folder.
@@ -154,17 +152,22 @@ class EntryScriptsTest(unittest.TestCase):
                 self.assertIn('no DBMS supports multi-tenancy', stderr)
 
     def test_the_in_process_run_refuses_too(self) -> None:
-        """``experiment.py`` calls ``tpch.run`` without the command line parser."""
+        """``experiment.py`` calls ``tpch.run`` without the command line parser: it refuses at once (#958)."""
         args = tpch.build_parser().parse_args(['run', '-dbms', 'MySQL', '-mtn', '2', '-mtb', 'database', '-nlp', '2'])
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            cluster = _SweepStubCluster(resultfolder=tmp_dir)
-            cluster.volumes = _AnyVolumes(cluster.volumes)
-            with (
-                mock.patch('bexhoma.clusters.Kubernetes', return_value=cluster),
-                contextlib.redirect_stdout(io.StringIO()),
-                self.assertRaisesRegex(sd.IncompatibleBenchmark, 'MySQL does not support this tenancy in tpch'),
-            ):
-                tpch.run(args)
+        reached = AssertionError('tpch.run reached the cluster before refusing')
+        with (
+            mock.patch('bexhoma.clusters.Kubernetes', side_effect=reached),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaisesRegex(SystemExit, 'tpch: .*MySQL does not support this tenancy in tpch'),
+        ):
+            tpch.run(args)
+
+    def test_selected_dockers_still_refuses(self) -> None:
+        """The check deeper in the build stays, for callers that skip both (defense in depth)."""
+        dockers = sd.load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+        args = tpch.build_parser().parse_args(['run', '-dbms', 'MySQL', '-mtn', '2', '-mtb', 'database', '-nlp', '2'])
+        with self.assertRaisesRegex(sd.IncompatibleBenchmark, 'MySQL does not support this tenancy in tpch'):
+            builder.selected_dockers(dockers, 'tpch', ['MySQL'], args)
 
     def test_benchbase_supports_the_modes_it_declares(self) -> None:
         for mode, dbms in (('database', ['PostgreSQL', 'MySQL']), ('container', ['PostgreSQL', 'MySQL']),

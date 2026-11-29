@@ -11,8 +11,8 @@ See LICENSE for details.
 """
 import sys
 from bexhoma import clusters
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor, threads_per_pod_error
-from bexhoma.experiments.system_builder import build_configuration, entry_parameters, selected_dockers, tenancy_error
+from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
+from bexhoma.experiments.system_builder import build_configuration, entry_parameters, selected_dockers, argument_error
 from bexhoma.system_descriptors import dbms_choices
 import logging
 import urllib3
@@ -40,15 +40,9 @@ def main() -> None:
     parser.add_argument('-xkey',  '--extra-keying', help='simulate TPC-C keying and think times between transactions', action='store_true', default=False)
     # evaluate args
     args = parser.parse_args()
-    reason = tenancy_error('hammerdb', args)
+    reason = argument_error('hammerdb', args)
     if reason:
         parser.error(reason)
-    for threads, pods, threads_option, pods_option in (
-            (args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp'),
-            (args.num_benchmarking_threads, args.num_benchmarking_pods, '-nbt', '-nbp')):
-        reason = threads_per_pod_error(threads, pods, threads_option, pods_option)
-        if reason:
-            parser.error(reason)
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
     if args.debug:
