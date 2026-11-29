@@ -12,8 +12,8 @@
 --          dbgen_version has no key and one bucket. Columns without NOT NULL
 --          in the TPC-DS schema are nullable. CHAR is VARCHAR (StarRocks keeps
 --          no blank padding), TIME is VARCHAR(8).
---          Buckets, compression and copies are DDL parameters
---          (ddl-parameters.config).
+--          Buckets, compression, copies and the colocation group of the sales
+--          and returns tables are DDL parameters (ddl-parameters.config).
 CREATE TABLE dbgen_version (
     dv_version       VARCHAR(16),
     dv_create_date   DATE,
@@ -337,7 +337,7 @@ CREATE TABLE store_returns (
 )
 DISTRIBUTED BY HASH(sr_item_sk){buckets}
 ORDER BY (sr_item_sk, sr_ticket_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});
 
 CREATE TABLE household_demographics (
     hd_demo_sk         INT NOT NULL,
@@ -451,7 +451,7 @@ CREATE TABLE catalog_returns (
 )
 DISTRIBUTED BY HASH(cr_item_sk){buckets}
 ORDER BY (cr_item_sk, cr_order_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});
 
 CREATE TABLE web_returns (
     wr_returned_date_sk       INT,
@@ -481,7 +481,7 @@ CREATE TABLE web_returns (
 )
 DISTRIBUTED BY HASH(wr_item_sk){buckets}
 ORDER BY (wr_item_sk, wr_order_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});
 
 CREATE TABLE web_sales (
     ws_sold_date_sk           INT,
@@ -521,7 +521,7 @@ CREATE TABLE web_sales (
 )
 DISTRIBUTED BY HASH(ws_item_sk){buckets}
 ORDER BY (ws_item_sk, ws_order_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});
 
 CREATE TABLE catalog_sales (
     cs_sold_date_sk           INT,
@@ -561,7 +561,7 @@ CREATE TABLE catalog_sales (
 )
 DISTRIBUTED BY HASH(cs_item_sk){buckets}
 ORDER BY (cs_item_sk, cs_order_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});
 
 CREATE TABLE store_sales (
     ss_sold_date_sk        INT,
@@ -590,4 +590,4 @@ CREATE TABLE store_sales (
 )
 DISTRIBUTED BY HASH(ss_item_sk){buckets}
 ORDER BY (ss_item_sk, ss_ticket_number)
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate});

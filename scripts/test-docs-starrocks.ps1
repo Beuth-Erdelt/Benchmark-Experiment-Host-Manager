@@ -250,6 +250,121 @@ bexhoma tpch `
 Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocks refresh  sf=1  ne=3"
 
 
+
+####################################################
+#### Cluster ######################################
+####################################################
+
+
+# TPC-H on StarRocksCluster: 3 backends, the second run finds the data on the volumes
+bexhoma tpch `
+  -dbms StarRocksCluster        <# DBMS under test: one frontend and -nw backends #> `
+  -sf 10                        <# scaling factor (controls database size in GB) #> `
+  -nc 2                         <# number of repeated runs per configuration (2nd run: data survives the SUT restart) #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of backends (workers) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ma                           <# collect application-level metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule frontend and backends on these nodes, one pod per node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_starrockscluster.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocksCluster  sf=10  nw=3  nc=2"
+
+
+# TPC-H on StarRocksCluster: 1 and 3 copies of each tablet on 3 backends
+bexhoma tpch `
+  -dbms StarRocksCluster        <# DBMS under test: one frontend and -nw backends #> `
+  -sf 10                        <# scaling factor (controls database size in GB) #> `
+  -xddl replication_num=1,3     <# DDL parameter sweep: 1 and 3 copies of each tablet #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of backends (workers) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule frontend and backends on these nodes, one pod per node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_starrockscluster_copies.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocksCluster replication_num  sf=10  nw=3"
+
+
+# TPC-DS on StarRocksCluster: 3 backends
+bexhoma tpcds `
+  -dbms StarRocksCluster        <# DBMS under test: one frontend and -nw backends #> `
+  -sf 3                         <# scaling factor (controls database size in GB) #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of backends (workers) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ma                           <# collect application-level metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rsr                          <# delete any existing PVC for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule frontend and backends on these nodes, one pod per node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_starrockscluster.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-DS StarRocksCluster  sf=3  nw=3"
+
+
+# SSB on StarRocksCluster: 3 backends, star schema
+bexhoma ssb `
+  -dbms StarRocksCluster        <# DBMS under test: one frontend and -nw backends #> `
+  -sf 10                        <# scaling factor (controls database size in GB) #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of backends (workers) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ma                           <# collect application-level metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule frontend and backends on these nodes, one pod per node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_ssb_starrockscluster.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "SSB StarRocksCluster  sf=10  nw=3"
+
+
 ###########################################
 ############## Clean Folder ###############
 ###########################################
