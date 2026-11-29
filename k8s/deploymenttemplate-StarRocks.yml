@@ -1,0 +1,105 @@
+# StarRocks, shared-nothing, single node: the all-in-one image runs one frontend (FE: SQL,
+# catalog, planning) and one backend (BE: storage, execution) under supervisord.
+# - clients use the MySQL protocol of the FE (query port 9030)
+# - loaders send Stream Load straight to the BE (HTTP port 8040): the FE would redirect
+#   to the BE's registered address, which in this image is 127.0.0.1
+# - the image sets default_replication_num = 1 in fe.conf, as one backend needs
+# - server options: StarRocks reads them only from fe.conf and be.conf; every env var
+#   SR_FE_<key> or SR_BE_<key> is appended as "<key> = <value>" to the file before the
+#   start (a later line wins), so --set ...container[dbms].env.SR_BE_<key>=<value> works
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  # MySQL protocol of the FE (JDBC)
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 9030}
+  # port-sut-* is kept without monitoring: Stream Load of the BE (loaders), HTTP of the FE
+  - {port: 8040, protocol: TCP, name: port-sut-be-http, targetPort: 8040}
+  - {port: 8030, protocol: TCP, name: port-sut-fe-http, targetPort: 8030}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-starrocks
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: starrocks/allin1-ubuntu:4.1.8
+        # raise soft nofile limit to the hard limit (start_be.sh wants at least 60000),
+        # append SR_FE_* / SR_BE_* to fe.conf / be.conf, start the image's entrypoint
+        command:
+          - bash
+          - -ec
+          - |
+            ulimit -S -n "$(ulimit -H -n)" || true
+            for var in $(compgen -e); do
+              case "$var" in
+                SR_FE_*) echo "${var#SR_FE_} = ${!var}" >> "$SR_HOME/fe/conf/fe.conf" ;;
+                SR_BE_*) echo "${var#SR_BE_} = ${!var}" >> "$SR_HOME/be/conf/be.conf" ;;
+              esac
+            done
+            echo "settings of bexhoma:"
+            env | grep -E '^SR_(FE|BE)_' || true
+            cd /data/deploy
+            exec /usr/bin/tini-static -- ./entrypoint.sh
+        env:
+        # the BE takes mem_limit of the container's memory limit (default 90%); the FE (Java
+        # heap up to 8 GiB) runs in the same container
+        - {name: SR_BE_mem_limit, value: '80%'}
+        ports:
+        - {containerPort: 9030, name: query}
+        - {containerPort: 8030, name: fe-http}
+        - {containerPort: 8040, name: be-http}
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        # ready = backend registered (bootstrap_done) and FE and BE answer /api/health
+        readinessProbe:
+          exec:
+            command: ["bash", "-c", "cd /data/deploy && ./health_check.sh"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 10
+        # one volume for both: the BE's tablets and the FE's catalog (meta), which must survive
+        # together; the BE's mount comes first, bexhoma measures the data size at the first mount
+        # - no benchmark-data-volume (bexhoma-data): the image is installed in /data/deploy,
+        #   a mount at /data would hide it (issue #1001: mount bexhoma-data at /bexhoma-data)
+        volumeMounts:
+        - {mountPath: /data/deploy/starrocks/be/storage, name: benchmark-storage-volume, subPath: be-storage}
+        - {mountPath: /data/deploy/starrocks/fe/meta, name: benchmark-storage-volume, subPath: fe-meta}
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}

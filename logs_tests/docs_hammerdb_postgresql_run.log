@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -35,14 +35,6 @@ Loop pass                     : took 17.6s (1 kubectl calls 8.6s, 9 API requests
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 5.6s (0 kubectl calls 0.0s, 16 API requests 1.1s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '0a883992-27ed-4287-ab7a-3ccfb869c4b7', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:52:20 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 20.1s (0 kubectl calls 0.0s, 17 API requests 1.5s)
@@ -82,14 +74,6 @@ postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': Tru
 postgresql-1-1-1-1            : WARNING metric missing for loading: CPU Throttling Rate [s/s]
 postgresql-1-1-1-1            : WARNING metric missing for loading: CPU Throttled Time [s]
 Experiment                    : fetched 1 metric sets in 25s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 25.0s, 0 API requests 0.0s)
-Exception when calling CoreV1Api->list_namespaced_pod for getJobPods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '04b94e9c-87f2-4add-bc12-d5424e9481c5', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:57:40 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 Loop pass                     : took 78.0s (7 kubectl calls 40.3s, 48 API requests 7.0s)
 - waiting 30s -               : done

@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -30,14 +30,6 @@ Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
 SUT requests 4 CPU and 16Gi RAM.
 Cluster monitoring            : is running
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '6cc8bc69-1f80-4da6-8841-ee59a904783c', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:47:10 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
@@ -66,14 +58,6 @@ PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 PostgreSQL-1                  : Schema scripts done after 29s
 PostgreSQL-1                  : is loading
-Exception when calling CoreV1Api->list_namespaced_pod for getJobPods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': 'aa17088f-ed95-457e-ae68-d1e11298359b', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:52:10 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 Loop pass                     : took 116.2s (8 kubectl calls 58.0s, 52 API requests 6.2s)
 - waiting 30s -               : done

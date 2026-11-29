@@ -1,0 +1,307 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1795951027
+Experiment                    : starts at 2026-11-29 12:17:08.255402 (170429.0806606)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=1) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+A TPC-H refresh stream (RF1+RF2) runs in parallel, with 3 pair(s) applied per round.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.1.
+Experiment is limited to DBMS ['StarRocks'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Database uses ephemeral storage of size 50Gi.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [3] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Cluster monitoring            : is running
+StarRocks-1                   : will start now
+StarRocks-1                   : deployments ['sut']
+StarRocks-1                   : stateful sets []
+StarRocks-1                   : pvcs ['sut']
+StarRocks-1                   : name of SUT pods = bexhoma-sut-starrocks-1-1795951027
+StarRocks-1                   : name of SUT service = bexhoma-sut-starrocks-1-1795951027
+Loop pass                     : took 4.7s (1 kubectl calls 1.8s, 9 API requests 0.8s)
+- waiting 30s -               : done
+- waiting 2s -                : done
+StarRocks-1                   : is pending
+Loop pass                     : took 22.6s (0 kubectl calls 0.0s, 11 API requests 0.9s)
+- waiting 30s -               : done
+StarRocks-1                   : waits for health check to succeed
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+- waiting 30s -               : done
+StarRocks-1                   : is not loaded yet
+StarRocks-1                   : will start loading but not before 2026-11-29 11:20:19 (that is in 60 secs)
+Loop pass                     : took 8.8s (0 kubectl calls 0.0s, 16 API requests 1.1s)
+- waiting 30s -               : done
+StarRocks-1                   : is not loaded yet
+StarRocks-1                   : will start loading but not before 2026-11-29 11:20:19
+Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 13 API requests 0.6s)
+- waiting 30s -               : done
+StarRocks-1                   : is not loaded yet
+StarRocks-1                   : load durability relaxed, scripts []
+StarRocks-1                   : connect to pod bexhoma-sut-starrocks-1-1795951027-6c4cbdccb8-5m64b to load scripts
+StarRocks-1                   : start asynch loading scripts of type schema
+StarRocks-1                   : waits for the Schema scripts (schema=True) before starting the loading jobs
+StarRocks-1                   : Schema scripts done after 10s
+StarRocks-1                   : is loading
+Loop pass                     : took 36.3s (5 kubectl calls 19.3s, 39 API requests 3.9s)
+- waiting 30s -               : done
+StarRocks-1                   : is loading
+Loop pass                     : took 6.1s (0 kubectl calls 0.0s, 43 API requests 2.2s)
+- waiting 30s -               : done
+- waiting 2s -                : done
+StarRocks-1                   : showing loader times (tpch-loader)
+StarRocks-1                   : generator times (start/end per pod and container) [(1795951280, 1795951281), (1795951269, 1795951281), (1795951272, 1795951281), (1795951275, 1795951281), (1795951268, 1795951281), (1795951267, 1795951281), (1795951267, 1795951281), (1795951279, 1795951281)]
+StarRocks-1                   : loader times (start/end per pod and container) [(1795951292, 1795951297), (1795951292, 1795951296), (1795951292, 1795951296), (1795951292, 1795951296), (1795951292, 1795951296), (1795951293, 1795951297), (1795951292, 1795951296), (1795951292, 1795951296)]
+StarRocks-1                   : total times (start/end per pod and container) [(1795951280, 1795951281), (1795951269, 1795951281), (1795951272, 1795951281), (1795951275, 1795951281), (1795951268, 1795951281), (1795951267, 1795951281), (1795951267, 1795951281), (1795951279, 1795951281), (1795951292, 1795951297), (1795951292, 1795951296), (1795951292, 1795951296), (1795951292, 1795951296), (1795951292, 1795951296), (1795951293, 1795951297), (1795951292, 1795951296), (1795951292, 1795951296)]
+StarRocks-1                   : generator timespan (first to last [s]) = 14
+StarRocks-1                   : loader timespan (first to last [s]) = 5
+StarRocks-1                   : total timespan (first to last [s]) = 30
+StarRocks-1                   : connect to pod bexhoma-sut-starrocks-1-1795951027-6c4cbdccb8-5m64b to load scripts
+StarRocks-1                   : start asynch loading scripts of type index
+StarRocks-1                   : is loading
+Loop pass                     : took 34.4s (12 kubectl calls 21.9s, 81 API requests 4.3s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-StarRocks-1-1795951027 initialized to 4.
+StarRocks-1                   : benchmarks done 0 of 1. This will be client 1
+starrocks-1-1-1-1             : start benchmarking (benchmark_run=1)
+StarRocks-1                   : benchmarking results in folder C:\data\benchmarks/1795951027
+StarRocks-1                   : submitted benchmarker job in 13.1s (4 kubectl calls 8.3s, 24 API requests 2.6s)
+starrocks-1-1-1-2             : start benchmarking (benchmark_run=2)
+StarRocks-1                   : benchmarking results in folder C:\data\benchmarks/1795951027
+StarRocks-1                   : submitted benchmarker job in 7.3s (3 kubectl calls 5.3s, 13 API requests 1.2s)
+Loop pass                     : took 23.2s (7 kubectl calls 13.6s, 70 API requests 6.6s)
+- waiting 30s -               : done
+starrocks-1-1-1-1             : wrote benchmarking_timespans to /data/benchmarks/1795951027/starrocks-1-1-1-1.config
+starrocks-1-1-1-1             : showing benchmarker times
+starrocks-1-1-1-1             : benchmarker timespan job from 1795951400 to 1795951450
+starrocks-1-1-1-1             : benchmarker timespan pods from 1795951423 to 1795951430
+starrocks-1-1-1-1             : benchmarker timespan (start to end single container [s]) = 7
+starrocks-1-1-1-1             : benchmarker times (start/end per pod and container) = [(1795951424, 1795951429), (1795951424, 1795951430), (1795951423, 1795951430)]
+starrocks-1-1-1-1             : found and updated times {'benchmarker': [(1795951424, 1795951429), (1795951424, 1795951430), (1795951423, 1795951430)]}
+starrocks-1-1-1-2             : wrote benchmarking_timespans to /data/benchmarks/1795951027/starrocks-1-1-1-2.config
+starrocks-1-1-1-2             : showing benchmarker times
+starrocks-1-1-1-2             : benchmarker timespan job from 1795951407 to 1795951450
+starrocks-1-1-1-2             : benchmarker timespan pods from 1795951423 to 1795951425
+starrocks-1-1-1-2             : benchmarker timespan (start to end single container [s]) = 2
+starrocks-1-1-1-2             : benchmarker times (start/end per pod and container) = [(1795951423, 1795951425)]
+starrocks-1-1-1-2             : found and updated times {'benchmarker': [(1795951423, 1795951425)]}
+Experiment                    : ended 2 benchmarker jobs in 9.2s (1 at once; 4 kubectl calls 7.2s, 35 API requests 1.9s)
+Loop pass                     : took 14.5s (6 kubectl calls 10.7s, 50 API requests 2.7s)
+StarRocks-1                   : can be stopped
+StarRocks-1                   : had 0 restarts at worker bexhoma-sut-starrocks-1-1795951027-6c4cbdccb8-5m64b
+Loop pass                     : took 5.4s (1 kubectl calls 2.1s, 32 API requests 1.9s)
+Experiment                    : ends at 2026-11-29 12:24:19.883431 (170860.7075224) - 431.63s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=1
+* Type: tpch
+* Duration: 432s 
+* Code: 1795951027
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * A TPC-H refresh stream (RF1+RF2) runs in parallel, with 3 pair(s) applied per round.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.1.
+  * Experiment is limited to DBMS ['StarRocks'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 50Gi.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [3] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* starrocks-1-1-1-1-1 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:772385
+  * datadisk:1736
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1795951027
+* starrocks-1-1-1-1-2 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:772385
+  * datadisk:1736
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1795951027
+* starrocks-1-1-1-1-3 uses docker image starrocks/allin1-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:772385
+  * datadisk:1736
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * resources_total: 16.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1795951027
+
+### Ingestion
+* StarRocks-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrocks-1-1795951027-6c4cbdccb8-5m64b: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: tpch (3 pods), tpch_refresh (1 pods)
+
+#### Planned
+
+* DBMS StarRocks-1 - Experiment 1 Client 1: tpch (3 pods), tpch_refresh (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocks-1-1 |                1 |    1 |       38.00 |           5.00 |           14.00 |          5.00 |            3.00 |              8 |         0 |             | None           |             0 | False         |               94.74 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1-1-1 | starrocks-1-1-1 | starrocks-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |          5 |            0.07 |            52005.93 |          15840.00 |          -1 |
+| starrocks-1-1-1-1-2 | starrocks-1-1-1 | starrocks-1-1-1-1 |                1 |        1 |               1 |       2 | 1.00 |               22 |                  22 |          7 |            0.07 |            54010.42 |          11314.29 |          -1 |
+| starrocks-1-1-1-1-3 | starrocks-1-1-1 | starrocks-1-1-1-1 |                1 |        1 |               1 |       3 | 1.00 |               22 |                  22 |          6 |            0.06 |            57955.87 |          13200.00 |          -1 |
+
+#### Per Phase
+
+| DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrocks-1-1-1 | starrocks-1-1-1 |                1 |        1 |               1 |           3 | 1.00 |               66 |                  66 |          7 |            0.07 |            54602.09 |          33942.86 |          -1 |
+
+#### Query Completion per Phase
+
+| phase           |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:----------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrocks-1-1-1 |      3 | 3/3                                 | 3/3                                      | 3/3                            | 3/3                                        | 3/3                                | 3/3                                     | 3/3                                | 3/3                                | 3/3                                      | 3/3                                         | 3/3                                          | 3/3                                             | 3/3                                 | 3/3                                  | 3/3                              | 3/3                                       | 3/3                                        | 3/3                                 | 3/3                              | 3/3                                    | 3/3                                                   | 3/3                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### tpch_refresh
+
+| connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   pod_count | benchmark_begin     | benchmark_end       |   benchmark_duration |
+|:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|------------:|:--------------------|:--------------------|---------------------:|
+| starrocks-1-1-1-2-1 | starrocks-1-1-1 | starrocks-1-1-1-2 |                1 |        1 |               2 |           1 | 2026-11-29 12:23:43 | 2026-11-29 12:23:45 |                    2 |
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrocks-1-1-1-1-1 |   starrocks-1-1-1-1-2 |   starrocks-1-1-1-1-3 |
+|:----------------------------------------------------|----------------------:|----------------------:|----------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                105.88 |                142.49 |                114.98 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                 90.36 |                127.10 |                 80.63 |
+| Shipping Priority (TPC-H Q3)                        |                 55.24 |                 67.27 |                 47.52 |
+| Order Priority Checking Query (TPC-H Q4)            |                 51.28 |                 56.07 |                 39.07 |
+| Local Supplier Volume (TPC-H Q5)                    |                122.23 |                 64.52 |                 69.17 |
+| Forecasting Revenue Change (TPC-H Q6)               |                 36.27 |                 36.30 |                 35.20 |
+| Volume Shipping Query (TPC-H Q7)                    |                 91.06 |                 87.27 |                 87.87 |
+| National Market Share (TPC-H Q8)                    |                 69.98 |                 87.22 |                 93.04 |
+| Product Type Profit Measure (TPC-H Q9)              |                 85.64 |                101.20 |                 91.70 |
+| Returned Item Reporting Query (TPC-H Q10)           |                 68.14 |                 80.17 |                 81.76 |
+| Important Stock Identification (TPC-H Q11)          |                 71.74 |                 62.55 |                 61.39 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                 50.14 |                 45.09 |                 38.05 |
+| Customer Distribution (TPC-H Q13)                   |                 70.13 |                 54.34 |                 56.84 |
+| Promotion Effect Query (TPC-H Q14)                  |                 60.19 |                 50.28 |                 37.62 |
+| Top Supplier Query (TPC-H Q15)                      |                 75.70 |                 44.78 |                 48.21 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                208.60 |                199.13 |                203.93 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                 47.42 |                 36.42 |                 40.10 |
+| Large Volume Customer (TPC-H Q18)                   |                 69.37 |                 59.62 |                 61.06 |
+| Discounted Revenue (TPC-H Q19)                      |                 39.59 |                 37.91 |                 38.14 |
+| Potential Part Promotion (TPC-H Q20)                |                 63.15 |                 58.53 |                 54.24 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                 77.60 |                 84.03 |                 86.53 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                 44.71 |                 48.43 |                 51.06 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -85,14 +85,6 @@ Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 28 API requests
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 26 API requests 1.5s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods_labels: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '94c9ecab-e57b-4e0a-b0a2-875e437fb08e', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:57:13 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 32.5s (0 kubectl calls 0.0s, 27 API requests 2.1s)

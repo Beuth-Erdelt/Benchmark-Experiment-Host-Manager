@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -73,14 +73,6 @@ Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 43 API requests
 PostgreSQL-1                  : is loading
 Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 43 API requests 2.6s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '8556c164-1002-46bd-adf3-cd4b3f9764a9', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:37:05 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : is loading
 Loop pass                     : took 39.0s (6 kubectl calls 22.5s, 54 API requests 3.7s)
@@ -111,14 +103,6 @@ Loop pass                     : took 28.9s (4 kubectl calls 8.1s, 47 API request
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 21 API requests 1.6s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': 'bac80173-c9fa-4701-915a-975baaf21eac', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:42:28 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 10.0s (0 kubectl calls 0.0s, 20 API requests 1.5s)
