@@ -1,4 +1,4 @@
-﻿Data Directory                : is running
+Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
@@ -53,14 +53,6 @@ Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
-Exception when calling CoreV1Api->list_namespaced_pod for get_pods: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '92d18fa7-aed6-4326-9a87-dfe57cabfde4', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:32:19 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 16.2s (0 kubectl calls 0.0s, 17 API requests 1.2s)
@@ -164,14 +156,6 @@ postgresql-1-1-1-1            : WARNING metric missing for benchmarking: CPU Thr
 Experiment                    : fetched 1 metric sets in 18s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 17.9s, 0 API requests 0.0s)
 Loop pass                     : took 31.9s (6 kubectl calls 27.8s, 25 API requests 1.4s)
 PostgreSQL-1                  : can be stopped
-Exception when calling CoreV1Api->read_namespaced_pod: (401)
-Reason: Unauthorized
-HTTP response headers: HTTPHeaderDict({'Audit-Id': '3c925163-c521-45ac-9f93-e9338b12caf2', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sat, 28 Nov 2026 21:47:10 GMT', 'Content-Length': '129'})
-HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
-
-
-
-Create new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1795901435-77f5dcf789-xphvs
 Loop pass                     : took 43.4s (1 kubectl calls 10.2s, 36 API requests 2.3s)
