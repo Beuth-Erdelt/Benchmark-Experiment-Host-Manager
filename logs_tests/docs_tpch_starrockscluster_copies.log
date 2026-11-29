@@ -1,0 +1,507 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+StarRocksCluster-1            : DDL parameters replication_num=1
+StarRocksCluster-2            : DDL parameters replication_num=3
+Experiment                    : has code 1795974918
+Experiment                    : starts at 2026-11-29 18:55:20.765862 (11515.6375675)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=10) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+Data transfer volume per query is also measured.
+DDL parameters: replication_num=1,3.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.1.
+Experiment is limited to DBMS ['StarRocksCluster'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+Loading is tested with [1] threads, split into [8] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+Cluster monitoring            : is running
+StarRocksCluster-1            : will start now
+StarRocksCluster-1            : deployments ['sut']
+StarRocksCluster-1            : stateful sets ['fe', 'worker']
+StarRocksCluster-1            : pvcs []
+StarRocksCluster-1            : name of SUT pods = bexhoma-sut-starrockscluster-1-1795974918
+StarRocksCluster-1            : name of SUT service = bexhoma-sut-starrockscluster-1-1795974918
+StarRocksCluster-1            : name of worker pods = bx-w-src-1-1795974918
+StarRocksCluster-1            : name of worker service headless = bx-w-src-1-1795974918
+StarRocksCluster-2            : will start now
+StarRocksCluster-2            : deployments ['sut']
+StarRocksCluster-2            : stateful sets ['fe', 'worker']
+StarRocksCluster-2            : pvcs []
+StarRocksCluster-2            : name of SUT pods = bexhoma-sut-starrockscluster-2-1795974918
+StarRocksCluster-2            : name of SUT service = bexhoma-sut-starrockscluster-2-1795974918
+StarRocksCluster-2            : name of worker pods = bx-w-src-2-1795974918
+StarRocksCluster-2            : name of worker service headless = bx-w-src-2-1795974918
+Loop pass                     : took 10.9s (2 kubectl calls 6.5s, 14 API requests 1.7s)
+- waiting 30s -               : done
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : found 1 / 1 running workers (component fe)
+StarRocksCluster-1            : worker pods found: ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : found 3 / 3 running workers (component worker)
+StarRocksCluster-1            : try to attach workers to master
+StarRocksCluster-1            : master found
+StarRocksCluster-1            : looking for worker pods
+- waiting 5s -                : done
+StarRocksCluster-1            : worker pods found: ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : found running worker 1
+StarRocksCluster-1            : found running worker 2
+StarRocksCluster-1            : found running worker 3
+StarRocksCluster-1            : found 3 running workers of 3
+StarRocksCluster-1            : list of workers
+StarRocksCluster-1            : worker pods found: ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker bx-w-src-1-1795974918-0.bx-w-src-1-1795974918 attached
+StarRocksCluster-1            : worker bx-w-src-1-1795974918-1.bx-w-src-1-1795974918 attached
+StarRocksCluster-1            : worker bx-w-src-1-1795974918-2.bx-w-src-1-1795974918 attached
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : will start loading but not before 2026-11-29 17:57:34 (that is in 60 secs)
+StarRocksCluster-2            : worker pods found: ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : found 1 / 1 running workers (component fe)
+StarRocksCluster-2            : worker pods found: ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : found 3 / 3 running workers (component worker)
+StarRocksCluster-2            : try to attach workers to master
+StarRocksCluster-2            : master found
+StarRocksCluster-2            : looking for worker pods
+- waiting 5s -                : done
+StarRocksCluster-2            : worker pods found: ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : found running worker 1
+StarRocksCluster-2            : found running worker 2
+StarRocksCluster-2            : found running worker 3
+StarRocksCluster-2            : found 3 running workers of 3
+StarRocksCluster-2            : list of workers
+StarRocksCluster-2            : worker pods found: ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker bx-w-src-2-1795974918-0.bx-w-src-2-1795974918 attached
+StarRocksCluster-2            : worker bx-w-src-2-1795974918-1.bx-w-src-2-1795974918 attached
+StarRocksCluster-2            : worker bx-w-src-2-1795974918-2.bx-w-src-2-1795974918 attached
+StarRocksCluster-2            : is not loaded yet
+StarRocksCluster-2            : will start loading but not before 2026-11-29 17:57:58 (that is in 60 secs)
+Loop pass                     : took 53.8s (6 kubectl calls 38.0s, 62 API requests 3.6s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : will start loading but not before 2026-11-29 17:57:34
+StarRocksCluster-2            : is not loaded yet
+StarRocksCluster-2            : will start loading but not before 2026-11-29 17:57:58
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 22 API requests 1.4s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is not loaded yet
+StarRocksCluster-1            : load durability relaxed, scripts []
+StarRocksCluster-1            : connect to pod bexhoma-sut-starrockscluster-1-1795974918-64f6c4ff45-tpn9f to load scripts
+StarRocksCluster-1            : start asynch loading scripts of type schema
+StarRocksCluster-1            : waits for the Schema scripts (schema=True) before starting the loading jobs
+StarRocksCluster-1            : Schema scripts done after 10s
+StarRocksCluster-1            : is loading
+StarRocksCluster-2            : is not loaded yet
+StarRocksCluster-2            : load durability relaxed, scripts []
+StarRocksCluster-2            : connect to pod bexhoma-sut-starrockscluster-2-1795974918-595ff949b-5vwqg to load scripts
+StarRocksCluster-2            : start asynch loading scripts of type schema
+StarRocksCluster-2            : waits for the Schema scripts (schema=True) before starting the loading jobs
+StarRocksCluster-2            : Schema scripts done after 8s
+StarRocksCluster-2            : is loading
+Loop pass                     : took 53.2s (10 kubectl calls 25.3s, 73 API requests 7.7s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is loading
+StarRocksCluster-2            : is loading
+Loop pass                     : took 7.4s (0 kubectl calls 0.0s, 75 API requests 5.2s)
+- waiting 30s -               : done
+StarRocksCluster-1            : is loading
+StarRocksCluster-2            : is loading
+Loop pass                     : took 13.5s (2 kubectl calls 8.6s, 73 API requests 4.9s)
+- waiting 30s -               : done
+StarRocksCluster-1            : showing loader times (tpch-loader)
+StarRocksCluster-1            : generator times (start/end per pod and container) [(1795975132, 1795975141), (1795975120, 1795975141), (1795975121, 1795975141), (1795975128, 1795975141), (1795975141, 1795975141), (1795975137, 1795975141), (1795975134, 1795975141), (1795975123, 1795975141)]
+StarRocksCluster-1            : loader times (start/end per pod and container) [(1795975151, 1795975190), (1795975151, 1795975190), (1795975151, 1795975188), (1795975151, 1795975186), (1795975151, 1795975186), (1795975151, 1795975188), (1795975151, 1795975187), (1795975152, 1795975192)]
+StarRocksCluster-1            : total times (start/end per pod and container) [(1795975132, 1795975141), (1795975120, 1795975141), (1795975121, 1795975141), (1795975128, 1795975141), (1795975141, 1795975141), (1795975137, 1795975141), (1795975134, 1795975141), (1795975123, 1795975141), (1795975151, 1795975190), (1795975151, 1795975190), (1795975151, 1795975188), (1795975151, 1795975186), (1795975151, 1795975186), (1795975151, 1795975188), (1795975151, 1795975187), (1795975152, 1795975192)]
+StarRocksCluster-1            : generator timespan (first to last [s]) = 21
+StarRocksCluster-1            : loader timespan (first to last [s]) = 41
+StarRocksCluster-1            : total timespan (first to last [s]) = 72
+StarRocksCluster-1            : connect to pod bexhoma-sut-starrockscluster-1-1795974918-64f6c4ff45-tpn9f to load scripts
+StarRocksCluster-1            : start asynch loading scripts of type index
+StarRocksCluster-1            : is loading
+- waiting 2s -                : done
+StarRocksCluster-2            : showing loader times (tpch-loader)
+StarRocksCluster-2            : generator times (start/end per pod and container) [(1795975159, 1795975181), (1795975170, 1795975181), (1795975160, 1795975182), (1795975161, 1795975181), (1795975154, 1795975181), (1795975167, 1795975181), (1795975181, 1795975181), (1795975179, 1795975181)]
+StarRocksCluster-2            : loader times (start/end per pod and container) [(1795975191, 1795975217), (1795975190, 1795975217), (1795975191, 1795975216), (1795975191, 1795975220), (1795975191, 1795975221), (1795975191, 1795975221), (1795975191, 1795975220), (1795975191, 1795975223)]
+StarRocksCluster-2            : total times (start/end per pod and container) [(1795975159, 1795975181), (1795975170, 1795975181), (1795975160, 1795975182), (1795975161, 1795975181), (1795975154, 1795975181), (1795975167, 1795975181), (1795975181, 1795975181), (1795975179, 1795975181), (1795975191, 1795975217), (1795975190, 1795975217), (1795975191, 1795975216), (1795975191, 1795975220), (1795975191, 1795975221), (1795975191, 1795975221), (1795975191, 1795975220), (1795975191, 1795975223)]
+StarRocksCluster-2            : generator timespan (first to last [s]) = 28
+StarRocksCluster-2            : loader timespan (first to last [s]) = 33
+StarRocksCluster-2            : total timespan (first to last [s]) = 69
+StarRocksCluster-2            : connect to pod bexhoma-sut-starrockscluster-2-1795974918-595ff949b-5vwqg to load scripts
+StarRocksCluster-2            : start asynch loading scripts of type index
+StarRocksCluster-2            : is loading
+Loop pass                     : took 160.0s (22 kubectl calls 115.9s, 149 API requests 10.8s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-StarRocksCluster-1-1795974918 initialized to 1.
+StarRocksCluster-1            : benchmarks done 0 of 1. This will be client 1
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-StarRocksCluster-2-1795974918 initialized to 1.
+StarRocksCluster-2            : benchmarks done 0 of 1. This will be client 1
+starrockscluster-1-1-1-1      : start benchmarking (benchmark_run=1)
+starrockscluster-2-1-1-1      : start benchmarking (benchmark_run=1)
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : distributed system - get host info for worker bx-fe-src-1-1795974918-0
+StarRocksCluster-1            : worker pods found: ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-1-1795974918-0
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-1-1795974918-1
+StarRocksCluster-1            : distributed system - get host info for worker bx-w-src-1-1795974918-2
+StarRocksCluster-2            : worker pods found: ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : distributed system - get host info for worker bx-fe-src-2-1795974918-0
+StarRocksCluster-2            : worker pods found: ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : distributed system - get host info for worker bx-w-src-2-1795974918-0
+StarRocksCluster-1            : benchmarking results in folder C:\data\benchmarks/1795974918
+StarRocksCluster-2            : distributed system - get host info for worker bx-w-src-2-1795974918-1
+StarRocksCluster-2            : distributed system - get host info for worker bx-w-src-2-1795974918-2
+StarRocksCluster-2            : benchmarking results in folder C:\data\benchmarks/1795974918
+StarRocksCluster-1            : submitted benchmarker job in 49.3s (4 kubectl calls 26.3s, 86 API requests 16.6s)
+StarRocksCluster-2            : submitted benchmarker job in 56.6s (3 kubectl calls 10.9s, 85 API requests 26.6s)
+Experiment                    : submitted 2 benchmark rounds in 56.8s (2 at once; 7 kubectl calls 37.2s, 173 API requests 43.4s)
+Loop pass                     : took 74.4s (7 kubectl calls 37.2s, 213 API requests 52.2s)
+- waiting 30s -               : done
+starrockscluster-2-1-1-1      : wrote benchmarking_timespans to /data/benchmarks/1795974918/starrockscluster-2-1-1-1.config
+starrockscluster-2-1-1-1      : showing benchmarker times
+starrockscluster-2-1-1-1      : benchmarker timespan job from 1795975503 to 1795975549
+starrockscluster-2-1-1-1      : benchmarker timespan pods from 1795975508 to 1795975523
+starrockscluster-2-1-1-1      : benchmarker timespan (start to end single container [s]) = 15
+starrockscluster-2-1-1-1      : benchmarker times (start/end per pod and container) = [(1795975508, 1795975523)]
+starrockscluster-2-1-1-1      : found and updated times {'benchmarker': [(1795975508, 1795975523)]}
+starrockscluster-1-1-1-1      : wrote benchmarking_timespans to /data/benchmarks/1795974918/starrockscluster-1-1-1-1.config
+starrockscluster-1-1-1-1      : showing benchmarker times
+starrockscluster-1-1-1-1      : benchmarker timespan job from 1795975494 to 1795975550
+starrockscluster-1-1-1-1      : benchmarker timespan pods from 1795975502 to 1795975516
+starrockscluster-1-1-1-1      : benchmarker timespan (start to end single container [s]) = 14
+starrockscluster-1-1-1-1      : benchmarker times (start/end per pod and container) = [(1795975502, 1795975516)]
+starrockscluster-1-1-1-1      : found and updated times {'benchmarker': [(1795975502, 1795975516)]}
+Experiment                    : ended 2 benchmarker jobs in 10.2s (2 at once; 2 kubectl calls 17.4s, 22 API requests 1.8s)
+Loop pass                     : took 19.3s (4 kubectl calls 24.8s, 46 API requests 3.2s)
+StarRocksCluster-1            : can be stopped
+StarRocksCluster-1            : worker pods found: ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-fe-src-1-1795974918-0']
+StarRocksCluster-1            : worker pods found: ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : worker pods found (only stateful set pods): ['bx-w-src-1-1795974918-0', 'bx-w-src-1-1795974918-1', 'bx-w-src-1-1795974918-2']
+StarRocksCluster-1            : had 0 restarts at worker bexhoma-sut-starrockscluster-1-1795974918-64f6c4ff45-tpn9f
+StarRocksCluster-1            : had 0 restarts at worker bx-fe-src-1-1795974918-0
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-1-1795974918-0
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-1-1795974918-1
+StarRocksCluster-1            : had 0 restarts at worker bx-w-src-1-1795974918-2
+Exception when calling BatchV1Api->list_namespaced_job: (401)
+Reason: Unauthorized
+HTTP response headers: HTTPHeaderDict({'Audit-Id': '6a8ad821-f169-4ea2-a411-5d3b2dc6c550', 'Cache-Control': 'no-cache, private', 'Content-Type': 'application/json', 'Date': 'Sun, 29 Nov 2026 18:06:24 GMT', 'Content-Length': '129'})
+HTTP response body: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"Unauthorized","reason":"Unauthorized","code":401}
+
+
+
+Create new access token
+- waiting 2s -                : done
+StarRocksCluster-2            : can be stopped
+StarRocksCluster-2            : worker pods found: ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-fe-src-2-1795974918-0']
+StarRocksCluster-2            : worker pods found: ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : worker pods found (only stateful set pods): ['bx-w-src-2-1795974918-0', 'bx-w-src-2-1795974918-1', 'bx-w-src-2-1795974918-2']
+StarRocksCluster-2            : had 0 restarts at worker bexhoma-sut-starrockscluster-2-1795974918-595ff949b-5vwqg
+Command failed!
+Return code: 4294967295
+Command: kubectl --context oidc_ds_cluster describe pod bx-fe-src-2-1795974918-0
+Raw output (bytes): b'error: get-token: could not write the token to client-go: write ExecCredential: write /dev/stdout: The pipe is being closed.\n'
+Decoded with utf-8:
+error: get-token: could not write the token to client-go: write ExecCredential: write /dev/stdout: The pipe is being closed.
+
+StarRocksCluster-2            : had 0 restarts at worker bx-fe-src-2-1795974918-0
+StarRocksCluster-2            : had 0 restarts at worker bx-w-src-2-1795974918-0
+StarRocksCluster-2            : had 0 restarts at worker bx-w-src-2-1795974918-1
+StarRocksCluster-2            : had 0 restarts at worker bx-w-src-2-1795974918-2
+Loop pass                     : took 58.1s (11 kubectl calls 28.8s, 147 API requests 8.2s)
+Experiment                    : ends at 2026-11-29 19:06:56.582043 (12211.4537519) - 695.82s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 696s 
+* Code: 1795974918
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * DDL parameters: replication_num=1,3.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.1.
+  * Experiment is limited to DBMS ['StarRocksCluster'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* starrockscluster-1-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:925045
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:788552
+    * datadisk:1
+    * cpu_list:0-127
+  * worker 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:701717
+    * datadisk:3104
+    * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:925045
+    * datadisk:3258
+    * cpu_list:0-223
+  * worker 2
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:788552
+    * datadisk:3067
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1795974918
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:1
+* starrockscluster-2-1-1-1-1 uses docker image starrocks/fe-ubuntu:4.1.8
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:925045
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * fe 0
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:701717
+    * datadisk:1
+    * cpu_list:0-127
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:925045
+    * datadisk:7128
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:788552
+    * datadisk:7173
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:701717
+    * datadisk:7186
+    * cpu_list:0-127
+  * resources_total: 49.25 CPU, 196.5 GiB RAM requested in 5 pods
+    * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+    * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1795974918
+    * BEXHOMA_WORKERS:3
+    * ddl_replication_num:3
+
+### Ingestion
+* StarRocksCluster-1: 50 of 50 units ok
+* StarRocksCluster-2: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-starrockscluster-1-1795974918-64f6c4ff45-tpn9f: 0
+* bx-fe-src-1-1795974918-0: 0
+* bx-w-src-1-1795974918-0: 0
+* bx-w-src-1-1795974918-1: 0
+* bx-w-src-1-1795974918-2: 0
+* bexhoma-sut-starrockscluster-2-1795974918-595ff949b-5vwqg: 0
+* bx-fe-src-2-1795974918-0: 0
+* bx-w-src-2-1795974918-0: 0
+* bx-w-src-2-1795974918-1: 0
+* bx-w-src-2-1795974918-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS StarRocksCluster-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS StarRocksCluster-2 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                 |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| StarRocksCluster-1-1 |                1 |   10 |       86.00 |           6.00 |           21.00 |         41.00 |            8.00 |              8 |         0 |             | None           |             0 | False         |              418.60 | False               |
+| StarRocksCluster-2-1 |                1 |   10 |       91.00 |           5.00 |           28.00 |         33.00 |           17.00 |              8 |         0 |             | None           |             0 | False         |              395.60 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection                 | phase                  | job                      |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------------|:-----------------------|:-------------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1-1-1 | starrockscluster-1-1-1 | starrockscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         14 |            0.30 |           130493.51 |          56571.43 |          -1 |
+| starrockscluster-2-1-1-1-1 | starrockscluster-2-1-1 | starrockscluster-2-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         15 |            0.36 |           108778.65 |          52800.00 |          -1 |
+
+#### Per Phase
+
+| DBMS                   | phase                  |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-----------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| starrockscluster-1-1-1 | starrockscluster-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         14 |            0.30 |           130493.51 |          56571.43 |          -1 |
+| starrockscluster-2-1-1 | starrockscluster-2-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         15 |            0.36 |           108778.65 |          52800.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                  |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-----------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| starrockscluster-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| starrockscluster-2-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   starrockscluster-1-1-1-1-1 |   starrockscluster-2-1-1-1-1 |
+|:----------------------------------------------------|-----------------------------:|-----------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                       612.06 |                       614.43 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                       331.42 |                       327.53 |
+| Shipping Priority (TPC-H Q3)                        |                       427.06 |                       581.42 |
+| Order Priority Checking Query (TPC-H Q4)            |                       203.74 |                       279.93 |
+| Local Supplier Volume (TPC-H Q5)                    |                       259.23 |                       502.31 |
+| Forecasting Revenue Change (TPC-H Q6)               |                       100.86 |                       166.84 |
+| Volume Shipping Query (TPC-H Q7)                    |                       251.73 |                       326.66 |
+| National Market Share (TPC-H Q8)                    |                       317.38 |                       562.50 |
+| Product Type Profit Measure (TPC-H Q9)              |                       423.30 |                       707.29 |
+| Returned Item Reporting Query (TPC-H Q10)           |                       441.96 |                       512.97 |
+| Important Stock Identification (TPC-H Q11)          |                       320.39 |                       296.26 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                       175.96 |                       229.48 |
+| Customer Distribution (TPC-H Q13)                   |                       420.98 |                       398.75 |
+| Promotion Effect Query (TPC-H Q14)                  |                       145.83 |                       158.19 |
+| Top Supplier Query (TPC-H Q15)                      |                       175.40 |                       200.82 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                       489.91 |                       333.80 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                       191.53 |                       186.94 |
+| Large Volume Customer (TPC-H Q18)                   |                       375.37 |                       418.09 |
+| Discounted Revenue (TPC-H Q19)                      |                       162.85 |                       208.63 |
+| Potential Part Promotion (TPC-H Q20)                |                       187.08 |                       228.41 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                       664.27 |                       749.13 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                       166.27 |                       185.36 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
