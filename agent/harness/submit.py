@@ -66,8 +66,12 @@ def refresh_cluster_credentials() -> None:
         )
 
 
-def run(path: str, catalog_path: str, experiment_code: str) -> None:
-    """Resolve and execute a catalog experiment through Bexhoma's normal path."""
+def run(path: str, catalog_path: str, experiment_code: str) -> int:
+    """Resolve and execute a catalog experiment through Bexhoma's normal path.
+
+    :return: Exit code of the entry script's ``run()`` (``1`` if a test of the summary failed).
+    :raises SystemExit: When the entry script refuses the arguments (#958).
+    """
     refresh_cluster_credentials()
     specification = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     catalog = catalog_spec.load_catalog(catalog_path)
@@ -92,7 +96,7 @@ def run(path: str, catalog_path: str, experiment_code: str) -> None:
         # ycsb.py ignores the SUT's resources: block unless a catalog-driven
         # run opts in, exactly as experiment.py does for the same argv.
         parsed_args.apply_sut_resources = "resources" in specification
-    entry_module.run(parsed_args)
+    return entry_module.run(parsed_args)
 
 
 def main() -> int:
@@ -101,8 +105,8 @@ def main() -> int:
     parser.add_argument("--catalog", required=True)
     parser.add_argument("--experiment-code", required=True)
     args = parser.parse_args()
-    run(args.specification, args.catalog, args.experiment_code)
-    return 0
+    # the exit code of the experiment, as experiment.py passes it on
+    return run(args.specification, args.catalog, args.experiment_code)
 
 
 if __name__ == "__main__":

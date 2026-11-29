@@ -20,4 +20,4 @@ __all__ = ['HammerDB', 'HammerdbExperiment', 'HammerdbEvaluator', 'HammerdbColle
 #: What generic code needs to know about this benchmark.
 DESCRIPTOR = BenchmarkDescriptor(
     name='hammerdb', types=('hammerdb',), experiment=HammerdbExperiment, collector=HammerdbCollector,
-    entry_script='hammerdb.py')
+    entry_script='hammerdb.py', thread_splits=('loading', 'benchmarking'))

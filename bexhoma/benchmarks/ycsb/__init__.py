@@ -23,4 +23,4 @@ __all__ = ['YCSB', 'YcsbExperiment', 'build_ycsb_argv', 'YcsbEvaluator', 'YcsbCo
 #: What generic code needs to know about this benchmark.
 DESCRIPTOR = BenchmarkDescriptor(
     name='ycsb', types=('ycsb',), experiment=YcsbExperiment, collector=YcsbCollector,
-    entry_script='ycsb.py', argv_builder=build_ycsb_argv)
+    entry_script='ycsb.py', argv_builder=build_ycsb_argv, thread_splits=('loading', 'benchmarking'))
