@@ -14,6 +14,7 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 
 | Plan | State | Open |
 |---|---|---|
+| [quality-audit](plan-quality-audit.md) | planned | Q1 is #1003, Q2 partly #959, Q3-Q5; recurring audit prompt |
 | [explicit-rounds](plan-explicit-rounds.md) | planned | C1-C4, then #925 |
 | [experiment-yaml-source-of-truth](plan-experiment-yaml-source-of-truth.md) | planned | W1-W11, Q1-Q7 |
 | [pgduckdb-force-execution](plan-pgduckdb-force-execution.md) | planned | all (P1, "for later") |

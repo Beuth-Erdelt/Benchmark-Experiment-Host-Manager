@@ -58,6 +58,19 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
+## Own collector: network, not disk I/O (2026-11-29, 1.15.1)
+
+The `observe.metrics` note said bexhoma's own collector reports no disk or
+network metrics. Its cAdvisor is started with
+`--disable_metrics disk,network,...`, but in cAdvisor `disk` is disk *usage*;
+`container_fs_reads_bytes_total`/`container_fs_writes_bytes_total`
+(`total_fs_read`/`total_fs_write`) belong to `diskIO`, which stays on. So
+filesystem I/O is reported and network traffic is not. Rather than spell out
+groups in the catalog, `environment.yml` now names the collector
+(`monitoring.collector`) and marks each metric that collector cannot serve
+`available: false` with an `unavailable_reason`; the note points there. The
+groups stay disabled (scrape size and cardinality).
+
 ## YCSB `verify_result` removed (2026-11-25, 1.15.0)
 
 bexhoma always records and evaluates the summary tests and exits 1 when one

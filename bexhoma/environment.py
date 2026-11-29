@@ -34,6 +34,11 @@ since Prometheus is only reachable in-cluster; that needs no cluster-wide
 pod RBAC. Otherwise it falls back to listing pods through the Kubernetes
 API. Which source was used is recorded as ``occupancy_source``.
 
+An existing file can be refreshed section by section
+(:func:`refresh_environment`, ``--refresh`` on the CLI): sections that are not
+named are carried over unchanged, with their own ``collected_at``. This keeps
+a minutes-long hardware baseline across refreshes of the cheap sections.
+
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
@@ -42,11 +47,12 @@ See LICENSE for details.
 from __future__ import annotations
 
 import datetime
-import hashlib
 import json
 import math
+import os
 import re
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, fields
 from typing import Any, Optional
 
 import kubernetes.client as kubernetes_client
@@ -56,14 +62,61 @@ from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream as kubernetes_stream
 
 from bexhoma import ceph_storage
-from bexhoma.spec import parse_memory_quantity
+from bexhoma.spec import metrics_source_sha256, parse_memory_quantity
 
 #: Bump whenever environment.yml's top-level shape (nodes/occupancy_source/
 #: excluded_nodes/storage_classes/resource_limits/monitoring) changes -- this is the file's own
 #: source of truth, embedded directly at generation time, so unlike
 #: contract_catalog.yml/contract_result.yml there is no separate contract
 #: doc to drift out of sync with.
-ENVIRONMENT_CONTRACT_VERSION = "1.5.0"
+ENVIRONMENT_CONTRACT_VERSION = "1.6.0"
+
+#: Sections of environment.yml, in collection order. Each has its own entry in
+#: the top-level ``collected_at`` and can be refreshed on its own.
+#: ``nodes`` covers ``nodes``/``excluded_nodes``; ``occupancy`` each node's
+#: ``free``/``requested``/``limits_pct`` and ``occupancy_source``; ``limits``
+#: is ``resource_limits``; ``current_load`` each node's ``current_load``;
+#: ``baseline`` the ``-xhw`` sweep results.
+SECTIONS = ("nodes", "occupancy", "storage_classes", "limits", "monitoring", "current_load", "baseline")
+
+#: Sections a plain ``bexhoma environment create`` collects; ``current_load``
+#: and ``baseline`` are only collected when asked for.
+DEFAULT_SECTIONS = ("nodes", "occupancy", "storage_classes", "limits", "monitoring")
+
+#: Sections derived from another one: ``resource_limits`` holds the node count
+#: and the largest allocatable and free node, so it is refreshed with them.
+_IMPLIED_SECTIONS = {"nodes": ("limits",), "occupancy": ("limits",)}
+
+#: Values of ``monitoring.collector``: which collector serves the cluster-wide
+#: metrics. bexhoma installs its own cAdvisor daemonset when the Prometheus at
+#: ``service_monitoring`` does not answer (``Kubernetes.start_monitoring_cluster``).
+COLLECTOR_CLUSTER = "cluster_prometheus"
+COLLECTOR_BEXHOMA = "bexhoma_cadvisor"
+COLLECTOR_UNKNOWN = "unknown"
+
+#: Manifest of bexhoma's own cAdvisor daemonset, relative to the cluster's yamlfolder.
+_OWN_COLLECTOR_MANIFEST = "daemonsettemplate-monitoring.yml"
+
+#: Series each cAdvisor metric group (``--disable_metrics`` names) provides, by
+#: name prefix (cAdvisor v0.47 ``metrics/prometheus.go``). ``diskIO``
+#: (``container_fs_reads_bytes_total`` etc.) is a group of its own, apart from ``disk``.
+_CADVISOR_GROUP_PREFIXES = {
+    "disk": ("container_fs_usage_bytes", "container_fs_limit_bytes", "container_fs_inodes_"),
+    "network": ("container_network_",),
+    "tcp": ("container_network_tcp_usage_total", "container_network_tcp6_usage_total"),
+    "advtcp": ("container_network_advance_tcp_stats_total",),
+    "udp": ("container_network_udp_usage_total", "container_network_udp6_usage_total"),
+    "sched": ("container_cpu_schedstat_",),
+    "process": ("container_processes", "container_threads", "container_sockets",
+                "container_file_descriptors", "container_ulimits_soft"),
+    "hugetlb": ("container_hugetlb_",),
+}
+
+#: Window of the rate() in the current_load CPU query.
+_CURRENT_LOAD_WINDOW = "5m"
+
+#: node-exporter series joined to the node name through ``node_uname_info``.
+_PROMQL_NODENAME = "max by (instance, nodename) (node_uname_info)"
 
 #: RBAC users on a shared cluster are commonly granted node/storage-class
 #: read but not cluster-scoped pod listing (that would reveal every other
@@ -112,12 +165,22 @@ __all__ = [
     "collect_node_usage",
     "collect_node_usage_prometheus",
     "collect_monitoring_metrics",
+    "collect_current_load",
     "REQUIRED_HARDWARE_METRICS",
+    "SECTIONS",
+    "DEFAULT_SECTIONS",
+    "COLLECTOR_CLUSTER",
+    "COLLECTOR_BEXHOMA",
+    "COLLECTOR_UNKNOWN",
     "collect_storage_classes",
     "apply_ceph_metrics_support",
     "collect_resource_limits",
+    "parse_sections",
+    "parse_baseline_parts",
     "build_environment",
+    "refresh_environment",
     "apply_hardware_baseline",
+    "load_environment_yml",
     "write_environment_yml",
     "main",
 ]
@@ -180,6 +243,12 @@ class NodeInfo:
         (:func:`bexhoma.benchmarks.hardware.baseline.run_hardware_baseline`), empty
         otherwise. Node-to-node network results are not per-node; see the
         top-level ``network_matrix`` key :func:`build_environment` returns.
+    :ivar current_load: What the node is actually doing, from node-exporter
+        (``cpu_busy_pct``, ``memory_used``, ``collected_at``, ``source``,
+        ``window``) -- populated by :func:`collect_current_load` only when
+        asked for, empty (and left out of the file) otherwise. Unlike ``free``,
+        which comes from requests, it shows load from pods that request little.
+        A snapshot: it changes between collection and a run.
     """
     name: str
     labels: dict[str, str] = field(default_factory=dict)
@@ -193,6 +262,29 @@ class NodeInfo:
     requested: dict[str, str] = field(default_factory=dict)
     limits_pct: dict[str, int] = field(default_factory=dict)
     hardware_baseline: dict[str, Any] = field(default_factory=dict)
+    current_load: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, entry: dict[str, Any]) -> "NodeInfo":
+        """Rebuild a node from its ``environment.yml`` entry, ignoring unknown keys.
+
+        :param entry: One item of ``environment.yml``'s ``nodes``.
+        :return: The node.
+        :rtype: NodeInfo
+        """
+        known = {item.name for item in fields(cls)}
+        return cls(**{key: value for key, value in entry.items() if key in known})
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the node's ``environment.yml`` entry; an empty ``current_load`` is left out.
+
+        :return: The entry.
+        :rtype: dict[str, Any]
+        """
+        entry = dict(vars(self))
+        if not entry["current_load"]:
+            del entry["current_load"]
+        return entry
 
     @classmethod
     def from_v1node(cls, node: Any) -> "NodeInfo":
@@ -274,6 +366,15 @@ class StorageClassInfo:
             volume_binding_mode=storage_class.volume_binding_mode or "",
             ceph={"pool": pool, "kind": kind} if pool else None,
         )
+
+
+def _now() -> str:
+    """Return the current UTC time as an ISO 8601 string, as ``collected_at`` stores it.
+
+    :return: Timestamp.
+    :rtype: str
+    """
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
 def _progress(step: str, message: str) -> None:
@@ -665,40 +766,104 @@ def _metric_series_names(query: str) -> list[str]:
     return list(dict.fromkeys(_SERIES_SELECTOR.findall(query)))
 
 
-def _metrics_source_sha256(definitions: dict[str, dict[str, Any]]) -> str:
-    """Fingerprint the metric definitions, to detect an environment.yml older than cluster.config.
-
-    :param definitions: ``monitor.metrics`` from ``cluster.config``.
-    :return: SHA-256 hex digest of the definitions in a canonical form.
-    :rtype: str
-    """
-    canonical = json.dumps(definitions, sort_keys=True, default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _available_series(cluster: Any, series_names: list[str]) -> Optional[set[str]]:
-    """Return which of ``series_names`` the cluster's Prometheus holds right now.
+def _available_series(cluster: Any, series_names: list[str]) -> tuple[Optional[set[str]], str]:
+    """Return which of ``series_names`` the cluster's Prometheus holds right now, and the collector.
 
     One query for all names. ``None`` means it could not be checked (no
     Prometheus, no dashboard pod, or the query failed), which is different
-    from "checked and absent".
+    from "checked and absent". The collector follows bexhoma's own choice at
+    run time: a Prometheus that answers is used as is, otherwise bexhoma
+    installs its own cAdvisor. Without a dashboard pod that cannot be told.
 
     :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
     :param series_names: Series names to look up.
-    :return: The names present, or ``None`` when unchecked.
-    :rtype: Optional[set[str]]
+    :return: The names present (or ``None`` when unchecked), and a ``COLLECTOR_*`` value.
+    :rtype: tuple[Optional[set[str]], str]
     """
     url = _prometheus_url(cluster)
-    pod = cluster.get_dashboard_pod_name() if url else ""
-    if not (url and pod and series_names):
-        return None
-    pattern = "|".join(re.escape(name) for name in series_names)
+    if not url:
+        return None, COLLECTOR_BEXHOMA
+    pod = cluster.get_dashboard_pod_name()
+    if not pod:
+        return None, COLLECTOR_UNKNOWN
+    pattern = "|".join(re.escape(name) for name in series_names) or "up"
     try:
         result = _query_prometheus(cluster, pod, url, f'count by (__name__) ({{__name__=~"{pattern}"}})')
     except Exception as error:
         print(f"WARN: could not check metric availability in Prometheus ({error})")
-        return None
-    return {series.get("metric", {}).get("__name__") for series in result}
+        return None, COLLECTOR_BEXHOMA
+    if not series_names:
+        return None, COLLECTOR_CLUSTER
+    return {series.get("metric", {}).get("__name__") for series in result}, COLLECTOR_CLUSTER
+
+
+def _own_collector_disabled_groups(cluster: Any) -> list[str]:
+    """Return the cAdvisor metric groups bexhoma's own collector is started without.
+
+    Read from the ``--disable_metrics`` argument in its daemonset manifest, so
+    the file stays the only place that sets them.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance.
+    :return: Group names as cAdvisor spells them, e.g. ``["disk", "network"]``;
+        empty when the manifest cannot be read.
+    :rtype: list[str]
+    """
+    path = os.path.join(getattr(cluster, "yamlfolder", "k8s/"), _OWN_COLLECTOR_MANIFEST)
+    try:
+        with open(path, encoding="utf-8") as manifest_file:
+            documents = list(yaml.safe_load_all(manifest_file))
+    except (OSError, yaml.YAMLError):
+        return []
+    return _disabled_groups_from_manifest(documents)
+
+
+def _disabled_groups_from_manifest(documents: list[Any]) -> list[str]:
+    """Extract the ``--disable_metrics`` groups of the cAdvisor container from manifest documents.
+
+    Pure function.
+
+    :param documents: Parsed YAML documents of the daemonset manifest.
+    :return: Group names, empty when there is no such argument.
+    :rtype: list[str]
+    """
+    for document in documents:
+        if not isinstance(document, dict) or document.get("kind") != "DaemonSet":
+            continue
+        containers = document.get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])
+        for container in containers:
+            args = [str(arg) for arg in container.get("args") or []]
+            for index, arg in enumerate(args):
+                if arg.startswith("--disable_metrics="):
+                    value = arg.split("=", 1)[1]
+                elif arg == "--disable_metrics" and index + 1 < len(args):
+                    value = args[index + 1]
+                else:
+                    continue
+                return [group.strip() for group in value.split(",") if group.strip()]
+    return []
+
+
+def _own_collector_gaps(series_names: list[str], disabled_groups: list[str]) -> list[str]:
+    """Return the disabled cAdvisor groups that ``series_names`` depend on.
+
+    Pure function. bexhoma's own collector is a cAdvisor and nothing else, so
+    a series that is not a cAdvisor ``container_*`` series (node-exporter,
+    DCGM, Ceph) is never served by it either; that gap is reported as ``"not_cadvisor"``.
+
+    :param series_names: Series a metric's query reads.
+    :param disabled_groups: Groups the own collector is started without.
+    :return: Group names (or ``"not_cadvisor"``) in order, empty when the own collector serves every series.
+    :rtype: list[str]
+    """
+    gaps = []
+    for name in series_names:
+        if not name.startswith("container_"):
+            gaps.append("not_cadvisor")
+            continue
+        for group in disabled_groups:
+            if name.startswith(_CADVISOR_GROUP_PREFIXES.get(group, ())):
+                gaps.append(group)
+    return list(dict.fromkeys(gaps))
 
 
 def collect_monitoring_metrics(cluster: Any) -> dict[str, Any]:
@@ -708,7 +873,10 @@ def collect_monitoring_metrics(cluster: Any) -> dict[str, Any]:
     are not listed: they depend on a system's exporter, not on the cluster,
     and belong to the catalog. ``available`` says whether every series a
     metric's query reads exists in Prometheus at generation time; it is left
-    out when that could not be checked.
+    out when that could not be checked. ``collector`` says who would serve the
+    metrics at run time; with bexhoma's own cAdvisor, a metric that collector
+    cannot serve is ``available: false`` with ``unavailable_reason`` naming
+    the missing cAdvisor groups, even when Prometheus could not be asked.
 
     :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
     :return: The ``monitoring`` section of ``environment.yml``.
@@ -719,9 +887,10 @@ def collect_monitoring_metrics(cluster: Any) -> dict[str, Any]:
         key: _metric_series_names(str(definition.get("query", "")))
         for key, definition in definitions.items()
     }
-    available = _available_series(
+    available, collector = _available_series(
         cluster, list(dict.fromkeys(name for names in series_by_metric.values() for name in names))
     )
+    disabled_groups = _own_collector_disabled_groups(cluster) if collector == COLLECTOR_BEXHOMA else []
     hardware = {}
     for key, definition in definitions.items():
         entry = {
@@ -735,12 +904,117 @@ def collect_monitoring_metrics(cluster: Any) -> dict[str, Any]:
             entry["needs"] = needs
         if available is not None and series_by_metric[key]:
             entry["available"] = all(name in available for name in series_by_metric[key])
+        if collector == COLLECTOR_BEXHOMA and series_by_metric[key]:
+            gaps = _own_collector_gaps(series_by_metric[key], disabled_groups)
+            if gaps:
+                entry["available"] = False
+                entry["unavailable_reason"] = f"bexhoma's own cAdvisor does not report: {', '.join(gaps)}"
         hardware[key] = entry
     return {
-        "source_sha256": _metrics_source_sha256(definitions),
+        "source_sha256": metrics_source_sha256(definitions),
         "availability_checked": available is not None,
+        "collector": collector,
         "hardware": hardware,
     }
+
+
+def _current_load_queries() -> dict[str, str]:
+    """Return the node-exporter PromQL queries behind ``current_load``, by field.
+
+    Each is joined to the node name through ``node_uname_info`` and
+    deduplicated per node, so redundant Prometheus or node-exporter
+    instances count once.
+
+    :return: ``{"cpu_busy_pct": ..., "memory_used": ...}``.
+    :rtype: dict[str, str]
+    """
+    cpu_idle = (
+        f'avg by (nodename) (rate(node_cpu_seconds_total{{mode="idle"}}[{_CURRENT_LOAD_WINDOW}])'
+        f" * on (instance) group_left (nodename) {_PROMQL_NODENAME})"
+    )
+    memory_used = (
+        "max by (nodename) ((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)"
+        f" * on (instance) group_left (nodename) {_PROMQL_NODENAME})"
+    )
+    return {"cpu_busy_pct": f"100 * (1 - {cpu_idle})", "memory_used": memory_used}
+
+
+def _current_load_by_node(
+    results: dict[str, list[dict[str, Any]]], nodes: list[NodeInfo], collected_at: str,
+) -> dict[str, dict[str, Any]]:
+    """Map node-exporter query results onto the nodes, as ``current_load`` entries.
+
+    Pure function. A series matches a node by ``nodename`` against the node
+    name or its ``kubernetes.io/hostname`` label. Nodes without any series
+    are left out; NaN values are dropped.
+
+    :param results: ``data.result`` per field of :func:`_current_load_queries`.
+    :param nodes: Curated nodes.
+    :param collected_at: ISO timestamp of the queries.
+    :return: Node name to its ``current_load`` entry.
+    :rtype: dict[str, dict[str, Any]]
+    """
+    name_by_host = {}
+    for node in nodes:
+        name_by_host[node.name] = node.name
+        hostname = node.labels.get("kubernetes.io/hostname")
+        if hostname:
+            name_by_host.setdefault(hostname, node.name)
+    values: dict[str, dict[str, float]] = {}
+    for field_name, result in results.items():
+        for series in result:
+            node_name = name_by_host.get(series.get("metric", {}).get("nodename"))
+            if node_name is None:
+                continue
+            amount = float(series["value"][1])
+            if math.isnan(amount):
+                continue
+            values.setdefault(node_name, {})[field_name] = amount
+    load = {}
+    for node_name, node_values in values.items():
+        entry: dict[str, Any] = {}
+        if "cpu_busy_pct" in node_values:
+            entry["cpu_busy_pct"] = round(node_values["cpu_busy_pct"], 1)
+        if "memory_used" in node_values:
+            entry["memory_used"] = _format_quantity("memory", node_values["memory_used"])
+        entry.update({"collected_at": collected_at, "source": "prometheus", "window": _CURRENT_LOAD_WINDOW})
+        load[node_name] = entry
+    return load
+
+
+def collect_current_load(cluster: Any, nodes: list[NodeInfo]) -> bool:
+    """Populate each node's :attr:`NodeInfo.current_load` from node-exporter in the cluster's Prometheus.
+
+    Takes the same route as the occupancy queries. Leaves the nodes untouched
+    when Prometheus cannot be asked; a node node-exporter does not report
+    gets no entry.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :param nodes: Curated, schedulable nodes (mutated in place).
+    :return: ``True`` when Prometheus answered.
+    :rtype: bool
+    """
+    url = _prometheus_url(cluster)
+    pod = cluster.get_dashboard_pod_name() if url else ""
+    if not (url and pod):
+        print("WARN: current load needs the cluster's Prometheus and a dashboard pod - not collected")
+        return False
+    collected_at = _now()
+    try:
+        results = {
+            field_name: _query_prometheus(cluster, pod, url, query)
+            for field_name, query in _current_load_queries().items()
+        }
+    except Exception as error:
+        print(f"WARN: could not read the current load from Prometheus ({error})")
+        return False
+    load = _current_load_by_node(results, nodes, collected_at)
+    for node in nodes:
+        node.current_load = load.get(node.name, {})
+    missing = [node.name for node in nodes if node.name not in load]
+    if missing:
+        print(f"WARN: node-exporter reports no load for {', '.join(missing)}")
+    return True
 
 
 def collect_node_usage(cluster: Any, nodes: list[NodeInfo]) -> str:
@@ -959,19 +1233,180 @@ def collect_resource_limits(cluster: Any, nodes: list[NodeInfo]) -> dict[str, An
     return limits
 
 
-def build_environment(cluster: Any) -> dict[str, Any]:
-    """Build the full ``environment.yml`` content for ``cluster``.
+def _hardware_baseline() -> Any:
+    """Import the hardware baseline sweep on first use; it pulls in the experiment machinery.
 
-    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
-    :return: The environment descriptor, ready for :func:`write_environment_yml`.
+    :return: The baseline module of the hardware benchmark.
+    :rtype: module
+    """
+    from bexhoma.benchmarks.hardware import baseline
+
+    return baseline
+
+
+def parse_sections(text: str) -> list[str]:
+    """Parse a comma-separated ``--refresh`` value into section names, in :data:`SECTIONS` order.
+
+    :param text: E.g. ``"nodes,monitoring"`` or ``"all"``.
+    :return: The named sections.
+    :rtype: list[str]
+    :raises EnvironmentError: For an empty list or an unknown name.
+    """
+    names = [name.strip() for name in text.split(",") if name.strip()]
+    if not names:
+        raise EnvironmentError("--refresh needs at least one section")
+    if "all" in names:
+        return list(SECTIONS)
+    unknown = [name for name in names if name not in SECTIONS]
+    if unknown:
+        raise EnvironmentError(
+            f"unknown section(s) {', '.join(unknown)}; choose from {', '.join(SECTIONS)} or all")
+    return [section for section in SECTIONS if section in names]
+
+
+def parse_baseline_parts(text: Optional[str]) -> list[str]:
+    """Parse a comma-separated ``--baseline-parts`` value, in :data:`BASELINE_PARTS` order.
+
+    The parts are the sweep's own (see :func:`_hardware_baseline`).
+
+    :param text: E.g. ``"network"``; ``None``, empty or ``"all"`` is every part.
+    :return: The named parts.
+    :rtype: list[str]
+    :raises EnvironmentError: For an unknown name.
+    """
+    BASELINE_PARTS = _hardware_baseline().BASELINE_PARTS
+    names = [name.strip() for name in (text or "").split(",") if name.strip()]
+    if not names or "all" in names:
+        return list(BASELINE_PARTS)
+    unknown = [name for name in names if name not in BASELINE_PARTS]
+    if unknown:
+        raise EnvironmentError(
+            f"unknown baseline part(s) {', '.join(unknown)}; choose from {', '.join(BASELINE_PARTS)} or all")
+    return [part for part in BASELINE_PARTS if part in names]
+
+
+def _expand_sections(sections: Iterable[str]) -> list[str]:
+    """Add the sections derived from the named ones (see :data:`_IMPLIED_SECTIONS`).
+
+    :param sections: Named sections.
+    :return: Sections to collect, in :data:`SECTIONS` order.
+    :rtype: list[str]
+    """
+    requested = set(sections)
+    for section in list(requested):
+        requested.update(_IMPLIED_SECTIONS.get(section, ()))
+    return [section for section in SECTIONS if section in requested]
+
+
+def _baseline_parts_present(previous: dict[str, Any]) -> list[str]:
+    """Return the baseline parts a previous file holds results for.
+
+    :param previous: A parsed ``environment.yml``.
+    :return: Part names, in :data:`BASELINE_PARTS` order.
+    :rtype: list[str]
+    """
+    return _hardware_baseline().parts_present(previous)
+
+
+def _previous_collected_at(previous: dict[str, Any]) -> dict[str, Any]:
+    """Return a previous file's per-section ``collected_at``.
+
+    A file written before sections had their own timestamps only has
+    ``cluster.collected_at``; each section it holds is dated with that.
+
+    :param previous: A parsed ``environment.yml`` (may be empty).
+    :return: Section name to timestamp; ``baseline`` maps part name to timestamp.
     :rtype: dict[str, Any]
     """
-    _progress("Cluster", f"context {cluster.context}, namespace {cluster.namespace}")
-    _progress("Nodes", "listing")
-    nodes, excluded_nodes = collect_nodes(cluster)
-    _progress("Nodes", f"{len(nodes)} schedulable, {len(excluded_nodes)} excluded (tainted)")
-    occupancy_source = collect_node_usage(cluster, nodes) or OCCUPANCY_UNAVAILABLE
-    _progress("Occupancy", f"source: {occupancy_source}")
+    stamps = dict(previous.get("collected_at") or {})
+    if "baseline" in stamps:
+        stamps["baseline"] = dict(stamps["baseline"] or {})
+    fallback = (previous.get("cluster") or {}).get("collected_at")
+    if not fallback:
+        return stamps
+    present = {
+        "nodes": "nodes" in previous,
+        "occupancy": "occupancy_source" in previous,
+        "storage_classes": "storage_classes" in previous,
+        "limits": "resource_limits" in previous,
+        "monitoring": "monitoring" in previous,
+        "current_load": any(node.get("current_load") for node in previous.get("nodes") or []),
+    }
+    for section, is_present in present.items():
+        if is_present:
+            stamps.setdefault(section, fallback)
+    parts = _baseline_parts_present(previous)
+    if parts and "baseline" not in stamps:
+        stamps["baseline"] = {part: fallback for part in parts}
+    return stamps
+
+
+def _check_same_cluster(previous: dict[str, Any], cluster: Any, requested: list[str]) -> None:
+    """Refuse a refresh that would carry sections over from another namespace.
+
+    Context names are local labels (the in-cluster agent sees the same cluster
+    under another one), so they are not compared; the nodes are, once listed
+    (see :func:`_check_same_nodes`). ``resource_limits`` holds the namespace's
+    quotas, so a namespace change needs ``limits`` refreshed.
+
+    :param previous: A parsed ``environment.yml``.
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance.
+    :param requested: Sections being refreshed.
+    :raises EnvironmentError: When the namespace differs and ``limits`` is kept.
+    """
+    recorded = (previous.get("cluster") or {}).get("namespace")
+    if recorded and recorded != cluster.namespace and "limits" not in requested:
+        raise EnvironmentError(
+            f"environment.yml describes namespace {recorded!r}, not {cluster.namespace!r}; "
+            "refresh limits too, or create a new file")
+
+
+def _check_same_nodes(previous_nodes: list[dict[str, Any]], nodes: list[NodeInfo]) -> None:
+    """Refuse to carry sections over when no node of the previous file is in the cluster.
+
+    :param previous_nodes: The previous file's ``nodes``.
+    :param nodes: Freshly listed nodes.
+    :raises EnvironmentError: When both are non-empty and share no node.
+    """
+    previous_names = {entry.get("name") for entry in previous_nodes}
+    if previous_names and nodes and not previous_names & {node.name for node in nodes}:
+        raise EnvironmentError(
+            "environment.yml shares no node with this cluster; carrying its sections over "
+            "would mix two clusters - create a new file instead")
+
+
+def _carry_node_fields(nodes: list[NodeInfo], previous_nodes: list[dict[str, Any]], requested: list[str]) -> None:
+    """Copy per-node values of sections that are not refreshed onto freshly listed nodes, by name.
+
+    The hardware baseline is always carried: a baseline refresh replaces only
+    the parts it reruns. A node that is new has nothing to carry.
+
+    :param nodes: Freshly listed nodes (mutated in place).
+    :param previous_nodes: The previous file's ``nodes``.
+    :param requested: Sections being refreshed.
+    """
+    by_name = {entry.get("name"): entry for entry in previous_nodes}
+    for node in nodes:
+        old = by_name.get(node.name)
+        if not old:
+            continue
+        if "occupancy" not in requested:
+            node.free = old.get("free") or {}
+            node.requested = old.get("requested") or {}
+            node.limits_pct = old.get("limits_pct") or {}
+        if "current_load" not in requested:
+            node.current_load = old.get("current_load") or {}
+        node.hardware_baseline = old.get("hardware_baseline") or {}
+
+
+def _collect_storage_class_section(cluster: Any, previous: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """List the storage classes, check their Ceph metrics, and carry their baseline over by name.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :param previous: The previous file's ``storage_classes``.
+    :return: The ``storage_classes`` section.
+    :rtype: list[dict[str, Any]]
+    """
     _progress("Storage classes", "listing")
     storage_classes = collect_storage_classes(cluster)
     _progress("Storage classes", f"{len(storage_classes)} found")
@@ -983,8 +1418,24 @@ def build_environment(cluster: Any) -> dict[str, Any]:
             _progress("Storage classes", f"{len(ceph_classes)} on Ceph, {with_metrics} with Ceph metrics in Prometheus")
         else:
             _progress("Storage classes", f"{len(ceph_classes)} on Ceph, Ceph metrics not checked")
-    _progress("Resource limits", "reading")
-    resource_limits = collect_resource_limits(cluster, nodes)
+    baselines = {entry.get("name"): entry["hardware_baseline"]
+                 for entry in previous if entry.get("hardware_baseline")}
+    section = []
+    for storage_class in storage_classes:
+        entry = vars(storage_class)
+        if storage_class.name in baselines:
+            entry["hardware_baseline"] = baselines[storage_class.name]
+        section.append(entry)
+    return section
+
+
+def _collect_monitoring_section(cluster: Any) -> dict[str, Any]:
+    """Collect the ``monitoring`` section and report what was found.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :return: The ``monitoring`` section.
+    :rtype: dict[str, Any]
+    """
     _progress("Monitoring metrics", "reading cluster.config and checking Prometheus")
     monitoring = collect_monitoring_metrics(cluster)
     hardware = monitoring["hardware"]
@@ -993,41 +1444,174 @@ def build_environment(cluster: Any) -> dict[str, Any]:
         _progress("Monitoring metrics", f"{len(hardware)} hardware metrics, {found} with data in Prometheus")
     else:
         _progress("Monitoring metrics", f"{len(hardware)} hardware metrics, availability not checked")
-    return {
+    _progress("Monitoring metrics", f"collector: {monitoring.get('collector', COLLECTOR_UNKNOWN)}")
+    return monitoring
+
+
+#: Top-level keys the hardware baseline sweep writes, carried over unless it reruns.
+_BASELINE_KEYS = ("network_matrix", "hardware_baseline_failed_nodes", "hardware_baseline_status")
+
+
+def refresh_environment(
+    cluster: Any,
+    previous: Optional[dict[str, Any]] = None,
+    sections: Iterable[str] = DEFAULT_SECTIONS,
+    *,
+    baseline_options: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Collect the named sections of ``environment.yml`` and carry every other one over from ``previous``.
+
+    Shared by ``bexhoma environment create`` (with and without ``--refresh``)
+    and the in-cluster agent start, so neither drops a hardware baseline it
+    did not rerun. A section that is not collected keeps its content and its
+    entry in ``collected_at``. ``limits`` is collected along with ``nodes``
+    and ``occupancy``, since it is derived from them.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :param previous: The parsed existing file, or ``None`` for a new one; a
+        new one needs every section of :data:`DEFAULT_SECTIONS`.
+    :param sections: Sections to collect (see :data:`SECTIONS`).
+    :param baseline_options: Keyword arguments for :func:`apply_hardware_baseline`
+        when ``baseline`` is named, including ``parts``.
+    :return: The environment descriptor, ready for :func:`write_environment_yml`.
+    :rtype: dict[str, Any]
+    :raises EnvironmentError: When a new file lacks a default section, the
+        previous file describes another cluster, or the cluster cannot be inspected.
+    """
+    named = list(sections)
+    requested = _expand_sections(named)
+    if previous:
+        _check_same_cluster(previous, cluster, requested)
+    else:
+        missing = [section for section in DEFAULT_SECTIONS if section not in requested]
+        if missing:
+            raise EnvironmentError(
+                f"no existing environment.yml to carry {', '.join(missing)} over from - create it first")
+        previous = {}
+    _progress("Cluster", f"context {cluster.context}, namespace {cluster.namespace}")
+    if previous:
+        implied = [section for section in requested if section not in named]
+        carried = [section for section in SECTIONS if section not in requested]
+        _progress("Sections", f"refreshing {', '.join(requested)}"
+                  + (f" ({', '.join(implied)} implied)" if implied else ""))
+        _progress("Sections", f"keeping {', '.join(carried) or 'nothing'}")
+    collected_at = _previous_collected_at(previous)
+
+    if "nodes" in requested:
+        _progress("Nodes", "listing")
+        nodes, excluded_nodes = collect_nodes(cluster)
+        _check_same_nodes(previous.get("nodes") or [], nodes)
+        _carry_node_fields(nodes, previous.get("nodes") or [], requested)
+        _progress("Nodes", f"{len(nodes)} schedulable, {len(excluded_nodes)} excluded (tainted)")
+        collected_at["nodes"] = _now()
+    else:
+        nodes = [NodeInfo.from_dict(entry) for entry in previous.get("nodes") or []]
+        excluded_nodes = previous.get("excluded_nodes") or []
+
+    if "occupancy" in requested:
+        for node in nodes:
+            node.free, node.requested, node.limits_pct = {}, {}, {}
+        occupancy_source = collect_node_usage(cluster, nodes) or OCCUPANCY_UNAVAILABLE
+        _progress("Occupancy", f"source: {occupancy_source}")
+        collected_at["occupancy"] = _now()
+    else:
+        occupancy_source = previous.get("occupancy_source", OCCUPANCY_UNAVAILABLE)
+
+    if "storage_classes" in requested:
+        storage_classes = _collect_storage_class_section(cluster, previous.get("storage_classes") or [])
+        collected_at["storage_classes"] = _now()
+    else:
+        storage_classes = previous.get("storage_classes") or []
+
+    if "limits" in requested:
+        _progress("Resource limits", "reading")
+        resource_limits = collect_resource_limits(cluster, nodes)
+        collected_at["limits"] = _now()
+    else:
+        resource_limits = previous.get("resource_limits") or {}
+
+    if "monitoring" in requested:
+        monitoring = _collect_monitoring_section(cluster)
+        collected_at["monitoring"] = _now()
+    else:
+        monitoring = previous.get("monitoring")
+
+    if "current_load" in requested:
+        _progress("Current load", "querying node-exporter in Prometheus")
+        for node in nodes:
+            node.current_load = {}
+        if collect_current_load(cluster, nodes):
+            collected_at["current_load"] = _now()
+            _progress("Current load", f"{sum(1 for node in nodes if node.current_load)} of {len(nodes)} nodes")
+        else:
+            collected_at.pop("current_load", None)
+
+    environment = {
         "environment_contract_version": ENVIRONMENT_CONTRACT_VERSION,
         "cluster": {
             "context": cluster.context,
             "namespace": cluster.namespace,
-            "collected_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "collected_at": _now(),
         },
+        "collected_at": collected_at,
         "occupancy_source": occupancy_source,
-        "nodes": [vars(node) for node in nodes],
+        "nodes": [node.to_dict() for node in nodes],
         "excluded_nodes": excluded_nodes,
-        "storage_classes": [vars(storage_class) for storage_class in storage_classes],
+        "storage_classes": storage_classes,
         "resource_limits": resource_limits,
-        "monitoring": monitoring,
     }
+    if monitoring is not None:
+        environment["monitoring"] = monitoring
+    for key in _BASELINE_KEYS:
+        if key in previous:
+            environment[key] = previous[key]
+
+    if "baseline" in requested:
+        options = dict(baseline_options or {})
+        _progress("Hardware baseline", f"running sweep (up to {options.get('timeout_minutes', 10)} min)")
+        ran = apply_hardware_baseline(cluster, environment, **options)
+        if ran:
+            stamp = _now()
+            collected_at["baseline"] = {**(collected_at.get("baseline") or {}), **{part: stamp for part in ran}}
+    environment["collected_at"] = {section: collected_at[section] for section in SECTIONS if section in collected_at}
+    return environment
+
+
+def build_environment(cluster: Any, *, current_load: bool = False) -> dict[str, Any]:
+    """Build a new ``environment.yml`` content for ``cluster``: every default section.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :param current_load: Also collect each node's ``current_load``.
+    :return: The environment descriptor, ready for :func:`write_environment_yml`.
+    :rtype: dict[str, Any]
+    """
+    sections = DEFAULT_SECTIONS + (("current_load",) if current_load else ())
+    return refresh_environment(cluster, None, sections)
 
 
 def apply_hardware_baseline(
     cluster: Any,
     environment: dict[str, Any],
     *,
+    parts: Optional[Iterable[str]] = None,
     hardware_duration: int = 15,
     network_topology: str = "star",
     hub: Optional[str] = None,
     storage_classes: Optional[list[Optional[str]]] = None,
     timeout_minutes: int = 10,
-) -> None:
+) -> list[str]:
     """Run the opt-in hardware baseline sweep and merge its results into ``environment``.
 
     Mutates ``environment["nodes"]`` and ``environment["storage_classes"]``
-    in place (setting each swept entry's ``"hardware_baseline"``) and adds
+    in place (setting each swept entry's ``"hardware_baseline"``) and sets
     the top-level ``"network_matrix"`` and ``"hardware_baseline_status"``
-    keys. ``hardware_baseline_status.complete`` is false, with the missing
-    results listed, when the sweep timed out or a round failed: the results
-    present are then only part of what was scheduled. Only nodes already
-    present in ``environment["nodes"]`` are swept — tainted nodes were
+    keys. Only the parts that ran are replaced: a result of another part, or
+    of a storage class not swept this time, stays as it was. A rerun part
+    that produced no result for an entry removes the old one, and it is listed
+    as missing. ``hardware_baseline_status.complete`` is false, with the
+    missing results listed, when the sweep timed out or a round failed: the
+    results present are then only part of what was scheduled. Only nodes
+    already present in ``environment["nodes"]`` are swept — tainted nodes were
     already excluded by :func:`collect_nodes`.
 
     Deliberately does not raise on sweep failure: a broken hardware baseline
@@ -1037,6 +1621,7 @@ def apply_hardware_baseline(
 
     :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
     :param environment: Descriptor built by :func:`build_environment`; mutated in place.
+    :param parts: Parts of the sweep to run (its ``BASELINE_PARTS``); ``None`` runs all.
     :param hardware_duration: Seconds each sysbench/fio/sockperf round runs for.
     :param network_topology: ``'none'``, ``'star'``, or ``'full'`` — see
         :func:`bexhoma.benchmarks.hardware.baseline.run_hardware_baseline`.
@@ -1046,39 +1631,82 @@ def apply_hardware_baseline(
         :func:`bexhoma.benchmarks.hardware.baseline.run_hardware_baseline`. Each named
         class is only swept once, on a single node; its result goes to that
         class's ``storage_classes`` entry as ``hardware_baseline``, with
-        ``measured_from`` naming the node. Every node's ``hardware_baseline``
-        still gets the always-present ``"fio"`` (ephemeral) entry.
+        ``measured_from`` naming the node.
     :param timeout_minutes: Wall-clock cap for the whole sweep.
+    :return: The parts that ran; empty when the sweep was skipped.
+    :rtype: list[str]
     """
-    from bexhoma.benchmarks.hardware import baseline as hardware_baseline
-
+    hardware_baseline = _hardware_baseline()
+    parts = list(hardware_baseline.BASELINE_PARTS if parts is None else parts)
+    named_classes = [name for name in (storage_classes or []) if name]
+    ran = hardware_baseline.runnable_parts(parts, network_topology, named_classes)
+    if not ran:
+        print("WARN: hardware baseline: nothing to run for these parts "
+              "(the network test needs -xhwnet star or full, named storage classes need -xhwsc)")
+        return []
     node_names = [node["name"] for node in environment["nodes"]]
     try:
         result = hardware_baseline.run_hardware_baseline(
             cluster, node_names,
             hardware_duration=hardware_duration, network_topology=network_topology,
             hub=hub, storage_classes=storage_classes, timeout_minutes=timeout_minutes,
+            parts=ran,
         )
     except hardware_baseline.HardwareBaselineError as error:
         print(f"WARN: hardware baseline sweep skipped: {error}")
-        return
+        return []
+    per_node_parts = [part for part in ran if part in hardware_baseline.PER_NODE_PARTS]
     for node in environment["nodes"]:
-        if node["name"] in result.per_node:
-            node["hardware_baseline"] = result.per_node[node["name"]]
+        baseline = dict(node.get("hardware_baseline") or {})
+        new = result.per_node.get(node["name"], {})
+        for part in per_node_parts:
+            if part in new:
+                baseline[part] = new[part]
+            else:
+                baseline.pop(part, None)
+        node["hardware_baseline"] = baseline
     for storage_class in environment.get("storage_classes", []):
         if storage_class["name"] in result.storage_classes:
             storage_class["hardware_baseline"] = result.storage_classes[storage_class["name"]]
-    environment["network_matrix"] = result.network_matrix
-    if result.failed_nodes:
-        environment["hardware_baseline_failed_nodes"] = result.failed_nodes
+        elif "storage_fio" in ran and storage_class["name"] in named_classes:
+            storage_class.pop("hardware_baseline", None)
+    if "network" in ran:
+        environment["network_matrix"] = result.network_matrix
+    if per_node_parts:
+        if result.failed_nodes:
+            environment["hardware_baseline_failed_nodes"] = result.failed_nodes
+        else:
+            environment.pop("hardware_baseline_failed_nodes", None)
+    previous_missing = (environment.get("hardware_baseline_status") or {}).get("missing") or []
+    missing = [path for path in previous_missing
+               if hardware_baseline.part_of_missing(path) not in ran] + list(result.missing)
     environment["hardware_baseline_status"] = {
-        "complete": not result.missing,
+        "complete": not missing,
         "timeout_minutes": timeout_minutes,
-        "missing": result.missing,
+        "missing": missing,
     }
     if result.missing:
         print(f"WARN: hardware baseline incomplete: {len(result.missing)} scheduled results missing "
               f"(sweep timed out or rounds failed); see hardware_baseline_status in environment.yml")
+    return ran
+
+
+def load_environment_yml(path: str) -> dict[str, Any]:
+    """Read an existing ``environment.yml`` to refresh.
+
+    :param path: File path.
+    :return: The parsed descriptor.
+    :rtype: dict[str, Any]
+    :raises EnvironmentError: When the file is missing or not a YAML mapping.
+    """
+    try:
+        with open(path, encoding="utf-8") as environment_file:
+            previous = yaml.safe_load(environment_file)
+    except (OSError, yaml.YAMLError) as error:
+        raise EnvironmentError(f"cannot read {path} to refresh: {error}") from error
+    if not isinstance(previous, dict):
+        raise EnvironmentError(f"{path} is not an environment.yml")
+    return previous
 
 
 def write_environment_yml(environment: dict[str, Any], path: str) -> None:
@@ -1092,7 +1720,7 @@ def write_environment_yml(environment: dict[str, Any], path: str) -> None:
 
 
 def main(argv: Optional[list[str]] = None) -> None:
-    """CLI entry point — parses args, builds ``environment.yml``, writes it.
+    """CLI entry point — parses args, builds or refreshes ``environment.yml``, writes it.
 
     Invoked both as ``python -m bexhoma.environment [args]`` and, in-process,
     as the ``bexhoma environment create`` subcommand (see
@@ -1146,7 +1774,46 @@ def main(argv: Optional[list[str]] = None) -> None:
              "(any case) is accepted as a no-op placeholder for the plain fio round against "
              "each node's own ephemeral storage, which always runs regardless of this flag",
         default=None, dest="hardware_baseline_storage_classes")
+    BASELINE_PARTS = _hardware_baseline().BASELINE_PARTS
+    cli_parser.add_argument(
+        "--baseline-parts",
+        help="comma-separated parts of the baseline sweep to run: "
+             f"{', '.join(BASELINE_PARTS)} or all (default: all); with --refresh, "
+             "only these parts are replaced and the others are kept",
+        default=None, dest="baseline_parts")
+    cli_parser.add_argument(
+        "--current-load",
+        help="also record each node's current CPU and memory use from node-exporter in the "
+             "cluster's Prometheus (a snapshot; off by default)",
+        action="store_true", default=False, dest="current_load")
+    cli_parser.add_argument(
+        "--refresh",
+        help="refresh only these comma-separated sections of the existing output file and keep "
+             f"the others unchanged: {', '.join(SECTIONS)} or all; nodes and occupancy also "
+             "refresh limits",
+        default=None, dest="refresh")
+    cli_parser.add_argument(
+        "-i", "--input",
+        help="existing environment.yml to refresh (default: the output path)",
+        default=None, dest="input")
     cli_args = cli_parser.parse_args(argv)
+    try:
+        if cli_args.refresh:
+            sections = parse_sections(cli_args.refresh)
+            if cli_args.current_load and "current_load" not in sections:
+                sections.append("current_load")
+            if cli_args.hardware_baseline and "baseline" not in sections:
+                sections.append("baseline")
+        else:
+            sections = list(DEFAULT_SECTIONS)
+            if cli_args.current_load:
+                sections.append("current_load")
+            if cli_args.hardware_baseline:
+                sections.append("baseline")
+        baseline_parts = parse_baseline_parts(cli_args.baseline_parts)
+        previous = load_environment_yml(cli_args.input or cli_args.output) if cli_args.refresh else None
+    except EnvironmentError as error:
+        cli_parser.error(str(error))
 
     cli_storage_classes = None
     if cli_args.hardware_baseline_storage_classes:
@@ -1157,16 +1824,16 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     _progress("Cluster", "connecting")
     cli_cluster = clusters.Kubernetes(context=cli_args.context)
-    cli_environment = build_environment(cli_cluster)
-    if cli_args.hardware_baseline:
-        _progress("Hardware baseline", f"running sweep (up to {cli_args.hardware_baseline_timeout} min)")
-        apply_hardware_baseline(
-            cli_cluster, cli_environment,
-            hardware_duration=cli_args.hardware_baseline_duration,
-            network_topology=cli_args.hardware_baseline_network,
-            storage_classes=cli_storage_classes,
-            timeout_minutes=cli_args.hardware_baseline_timeout,
-        )
+    cli_environment = refresh_environment(
+        cli_cluster, previous, sections,
+        baseline_options={
+            "parts": baseline_parts,
+            "hardware_duration": cli_args.hardware_baseline_duration,
+            "network_topology": cli_args.hardware_baseline_network,
+            "storage_classes": cli_storage_classes,
+            "timeout_minutes": cli_args.hardware_baseline_timeout,
+        },
+    )
     write_environment_yml(cli_environment, cli_args.output)
     _progress("Environment", f"wrote {cli_args.output}")
 

@@ -51,6 +51,10 @@ __all__ = [
     "HardwareBaselineResult",
     "compute_star_schedule",
     "compute_round_robin_schedule",
+    "BASELINE_PARTS",
+    "PER_NODE_PARTS",
+    "part_of_missing",
+    "parts_present",
     "run_hardware_baseline",
 ]
 
@@ -76,6 +80,14 @@ _BYE = "__bye__"
 _CPU_BASELINE_ROUND = 1
 _FIO_BASELINE_ROUND = 2
 _FIRST_NETWORK_ROUND = 3
+
+#: Parts of the sweep that can run on their own (``parts`` of
+#: :func:`run_hardware_baseline`). With a subset, a node's rounds are the
+#: selected ones in this order, so the numbers above only hold for the full sweep.
+BASELINE_PARTS = ("cpu_mem", "fio", "network", "storage_fio")
+
+#: The parts whose results are stored per node, under ``nodes[].hardware_baseline``.
+PER_NODE_PARTS = ("cpu_mem", "fio")
 
 _DEFAULT_HARDWARE_SIZE = "256M"
 _DEFAULT_THREADS = "1"
@@ -179,6 +191,7 @@ def _find_missing_results(
     network_targets: dict[str, list[Optional[str]]],
     storage_classes: list[str],
     result: HardwareBaselineResult,
+    parts: tuple[str, ...] | list[str] = BASELINE_PARTS,
 ) -> list[str]:
     """List every scheduled result the sweep did not collect.
 
@@ -190,13 +203,15 @@ def _find_missing_results(
     :param network_targets: Per-node network round targets (``None`` = self-test).
     :param storage_classes: Named StorageClasses swept.
     :param result: Collected results.
+    :param parts: Parts that ran; per-node ``cpu_mem``/``fio`` results are only
+        expected for those.
     :return: Paths into ``environment.yml`` of the missing results, in schedule order.
     :rtype: list[str]
     """
     missing = []
     for node in node_names:
         for key in ("cpu_mem", "fio"):
-            if key not in result.per_node.get(node, {}):
+            if key in parts and key not in result.per_node.get(node, {}):
                 missing.append(f"nodes.{node}.{key}")
     for storage_class in storage_classes:
         if "fio" not in result.storage_classes.get(storage_class, {}):
@@ -206,6 +221,54 @@ def _find_missing_results(
             if target is not None and f"{node}->{target}" not in result.network_matrix:
                 missing.append(f"network_matrix.{node}->{target}")
     return missing
+
+
+def part_of_missing(path: str) -> str:
+    """Return the part a ``hardware_baseline_status.missing`` path belongs to.
+
+    :param path: E.g. ``nodes.<node>.fio`` or ``network_matrix.<a>-><b>``.
+    :return: A :data:`BASELINE_PARTS` name.
+    :rtype: str
+    """
+    if path.startswith("network_matrix."):
+        return "network"
+    if path.startswith("storage_classes."):
+        return "storage_fio"
+    return "cpu_mem" if path.endswith(".cpu_mem") else "fio"
+
+
+def parts_present(environment: dict[str, Any]) -> list[str]:
+    """Return the parts an ``environment.yml`` holds results for.
+
+    :param environment: A parsed ``environment.yml``.
+    :return: Part names, in :data:`BASELINE_PARTS` order.
+    :rtype: list[str]
+    """
+    present = set()
+    for node in environment.get("nodes") or []:
+        present.update(key for key in (node.get("hardware_baseline") or {}) if key in PER_NODE_PARTS)
+    if environment.get("network_matrix"):
+        present.add("network")
+    if any(storage_class.get("hardware_baseline") for storage_class in environment.get("storage_classes") or []):
+        present.add("storage_fio")
+    return [part for part in BASELINE_PARTS if part in present]
+
+
+def runnable_parts(parts: list[str], network_topology: str, storage_classes: list[str]) -> list[str]:
+    """Return the parts that have something to run with these sweep settings.
+
+    :param parts: Requested parts.
+    :param network_topology: ``'none'`` leaves ``network`` nothing to run.
+    :param storage_classes: Named classes; none leaves ``storage_fio`` nothing to run.
+    :return: Runnable parts, in :data:`BASELINE_PARTS` order.
+    :rtype: list[str]
+    """
+    return [
+        part for part in BASELINE_PARTS if part in parts and (
+            part in PER_NODE_PARTS
+            or (part == "network" and network_topology != "none")
+            or (part == "storage_fio" and storage_classes))
+    ]
 
 
 def _validate_storage_classes(storage_classes: Optional[list[Optional[str]]]) -> list[str]:
@@ -358,6 +421,7 @@ def run_hardware_baseline(
     hub: Optional[str] = None,
     storage_classes: Optional[list[Optional[str]]] = None,
     timeout_minutes: int = 10,
+    parts: Optional[list[str]] = None,
 ) -> HardwareBaselineResult:
     """Run a short-lived hardware baseline sweep and tear it down afterward.
 
@@ -385,16 +449,29 @@ def run_hardware_baseline(
         previous, ephemeral-only behaviour exactly.
     :param timeout_minutes: Wall-clock cap for the whole sweep; the experiment
         is aborted and removed if exceeded (see ``-et``/``max_experiment_minutes``).
+    :param parts: Parts to run (see :data:`BASELINE_PARTS`); ``None`` runs all.
+        ``network`` needs a topology other than ``'none'``, ``storage_fio``
+        a named class in ``storage_classes``. A node's SUT is only deployed
+        when it has a round to run.
     :return: Collected per-node and network-matrix results.
     :rtype: HardwareBaselineResult
     :raises HardwareBaselineError: For an invalid ``network_topology``, an
-        empty ``node_names``, or a duplicate entry in ``storage_classes``.
+        empty ``node_names``, a duplicate entry in ``storage_classes``, an
+        unknown part, or parts that leave nothing to run.
     """
     if not node_names:
         raise HardwareBaselineError("no schedulable nodes given")
     if network_topology not in ("none", "star", "full"):
         raise HardwareBaselineError(f"invalid network_topology {network_topology!r}")
     extra_storage_classes = _validate_storage_classes(storage_classes)
+    parts = list(BASELINE_PARTS) if parts is None else list(parts)
+    unknown = [part for part in parts if part not in BASELINE_PARTS]
+    if unknown:
+        raise HardwareBaselineError(f"unknown baseline part(s) {unknown!r}")
+    if "network" not in parts:
+        network_topology = "none"
+    if "storage_fio" not in parts:
+        extra_storage_classes = []
 
     if network_topology == "star":
         network_targets = compute_star_schedule(node_names, hub if hub is not None else node_names[0])
@@ -402,6 +479,9 @@ def run_hardware_baseline(
         network_targets = compute_round_robin_schedule(node_names)
     else:
         network_targets = {node: [] for node in node_names}
+    rounds_by_node = _round_schedule(node_names, network_targets, parts)
+    if not any(rounds_by_node.values()) and not extra_storage_classes:
+        raise HardwareBaselineError(f"nothing to run for parts {parts!r}")
 
     args = _build_parsed_args(timeout_minutes=timeout_minutes, hardware_duration=hardware_duration)
     experiment = HardwareExperiment(
@@ -421,7 +501,7 @@ def run_hardware_baseline(
     configs_by_node: dict[str, Any] = {}
     storage_class_configs: dict[str, dict[str, Any]] = {}
     try:
-        for node in node_names:
+        for node in [node for node in node_names if rounds_by_node[node]]:
             config = configurations.default(
                 experiment=experiment, docker="Hardware",
                 configuration=f"hw-{_sanitize_node_id(node)}", alias=node,
@@ -464,22 +544,21 @@ def run_hardware_baseline(
             extra_config.add_benchmark_list([1])
             storage_class_configs.setdefault(storage_class_node, {})[storage_class] = extra_config
 
-        for node in node_names:
-            config = configs_by_node[node]
-            config.add_benchmarking_parameters(HARDWARE_TYPE="sysbench")
-            config.add_benchmarking_parameters(HARDWARE_TYPE="fio", **_FIO_DEFAULTS)
-            for target in network_targets.get(node, []):
-                if target is None:
-                    config.add_benchmarking_parameters(HARDWARE_TYPE="sysbench")
-                else:
+        for node, config in configs_by_node.items():
+            for kind, target in rounds_by_node[node]:
+                if kind == "fio":
+                    config.add_benchmarking_parameters(HARDWARE_TYPE="fio", **_FIO_DEFAULTS)
+                elif kind == "network" and target is not None:
                     target_config = configs_by_node[target]
                     config.add_benchmarking_parameters(
                         HARDWARE_TYPE="sockperf",
                         BEXHOMA_HOST=target_config.get_service_sut(target_config.configuration),
                         **_SOCKPERF_DEFAULTS,
                     )
-            total_rounds = 2 + len(network_targets.get(node, []))
-            config.add_benchmark_list([1] * total_rounds)
+                else:
+                    # cpu_mem, or a bye round of the network test (a sysbench filler)
+                    config.add_benchmarking_parameters(HARDWARE_TYPE="sysbench")
+            config.add_benchmark_list([1] * len(rounds_by_node[node]))
 
         experiment.process()
     except Exception as error:
@@ -489,10 +568,38 @@ def run_hardware_baseline(
 
     _collect_results(
         cluster, experiment, configs_by_node, network_targets, result,
-        storage_class_configs=storage_class_configs)
-    result.failed_nodes = [node for node in node_names if node not in result.per_node]
-    result.missing = _find_missing_results(node_names, network_targets, extra_storage_classes, result)
+        storage_class_configs=storage_class_configs, rounds_by_node=rounds_by_node)
+    per_node_parts = [part for part in parts if part in ("cpu_mem", "fio")]
+    if per_node_parts:
+        result.failed_nodes = [node for node in node_names if node not in result.per_node]
+    result.missing = _find_missing_results(
+        node_names, network_targets, extra_storage_classes, result, parts=per_node_parts)
     return result
+
+
+def _round_schedule(
+    node_names: list[str],
+    network_targets: dict[str, list[Optional[str]]],
+    parts: tuple[str, ...] | list[str] = BASELINE_PARTS,
+) -> dict[str, list[tuple[str, Optional[str]]]]:
+    """Return each node's rounds in order, as ``(kind, network target)``.
+
+    Pure function. ``kind`` is ``cpu_mem``, ``fio`` or ``network`` (target
+    ``None`` is a bye round). The full sweep gives the fixed order
+    :data:`_CPU_BASELINE_ROUND`, :data:`_FIO_BASELINE_ROUND`, then
+    :data:`_FIRST_NETWORK_ROUND` onwards.
+
+    :param node_names: Nodes the sweep runs on.
+    :param network_targets: Per-node network round targets (empty without network).
+    :param parts: Parts to run.
+    :return: Node name to its rounds.
+    :rtype: dict[str, list[tuple[str, Optional[str]]]]
+    """
+    return {
+        node: [(kind, None) for kind in ("cpu_mem", "fio") if kind in parts]
+        + [("network", target) for target in network_targets.get(node, [])]
+        for node in node_names
+    }
 
 
 #: A parsed benchmarking row carries every tool's columns at once (fio,
@@ -527,6 +634,7 @@ def _collect_results(
     network_targets: dict[str, list[Optional[str]]],
     result: HardwareBaselineResult,
     storage_class_configs: Optional[dict[str, dict[str, Any]]] = None,
+    rounds_by_node: Optional[dict[str, list[tuple[str, Optional[str]]]]] = None,
 ) -> None:
     """Parse the sweep's already-collected pod logs into ``result`` in place.
 
@@ -556,8 +664,12 @@ def _collect_results(
         matched by configuration identity alone, not the round-index
         convention the primary configurations rely on. ``None``/empty when
         no extra storage classes were requested.
+    :param rounds_by_node: Each node's rounds as :func:`_round_schedule` built
+        them; ``None`` means the full sweep's fixed order.
     """
     del cluster
+    if rounds_by_node is None:
+        rounds_by_node = _round_schedule(list(configs_by_node), network_targets)
     try:
         evaluator = experiment.benchmarks[0].evaluator
         df_raw = evaluator.get_df_benchmarking()
@@ -589,6 +701,10 @@ def _collect_results(
         if node is None:
             continue
         client = int(row["client"])
+        rounds = rounds_by_node.get(node, [])
+        if not 1 <= client <= len(rounds):
+            continue
+        kind, target = rounds[client - 1]
         # benchmarking_aggregate_by_parallel_pods() does not carry the
         # hardware_type column through (it's not in its hardcoded per-column
         # aggregation/copy rules) -- round order is fixed by
@@ -597,15 +713,12 @@ def _collect_results(
         # human-readable value stored in the result, not used to decide
         # anything.
         row_dict = row.to_dict()
-        if client == _CPU_BASELINE_ROUND:
+        if kind == "cpu_mem":
             row_dict["hardware_type"] = "sysbench"
             result.per_node.setdefault(node, {})["cpu_mem"] = _drop_other_tool_columns(row_dict, "sysbench")
-        elif client == _FIO_BASELINE_ROUND:
+        elif kind == "fio":
             row_dict["hardware_type"] = "fio"
             result.per_node.setdefault(node, {})["fio"] = _drop_other_tool_columns(row_dict, "fio")
-        elif client >= _FIRST_NETWORK_ROUND:
-            targets = network_targets.get(node, [])
-            target_index = client - _FIRST_NETWORK_ROUND
-            if 0 <= target_index < len(targets) and targets[target_index] is not None:
-                row_dict["hardware_type"] = "sockperf"
-                result.network_matrix[f"{node}->{targets[target_index]}"] = _drop_other_tool_columns(row_dict, "sockperf")
+        elif target is not None:
+            row_dict["hardware_type"] = "sockperf"
+            result.network_matrix[f"{node}->{target}"] = _drop_other_tool_columns(row_dict, "sockperf")

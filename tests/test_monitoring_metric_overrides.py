@@ -168,5 +168,44 @@ class ApplyOverrideTest(unittest.TestCase):
         self.assertEqual(apply_metric_override('other', definition, {'total_gpu_util': True}), definition)
 
 
+class EnvironmentStalenessTest(unittest.TestCase):
+    """environment.yml generated from other metric definitions is refused (#964)."""
+
+    def setUp(self) -> None:
+        self.metrics = {'total_cpu_util': {'query': 'sum(container_cpu_usage_seconds_total)', 'active': True}}
+        self.cluster_config = {'credentials': {'k8s': {'monitor': {'metrics': copy.deepcopy(self.metrics)}}}}
+        self.environment = {'nodes': [], 'monitoring': {
+            'source_sha256': catalog_spec.metrics_source_sha256(self.metrics), 'hardware': {}}}
+
+    def test_matching_fingerprint_passes(self) -> None:
+        catalog_spec.check_environment_current(self.environment, self.cluster_config)
+        catalog_spec.validate_environment(self.environment, {}, self.cluster_config)
+
+    def test_changed_definitions_are_stale(self) -> None:
+        self.cluster_config['credentials']['k8s']['monitor']['metrics']['total_cpu_util']['active'] = False
+        with self.assertRaisesRegex(catalog_spec.SpecError, 'stale.*--refresh monitoring'):
+            catalog_spec.validate_environment(self.environment, {}, self.cluster_config)
+
+    def test_missing_fingerprint_is_stale(self) -> None:
+        with self.assertRaisesRegex(catalog_spec.SpecError, 'no monitoring.source_sha256'):
+            catalog_spec.check_environment_current({'nodes': []}, self.cluster_config)
+
+    def test_without_cluster_config_nothing_is_compared(self) -> None:
+        catalog_spec.validate_environment({'nodes': []}, {})
+
+    def test_environment_module_writes_the_same_fingerprint(self) -> None:
+        from bexhoma import environment
+        self.assertIs(environment.metrics_source_sha256, catalog_spec.metrics_source_sha256)
+
+    def test_cluster_config_is_read_as_a_python_literal(self) -> None:
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as temporary:
+            path = os.path.join(temporary, 'cluster.config')
+            with open(path, 'w', encoding='utf-8') as config_file:
+                config_file.write(repr(self.cluster_config))
+            self.assertEqual(catalog_spec.load_cluster_config(path), self.cluster_config)
+
+
 if __name__ == '__main__':
     unittest.main()

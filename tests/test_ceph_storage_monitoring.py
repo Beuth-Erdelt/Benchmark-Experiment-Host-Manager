@@ -491,7 +491,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_metrics_carry_needs(self) -> None:
         cluster = types.SimpleNamespace(config={"credentials": {"k8s": {"monitor": _template_metrics()}}})
-        with mock.patch.object(environment, "_available_series", return_value=None):
+        with mock.patch.object(environment, "_available_series", return_value=(None, environment.COLLECTOR_UNKNOWN)):
             hardware = environment.collect_monitoring_metrics(cluster)["hardware"]
         self.assertEqual(hardware["ceph_pool_write"]["needs"], "ceph_pool")
         self.assertEqual(hardware["ceph_volume_write"]["needs"], "ceph_volume")
