@@ -63,7 +63,7 @@ class ParseMissingMetricsTest(unittest.TestCase):
 
 
 class FailedRequestTest(unittest.TestCase):
-    """A request that raised (Prometheus unreachable, HTTP error) is zero-filled too, and never excused."""
+    """A request that raised (Prometheus unreachable, HTTP error) writes no file, and is never excused."""
 
     _ERROR = ('ERROR:root:Caught an error fetching CPU Throttle (sum(rate(x[1m]))) for connection pg-1: '
               "HTTPConnectionPool(host='x', port=9090): Max retries exceeded (Caused by NewConnectionError(...))")
