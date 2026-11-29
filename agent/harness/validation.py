@@ -1204,6 +1204,7 @@ def validate_spec(
     experiment_path: str,
     catalog_path: str,
     environment_path: str | None = None,
+    cluster_config_path: str | None = None,
 ) -> dict[str, Any]:
     """Dry-run validate an experiment.yml and report the result as a verdict.
 
@@ -1212,6 +1213,9 @@ def validate_spec(
     :param environment_path: Path to ``environment.yml``; when ``None`` or
         missing, the placement and resource-ceiling checks are skipped and the
         verdict says so.
+    :param cluster_config_path: Path to ``cluster.config``; when given and
+        present, an ``environment.yml`` generated from other metric
+        definitions is refused as stale.
     :return: ``{"valid", "errors", "environment_checked", "estimate"}``.
     :rtype: dict[str, Any]
     """
@@ -1274,6 +1278,13 @@ def validate_spec(
     # class is known to exist, because an unavailable class is the fault it
     # would report anyway, in less helpful words.
     environment_errors = []
+    if cluster_config_path and os.path.isfile(cluster_config_path):
+        try:
+            spec.check_environment_current(environment, spec.load_cluster_config(cluster_config_path))
+        except (OSError, SyntaxError, ValueError) as error:
+            environment_errors.append({"stage": PARSE_STAGE, "message": f"cluster.config: {error}"})
+        except spec.SpecError as error:
+            environment_errors.append({"stage": ENVIRONMENT_STAGE, "message": str(error)})
     if storage_error := _check_storage_class(environment, experiment):
         environment_errors.append(storage_error)
     else:
