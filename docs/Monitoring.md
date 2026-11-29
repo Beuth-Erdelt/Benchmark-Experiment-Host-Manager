@@ -278,11 +278,13 @@ The `type` field must be `application` so bexhoma routes queries to `service_mon
 
 ## Missing Metrics
 
-When Prometheus returns no data for a query, dbmsbenchmarker does not fail: it logs `Metrics missing for <title> (<query>)` and stores a series of zeros, which would otherwise read like a measured idle component.
-When the request itself fails (Prometheus unreachable, an HTTP error), it logs `Caught an error fetching <title> (<query>): <error>` and stores zeros as well; such a gap is always unexpected, none of the reasons below excuses it, and the summary marks it `request failed`.
+Each value of a metric file is stored at its own second of the fetch window; a second for which Prometheus has no point is empty (NaN), e.g. while a container restarts.
+When Prometheus returns no data at all for a query, dbmsbenchmarker does not fail: it logs `Metrics missing for <title> (<query>)` and stores an empty value for every second.
+When the request itself fails (Prometheus unreachable, an HTTP error), it logs `Caught an error fetching <title> (<query>): <error>` and writes no file, so the test `All expected metrics present` reports it as well; such a gap is always unexpected, none of the reasons below excuses it, and the summary marks it `request failed`.
+A metric marked `sparse` (see below) has a series only while its value is not 0, so Bexhoma sets its empty values to 0 when it combines the metric files of the connections.
 Bexhoma scans the metric-fetch logs (`bexhoma-metrics-*.log`) and the benchmarker pod logs for these lines and reports each gap once, even when both processes logged it.
 
-Some gaps are expected, and their zeros are correct:
+Some gaps are expected, and no data is correct:
 
 | Reason | When |
 |---|---|
@@ -290,7 +292,7 @@ Some gaps are expected, and their zeros are correct:
 | `series exists only while non-zero` | The metric is marked `sparse: True` in `cluster.config`: its series only exists while the value is non-zero (e.g. backends waiting on locks, or CPU throttling of a container without a CPU limit) |
 | `phase shorter than scrape interval` | The fetch's window was too short for the scrapes the component needs (see [Short phases](#short-phases)), so no scrape may have landed inside it |
 
-Some gaps need judgement, and their zeros are probably correct:
+Some gaps need judgement, and no data is probably correct:
 
 | Reason | When |
 |---|---|

@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import pickle
 import ast
 from dbmsbenchmarker import monitor
+from ..monitoring_math import is_sparse
 from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
@@ -479,6 +480,11 @@ class LogEvaluator(EvaluatorBase):
         write per-pod files), a connection's own per-pod file is tried as a
         fallback and stands in for the whole identity.
 
+        A metric that ``cluster.config`` marks sparse for the component
+        (:func:`bexhoma.monitoring_math.is_sparse`) has a series only while its
+        value is not 0, so its steps without data (NaN since DBMSBenchmarker
+        0.18.0) are set to 0. Other gaps stay NaN.
+
         Every per-connection file read along the way is deleted afterward,
         since the combined file is the only one downstream code
         (:meth:`get_monitoring_metric`) reads. Each filename is resolved via
@@ -522,6 +528,9 @@ class LogEvaluator(EvaluatorBase):
                 if df is None:
                     continue
                 processed_names.add(connectionname)
+                if is_sparse(connection, metric_key, component):
+                    # the series exists only while the value is not 0: a step without data is 0
+                    df = df.fillna(0.0)
                 df.columns = [connectionname]
                 if df_all is None:
                     df_all = df

@@ -603,7 +603,8 @@ def _build_monitoring_sections(
     :param monitoring_applications: Curated application-metric DataFrames,
         keyed by title, as returned by ``show_summary_header()``.
     :param missing: Output of :func:`missing_metrics.collect_missing_metrics`;
-        listed first, since their zero-filled values appear in the tables below.
+        listed first, since their missing values (zeros in results before
+        DBMSBenchmarker 0.18.0) appear in the tables below.
     :return: The sections to render into ``monitoring.md``.
     :rtype: list[Section]
     """
@@ -614,9 +615,10 @@ def _build_monitoring_sections(
         sections.append(Section(
             heading="Missing Metrics", level=3, index=False,
             dataframe=pd.DataFrame([vars(entry) for entry in missing]),
-            lines=["Prometheus returned no data for these queries, and dbmsbenchmarker filled them "
-                   "with zeros. Where `expected` is empty, those zeros are not measurements. Where "
-                   f"it names a reason, the zeros are correct: `{missing_metrics.EXPECTED_DATA_PREEXISTING}` "
+            lines=["Prometheus returned no data for these queries (in results before DBMSBenchmarker "
+                   "0.18.0 they were filled with zeros). Where `expected` is empty, the values are "
+                   "missing. Where "
+                   f"it names a reason, no data is correct: `{missing_metrics.EXPECTED_DATA_PREEXISTING}` "
                    "means an optional component (the data generator) had nothing to do and exited "
                    f"before the first scrape; `{missing_metrics.EXPECTED_SPARSE}` means the metric "
                    "only has a series while its value is non-zero; "
@@ -626,7 +628,7 @@ def _build_monitoring_sections(
                    "(loader, data generator, benchmarker), which ran only part of the phase. "
                    f"Where `warning` says `{missing_metrics.WARNING_NO_ACTIVITY}`, the metric only has a "
                    "series once the component did something (e.g. disk I/O) and the same pods have CPU "
-                   "data: the zeros are probably correct, which needs judgement (an in-memory DBMS does "
+                   "data: no data is probably correct, which needs judgement (an in-memory DBMS does "
                    "no disk I/O, one that stores its data on disk should). "
                    "`source` is the log that reported "
                    "it (see files.md)."],
@@ -961,11 +963,11 @@ def _build_health_summary_lines(
             lines.append("- Missing monitoring metrics: none")
         else:
             titles = sorted({entry.title for entry in unexpected})
-            lines.append(f"- Missing monitoring metrics: {len(unexpected)} ({', '.join(titles)}) - zero-filled, "
+            lines.append(f"- Missing monitoring metrics: {len(unexpected)} ({', '.join(titles)}) - no data, "
                          "see [monitoring.md](monitoring.md)'s Missing Metrics")
         if expected:
             reasons = "; ".join(sorted({entry.expected for entry in expected}))
-            lines.append(f"- Expected monitoring gaps: {len(expected)} ({reasons}) - the zeros are correct, "
+            lines.append(f"- Expected monitoring gaps: {len(expected)} ({reasons}) - no data is correct, "
                          "see [monitoring.md](monitoring.md)'s Missing Metrics")
         if warned:
             titles = sorted({f"{entry.title} of {entry.component}" for entry in warned})

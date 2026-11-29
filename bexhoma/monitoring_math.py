@@ -11,7 +11,8 @@ the sum can drop, and then ``max - min`` measures the wrong thing.
   ``max - min``, a phase starting in that time reports that pod's lifetime
   total (e.g. 4205 CPU-s for a 52 s load that used 147).
 * A container restart sets its counter back to 0.
-* DBMSBenchmarker pads a series that Prometheus returned short with zeros.
+* Results fetched with DBMSBenchmarker before 0.18.0 pad a series that
+  Prometheus returned short with zeros; since 0.18.0 a missing step is NaN.
 
 :func:`counter_increase` counts only the growth, like PromQL ``increase()``.
 That needs the series' first value to be the counter at the start of the
@@ -46,7 +47,7 @@ import pandas as pd
 __all__ = [
     "JOB_COMPONENTS", "JOB_QUERY_SETS", "JOB_TIMESPANS", "DEFAULT_SCRAPE_INTERVAL_SECONDS", "SCRAPE_JITTER",
     "counter_increase", "counter_total", "min_measurable_window", "job_lifetime",
-    "read_connections", "scoped_job_connections",
+    "read_connections", "scoped_job_connections", "is_sparse",
 ]
 
 #: Monitoring components whose pods are jobs started inside the phase.
@@ -262,3 +263,25 @@ def scoped_job_connections(connections: list, component: str, metric: Optional[s
                for key in keys):
             scoped.add(connection.get('name'))
     return scoped
+
+
+def is_sparse(connection: dict, metric: str, component: str) -> bool:
+    """Whether ``cluster.config`` marks a metric sparse for a component: no data means 0.
+
+    ``sparse`` marks it for every component, ``sparse_components`` only for the
+    listed ones. The definition is looked up in every query set of the
+    connection's ``monitoring`` (``metrics`` and the job query sets).
+
+    :param connection: One connection dict (:func:`read_connections`).
+    :param metric: Metric key, e.g. ``total_cpu_throttled``.
+    :param component: The monitoring component, e.g. ``loading`` or ``loader``.
+    :rtype: bool
+    """
+    for key, metrics in (connection.get('monitoring') or {}).items():
+        if not (key.startswith('metrics') and isinstance(metrics, dict)):
+            continue
+        definition = metrics.get(metric)
+        if isinstance(definition, dict) and (
+                definition.get('sparse') or component in (definition.get('sparse_components') or ())):
+            return True
+    return False

@@ -4424,8 +4424,8 @@ class ExperimentBase():
             self._record_test(header_printed, "Monitoring returned data" if header_printed
                               else "Monitoring returned no data for any component")
         self._show_expected_metrics_check()
-        # dbmsbenchmarker zero-fills a metric Prometheus did not return, so a
-        # missing metric is only visible in the logs of the processes fetching it
+        # dbmsbenchmarker stores a metric Prometheus did not return as NaN (zeros
+        # before 0.18.0), so why it is missing is only in the logs of the processes fetching it
         missing = missing_metrics.collect_missing_metrics(
             Path(self.evaluator.path), optional_components, scrape_interval=self.scrape_interval())
         if missing:

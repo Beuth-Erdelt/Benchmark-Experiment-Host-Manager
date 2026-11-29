@@ -446,8 +446,8 @@ class MetricsCollector:
             command=cmd, pod=pod_dashboard, container="dashboard")
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)
-        # keep the output: dbmsbenchmarker zero-fills a metric Prometheus did not
-        # return and only logs it, so the report scans this file for that message
+        # keep the output: dbmsbenchmarker stores a metric Prometheus did not return
+        # as NaN (zeros before 0.18.0) and only logs it, so the report scans this file
         output = ''.join(
             part.decode('utf-8', errors='replace') if isinstance(part, bytes) else (part or '')
             for part in (stdout, stderr))

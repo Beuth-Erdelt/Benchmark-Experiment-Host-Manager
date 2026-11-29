@@ -4,8 +4,12 @@ Detection of monitoring metrics that Prometheus did not return.
 DBMSBenchmarker's ``monitor.metrics.getMetrics()`` does not fail when a
 Prometheus query comes back empty: it logs
 ``ERROR:root:Metrics missing for <title> (<query>)[ for connection <c>]: <url>``
-and substitutes a series of zeros, which then reads like a measured idle
-component. That code leaves its output in the result folder:
+and stores NaN for every step of the window (DBMSBenchmarker before 0.18.0
+stored a series of zeros, which then reads like a measured idle component).
+A failed request is logged as ``Caught an error fetching`` and writes no file
+(before 0.18.0: zeros). Only a metric marked ``sparse`` is set to 0 again,
+when :meth:`bexhoma.evaluators.logger.Logger.transform_monitoring_results`
+combines the files. The logs of the fetching processes are in the result folder:
 
 * ``bexhoma-metrics-{connection}-{component_type}.log`` — output of
   ``metrics.py`` in the dashboard pod, written by
@@ -69,7 +73,7 @@ _LOG_PATTERNS = ("bexhoma-metrics-*.log", "bexhoma-benchmarker-*.log")
 
 _MARKER = re.compile(r"Metrics missing for (?P<label>.+?)(?:: \S*)?$")
 #: ``_getMetrics()`` catches an exception of the request (Prometheus unreachable, HTTP
-#: error, no JSON) and logs this line instead; it zero-fills the window as for a gap.
+#: error, no JSON) and logs this line instead; it writes no file (zeros before 0.18.0).
 #: The label ends with the query's ``)`` or with ``for connection <c>``, the error follows.
 _ERROR_MARKER = re.compile(r"Caught an error fetching (?P<label>.+?(?:\)| for connection \S+)): ")
 _CONNECTION = re.compile(r"^(?P<label>.*) for connection (?P<connection>\S+)$")
@@ -96,7 +100,7 @@ class MissingMetric:
     ``component`` is the monitoring component type the log reports on
     (``benchmarking`` for a DBMSBenchmarker pod log). ``expected`` names why the gap is
     harmless, ``warning`` why it may be harmless (it needs judgement); both are empty
-    when the zero-filled values hide a real gap.
+    when the missing values hide a real gap.
     """
 
     source: str
@@ -323,7 +327,7 @@ def collect_missing_metrics(
         for entry in parse_missing_metrics(text, path.name):
             # gaps of optional components (pre-existing data) are decided below, once all gaps are known
             if entry.failed:
-                # no reason excuses a request that failed: the zeros are not a measurement
+                # no reason excuses a request that failed: there is no measurement
                 pass
             elif entry.title in sparse or (entry.title, entry.component) in sparse_components:
                 entry = replace(entry, expected=EXPECTED_SPARSE)
