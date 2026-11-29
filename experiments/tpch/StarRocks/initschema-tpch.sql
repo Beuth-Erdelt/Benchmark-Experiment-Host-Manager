@@ -12,8 +12,9 @@
 --          the loader names the columns of lineitem.tbl in file order.
 --          CHAR is VARCHAR: StarRocks keeps no blank padding. Order keys are
 --          BIGINT (SF 1000 exceeds INT).
---          Key model, sort keys, partitions, buckets, compression and copies
---          are DDL parameters (ddl-parameters.config).
+--          Key model, sort keys, partitions, buckets, compression, copies,
+--          colocation groups and bloom filter indexes are DDL parameters
+--          (ddl-parameters.config).
 
 CREATE TABLE nation (
     n_nationkey  INT NOT NULL,
@@ -44,7 +45,7 @@ CREATE TABLE part (
     p_comment      VARCHAR(23) NOT NULL
 ) {table_type} KEY(p_partkey)
 DISTRIBUTED BY HASH(p_partkey){buckets}
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate_part});
 
 CREATE TABLE supplier (
     s_suppkey    INT NOT NULL,
@@ -66,7 +67,7 @@ CREATE TABLE partsupp (
     ps_comment     VARCHAR(199) NOT NULL
 ) {table_type} KEY(ps_partkey, ps_suppkey)
 DISTRIBUTED BY HASH(ps_partkey){buckets}
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate_part}{bloom_partsupp});
 
 CREATE TABLE customer (
     c_custkey     INT NOT NULL,
@@ -94,7 +95,7 @@ CREATE TABLE orders (
 ) {table_type} KEY(o_orderkey){partition_orders}
 DISTRIBUTED BY HASH(o_orderkey){buckets}
 ORDER BY {sort_orders}
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate_orders}{bloom_orders});
 
 CREATE TABLE lineitem (
     l_orderkey       BIGINT NOT NULL,
@@ -116,4 +117,4 @@ CREATE TABLE lineitem (
 ) {table_type} KEY(l_orderkey, l_linenumber){partition_lineitem}
 DISTRIBUTED BY HASH(l_orderkey){buckets}
 ORDER BY {sort_lineitem}
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{colocate_orders}{bloom_lineitem});

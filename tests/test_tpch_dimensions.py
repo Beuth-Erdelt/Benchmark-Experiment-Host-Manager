@@ -23,12 +23,13 @@ from unittest import mock
 
 from bexhoma import ddl_parameters
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import dimension_folder
-from bexhoma.system_descriptors import dimension_dockers, load_dockers
+from bexhoma.system_descriptors import base_system, dimension_dockers, load_dockers
 
 from .test_reset_scripts import _run_script
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIMENSION_DBMS = dimension_dockers(load_dockers(os.path.join(_REPO, 'k8s-cluster.config')), 'tpch')
+_DOCKERS = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+DIMENSION_DBMS = dimension_dockers(_DOCKERS, 'tpch')
 _EXP = os.path.join(_REPO, 'experiments', 'tpch')
 #: Files of <DBMS>/distributed that depend on the placement.
 _OWN = {
@@ -53,8 +54,9 @@ class EntryScriptTest(unittest.TestCase):
         configs = self._configs()
         for docker, config in configs.items():
             with self.subTest(docker):
+                # the script folder of a DBMS with a base_system (PgDuckDB, StarRocksCluster) is the base's
                 self.assertEqual((config.path_experiment_docker, config.storage_label),
-                                 ('PostgreSQL' if docker == 'PgDuckDB' else docker, 'tpch-1'))
+                                 (base_system(_DOCKERS, docker), 'tpch-1'))
         self.assertIn('Dimensions of ClickHouseCluster are a full copy on every node (-xdim replicated)',
                       configs['Citus'].experiment.workload['info'])
 
