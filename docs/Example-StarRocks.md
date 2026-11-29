@@ -1154,9 +1154,16 @@ DDL parameters (`-xddl`, see [DDL parameters](DBMS.md#ddl-parameters--xddl)):
 | `partition_orders` | TPC-H | `none`, `year`, `month` | `none` | partitions of orders by order date (expression partitioning): queries with a date range skip whole partitions; buckets are per partition. A Primary Key table would need the date in its key, so only with `table_type=duplicate` |
 | `partition_lineitem` | TPC-H | `none`, `year`, `month` | `none` | partitions of lineitem by ship date (expression partitioning): queries with a ship date range (Q1, Q6, Q14, Q15, Q20) skip whole partitions; buckets are per partition. Only with `table_type=duplicate` |
 | `sort_lineorder` | SSB | `date`, `key` | `date` | sort key of the fact table lineorder (lineorder_flat with -xsv flat): by order date first, so the date filters of all flights skip data pages, or by key |
-| `buckets` | TPC-H, TPC-DS, SSB | `auto`, `1`, `4`, `8`, `16`, `32`, `64`, `128` | `auto` | buckets (tablets) per table or partition of all tables but the smallest dimensions (1 bucket): auto lets StarRocks choose from the data size and the number of backends; more buckets mean more parallel scans and more tablets to manage |
+| `buckets` | TPC-H, TPC-DS, SSB | `auto`, `1`, `4`, `8`, `12`, `16`, `32`, `64`, `128` | `auto` | buckets (tablets) per table or partition of all tables but the smallest dimensions (1 bucket): auto lets StarRocks choose from the data size and the number of backends; more buckets mean more parallel scans and more tablets to manage |
 | `compression` | TPC-H, TPC-DS, SSB | `lz4`, `zstd`, `zlib`, `snappy` | `lz4` | compression of all tables (StarRocks default LZ4): bytes read vs. CPU per scan |
 | `replication_num` | TPC-H, TPC-DS, SSB | `default`, `1`, `2`, `3` | `default` | copies of each tablet: default is default_replication_num of the frontend (1 on a single node); must not exceed the number of backends |
+| `colocate_orders` | TPC-H | `off`, `on` | `off` | orders and lineitem in one colocation group (`colocate_with`): the same bucket of both tables is on the same backend, so their join on the order key runs without a shuffle (Colocate Join); takes effect on a cluster |
+| `colocate_part` | TPC-H | `off`, `on` | `off` | part and partsupp in a colocation group of their own (the part key is INT, the order key BIGINT): their join on the part key runs without a shuffle; takes effect on a cluster |
+| `colocate` | TPC-DS | `off`, `on` | `off` | the sales and returns tables of all three channels in one colocation group (all hashed by their item key): joins of sales and returns on the item key run without a shuffle; takes effect on a cluster |
+| `bloom_lineitem` | TPC-H | `off`, `on` | `off` | bloom filter indexes on `l_partkey`, `l_suppkey`: data pages without a filtered value (`=`, `IN`, also the runtime filters of joins) are skipped; costs load time and space |
+| `bloom_orders` | TPC-H | `off`, `on` | `off` | bloom filter index on `o_custkey` |
+| `bloom_partsupp` | TPC-H | `off`, `on` | `off` | bloom filter index on `ps_suppkey` (the part key is the prefix of the sort key already) |
+| `bloom_lineorder` | SSB | `off`, `on` | `off` | bloom filter indexes on `lo_custkey`, `lo_partkey`, `lo_suppkey` (star schema only; the flat schema filters on attributes) |
 
 ### Query Variants
 
@@ -3444,8 +3451,9 @@ Test successful!
 * Frontend and backends run in FQDN mode: the catalog keeps their DNS names (`<pod>.<service>`), not their IPs. With `-rst`, bexhoma names the StatefulSets and their volumes after the storage, so a later experiment finds the same names, and new pods on the loaded volumes find the catalog and the tablets.
 * The SUT pod is a client (the frontend image, for `mysql`): it runs the scripts against the frontend and registers each backend (`attachWorker`: `ALTER SYSTEM ADD BACKEND '<pod>.<service>:9050'`), unless the catalog has it already, then waits until the backend is alive.
 * The SUT service routes to the frontend: 9091 → 9030 (MySQL protocol, JDBC and scripts), 8030 (schema API of the TPC-DS loader), and 8040 → 8030, so the loaders of StarRocks send Stream Load to the frontend unchanged; the frontend redirects each load to a backend.
+* Colocation (`-xddl colocate_orders=on`, `colocate_part=on`, TPC-DS `colocate=on`): tables of a colocation group keep the same bucket on the same backends, so joins on the bucketing key run locally on each backend.
 * Copies: StarRocks' default of 3 copies per tablet (`default_replication_num = 3`). With fewer backends, tables cannot be created (`Table replication num should be less than or equal to the number of available backends`); set `-xddl replication_num=1` or `2`.
 * Reset (`-ar`): `reset-flush.sh` (`sync`) runs in every backend.
 * Server options: `SR_FE_<key>` in the frontend's env goes to `fe.conf`, `SR_BE_<key>` in a backend's env to `be.conf`, e.g. `--set statefulset[bexhoma-worker].container[dbms].env.SR_BE_<key>=<value>`.
 * Application metrics come from the frontend (8030) and every backend (8040), summed over the pods.
-* No log on the shared volume: the SUT pod is a client; the frontend's log is `/opt/starrocks/fe/log/fe.log` in its pod, a backend's `/opt/starrocks/be/log/be.INFO`.
+* Logs: frontend and backends log to the console (`--logconsole`), so bexhoma stores their logs with the results (`<pod>.dbms.log`, and `<pod>.dbms.previous.log` after a restart); there is no log on the shared volume, as the SUT pod is a client.

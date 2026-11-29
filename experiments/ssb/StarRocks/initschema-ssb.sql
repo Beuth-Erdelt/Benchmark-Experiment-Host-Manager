@@ -11,8 +11,8 @@
 --          (StarRocks keeps no blank padding).
 --          All tables are Duplicate Key tables: dimensions are sorted and hashed
 --          by their key; lineorder is hashed by lo_orderkey and sorted by order
---          date or key. Sort key of lineorder, buckets, compression and copies
---          are DDL parameters (ddl-parameters.config).
+--          date or key. Sort key and bloom filter indexes of lineorder, buckets,
+--          compression and copies are DDL parameters (ddl-parameters.config).
 
 CREATE TABLE customer (
     c_custkey     INT          NOT NULL,
@@ -100,4 +100,4 @@ CREATE TABLE lineorder (
 )
 DISTRIBUTED BY HASH(lo_orderkey){buckets}
 ORDER BY {sort_lineorder}
-PROPERTIES ("compression" = "{compression}"{replication_num});
+PROPERTIES ("compression" = "{compression}"{replication_num}{bloom_lineorder});

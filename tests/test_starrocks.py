@@ -126,22 +126,66 @@ class StarRocksScriptsTest(unittest.TestCase):
                 # loadData creates the database and runs the script in it (also tenant_<n>)
                 self.assertNotRegex(sql, r'(?i)\b(USE|CREATE DATABASE)\b')
 
-    def test_every_combination_of_ddl_parameters_is_filled(self):
+    def test_every_value_of_the_ddl_parameters_is_filled(self):
+        """Every value of every key (the others at their default), and all keys away from their default.
+
+        The placeholders are independent, so this covers the filling without the full product of values.
+        """
         for benchmark, script in _SCHEMAS:
             folder = os.path.join(_REPO, 'experiments', benchmark)
             declarations = ddl_parameters.load_declarations(folder, 'StarRocks')
             text = _script(benchmark, script)
             keys = [k for k in declarations if '{' + k + '}' in text]
             self.assertTrue(keys)
-            for values in itertools.product(*(declarations[k].get('values', [declarations[k]['default']]) for k in keys)):
-                given = dict(zip(keys, values))
-                try:
-                    ddl_parameters.check_requirements(declarations, given, script)
-                except ValueError:
-                    continue
-                filled = ddl_parameters.fill(text, ddl_parameters.fill_values(
-                    declarations, ddl_parameters.resolve(declarations, given)))
-                self.assertNotRegex(re.sub(r'--.*', '', filled), r'\{\w+\}')
+            cases = [{key: value} for key in keys for value in declarations[key].get('values', [])]
+            cases.append({key: declarations[key]['values'][-1] for key in keys if 'values' in declarations[key]
+                          and not declarations[key].get('requires')})
+            for given in cases:
+                with self.subTest(script=script, given=given):
+                    try:
+                        ddl_parameters.check_requirements(declarations, given, script)
+                    except ValueError:
+                        continue
+                    filled = ddl_parameters.fill(text, ddl_parameters.fill_values(
+                        declarations, ddl_parameters.resolve(declarations, given)))
+                    self.assertNotRegex(re.sub(r'--.*', '', filled), r'\{\w+\}')
+                    # PROPERTIES stays a comma-separated list of "key" = "value"
+                    for properties in re.findall(r'PROPERTIES \((.*?)\);', filled):
+                        self.assertRegex(properties, r'^"\w+" = "[^"]*"(, "\w+" = "[^"]*")*$')
+
+    def test_colocation_groups_and_bloom_filters(self):
+        """A colocation group needs the same bucketing column type in all its tables."""
+        groups = {('tpch', 'initschema-tpch.sql'): {'tpch_orders': {'orders': 'o_orderkey', 'lineitem': 'l_orderkey'},
+                                                    'tpch_part': {'part': 'p_partkey', 'partsupp': 'ps_partkey'}},
+                  ('tpcds', 'initschema-tpcds.sql'): {'tpcds_item': {
+                      f'{channel}_{kind}': f'{prefix}_item_sk' for channel, prefixes in
+                      (('store', ('ss', 'sr')), ('catalog', ('cs', 'cr')), ('web', ('ws', 'wr')))
+                      for kind, prefix in zip(('sales', 'returns'), prefixes)}}}
+        for (benchmark, script), expected in groups.items():
+            folder = os.path.join(_REPO, 'experiments', benchmark)
+            declarations = ddl_parameters.load_declarations(folder, 'StarRocks')
+            on = {key: 'on' for key in declarations if key.startswith('colocate')}
+            filled = ddl_parameters.fill(_script(benchmark, script), ddl_parameters.fill_values(
+                declarations, ddl_parameters.resolve(declarations, on)))
+            statements = [s for s in re.sub(r'--.*', '', filled).split(';') if 'CREATE TABLE' in s]
+            for group, tables in expected.items():
+                with self.subTest(group=group):
+                    found = {re.search(r'CREATE TABLE (\w+)', s).group(1): re.search(r'DISTRIBUTED BY HASH\((\w+)\)', s).group(1)
+                             for s in statements if f'"colocate_with" = "{group}"' in s}
+                    self.assertEqual(found, tables)
+                    types = {re.search(rf'\n\s+{column}\s+(\w+)', filled).group(1) for column in tables.values()}
+                    self.assertEqual(len(types), 1, types)
+        tpch = ddl_parameters.load_declarations(os.path.join(_REPO, 'experiments', 'tpch'), 'StarRocks')
+        tpcds = ddl_parameters.load_declarations(os.path.join(_REPO, 'experiments', 'tpcds'), 'StarRocks')
+        # the tables of a group need the same number of buckets, which automatic bucketing does not give
+        for declarations, key in ((tpch, 'colocate_orders'), (tpch, 'colocate_part'), (tpcds, 'colocate')):
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):
+                    ddl_parameters.check_requirements(declarations, {key: 'on'}, key)
+                ddl_parameters.check_requirements(declarations, {key: 'on', 'buckets': '12'}, key)
+        self.assertEqual(tpch['bloom_lineitem']['sql']['on'], ', "bloom_filter_columns" = "l_partkey,l_suppkey"')
+        ssb = _script('ssb', 'initschema-ssb-flat.sql')
+        self.assertNotIn('{bloom_lineorder}', ssb)
 
     def test_partitions_only_on_duplicate_key_tables(self):
         """A Primary Key table would need the partition column in its key."""
@@ -282,8 +326,10 @@ class StarRocksClusterTest(unittest.TestCase):
     def test_fqdn_mode_and_env_to_config(self):
         fe = _dbms_container(self.statefulsets['fe'])['command'][2]
         be = _dbms_container(self.statefulsets['worker'])['command'][2]
-        self.assertTrue(fe.rstrip().endswith('exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN'))
-        self.assertTrue(be.rstrip().endswith('exec /opt/starrocks/be/bin/start_be.sh'))
+        self.assertTrue(fe.rstrip().endswith('exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN --logconsole'))
+        # the BEs resolve the FE by DNS; /etc/hosts would have the FE's own name at once
+        self.assertIn('getent -s dns hosts "$self"', fe)
+        self.assertTrue(be.rstrip().endswith('exec /opt/starrocks/be/bin/start_be.sh --logconsole'))
         self.assertIn('SR_FE_*) echo "${var#SR_FE_} = ${!var}" >> /opt/starrocks/fe/conf/fe.conf', fe)
         self.assertIn('SR_BE_*) echo "${var#SR_BE_} = ${!var}" >> /opt/starrocks/be/conf/be.conf', be)
 

@@ -70,8 +70,10 @@ spec:
       containers:
       - name: dbms
         image: starrocks/fe-ubuntu:4.1.8
-        # append SR_FE_* to fe.conf, wait until the headless service publishes this pod, start the
-        # FE in FQDN mode (it registers itself as <pod>.<service>.<namespace>.svc.cluster.local)
+        # append SR_FE_* to fe.conf, wait until the headless service publishes this pod in DNS
+        # (/etc/hosts has the name at once, the BEs need DNS), start the FE in FQDN mode (it
+        # registers itself as <pod>.<service>.<namespace>.svc.cluster.local); --logconsole: the
+        # FE's log goes to the pod log, which bexhoma stores (<pod>.dbms.log, also of a restart)
         command:
           - bash
           - -ec
@@ -85,11 +87,11 @@ spec:
             env | grep -E '^SR_FE_' || true
             self="$(hostname -f)"
             for i in $(seq 1 60); do
-              getent hosts "$self" > /dev/null && break
+              getent -s dns hosts "$self" > /dev/null && break
               echo "waiting for DNS of $self"
               sleep 2
             done
-            exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN
+            exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN --logconsole
         ports:
         - {containerPort: 9030, name: query}
         - {containerPort: 8030, name: http}
@@ -167,7 +169,8 @@ spec:
       - name: dbms
         image: starrocks/be-ubuntu:4.1.8
         # raise soft nofile limit to the hard limit (start_be.sh wants at least 60000),
-        # append SR_BE_* to be.conf, start the BE; it waits for the FE's heartbeat
+        # append SR_BE_* to be.conf, start the BE; it waits for the FE's heartbeat;
+        # --logconsole: the BE's log goes to the pod log, which bexhoma stores
         command:
           - bash
           - -ec
@@ -180,7 +183,7 @@ spec:
             done
             echo "settings of bexhoma:"
             env | grep -E '^SR_BE_' || true
-            exec /opt/starrocks/be/bin/start_be.sh
+            exec /opt/starrocks/be/bin/start_be.sh --logconsole
         ports:
         - {containerPort: 9050, name: heartbeat}
         - {containerPort: 8040, name: http}
