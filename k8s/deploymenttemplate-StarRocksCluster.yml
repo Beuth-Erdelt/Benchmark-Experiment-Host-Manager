@@ -1,0 +1,276 @@
+# StarRocks, shared-nothing cluster: one frontend (FE StatefulSet: SQL, catalog, planning) and
+# -nw backends (BE StatefulSet, the workers: storage, execution), each with a volume of its own.
+# - FE and BEs run in FQDN mode: the catalog keeps their DNS names, not their IPs. With -rst,
+#   bexhoma names the StatefulSets (and their volumes) after the storage label, so a later
+#   experiment finds the same names and its pods start on the loaded volumes
+# - the SUT pod is a placeholder (client): it runs the scripts against the FE and registers
+#   each BE (attachWorker -> /tmp/bexhoma-attach-be.sh), skipping BEs the catalog already has
+# - the SUT service routes to the FE: 9091 MySQL protocol (JDBC, scripts), 8030 HTTP (schema
+#   API of the TPC-DS loader) and 8040 HTTP as well, so the StarRocks loaders send Stream Load
+#   to the FE unchanged; the FE redirects each load to a BE (curl --location-trusted)
+# - copies of each tablet: StarRocks' default (default_replication_num = 3); with fewer than 3
+#   backends set -xddl replication_num=1|2, or tables cannot be created
+# - server options: every env var SR_FE_<key> (FE) or SR_BE_<key> (BE) is appended as
+#   "<key> = <value>" to fe.conf or be.conf before the start, so --set reaches them, e.g.
+#   --set statefulset[bexhoma-worker].container[dbms].env.SR_BE_<key>=<value>
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  # MySQL protocol of the FE (JDBC)
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 9030}
+  # port-sut-* is kept without monitoring: HTTP of the FE (schema API, Stream Load)
+  - {port: 8030, protocol: TCP, name: port-sut-fe-http, targetPort: 8030}
+  - {port: 8040, protocol: TCP, name: port-sut-stream-load, targetPort: 8030}
+  # the FE pods, not the placeholder
+  selector: {app: bexhoma, component: fe, configuration: default, experiment: default}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-fe
+  labels: {app: bexhoma, component: fe, configuration: default, experiment: default}
+spec:
+  selector:
+    {app: bexhoma, component: fe, configuration: default, experiment: default}
+  clusterIP: None
+  # the FE resolves its own name at start, the BEs resolve the FE before it is ready
+  publishNotReadyAddresses: true
+  ports:
+  - {port: 9030, protocol: TCP, name: port-dbms, targetPort: 9030}
+  - {port: 8030, protocol: TCP, name: port-sut-http, targetPort: 8030}
+  - {port: 9010, protocol: TCP, name: port-sut-edit-log, targetPort: 9010}
+  - {port: 9020, protocol: TCP, name: port-sut-rpc, targetPort: 9020}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-fe
+  labels: {app: bexhoma, component: fe, configuration: default, experiment: default}
+spec:
+  selector:
+    matchLabels:
+      {app: bexhoma, component: fe, configuration: default, experiment: default}
+  serviceName: bexhoma-fe
+  replicas: 1
+  podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels: {app: bexhoma, component: fe, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: starrocks/fe-ubuntu:4.1.8
+        # append SR_FE_* to fe.conf, wait until the headless service publishes this pod, start the
+        # FE in FQDN mode (it registers itself as <pod>.<service>.<namespace>.svc.cluster.local)
+        command:
+          - bash
+          - -ec
+          - |
+            for var in $(compgen -e); do
+              case "$var" in
+                SR_FE_*) echo "${var#SR_FE_} = ${!var}" >> /opt/starrocks/fe/conf/fe.conf ;;
+              esac
+            done
+            echo "settings of bexhoma:"
+            env | grep -E '^SR_FE_' || true
+            self="$(hostname -f)"
+            for i in $(seq 1 60); do
+              getent hosts "$self" > /dev/null && break
+              echo "waiting for DNS of $self"
+              sleep 2
+            done
+            exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN
+        ports:
+        - {containerPort: 9030, name: query}
+        - {containerPort: 8030, name: http}
+        - {containerPort: 9010, name: edit-log}
+        - {containerPort: 9020, name: rpc}
+        # the FE keeps the resources of its template (only the BEs are data components);
+        # its Java heap is -Xmx8192m (JAVA_OPTS of fe.conf)
+        resources:
+          limits: {cpu: 4000m, memory: 16Gi}
+          requests: {cpu: 1000m, memory: 4Gi}
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        volumeMounts:
+        - name: bxw
+          mountPath: /opt/starrocks/fe/meta
+      volumes:
+      - name: bxw
+        persistentVolumeClaim: {claimName: bxw}
+  volumeClaimTemplates:
+  - metadata:
+      name: bxw
+      labels: {app: bexhoma, component: fe, configuration: default, experiment: default}
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 10Gi
+      storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    {app: bexhoma, component: worker, configuration: default, experiment: default}
+  clusterIP: None
+  # the FE reaches the BEs (heartbeat) as soon as they are registered
+  publishNotReadyAddresses: true
+  ports:
+  - {port: 9050, protocol: TCP, name: port-dbms, targetPort: 9050}
+  - {port: 8040, protocol: TCP, name: port-sut-http, targetPort: 8040}
+  - {port: 9060, protocol: TCP, name: port-sut-be, targetPort: 9060}
+  - {port: 8060, protocol: TCP, name: port-sut-brpc, targetPort: 8060}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    matchLabels:
+      {app: bexhoma, component: worker, configuration: default, experiment: default}
+  serviceName: bexhoma-worker
+  replicas: 3
+  podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: dbms
+        image: starrocks/be-ubuntu:4.1.8
+        # raise soft nofile limit to the hard limit (start_be.sh wants at least 60000),
+        # append SR_BE_* to be.conf, start the BE; it waits for the FE's heartbeat
+        command:
+          - bash
+          - -ec
+          - |
+            ulimit -S -n "$(ulimit -H -n)" || true
+            for var in $(compgen -e); do
+              case "$var" in
+                SR_BE_*) echo "${var#SR_BE_} = ${!var}" >> /opt/starrocks/be/conf/be.conf ;;
+              esac
+            done
+            echo "settings of bexhoma:"
+            env | grep -E '^SR_BE_' || true
+            exec /opt/starrocks/be/bin/start_be.sh
+        ports:
+        - {containerPort: 9050, name: heartbeat}
+        - {containerPort: 8040, name: http}
+        - {containerPort: 9060, name: be}
+        - {containerPort: 8060, name: brpc}
+        # mem_limit (default 90%) and the execution threads follow the container's limits
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        volumeMounts:
+        - name: bxw
+          mountPath: /opt/starrocks/be/storage
+      volumes:
+      - name: bxw
+        persistentVolumeClaim: {claimName: bxw}
+  volumeClaimTemplates:
+  - metadata:
+      name: bxw
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: shared
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-starrocks
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      containers:
+      - name: dbms
+        # placeholder SUT (client pod; data lives in the BEs, the catalog in the FE): the FE image
+        # brings mysql and curl; bexhoma keeps these resources (sut_role placeholder)
+        image: starrocks/fe-ubuntu:4.1.8
+        # /tmp/bexhoma-attach-be.sh <host>: register a BE at the FE (BEXHOMA_SUT_NAME is the SUT
+        # service), unless the catalog already has it (a reused volume), then wait until it is alive
+        command:
+          - bash
+          - -ec
+          - |
+            cat > /tmp/bexhoma-attach-be.sh <<'EOF'
+            #!/bin/bash
+            host="$1"
+            fe="mysql -h $BEXHOMA_SUT_NAME -P 9091 -uroot -N --batch"
+            for i in $(seq 1 60); do
+              backends=$($fe -e "SHOW BACKENDS" 2>/dev/null) && break
+              echo "waiting for the FE"
+              sleep 2
+            done
+            if echo "$backends" | awk -F'\t' '{print $2}' | grep -qxF "$host"; then
+              echo "backend $host is registered already"
+            else
+              $fe -e "ALTER SYSTEM ADD BACKEND '$host:9050'" || exit 1
+              echo "backend $host registered"
+            fi
+            for i in $(seq 1 60); do
+              alive=$($fe -e "SHOW BACKENDS" | awk -F'\t' -v h="$host" '$2 == h {print $9}')
+              if [ "$alive" = "true" ]; then
+                echo "backend $host is alive"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "backend $host is not alive"
+            exit 1
+            EOF
+            chmod +x /tmp/bexhoma-attach-be.sh
+            while true; do sleep 10; done
+        resources:
+          limits: {cpu: 1000m, memory: 1Gi}
+          requests: {cpu: 250m, memory: 512Mi}

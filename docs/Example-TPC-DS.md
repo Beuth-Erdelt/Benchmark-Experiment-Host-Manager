@@ -455,7 +455,7 @@ usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                 [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                 [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                 [--set SETS]
-                [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,DB2} ...]]
+                [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,DB2} ...]]
                 [-xlit LIMIT_IMPORT_TABLE] [-xdt] [-xqr NUM_RUN]
                 [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis] [-xcol] [-xrcp]
                 [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
@@ -629,7 +629,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,DB2} ...], --dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,DB2} ...]
+  -dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,DB2} ...], --dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,DB2} ...]
                         one or more DBMS engines to test
   -xlit LIMIT_IMPORT_TABLE, --xlimit-import-table LIMIT_IMPORT_TABLE
                         import only this table (useful for partial re-loads)

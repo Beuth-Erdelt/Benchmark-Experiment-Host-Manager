@@ -4,7 +4,8 @@ Tests for StarRocks (issue #822).
 The template runs the all-in-one image (one frontend and one backend); the
 loaders send Stream Load per file. The tables need a key model, a sort key and
 a distribution at creation; the queries are the PostgreSQL variants plus a few
-StarRocks variants.
+StarRocks variants. StarRocksCluster runs the frontend and the backends
+(workers) as StatefulSets of their own, with the scripts of StarRocks.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -15,6 +16,8 @@ import ast
 import itertools
 import os
 import re
+import shutil
+import subprocess
 import unittest
 
 import yaml
@@ -227,10 +230,114 @@ class StarRocksQueriesTest(unittest.TestCase):
     def test_not_part_of_the_default_runs(self):
         from bexhoma.system_descriptors import compatible_dockers, default_dockers, load_dockers
         dockers = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+        for docker, benchmark in itertools.product(('StarRocks', 'StarRocksCluster'), ('tpch', 'tpcds', 'ssb')):
+            with self.subTest(docker=docker, benchmark=benchmark):
+                self.assertIn(docker, compatible_dockers(dockers, benchmark))
+                self.assertNotIn(docker, default_dockers(dockers, benchmark))
+
+
+def _cluster_template():
+    with open(os.path.join(_REPO, 'k8s', 'deploymenttemplate-StarRocksCluster.yml'), encoding='utf-8') as f:
+        return list(yaml.safe_load_all(f))
+
+
+def _dbms_container(document):
+    return [c for c in document['spec']['template']['spec']['containers'] if c['name'] == 'dbms'][0]
+
+
+class StarRocksClusterTest(unittest.TestCase):
+    """FE StatefulSet, BE StatefulSet (the workers) and a placeholder SUT that registers the BEs."""
+
+    def setUp(self):
+        self.docker = _config()['dockers']['StarRocksCluster']
+        self.single = _config()['dockers']['StarRocks']
+        self.documents = _cluster_template()
+        self.statefulsets = {d['metadata']['labels']['component']: d for d in self.documents if d['kind'] == 'StatefulSet'}
+        self.services = {d['metadata']['labels']['component']: d for d in self.documents if d['kind'] == 'Service'}
+        self.placeholder = [d for d in self.documents if d['kind'] == 'Deployment'][0]
+
+    def test_components(self):
+        self.assertEqual(set(self.statefulsets), {'fe', 'worker'})
+        self.assertEqual(set(self.services), {'sut', 'fe', 'worker'})
+        version = self.docker['template']['version']
+        self.assertEqual(version, self.single['template']['version'])
+        self.assertEqual(_dbms_container(self.statefulsets['fe'])['image'], 'starrocks/fe-ubuntu:' + version)
+        self.assertEqual(_dbms_container(self.statefulsets['worker'])['image'], 'starrocks/be-ubuntu:' + version)
+        # the placeholder needs mysql, which the FE image brings
+        self.assertEqual(_dbms_container(self.placeholder)['image'], 'starrocks/fe-ubuntu:' + version)
+        # the SUT has no volume of its own: the FE's catalog and the BEs' tablets are on their own volumes
+        self.assertFalse([d for d in self.documents if d['kind'] == 'PersistentVolumeClaim'])
+        for component, path in (('fe', '/opt/starrocks/fe/meta'), ('worker', '/opt/starrocks/be/storage')):
+            statefulset = self.statefulsets[component]
+            with self.subTest(component=component):
+                self.assertEqual(statefulset['spec']['volumeClaimTemplates'][0]['metadata']['name'], 'bxw')
+                self.assertEqual([(m['name'], m['mountPath']) for m in _dbms_container(statefulset)['volumeMounts']],
+                                 [('bxw', path)])
+                # headless, published before ready: the names resolve while the cluster forms
+                service = self.services[component]
+                self.assertEqual(service['spec']['clusterIP'], 'None')
+                self.assertTrue(service['spec']['publishNotReadyAddresses'])
+        self.assertEqual(self.docker['datadir'], '/opt/starrocks/be/storage/')
+
+    def test_fqdn_mode_and_env_to_config(self):
+        fe = _dbms_container(self.statefulsets['fe'])['command'][2]
+        be = _dbms_container(self.statefulsets['worker'])['command'][2]
+        self.assertTrue(fe.rstrip().endswith('exec /opt/starrocks/fe/bin/start_fe.sh --host_type FQDN'))
+        self.assertTrue(be.rstrip().endswith('exec /opt/starrocks/be/bin/start_be.sh'))
+        self.assertIn('SR_FE_*) echo "${var#SR_FE_} = ${!var}" >> /opt/starrocks/fe/conf/fe.conf', fe)
+        self.assertIn('SR_BE_*) echo "${var#SR_BE_} = ${!var}" >> /opt/starrocks/be/conf/be.conf', be)
+
+    def test_sut_service_routes_to_the_fe(self):
+        service = self.services['sut']
+        self.assertEqual(service['spec']['selector']['component'], 'fe')
+        ports = {p['name']: (p['port'], p['targetPort']) for p in service['spec']['ports']}
+        # the loaders of StarRocks send Stream Load to port 8040 of the service: here the FE,
+        # which redirects to a BE; 8030 is the FE's schema API (TPC-DS loader)
+        self.assertEqual(ports, {'port-dbms': (9091, 9030), 'port-sut-fe-http': (8030, 8030),
+                                 'port-sut-stream-load': (8040, 8030)})
         for benchmark in ('tpch', 'tpcds', 'ssb'):
+            entry, single = self.docker['benchmarks'][benchmark], self.single['benchmarks'][benchmark]
             with self.subTest(benchmark=benchmark):
-                self.assertIn('StarRocks', compatible_dockers(dockers, benchmark))
-                self.assertNotIn('StarRocks', default_dockers(dockers, benchmark))
+                self.assertEqual(entry['loading_template'], single['loading_template'])
+                self.assertEqual(entry['loading_parameters'], {'STARROCKS_HTTP_PORT': '8040'})
+                self.assertEqual(entry['reset_scripts'], single['reset_scripts'])
+        self.assertEqual(self.docker['benchmarks']['tpch']['refresh_template'],
+                         self.single['benchmarks']['tpch']['refresh_template'])
+
+    def test_registration_script(self):
+        """attachWorker runs the script the placeholder writes; it skips a BE the catalog already has."""
+        command = _dbms_container(self.placeholder)['command'][2]
+        script = re.search(r"cat > /tmp/bexhoma-attach-be.sh <<'EOF'\n(.*?)\nEOF\n", command, re.S).group(1)
+        self.assertEqual(self.docker['attachWorker'], 'bash /tmp/bexhoma-attach-be.sh {worker}.{service_sut}')
+        self.assertIn("ALTER SYSTEM ADD BACKEND '$host:9050'", script)
+        self.assertIn('grep -qxF "$host"', script)
+        # column 2 of SHOW BACKENDS is the host, column 9 Alive (tab separated: LastStartTime has a blank)
+        self.assertIn("awk -F'\\t' '{print $2}'", script)
+        self.assertIn("awk -F'\\t' -v h=\"$host\" '$2 == h {print $9}'", script)
+        self.assertIn('$BEXHOMA_SUT_NAME -P 9091', script)
+        self.assertTrue(command.rstrip().endswith('while true; do sleep 10; done'))
+        bash = shutil.which('bash')
+        if bash and 'system32' not in bash.lower():
+            result = subprocess.run([bash, '-n'], input=script, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_entry(self):
+        self.assertTrue(self.docker['workers'])
+        self.assertEqual(self.docker['base_system'], 'StarRocks')
+        self.assertEqual(self.docker['sut_attributes'],
+                         {'sut_role': 'placeholder', 'monitoring_sut': False, 'script_target': 'workers',
+                          'data_components': ['worker'], 'resources': {'replicas_fe': 1}})
+        # no $ in commands bexhoma runs through a shell (a local shell might expand it)
+        for key in ('loadData', 'attachWorker'):
+            self.assertNotIn('$', self.docker[key])
+        self.assertIn('-h {service_name} -P9091', self.docker['loadData'])
+        self.assertEqual(self.docker['template']['JDBC'], self.single['template']['JDBC'])
+        self.assertEqual(self.docker['template']['init_SQL'], self.single['template']['init_SQL'])
+        self.assertEqual(self.docker['template']['dialect'], 'PostgreSQL')
+        discovery = self.docker['monitor']['worker']['discovery_config']
+        self.assertIn('regex: bexhoma;fe;StarRocksCluster', discovery)
+        self.assertIn('regex: bexhoma;worker;StarRocksCluster', discovery)
+        self.assertEqual(self.docker['monitor']['worker']['metrics'], 'starrocks')
 
 
 if __name__ == '__main__':

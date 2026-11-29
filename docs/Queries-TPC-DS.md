@@ -58,7 +58,7 @@ A query is overridden for a system when the connection name starts with the over
 or when the connection's `dialect` equals it. MariaDB and MySQL connections both have the dialect `MySQL`, but a
 `mariadb-…` connection also matches the `MariaDB` key, so the two can run different SQL.
 A `mariadbcs-…` connection (MariaDB ColumnStore) matches the keys `MariaDB` and `MariaDBCS`; the last key in the query wins, so `MariaDBCS` comes last.
-StarRocks has the dialect `PostgreSQL`, and a `starrocks-…` connection also matches the key `StarRocks`.
+StarRocks and StarRocksCluster have the dialect `PostgreSQL`, and their connections (`starrocks-…`, `starrockscluster-…`) also match the key `StarRocks`.
 
 52 queries carry a `'DBMS'` key with dialect-specific SQL for one or more systems:
 

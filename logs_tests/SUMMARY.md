@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**414 passed, 0 failed, 1 warn, 0 unchecked** (415 runs)
+**418 passed, 0 failed, 1 warn, 0 unchecked** (419 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -223,6 +223,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_random.log | Example-SSB.md | 2026-11-13 | 0.11.17 | 421s |  |
 | passed | docs_ssb_starrocks.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 410s |  |
 | passed | docs_ssb_starrocks_flat.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 429s |  |
+| passed | docs_ssb_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 548s |  |
 | passed | docs_ssb_storage.log | Example-SSB.md | 2026-11-13 | 0.11.17 | 706s |  |
 | passed | docs_tpcds_clickhouse.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 385s |  |
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
@@ -255,6 +256,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_postgresql_storage.log | Example-TPC-DS.md | 2026-11-13 | 0.11.17 | 1076s |  |
 | passed | docs_tpcds_postgresql_throughput.log | Example-TPC-DS.md | 2026-11-13 | 0.11.17 | 853s |  |
 | passed | docs_tpcds_starrocks.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 453s |  |
+| passed | docs_tpcds_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 466s |  |
 | passed | docs_tpch_citus.log | Example-Citus.md | 2026-10-24 | 0.11.8 | 1010s |  |
 | passed | docs_tpch_citus_columnar.log | Example-Citus.md | 2026-11-02 | 0.11.12 | 2507s |  |
 | passed | docs_tpch_citus_refresh.log | Example-Citus.md | 2026-11-07 | 0.11.13 | 934s |  |
@@ -329,6 +331,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_starrocks_monitoring.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 513s |  |
 | passed | docs_tpch_starrocks_refresh.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 432s |  |
 | passed | docs_tpch_starrocks_storage.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 745s |  |
+| passed | docs_tpch_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 894s |  |
+| passed | docs_tpch_starrockscluster_copies.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 696s |  |
 | passed | docs_ycsb_cassandra.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 297s |  |
 | passed | docs_ycsb_cassandra_cluster.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 535s |  |
 | passed | docs_ycsb_cassandra_monitoring.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 452s |  |
