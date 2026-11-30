@@ -419,6 +419,43 @@ class SutPodsTest(unittest.TestCase):
         self.assertEqual(e._test_results[0][0], test_status.WARNING)
         self.assertIn('CPU, Cores', e._test_results[0][1])
 
+    def test_failed_probes_are_named(self) -> None:
+        """A failed probe (None) is told apart from an empty value, also beyond RAM/CPU/cores/node (#1003)."""
+        e = experiment()
+        e._test_host_info_complete([self.connection('u1', RAM=None, volume_size=None, volume_used=None,
+                                                    hugepages_total=0, disk=None)])
+        self.assertEqual(e._test_results[0][0], test_status.WARNING)
+        self.assertIn('RAM (probe failed), disk (probe failed), volume_size (probe failed), '
+                      'volume_used (probe failed)', e._test_results[0][1])
+        self.assertNotIn('hugepages_total', e._test_results[0][1])
+
+    def test_summary_hides_failed_probes(self) -> None:
+        """The summary prints known host values only, a failed probe (None) is left out (#1003)."""
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, '42'))
+            workload = {'name': 'w', 'type': 't', 'intro': 'i', 'info': 'x', 'monitoring_components': {}}
+            connection = self.connection('u1', disk=None, volume_size='100G')
+            connection['parameter']['dockerimage'] = 'postgres'
+            connection['sut'] = [{'RAM': 1, 'disk': None, 'node': 'n2'}]
+            with open(os.path.join(folder, '42', 'queries.config'), 'w') as file:
+                file.write(str(workload))
+            with open(os.path.join(folder, '42', 'connections.config'), 'w') as file:
+                file.write(str([connection]))
+            e = experiment()
+            e.cluster = mock.Mock(config={'benchmarker': {'resultfolder': folder}})
+            with mock.patch('builtins.print') as printed:
+                e.show_summary_header()
+        lines = [str(call.args[0]) for call in printed.call_args_list if call.args]
+        self.assertIn('  * volume_size:100G', lines)
+        self.assertIn('    * node:n2', lines)
+        self.assertFalse([line for line in lines if 'disk' in line or 'None' in line])
+
+    def test_no_volume_is_complete(self) -> None:
+        """Ephemeral storage has no volume: empty, not a failed probe."""
+        e = experiment()
+        e._test_host_info_complete([self.connection('u1', volume_size='', volume_used='', datadisk=0)])
+        self.assertEqual(e._test_results, [(True, 'Host information complete')])
+
 
 class ConfiguredAmountTest(unittest.TestCase):
     """S7: a run shorter than configured fails."""
