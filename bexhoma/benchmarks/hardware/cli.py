@@ -44,15 +44,14 @@ SOCKPERF_MODE_CHOICES = {'pp', 'ul'}
 SOCKPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
 NETPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
 
-def main() -> None:  # noqa: C901 - split in #1014
-    """Run the entry script with the command line in ``sys.argv``."""
+def _make_parser() -> argparse.ArgumentParser:
+    """The command line of the hardware entry script."""
     description = """Run Hardware (fio/sysbench/sockperf/netperf) benchmarks against a SUT in Kubernetes.
     Controls fio workload shape (read/write pattern, block size, queue depth, engine),
     selects sysbench for CPU/memory benchmarking, sockperf for single-connection network
     latency/throughput benchmarking under a controlled send rate, or netperf for
     many-concurrent-connection request/response (TCP_RR/UDP_RR) network benchmarking.
     """
-    # argparse
     parser = argparse.ArgumentParser(description=description, parents=[make_base_parser()])
     parser.add_argument('mode', help='experiment phase: start SUT only, run the benchmark, or summarize results', choices=['run', 'start', 'summary'])
     parser.add_argument('-dbms', '--dbms', help='hardware target(s) to test', choices=['Hardware'], default=[], nargs='*')
@@ -72,7 +71,162 @@ def main() -> None:  # noqa: C901 - split in #1014
     parser.add_argument('-xsps', '--xsockperf-msgsize', help='comma-separated message payload sizes in bytes to sweep', default='64', dest='sockperf_msgsize')
     parser.add_argument('-xspp', '--xsockperf-protocol', help='comma-separated sockperf protocols to sweep, each in {tcp, udp}', default='udp', dest='sockperf_protocol')
     parser.add_argument('-xnpp', '--xnetperf-protocol', help='comma-separated netperf protocols to sweep, each in {tcp, udp} (selects TCP_RR/UDP_RR)', default='tcp', dest='netperf_protocol')
-    # evaluate args
+    return parser
+
+
+def _split_choices(parser: argparse.ArgumentParser, value: str, flag: str, choices: set) -> list:
+    """Split a comma-separated list of strings; a value not in ``choices`` is a parser error.
+
+    argparse ``choices`` cannot check a comma-separated list.
+    """
+    values = value.split(",")
+    invalid = [v for v in values if v not in choices]
+    if invalid:
+        parser.error(f"{flag}: invalid choice(s) {invalid}, must be one of {sorted(choices)}")
+    return values
+
+
+def _sweep_axes(parser: argparse.ArgumentParser, args: argparse.Namespace, experiment) -> dict:
+    """The values of every sweep axis, checked.
+
+    iodepth/fsync/fdatasync/rwmixread/msgsize are numeric (get_parameter_as_list
+    casts to int); rw/blocksize/engine/overwrite, the sockperf mode/protocol and
+    the netperf protocol are strings, and mps mixes numbers with the literal "max".
+
+    :return: Axis name -> list of values, in the order of the nested sweep.
+    :rtype: dict
+    """
+    axes = {
+        'num_benchmarking_pods': experiment.get_parameter_as_list('num_benchmarking_pods'),
+        'num_benchmarking_threads': experiment.get_parameter_as_list('num_benchmarking_threads'),
+        'fio_iodepth': experiment.get_parameter_as_list('fio_iodepth'),
+        'fio_fsync': experiment.get_parameter_as_list('fio_fsync'),
+        'fio_fdatasync': experiment.get_parameter_as_list('fio_fdatasync'),
+        'fio_rwmixread': experiment.get_parameter_as_list('fio_rwmixread'),
+        'fio_bs': args.fio_bs.split(","),
+    }
+    axes['fio_rw'] = _split_choices(parser, args.fio_rw, '-xfrw', FIO_RW_CHOICES)
+    axes['fio_engine'] = _split_choices(parser, args.fio_engine, '-xfe', FIO_ENGINE_CHOICES)
+    # overwrite is a 0/1 flag, split as strings so that an invalid value is a
+    # parser error instead of get_parameter_as_list's int() ValueError
+    axes['fio_overwrite'] = _split_choices(parser, args.fio_overwrite, '-xfow', FIO_OVERWRITE_CHOICES)
+    axes['sockperf_msgsize'] = experiment.get_parameter_as_list('sockperf_msgsize')
+    axes['sockperf_mode'] = _split_choices(parser, args.sockperf_mode, '-xspm', SOCKPERF_MODE_CHOICES)
+    axes['sockperf_protocol'] = _split_choices(parser, args.sockperf_protocol, '-xspp', SOCKPERF_PROTOCOL_CHOICES)
+    axes['sockperf_mps'] = args.sockperf_mps.split(",")
+    invalid_sockperf_mps = [value for value in axes['sockperf_mps'] if value != 'max' and not value.isdigit()]
+    if invalid_sockperf_mps:
+        parser.error(f"-xspr: invalid choice(s) {invalid_sockperf_mps}, must be a positive integer or 'max'")
+    axes['netperf_protocol'] = _split_choices(parser, args.netperf_protocol, '-xnpp', NETPERF_PROTOCOL_CHOICES)
+    return axes
+
+
+def benchmark_rounds(axes: dict, list_clients: list):
+    """Every combination of the sweep axes, as one benchmark round each.
+
+    The combinations come in the order of nested loops over rw, blocksize,
+    iodepth, engine, fsync, fdatasync, overwrite, rwmixread, the sockperf
+    mode, protocol, message size and rate, the netperf protocol, the threads,
+    the pods and the executors (the last one changes fastest). rwmixread only
+    affects randrw: other patterns run with its first value only.
+
+    -nbt (threads per benchmarking pod) maps to fio's own per-pod numjobs
+    concurrency, the same role -nbt plays for YCSB_THREADCOUNT /
+    BENCHBASE_TERMINALS / HAMMERDB_VUSERS in the other entry scripts, and
+    (via HARDWARE_THREADS) to the number of concurrent netperf TCP_RR/UDP_RR
+    client instances run_netperf.sh launches per pod.
+
+    :param axes: Axis name -> values, see :func:`_sweep_axes`.
+    :param list_clients: Numbers of benchmarker executors (``-ne``).
+    :return: ``(benchmarker pods, parameters)`` per round.
+    :rtype: iterator of tuple
+    """
+    combinations = itertools.product(
+        axes['fio_rw'], axes['fio_bs'], axes['fio_iodepth'], axes['fio_engine'], axes['fio_fsync'],
+        axes['fio_fdatasync'], axes['fio_overwrite'], axes['fio_rwmixread'],
+        axes['sockperf_mode'], axes['sockperf_protocol'], axes['sockperf_msgsize'], axes['sockperf_mps'],
+        axes['netperf_protocol'],
+        axes['num_benchmarking_threads'], axes['num_benchmarking_pods'], list_clients)
+    for (fio_rw, fio_bs, fio_iodepth, fio_engine, fio_fsync, fio_fdatasync, fio_overwrite, fio_rwmixread,
+         sockperf_mode, sockperf_protocol, sockperf_msgsize, sockperf_mps, netperf_protocol,
+         benchmarking_threads, benchmarking_pods, num_executor) in combinations:
+        if fio_rw != 'randrw' and fio_rwmixread != axes['fio_rwmixread'][0]:
+            continue
+        benchmarking_threads_per_pod = int(benchmarking_threads / benchmarking_pods)
+        yield num_executor * benchmarking_pods, dict(
+            HARDWARE_FIO_RW=fio_rw,
+            HARDWARE_FIO_BS=fio_bs,
+            HARDWARE_FIO_IODEPTH=str(fio_iodepth),
+            HARDWARE_FIO_ENGINE=fio_engine,
+            HARDWARE_FIO_FSYNC=str(fio_fsync),
+            HARDWARE_FIO_FDATASYNC=str(fio_fdatasync),
+            HARDWARE_FIO_OVERWRITE=fio_overwrite,
+            HARDWARE_FIO_RWMIXREAD=str(fio_rwmixread),
+            HARDWARE_FIO_NUMJOBS=str(benchmarking_threads_per_pod),
+            # HARDWARE_THREADS is sysbench's own thread count (--threads) and
+            # netperf's concurrent-instance count; not read by run_fio.sh
+            HARDWARE_THREADS=str(benchmarking_threads_per_pod),
+            # HARDWARE_SOCKPERF_*/HARDWARE_NETPERF_* are only read by
+            # run_sockperf.sh/run_netperf.sh; harmless for fio/sysbench rounds,
+            # same convention as HARDWARE_FIO_*/HARDWARE_THREADS
+            HARDWARE_SOCKPERF_MODE=sockperf_mode,
+            HARDWARE_SOCKPERF_PROTOCOL=sockperf_protocol,
+            HARDWARE_SOCKPERF_MSGSIZE=str(sockperf_msgsize),
+            HARDWARE_SOCKPERF_MPS=str(sockperf_mps),
+            HARDWARE_NETPERF_PROTOCOL=netperf_protocol,
+        )
+
+
+def _add_rounds(config, axes: dict, list_clients: list, tenant_parameters: dict) -> None:
+    """Add every round of the sweep to a configuration.
+
+    :param tenant_parameters: Parameters of a container tenant, added to every round.
+    """
+    executor_list = []
+    for executors, parameters in benchmark_rounds(axes, list_clients):
+        executor_list.append(executors)
+        config.add_benchmarking_parameters(**parameters, **tenant_parameters)
+    config.add_benchmark_list(executor_list)
+
+
+def _add_configurations(experiment, axes: dict, list_clients: list) -> None:
+    """Add the hardware target: one configuration, or one per container tenant."""
+    if experiment.tenant_per == 'container':
+        # One SutConfiguration (one SUT pod) per tenant, all sharing the
+        # same -rc/-lc/-rnn snapshot (set on experiment.resources before
+        # this loop runs), so -mtn N pins N independent, identically
+        # CPU-limited SUT pods onto the same node for co-located
+        # noisy-neighbor testing. BEXHOMA_TENANT_BY=container makes every
+        # tenant's benchmarker pod wait on the shared
+        # bexhoma-benchmarker-podcount-exp-<code> counter (see
+        # experiments/base.py work_benchmark_list()), so all tenants'
+        # sysbench/fio runs start at the same synchronized instant instead
+        # of drifting apart with each pod's own scheduling/startup jitter.
+        for tenant in range(experiment.num_tenants):
+            config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
+            # PVC name mirrors the tenant naming used by benchbase.py/ycsb.py
+            # ('{docker}-{tenant}-{num_tenants}'), so each tenant's SUT gets
+            # its own volume instead of colliding on the shared 'hardware' one.
+            config.set_storage(storageConfiguration=f'hardware-{tenant}-{config.num_tenants}')
+            _add_rounds(config, axes, list_clients, dict(
+                BEXHOMA_TENANT_BY=config.tenant_per,
+                BEXHOMA_TENANT_NUM=config.num_tenants,
+                BEXHOMA_TENANT_ID=tenant,
+            ))
+        return
+    config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
+    # storageClassName follows -rst as usual (defaults to None — no PVC,
+    # /database lives in the SUT container's own ephemeral storage; see
+    # images/hardware/sut/Dockerfile, which bakes the directory in so it
+    # exists either way). Pass -rst explicitly to benchmark real PVC-backed
+    # storage instead.
+    config.set_storage(storageConfiguration='hardware')
+    _add_rounds(config, axes, list_clients, {})
+
+
+def main() -> None:
+    """Run the entry script with the command line in ``sys.argv``."""
+    parser = _make_parser()
     args = parser.parse_args()
     # sockperf runs one client per pod and ignores the thread count
     if args.hardware_type != 'sockperf':
@@ -81,99 +235,30 @@ def main() -> None:  # noqa: C901 - split in #1014
             parser.error(reason)
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
-    if args.debug:
         logger_bexhoma = logging.getLogger('bexhoma')
         logger_bexhoma.setLevel(logging.DEBUG)
-    ##############
-    ### set parameters
-    ##############
     command_args = vars(args)
-    ##############
-    ### workflow parameters
-    ##############
-    # start with old experiment?
-    code = args.experiment
-    # only create testbed or also run a benchmark?
-    # timeout of a benchmark
     timeout = int(args.timeout)
-    # how often to repeat experiment?
     num_experiment_to_apply = int(args.num_config)
     # configure number of parallel benchmarker pods per config
-    list_clients = args.num_query_executors.split(",")
-    if len(list_clients) > 0:
-        list_clients = [int(x) for x in list_clients if len(x) > 0]
-    else:
-        list_clients = []
-    ##############
-    ### specific to: Hardware
-    ##############
-    hardware_type = args.hardware_type
-    ##############
-    ### set cluster
-    ##############
-    aws = args.aws
-    if aws:
+    list_clients = [int(x) for x in args.num_query_executors.split(",") if len(x) > 0]
+    if args.aws:
         cluster = clusters.AWS(context=args.context)
     else:
         cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    # set experiment
-    if code is None:
-        code = cluster.code
-    ##############
-    ### prepare and configure experiment
-    ##############
-    experiment = HardwareExperiment(cluster=cluster, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply)
+    # start with old experiment?
+    code = args.experiment if args.experiment is not None else cluster.code
+    experiment = HardwareExperiment(cluster=cluster, timeout=timeout, code=code,
+                                    num_experiment_to_apply=num_experiment_to_apply)
     if args.max_sut_experiment is not None:
         experiment.max_sut = int(args.max_sut_experiment)
     experiment.prometheus_interval = "10s"
     experiment.prometheus_timeout = "10s"
     experiment.prepare_testbed(command_args)
-    num_benchmarking_pods = experiment.get_parameter_as_list('num_benchmarking_pods')
-    num_benchmarking_threads = experiment.get_parameter_as_list('num_benchmarking_threads')
-    # sweep axes: iodepth/fsync/rwmixread are numeric (get_parameter_as_list casts to int),
-    # rw/blocksize/engine are strings and are validated by hand since argparse `choices`
-    # cannot validate a comma-separated string
-    list_fio_iodepth = experiment.get_parameter_as_list('fio_iodepth')
-    list_fio_fsync = experiment.get_parameter_as_list('fio_fsync')
-    list_fio_fdatasync = experiment.get_parameter_as_list('fio_fdatasync')
-    list_fio_rwmixread = experiment.get_parameter_as_list('fio_rwmixread')
-    list_fio_rw = args.fio_rw.split(",")
-    list_fio_bs = args.fio_bs.split(",")
-    list_fio_engine = args.fio_engine.split(",")
-    # overwrite is a 0/1 flag, split as strings (like rw/engine) so that an invalid
-    # value is a parser error instead of get_parameter_as_list's int() ValueError
-    list_fio_overwrite = args.fio_overwrite.split(",")
-    invalid_fio_rw = [value for value in list_fio_rw if value not in FIO_RW_CHOICES]
-    if invalid_fio_rw:
-        parser.error(f"-xfrw: invalid choice(s) {invalid_fio_rw}, must be one of {sorted(FIO_RW_CHOICES)}")
-    invalid_fio_engine = [value for value in list_fio_engine if value not in FIO_ENGINE_CHOICES]
-    if invalid_fio_engine:
-        parser.error(f"-xfe: invalid choice(s) {invalid_fio_engine}, must be one of {sorted(FIO_ENGINE_CHOICES)}")
-    invalid_fio_overwrite = [value for value in list_fio_overwrite if value not in FIO_OVERWRITE_CHOICES]
-    if invalid_fio_overwrite:
-        parser.error(f"-xfow: invalid choice(s) {invalid_fio_overwrite}, must be one of {sorted(FIO_OVERWRITE_CHOICES)}")
-    # msgsize is numeric (get_parameter_as_list casts to int); mode/protocol are
-    # strings and mps mixes numeric values with the literal "max", so all three
-    # are hand-split/validated, same as fio's rw/engine above
-    list_sockperf_msgsize = experiment.get_parameter_as_list('sockperf_msgsize')
-    list_sockperf_mode = args.sockperf_mode.split(",")
-    list_sockperf_mps = args.sockperf_mps.split(",")
-    list_sockperf_protocol = args.sockperf_protocol.split(",")
-    invalid_sockperf_mode = [value for value in list_sockperf_mode if value not in SOCKPERF_MODE_CHOICES]
-    if invalid_sockperf_mode:
-        parser.error(f"-xspm: invalid choice(s) {invalid_sockperf_mode}, must be one of {sorted(SOCKPERF_MODE_CHOICES)}")
-    invalid_sockperf_protocol = [value for value in list_sockperf_protocol if value not in SOCKPERF_PROTOCOL_CHOICES]
-    if invalid_sockperf_protocol:
-        parser.error(f"-xspp: invalid choice(s) {invalid_sockperf_protocol}, must be one of {sorted(SOCKPERF_PROTOCOL_CHOICES)}")
-    invalid_sockperf_mps = [value for value in list_sockperf_mps if value != 'max' and not value.isdigit()]
-    if invalid_sockperf_mps:
-        parser.error(f"-xspr: invalid choice(s) {invalid_sockperf_mps}, must be a positive integer or 'max'")
-    list_netperf_protocol = args.netperf_protocol.split(",")
-    invalid_netperf_protocol = [value for value in list_netperf_protocol if value not in NETPERF_PROTOCOL_CHOICES]
-    if invalid_netperf_protocol:
-        parser.error(f"-xnpp: invalid choice(s) {invalid_netperf_protocol}, must be one of {sorted(NETPERF_PROTOCOL_CHOICES)}")
+    axes = _sweep_axes(parser, args, experiment)
+    hardware_type = args.hardware_type
     # add labels about the use case
     experiment.set_additional_labels(
         usecase="hardware",
@@ -185,161 +270,8 @@ def main() -> None:  # noqa: C901 - split in #1014
         HARDWARE_SIZE=str(args.hardware_size),
         HARDWARE_DURATION=str(args.hardware_duration),
     )
-    ##############
-    ### add configs of hardware targets to be tested
-    ##############
     if "Hardware" in args.dbms or len(args.dbms) == 0:
-        if experiment.tenant_per == 'container':
-            # One SutConfiguration (one SUT pod) per tenant, all sharing the
-            # same -rc/-lc/-rnn snapshot (set on experiment.resources before
-            # this loop runs), so -mtn N pins N independent, identically
-            # CPU-limited SUT pods onto the same node for co-located
-            # noisy-neighbor testing. BEXHOMA_TENANT_BY=container makes every
-            # tenant's benchmarker pod wait on the shared
-            # bexhoma-benchmarker-podcount-exp-<code> counter (see
-            # experiments/base.py work_benchmark_list()), so all tenants'
-            # sysbench/fio runs start at the same synchronized instant instead
-            # of drifting apart with each pod's own scheduling/startup jitter.
-            for tenant in range(experiment.num_tenants):
-                config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
-                # PVC name mirrors the tenant naming used by benchbase.py/ycsb.py
-                # ('{docker}-{tenant}-{num_tenants}'), so each tenant's SUT gets
-                # its own volume instead of colliding on the shared 'hardware' one.
-                config.set_storage(
-                    storageConfiguration=f'hardware-{tenant}-{config.num_tenants}'
-                )
-                executor_list = []
-                for fio_rw in list_fio_rw:
-                    for fio_bs in list_fio_bs:
-                        for fio_iodepth in list_fio_iodepth:
-                            for fio_engine in list_fio_engine:
-                                for fio_fsync in list_fio_fsync:
-                                    # overwrite shares the fdatasync loop level to keep the pyramid's depth
-                                    for fio_fdatasync, fio_overwrite in itertools.product(list_fio_fdatasync, list_fio_overwrite):
-                                        for fio_rwmixread in list_fio_rwmixread:
-                                            # rwmixread only affects randrw; skip redundant rounds otherwise
-                                            if fio_rw != 'randrw' and fio_rwmixread != list_fio_rwmixread[0]:
-                                                continue
-                                            # sockperf's 4 sweep axes and netperf's protocol axis are combined via
-                                            # itertools.product instead of 5 more nested for-loops, to keep this
-                                            # already-deep pyramid readable
-                                            sockperf_combinations = itertools.product(
-                                                list_sockperf_mode, list_sockperf_protocol,
-                                                list_sockperf_msgsize, list_sockperf_mps,
-                                                list_netperf_protocol,
-                                            )
-                                            for sockperf_mode, sockperf_protocol, sockperf_msgsize, sockperf_mps, netperf_protocol in sockperf_combinations:
-                                                for benchmarking_threads in num_benchmarking_threads:
-                                                    for benchmarking_pods in num_benchmarking_pods:
-                                                        for num_executor in list_clients:
-                                                            benchmarking_pods_scaled = num_executor * benchmarking_pods
-                                                            # -nbt (threads per benchmarking pod) maps to fio's own per-pod
-                                                            # numjobs concurrency, same role -nbt plays for YCSB_THREADCOUNT /
-                                                            # BENCHBASE_TERMINALS / HAMMERDB_VUSERS in the other entry scripts,
-                                                            # and (via HARDWARE_THREADS) the number of concurrent netperf
-                                                            # TCP_RR/UDP_RR client instances run_netperf.sh launches per pod.
-                                                            benchmarking_threads_per_pod = int(benchmarking_threads / benchmarking_pods)
-                                                            executor_list.append(benchmarking_pods_scaled)
-                                                            config.add_benchmarking_parameters(
-                                                                HARDWARE_FIO_RW=fio_rw,
-                                                                HARDWARE_FIO_BS=fio_bs,
-                                                                HARDWARE_FIO_IODEPTH=str(fio_iodepth),
-                                                                HARDWARE_FIO_ENGINE=fio_engine,
-                                                                HARDWARE_FIO_FSYNC=str(fio_fsync),
-                                                                HARDWARE_FIO_FDATASYNC=str(fio_fdatasync),
-                                                                HARDWARE_FIO_OVERWRITE=fio_overwrite,
-                                                                HARDWARE_FIO_RWMIXREAD=str(fio_rwmixread),
-                                                                HARDWARE_FIO_NUMJOBS=str(benchmarking_threads_per_pod),
-                                                                # HARDWARE_THREADS is sysbench's own thread count
-                                                                # (--threads) and netperf's concurrent-instance count;
-                                                                # harmless duplication for fio runs, where it's simply
-                                                                # not read by run_fio.sh.
-                                                                HARDWARE_THREADS=str(benchmarking_threads_per_pod),
-                                                                # HARDWARE_SOCKPERF_*/HARDWARE_NETPERF_* are only read by
-                                                                # run_sockperf.sh/run_netperf.sh respectively; harmless
-                                                                # duplication for fio/sysbench rounds, same convention as
-                                                                # HARDWARE_FIO_*/HARDWARE_THREADS above.
-                                                                HARDWARE_SOCKPERF_MODE=sockperf_mode,
-                                                                HARDWARE_SOCKPERF_PROTOCOL=sockperf_protocol,
-                                                                HARDWARE_SOCKPERF_MSGSIZE=str(sockperf_msgsize),
-                                                                HARDWARE_SOCKPERF_MPS=str(sockperf_mps),
-                                                                HARDWARE_NETPERF_PROTOCOL=netperf_protocol,
-                                                                BEXHOMA_TENANT_BY=config.tenant_per,
-                                                                BEXHOMA_TENANT_NUM=config.num_tenants,
-                                                                BEXHOMA_TENANT_ID=tenant,
-                                                            )
-                config.add_benchmark_list(executor_list)
-        else:
-            config = configurations.default(experiment=experiment, docker='Hardware', alias='Hardware')
-            # storageClassName follows -rst as usual (defaults to None — no PVC,
-            # /database lives in the SUT container's own ephemeral storage; see
-            # images/hardware/sut/Dockerfile, which bakes the directory in so it
-            # exists either way). Pass -rst explicitly to benchmark real PVC-backed
-            # storage instead.
-            config.set_storage(
-                storageConfiguration='hardware'
-            )
-            executor_list = []
-            for fio_rw in list_fio_rw:
-                for fio_bs in list_fio_bs:
-                    for fio_iodepth in list_fio_iodepth:
-                        for fio_engine in list_fio_engine:
-                            for fio_fsync in list_fio_fsync:
-                                # overwrite shares the fdatasync loop level to keep the pyramid's depth
-                                for fio_fdatasync, fio_overwrite in itertools.product(list_fio_fdatasync, list_fio_overwrite):
-                                    for fio_rwmixread in list_fio_rwmixread:
-                                        # rwmixread only affects randrw; skip redundant rounds otherwise
-                                        if fio_rw != 'randrw' and fio_rwmixread != list_fio_rwmixread[0]:
-                                            continue
-                                        # sockperf's 4 sweep axes and netperf's protocol axis are combined via
-                                        # itertools.product instead of 5 more nested for-loops, to keep this
-                                        # already-deep pyramid readable
-                                        sockperf_combinations = itertools.product(
-                                            list_sockperf_mode, list_sockperf_protocol,
-                                            list_sockperf_msgsize, list_sockperf_mps,
-                                            list_netperf_protocol,
-                                        )
-                                        for sockperf_mode, sockperf_protocol, sockperf_msgsize, sockperf_mps, netperf_protocol in sockperf_combinations:
-                                            for benchmarking_threads in num_benchmarking_threads:
-                                                for benchmarking_pods in num_benchmarking_pods:
-                                                    for num_executor in list_clients:
-                                                        benchmarking_pods_scaled = num_executor * benchmarking_pods
-                                                        # -nbt (threads per benchmarking pod) maps to fio's own per-pod
-                                                        # numjobs concurrency, same role -nbt plays for YCSB_THREADCOUNT /
-                                                        # BENCHBASE_TERMINALS / HAMMERDB_VUSERS in the other entry scripts,
-                                                        # and (via HARDWARE_THREADS) the number of concurrent netperf
-                                                        # TCP_RR/UDP_RR client instances run_netperf.sh launches per pod.
-                                                        benchmarking_threads_per_pod = int(benchmarking_threads / benchmarking_pods)
-                                                        executor_list.append(benchmarking_pods_scaled)
-                                                        config.add_benchmarking_parameters(
-                                                            HARDWARE_FIO_RW=fio_rw,
-                                                            HARDWARE_FIO_BS=fio_bs,
-                                                            HARDWARE_FIO_IODEPTH=str(fio_iodepth),
-                                                            HARDWARE_FIO_ENGINE=fio_engine,
-                                                            HARDWARE_FIO_FSYNC=str(fio_fsync),
-                                                            HARDWARE_FIO_FDATASYNC=str(fio_fdatasync),
-                                                            HARDWARE_FIO_OVERWRITE=fio_overwrite,
-                                                            HARDWARE_FIO_RWMIXREAD=str(fio_rwmixread),
-                                                            HARDWARE_FIO_NUMJOBS=str(benchmarking_threads_per_pod),
-                                                            # HARDWARE_THREADS is sysbench's own thread count
-                                                            # (--threads) and netperf's concurrent-instance count;
-                                                            # harmless duplication for fio runs, where it's simply
-                                                            # not read by run_fio.sh.
-                                                            HARDWARE_THREADS=str(benchmarking_threads_per_pod),
-                                                            # HARDWARE_SOCKPERF_*/HARDWARE_NETPERF_* are only read by
-                                                            # run_sockperf.sh/run_netperf.sh respectively; harmless
-                                                            # duplication for fio/sysbench rounds, same convention as
-                                                            # HARDWARE_FIO_*/HARDWARE_THREADS above.
-                                                            HARDWARE_SOCKPERF_MODE=sockperf_mode,
-                                                            HARDWARE_SOCKPERF_PROTOCOL=sockperf_protocol,
-                                                            HARDWARE_SOCKPERF_MSGSIZE=str(sockperf_msgsize),
-                                                            HARDWARE_SOCKPERF_MPS=str(sockperf_mps),
-                                                            HARDWARE_NETPERF_PROTOCOL=netperf_protocol,
-                                                        )
-            config.add_benchmark_list(executor_list)
-    ##############
-    ### branch for workflows
-    ##############
+        _add_configurations(experiment, axes, list_clients)
     sys.exit(experiment.process())
 
 
