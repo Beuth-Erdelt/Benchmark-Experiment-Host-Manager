@@ -46,6 +46,8 @@ from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, OrderedUpload, run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
+from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
+                                  loading_cpu_query)
 
 if TYPE_CHECKING:
     from bexhoma.configurations.base import SutConfiguration
@@ -118,6 +120,9 @@ BENCHMARK_START_TIMEOUT_MINUTES = 15
 #: The loaders of a job wait for each other at a barrier, so one pod that is
 #: never placed leaves the others waiting forever, also without ``-lt``.
 LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES = 15
+
+#: Samples in a row without a CPU value after which the idle check of a load says so.
+LOADING_IDLE_UNKNOWN_WARN = 5
 
 #: Container waiting reasons that mean a loading pod cannot pull its image.
 IMAGE_PULL_WAITING_REASONS = frozenset({'ErrImagePull', 'ImagePullBackOff'})
@@ -274,6 +279,7 @@ class ExperimentBase():
         self.load_durability = LOAD_DURABILITY_DEFAULT                 # durability of the DBMS during the load (-xld): durable, relaxed or unsafe
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
         self.max_loading_minutes: Optional[int] = None                   # abort a configuration that remains in loading after this many minutes; None = no limit
+        self.max_loading_idle_minutes: int = LOADING_IDLE_MINUTES        # abort a load whose SUT and loading pods stay idle this long (-lit); 0 = no check
         self.client = 0                                                 # number of client in benchmarking list - for synching between different configs (multi-tenant container-wise)
         self.num_tenants = 0                                            # number of tenants for multi-tenant experiments
         self.tenant_per = ""                                            # granularity of tenancy: 'container', 'schema', etc.
@@ -918,6 +924,8 @@ class ExperimentBase():
             self.max_experiment_minutes = int(args.experiment_timeout)
         if args.loading_timeout is not None:
             self.max_loading_minutes = int(args.loading_timeout)
+        if getattr(args, 'loading_idle_timeout', None) is not None:
+            self.max_loading_idle_minutes = int(args.loading_idle_timeout)
         multi_tenant_num = int(args.multi_tenant_num)
         multi_tenant_by = args.multi_tenant_by
         multi_tenant_volume = args.multi_tenant_volume
@@ -1091,6 +1099,12 @@ class ExperimentBase():
             self.workload['info'] = self.workload['info']+f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes."
         if self.max_loading_minutes is not None:
             self.workload['info'] = self.workload['info']+f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; diagnostics are captured before teardown."
+        if self.max_loading_idle_minutes > 0 and self.monitoring_active:
+            self.workload['info'] = self.workload['info']+(
+                f"\nLoading of a configuration is aborted when its SUT and loading pods stay idle "
+                f"(below {LOADING_IDLE_CPU_CORES} CPUs) for {self.max_loading_idle_minutes} minutes.")
+        elif self.max_loading_idle_minutes > 0:
+            self.workload['info'] = self.workload['info']+"\nLoading is not checked for idleness: that needs monitoring (-m or -mc)."
         if self.keep_sut:
             self.workload['info'] = self.workload['info']+"\nThe SUT of each configuration's last repetition is kept running after the experiment finishes, unless another configuration waits for its slot."
         elif mode == 'load':
@@ -2423,6 +2437,7 @@ class ExperimentBase():
             return f"Loading of {config.configuration} failed: {fatal}"
         if not config.loading_started or config.loading_finished:
             config.loading_started_at = None
+            config.loading_idle_watch = None
             return None
 
         jobs = self.cluster.get_jobs(
@@ -2438,6 +2453,9 @@ class ExperimentBase():
         reason = self._unschedulable_loading_pod(config, now)
         if reason:
             return reason
+        reason = self._loading_idle_reason(config, now)
+        if reason:
+            return reason
 
         if config.loading_started_at is None:
             config.loading_started_at = now
@@ -2450,6 +2468,58 @@ class ExperimentBase():
                 f"{self.max_loading_minutes} minute timeout"
             )
         return None
+
+    def _loading_idle_reason(self, config: "SutConfiguration", now: datetime) -> Optional[str]:
+        """Return why the load must abort because it makes no progress, or ``None``.
+
+        A load whose SUT and loading pods together stay below
+        :data:`~bexhoma.loading_idle.LOADING_IDLE_CPU_CORES` for
+        :attr:`max_loading_idle_minutes` is taken as stuck (a lock wait, a
+        deadlock, a hung connection): it would never end by itself. Labels and
+        pod states can't tell this apart from a long, healthy step, CPU can (see
+        :mod:`bexhoma.loading_idle`). The CPU is sampled once per
+        :data:`~bexhoma.loading_idle.LOADING_IDLE_SAMPLE_SECONDS`; without
+        monitoring (``-m``/``-mc``) or with ``-lit 0`` nothing is checked.
+
+        :param config: Configuration whose load is checked.
+        :param now: Current time (UTC, naive, as the experiment loop passes it).
+        :return: The abort reason, or ``None``.
+        """
+        if self.max_loading_idle_minutes <= 0 or not self.monitoring_active:
+            return None
+        watch = getattr(config, 'loading_idle_watch', None)
+        if watch is None:
+            watch = IdleWatch(minutes=self.max_loading_idle_minutes)
+            config.loading_idle_watch = watch
+        if not watch.due(now):
+            return None
+        if watch.update(now, self._loading_cpu_cores(config)):
+            return (
+                f"Loading of {config.configuration} made no progress: its SUT and loading pods used less than "
+                f"{watch.cpu_cores} CPUs for {self.max_loading_idle_minutes} minutes (-lit)"
+            )
+        if watch.unknown == LOADING_IDLE_UNKNOWN_WARN:
+            error = getattr(config, 'loading_idle_error', '') or 'no samples of its pods in Prometheus'
+            print(f"{config.configuration:30s}: WARNING - idle check of the load could not read the CPU of its pods "
+                  f"{watch.unknown} times in a row ({error})")
+        return None
+
+    def _loading_cpu_cores(self, config: "SutConfiguration") -> Optional[float]:
+        """CPUs the SUT and loading pods of a configuration use together, or ``None`` when unknown."""
+        from bexhoma import environment
+        pods = []
+        for component in ('sut', 'loading'):
+            pods += self.cluster.get_pods(
+                app=config.appname, component=component, experiment=config.code,
+                configuration=config.configuration) or []
+        if not pods:
+            return None
+        try:
+            result = environment.query_prometheus(self.cluster, loading_cpu_query(pods, self.cluster.namespace))
+        except Exception as exc:
+            config.loading_idle_error = f"{type(exc).__name__}: {exc}"
+            return None
+        return cpu_cores_from_result(result)
 
     def _unschedulable_loading_pod(self, config: "SutConfiguration", now: datetime) -> Optional[str]:
         """Return why the load must abort because a loading pod cannot be placed, or ``None``.

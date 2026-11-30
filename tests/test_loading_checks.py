@@ -505,6 +505,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
     def abort_reason(self, minutes_unschedulable, message='0/5 nodes are available: 1 Too many pods.'):
         e = experiment()
         e.max_loading_minutes = None
+        e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
         e.cluster.get_jobs.return_value = ['job-1']
         e.cluster.get_job_failed.return_value = False
@@ -533,6 +534,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
     def test_pending_but_scheduled_continues(self) -> None:
         e = experiment()
         e.max_loading_minutes = None
+        e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
         e.cluster.get_jobs.return_value = []
         e.cluster.get_pods.return_value = ['loader-pod-1']   # e.g. pulling its image
