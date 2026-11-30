@@ -420,6 +420,39 @@ class HostProbeTest(unittest.TestCase):
             with self.subTest(probe=name):
                 self.assertIsNone(getattr(probe, name)())
 
+    def test_raising_probes_give_none(self) -> None:
+        """A command that raises is a failed probe, not an empty value (#1003)."""
+        probe, _ = _probe({})
+        probe._config.execute_command_in_pod_sut = mock.Mock(side_effect=RuntimeError('stream closed'))
+        with mock.patch('logging.error'):
+            self.assertEqual(probe.get_host_volume(mount_path='/data'), (None, None))
+            probe._config.deployment_infos = {}
+            self.assertEqual(probe.get_host_volume(), (None, None))
+            self.assertIsNone(probe.get_host_cpulist())
+
+    def test_no_volumes_line_is_no_volume(self) -> None:
+        probe, _ = _probe({})
+        probe._config.deployment_infos = {}
+        self.assertEqual(probe.get_host_volume(), ('', ''))
+
+    def test_node_from_kubectl(self) -> None:
+        """Without the API object the node comes from kubectl; unreadable output is unknown (#1003)."""
+        probe, _ = _probe({})
+        kubectl = probe._config.experiment.cluster.kubectl
+        kubectl.return_value = '{"metadata": {"name": "sut-0"}, "spec": {"nodeName": "cl-worker3"}}'
+        self.assertEqual(probe.get_host_node(), 'cl-worker3')
+        kubectl.return_value = '{"metadata": {"name": "sut-1"}, "spec": {"nodeName": "cl-worker3"}}'
+        self.assertIsNone(probe.get_host_node())
+        kubectl.return_value = 'Error from server (NotFound)'
+        self.assertIsNone(probe.get_host_node())
+
+    def test_failed_volume_probe_keeps_the_labels(self) -> None:
+        probe, _ = _probe({})
+        probe._config.experiment.cluster.label_pvc = mock.Mock(return_value=True)
+        probe._label_pvc('pvc-1', None, None)
+        probe._label_pvc('pvc-1', '100G', None)
+        probe._config.experiment.cluster.label_pvc.assert_not_called()
+
     def test_no_data_path_is_zero(self) -> None:
         """Without a known data path there is nothing to measure: 0, not a failed probe."""
         probe, commands = _probe({})

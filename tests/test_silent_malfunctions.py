@@ -429,6 +429,27 @@ class SutPodsTest(unittest.TestCase):
                       'volume_used (probe failed)', e._test_results[0][1])
         self.assertNotIn('hugepages_total', e._test_results[0][1])
 
+    def test_summary_hides_failed_probes(self) -> None:
+        """The summary prints known host values only, a failed probe (None) is left out (#1003)."""
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, '42'))
+            workload = {'name': 'w', 'type': 't', 'intro': 'i', 'info': 'x', 'monitoring_components': {}}
+            connection = self.connection('u1', disk=None, volume_size='100G')
+            connection['parameter']['dockerimage'] = 'postgres'
+            connection['sut'] = [{'RAM': 1, 'disk': None, 'node': 'n2'}]
+            with open(os.path.join(folder, '42', 'queries.config'), 'w') as file:
+                file.write(str(workload))
+            with open(os.path.join(folder, '42', 'connections.config'), 'w') as file:
+                file.write(str([connection]))
+            e = experiment()
+            e.cluster = mock.Mock(config={'benchmarker': {'resultfolder': folder}})
+            with mock.patch('builtins.print') as printed:
+                e.show_summary_header()
+        lines = [str(call.args[0]) for call in printed.call_args_list if call.args]
+        self.assertIn('  * volume_size:100G', lines)
+        self.assertIn('    * node:n2', lines)
+        self.assertFalse([line for line in lines if 'disk' in line or 'None' in line])
+
     def test_no_volume_is_complete(self) -> None:
         """Ephemeral storage has no volume: empty, not a failed probe."""
         e = experiment()
