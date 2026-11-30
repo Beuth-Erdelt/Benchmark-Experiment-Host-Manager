@@ -310,6 +310,19 @@ def script_end_line(command: str, stdout: str) -> str:
     return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
 
 
+def _shorten(text: str, limit: int) -> str:
+    """
+    Cut a text for a status line.
+
+    :param text: The text.
+    :param limit: Maximum length, including the ``...`` that marks a cut.
+    :return: ``text`` itself if it fits, else its start and ``...``.
+    :rtype: str
+    """
+    text = str(text)
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
 def wait_for_cluster(deadline: float) -> bool:
     """
     Pause before retrying an unreachable cluster, unless the budget is spent.
@@ -320,10 +333,10 @@ def wait_for_cluster(deadline: float) -> bool:
     """
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        print("Cluster still unreachable, giving up")
+        print("{:30s}: cluster still unreachable, giving up".format("Experiment"))
         return False
-    print(f"Cluster unreachable, retrying in {CLUSTER_OUTAGE_RETRY_SECONDS}s "
-          f"(giving up in {int(remaining)}s) ...")
+    print("{:30s}: cluster unreachable, retrying in {}s (giving up in {}s)".format(
+        "Experiment", CLUSTER_OUTAGE_RETRY_SECONDS, int(remaining)))
     time.sleep(CLUSTER_OUTAGE_RETRY_SECONDS)
     return True
 
@@ -599,11 +612,13 @@ class Kubernetes():
                     method = str(args[0] if args else kwargs.get('method', '')).upper()
                     if method not in Retry.DEFAULT_ALLOWED_METHODS:
                         raise   # may have been applied already: never asked again
-                    print(f"Cluster connection broken while reading the answer of {method}: {error}")
+                    print("{:30s}: cluster connection broken while reading the answer of {} ({})".format(
+                        "Experiment", method, _shorten(error, 200)))
                     raise ClusterUnreachable(f"connection broken while reading the answer: {error}") from error
                 return response
             except MaxRetryError as error:
-                print(f"Cluster unreachable through the Kubernetes API, retries spent: {error.reason}")
+                print("{:30s}: cluster unreachable through the Kubernetes API, retries spent ({})".format(
+                    "Experiment", _shorten(error.reason, 200)))
                 raise ClusterUnreachable(str(error.reason)) from error
             finally:
                 CALL_STATS.record_api(time.monotonic() - started)
@@ -1030,6 +1045,26 @@ class Kubernetes():
         print("{:30s}: failure in connecting ({}) when calling {}, {}".format(
             "Experiment", detail, name, action))
         self.logger.debug(f"{name}: {error}")
+
+    def _report_kubectl_error(self, command, detail, output=""):
+        """
+        Print one status line for a failed kubectl command.
+
+        The line carries kubectl's own error message (the first line that
+        reads like one); the full output goes to the debug log only.
+
+        :param command: kubectl subcommand, without the context prefix.
+        :param detail: What failed, e.g. the exit code.
+        :param output: Decoded output of the command, if any.
+        """
+        lines = [line.strip() for line in _strip_client_warnings(output or "").splitlines() if line.strip()]
+        errors = [line for line in lines if line.lower().startswith('error')]
+        message = (errors or lines or [""])[0]
+        if message:
+            detail = f"{detail}: {_shorten(message, 200)}"
+        print("{:30s}: kubectl failed ({}) when calling {}".format(
+            "Experiment", detail, _shorten(command, 100)))
+        self.logger.debug(f"kubectl {command} failed ({detail}):\n{output}")
 
     def _call_api(self, name, call, client='v1core', definitive=(404,), attempts=3):
         """
@@ -2021,48 +2056,37 @@ class Kubernetes():
                     CALL_STATS.record_kubectl(time.monotonic() - started)
                 raw = result.stdout
             except subprocess.TimeoutExpired:
-                print(f"kubectl command timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s: {fullcommand}")
+                self._report_kubectl_error(command, f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s")
                 if wait_for_cluster(deadline):
                     return run_with_fallback(fullcommand, retried=True)
                 return None
             except subprocess.CalledProcessError as e:
-                print("Command failed!")
-                print(f"Return code: {e.returncode}")
-                print(f"Command: {e.cmd}")
                 combined_output = (e.output or b'') + (e.stderr or b'')
-                if combined_output:
-                    print("Raw output (bytes):", combined_output)
-                    for enc in encodings:
-                        try:
-                            print(f"Decoded with {enc}:")
-                            print(combined_output.decode(enc))
-                            break
-                        except UnicodeDecodeError:
-                            continue
-                    if b'Unauthorized' in combined_output:
-                        self._report_api_error("kubectl", "Unauthorized")
-                        self.cluster_access()
-                        self.wait(2)
-                        return run_with_fallback(fullcommand, retried)
-                    output_text = combined_output.decode('utf-8', errors='replace')
-                    if retried and 'AlreadyExists' in output_text:
-                        return output_text
-                    if is_cluster_connection_error(output_text) and wait_for_cluster(deadline):
-                        return run_with_fallback(fullcommand, retried=True)
+                output_text = combined_output.decode('utf-8', errors='replace')
+                if 'Unauthorized' in output_text:
+                    self._report_api_error("kubectl", "Unauthorized")
+                    self.logger.debug(f"kubectl {command}: {output_text}")
+                    self.cluster_access()
+                    self.wait(2)
+                    return run_with_fallback(fullcommand, retried)
+                if retried and 'AlreadyExists' in output_text:
+                    # the first attempt went through before its reply was lost
+                    self.logger.debug(f"kubectl {command}: {output_text}")
+                    return output_text
+                self._report_kubectl_error(command, f"exit code {e.returncode}", output_text)
+                if is_cluster_connection_error(output_text) and wait_for_cluster(deadline):
+                    return run_with_fallback(fullcommand, retried=True)
                 return None
             except Exception as e:
-                print("Unexpected error while running subprocess!")
-                print("Exception type:", type(e).__name__)
-                print("Exception message:", str(e))
-                print("Traceback:")
-                traceback.print_exc()
+                self._report_kubectl_error(command, f"{type(e).__name__}: {e}")
+                self.logger.debug(traceback.format_exc())
                 return None
             for enc in encodings:
                 try:
                     return _strip_client_warnings(raw.decode(enc))
                 except UnicodeDecodeError:
                     continue
-            print("Failed to decode output with any known encoding")
+            self._report_kubectl_error(command, "output in no known encoding")
             return None
 
         fullcommand = f'kubectl --context {self.context} {command}'
@@ -2123,8 +2147,8 @@ class Kubernetes():
                 str_stdout = stdout.decode('utf-8')
                 str_stderr = stderr.decode('utf-8')
             except UnicodeDecodeError as e:
-                print(e)
-                print(stdout, stderr)
+                self._report_kubectl_error(f"exec {pod}", f"output not in UTF-8: {e}")
+                self.logger.debug(f"stdout: {stdout!r}\nstderr: {stderr!r}")
                 return "", stdout, stderr
             if (is_cluster_connection_error(str_stderr, include_interrupted=retry_interrupted)
                     and wait_for_cluster(deadline)):
