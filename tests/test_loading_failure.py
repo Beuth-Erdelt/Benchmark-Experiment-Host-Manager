@@ -36,6 +36,7 @@ class LoadingFailureTest(unittest.TestCase):
         """Failure and timeout must both stop a load, while an active load may continue."""
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.max_loading_minutes = 2
+        experiment.max_loading_idle_minutes = 0
         experiment.cluster = mock.Mock()
         experiment.cluster.get_jobs.return_value = ["loader-job"]
         experiment.cluster.get_pods.return_value = []   # no loading pod waits for the scheduler

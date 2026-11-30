@@ -74,7 +74,20 @@ VARIANTS = {
     'hw-sockperf': ['-xht', 'sockperf', '-xspm', 'pp,ul', '-xspp', 'tcp,udp'],
     'hw-netperf': ['-xht', 'netperf'],
     'hw-fio-sweep': ['-xht', 'fio', '-xfrw', 'randread,randwrite', '-xfbs', '4k,8k', '-xfid', '1,8'],
+    # the options of prepare_testbed(): monitoring, timeouts, nodes, limits, --set, DDL, storage removal
+    'testbed-options': ['-m', '-ma', '-et', '600', '-lt', '120', '-lit', '30',
+                        '-rnn', 'n1', '-rnl', 'n2', '-rnb', 'n3', '-rnp', 'n4', '-rnw', 'a+b', '-nw', '2',
+                        '-lc', '8', '-rct', 'epyc', '-rgt', 'a100', '-rg', '1', '-ms', '2', '-mse', '1', '-nc', '2',
+                        '-xddl', 'fillfactor=90', '-ks', 'yes', '-rst', 'shared', '-rss', '10Gi', '-rsrp', '-ar',
+                        '-xld', 'unsafe',
+                        '--set', 'deployment[bexhoma-deployment-postgres].container[dbms].max_connections=500'],
+    'testbed-monitoring-cluster': ['-mc', '-lit', '0', '-rst', 'shared', '-rss', '10Gi', '-rsr'],
+    'testbed-load': [],
+    'testbed-start': [],
 }
+
+#: Mode of a variant other than ``run``.
+VARIANT_MODE = {'testbed-load': 'load', 'testbed-start': 'start'}
 
 #: Variants only some scripts have the flags for.
 ONLY_FOR = {'flat': {'ssb.py'}, 'distributed': {'tpch.py', 'ssb.py'},
@@ -83,7 +96,9 @@ ONLY_FOR = {'flat': {'ssb.py'}, 'distributed': {'tpch.py', 'ssb.py'},
             'pooling': {'benchbase.py', 'ycsb.py'}, 'replicas': {'benchbase.py', 'ycsb.py'},
             'cluster': {'ycsb.py'}, 'workload': {'ycsb.py'},
             'hw-sysbench': {'hardware.py'}, 'hw-sockperf': {'hardware.py'}, 'hw-netperf': {'hardware.py'},
-            'hw-fio-sweep': {'hardware.py'}}
+            'hw-fio-sweep': {'hardware.py'},
+            'testbed-options': {'tpch.py', 'ycsb.py'}, 'testbed-monitoring-cluster': {'tpch.py', 'ycsb.py'},
+            'testbed-load': {'tpch.py', 'ycsb.py'}, 'testbed-start': {'tpch.py', 'ycsb.py'}}
 
 #: Scripts that take only some of the common variants: the hardware benchmark has no DBMS to load,
 #: scale out or share between tenants, so those variants build the same experiment as ``default``.
@@ -132,6 +147,24 @@ SNAPSHOT_KEYS = frozenset({
 })
 
 
+#: The attributes of the experiment that ``prepare_testbed()`` sets, directly or
+#: through its setters (resources, storage, patches, query management).
+EXPERIMENT_KEYS = frozenset({
+    'benchmarking_active', 'benchmarking_patch', 'dbms_args', 'ddl_assignments', 'ddl_keys_given',
+    'keep_sut', 'load_durability', 'loading_deactivated', 'loading_patch', 'max_experiment_minutes',
+    'max_loading_idle_minutes', 'max_loading_minutes', 'monitor_app_active', 'monitoring_active',
+    'monitoring_metric_overrides', 'multi_tenant_volume', 'num_tenants', 'query_management',
+    'resetscript_active', 'resource_cells', 'resources', 'storage', 'storage_types', 'tenant_per',
+    'workload',
+})
+
+
+def _installed_version() -> str:
+    """The version prepare_testbed() writes into workload['info'] (of the installed package)."""
+    from importlib.metadata import version
+    return version('bexhoma')
+
+
 def _is_json(value) -> bool:
     try:
         json.dumps(value)
@@ -163,10 +196,19 @@ def dump_configuration(config) -> dict:
     return result
 
 
-def build_snapshot(script: str, extra_argv: list, dbms: list = None) -> dict:
+def dump_experiment(experiment) -> dict:
+    """The plain-data attributes of :data:`EXPERIMENT_KEYS` of an experiment, and the cluster's monitoring flag."""
+    result = {key: _plain(value) for key, value in sorted(vars(experiment).items())
+              if key in EXPERIMENT_KEYS and _is_json(_plain(value))}
+    result['cluster_monitor_cluster_active'] = bool(getattr(experiment.cluster, 'monitor_cluster_active', False))
+    return result
+
+
+def build_snapshot(script: str, extra_argv: list, dbms: list = None, mode: str = 'run') -> dict:
     """Build the experiment of ``script`` up to ``process()``.
 
     :param dbms: The ``-dbms`` list; ``None`` for all choices of the script, ``[]`` for no ``-dbms`` at all.
+    :param mode: The mode argument of the script.
     """
     with tempfile.TemporaryDirectory() as tmp_dir:
         cluster = _SweepStubCluster(resultfolder=tmp_dir)
@@ -180,7 +222,7 @@ def build_snapshot(script: str, extra_argv: list, dbms: list = None) -> dict:
             captured.append(experiment_self)
 
         selected = _dbms_choices(script) if dbms is None else dbms
-        command = [script, 'run', *(['-dbms', *selected] if selected else []), *extra_argv]
+        command = [script, mode, *(['-dbms', *selected] if selected else []), *extra_argv]
         with (
             # class-level counter behind the default names (PostgreSQL-1, -2, ...): one
             # script run is one process, so start every build from zero
@@ -202,7 +244,11 @@ def build_snapshot(script: str, extra_argv: list, dbms: list = None) -> dict:
             # sorted by name: the file then changes only where a configuration changes
             'configurations': sorted((dump_configuration(c) for c in experiment.configurations),
                                      key=lambda c: c.get('configuration', '')),
+            # what prepare_testbed() sets on the experiment (workload info, flags, timeouts, cells)
+            'experiment': dump_experiment(experiment),
         }, indent=1, sort_keys=True)
+        # the version of the installed package, in workload['info']
+        text = text.replace(f'bexhoma version {_installed_version()}', 'bexhoma version <VERSION>')
         # mask what varies between runs
         text = text.replace(str(experiment.code), '<CODE>').replace(tmp_dir.replace('\\', '\\\\'), '<TMP>')
         return json.loads(text)
@@ -212,7 +258,8 @@ class DbmsSnapshotTest(unittest.TestCase):
     """Every entry script builds, per DBMS, exactly the committed configurations."""
 
     def check(self, script: str, variant: str) -> None:
-        actual = build_snapshot(script, SCRIPT_ARGV.get((script, variant), VARIANTS[variant]))
+        actual = build_snapshot(script, SCRIPT_ARGV.get((script, variant), VARIANTS[variant]),
+                                mode=VARIANT_MODE.get(variant, 'run'))
         path = os.path.join(_SNAPSHOT_DIR, f'{script[:-3]}-{variant}.json')
         if _UPDATE:
             os.makedirs(_SNAPSHOT_DIR, exist_ok=True)
@@ -229,6 +276,8 @@ class DbmsSnapshotTest(unittest.TestCase):
         after = {c['configuration']: c for c in actual['configurations']}
         self.assertEqual(sorted(before), sorted(after))
         self.assertEqual(expected['configfolder'], actual['configfolder'])
+        with self.subTest(script=script, variant=variant, part='experiment'):
+            self.assertEqual(expected.get('experiment'), actual['experiment'])
         for name in sorted(after):
             with self.subTest(script=script, variant=variant, docker=after[name].get('docker'), configuration=name):
                 self.assertEqual(before[name], after[name])
