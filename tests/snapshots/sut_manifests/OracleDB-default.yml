@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 1521
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -c
+        - "if [ -d /opt/oracle/bexhoma-oradata ]; then\n  if [ ! -f /opt/oracle/bexhoma-oradata/.FREE.created ]; then\n    echo \"bexhoma: copying the prebuilt database to the storage volume\"\n    cp -a /opt/oracle/oradata/. /opt/oracle/bexhoma-oradata/\n  fi\n  rm -rf /opt/oracle/oradata\n  ln -s /opt/oracle/bexhoma-oradata /opt/oracle/oradata\nfi\ncat > /tmp/bexhoma-session.sql <<'SQL'\nWHENEVER OSERROR EXIT FAILURE\nWHENEVER SQLERROR EXIT FAILURE\nSET FEEDBACK ON\nSET VERIFY OFF\nSET LINESIZE 250\nSET PAGESIZE 1000\nSET TRIMOUT ON\nSET TAB OFF\nALTER SESSION SET CONTAINER = FREEPDB1;\nSET SERVEROUTPUT ON\nBEGIN\n    FOR u IN (SELECT username FROM dba_users WHERE username = UPPER('&1')) LOOP\n        EXECUTE IMMEDIATE 'ALTER SESSION SET CURRENT_SCHEMA = ' || u.username;\n    END LOOP;\nEND;\n/\n@&2\nEXIT\nSQL\ncat > /tmp/bexhoma-startup.sh <<'SH'\necho \"bexhoma: logging mode\"\nif sqlplus -S / as sysdba <<< \"SET HEADING OFF FEEDBACK OFF\nSELECT log_mode FROM v\\$database;\" | grep -q '^ARCHIVELOG'; then\n  echo \"bexhoma: switching to NOARCHIVELOG (restarts the database)\"\n  sqlplus -S / as sysdba <<'SQL'\nWHENEVER SQLERROR EXIT FAILURE\nSHUTDOWN IMMEDIATE\nSTARTUP MOUNT\nALTER DATABASE NOARCHIVELOG;\nALTER DATABASE OPEN;\nALTER PLUGGABLE DATABASE ALL OPEN;\nSQL\nfi\nsqlplus -S / as sysdba <<SQL\nWHENEVER SQLERROR EXIT FAILURE\nBEGIN\n    FOR d IN (SELECT 1 FROM v\\$database WHERE force_logging = 'YES') LOOP\n        EXECUTE IMMEDIATE 'ALTER DATABASE NO FORCE LOGGING';\n    END LOOP;\nEND;\n/\nSELECT log_mode, force_logging FROM v\\$database;\nALTER SESSION SET CONTAINER = FREEPDB1;\nCREATE USER IF NOT EXISTS bexhoma IDENTIFIED BY \"$ORACLE_PWD\" DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;\nALTER USER bexhoma IDENTIFIED BY \"$ORACLE_PWD\";\nGRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDURE, CREATE TRIGGER, CREATE TYPE, CREATE SYNONYM TO bexhoma;\nGRANT SELECT_CATALOG_ROLE TO bexhoma;\nSQL\nSH\necho 'bash /tmp/bexhoma-startup.sh || echo \"bexhoma: startup script failed\"' > /opt/oracle/scripts/startup/01-bexhoma.sh\nexec /opt/oracle/runOracle.sh\n"
+        env:
+        - name: ORACLE_PWD
+          value: BexhomaBenchmark2026
+        - name: ORACLE_CHARACTERSET
+          value: AL32UTF8
+        - name: ENABLE_ARCHIVELOG
+          value: 'false'
+        - name: ENABLE_FORCE_LOGGING
+          value: 'false'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: container-registry.oracle.com/database/free:23.26.3.0
+        name: dbms
+        ports:
+        - containerPort: 1521
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - echo 'SELECT 1 FROM dual;' | sqlplus -S -L bexhoma/$ORACLE_PWD@//localhost:1521/FREEPDB1 | grep -q '^[[:space:]]*1$'
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 20
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      securityContext:
+        fsGroup: 54321
+        fsGroupChangePolicy: OnRootMismatch
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: dshm

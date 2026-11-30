@@ -44,7 +44,7 @@ SOCKPERF_MODE_CHOICES = {'pp', 'ul'}
 SOCKPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
 NETPERF_PROTOCOL_CHOICES = {'tcp', 'udp'}
 
-def main() -> None:
+def main() -> None:  # noqa: C901 - split in #1014
     """Run the entry script with the command line in ``sys.argv``."""
     description = """Run Hardware (fio/sysbench/sockperf/netperf) benchmarks against a SUT in Kubernetes.
     Controls fio workload shape (read/write pattern, block size, queue depth, engine),

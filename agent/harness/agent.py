@@ -2565,7 +2565,7 @@ def _report_context_exhausted(
     return 2
 
 
-def main() -> int:
+def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
     """Run one phase from the command line.
 
     :return: Process exit code; zero when the phase produced what it should.

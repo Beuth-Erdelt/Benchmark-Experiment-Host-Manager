@@ -72,7 +72,7 @@ def loading_script_errors(labels: dict) -> dict:
             if key.startswith('errors_') and str(value).isdigit() and int(value) > 0}
 
 
-def load_data_asynch(
+def load_data_asynch(  # noqa: C901 - existing, not split yet (#1014)
     app, component, experiment, configuration, pod_sut, scriptfolder,
     commands, loadData, path, volume, context, service_name,
     time_offset=0, time_start_int=0, script_type='schema',
@@ -734,7 +734,7 @@ class LoadingCoordinator:
                     cfg.experiment.path
                     + f'/{cfg.appname}-loading-{cfg.configuration}-{filename_base}-{database}{file_extension.lower()}.log'.lower()))
 
-    def check(self) -> None:
+    def check(self) -> None:  # noqa: C901 - split in #1014
         """Check loading status, update timing attributes, and clean up finished jobs.
 
         Failed or succeeded pod diagnostics are stored as soon as they become

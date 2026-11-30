@@ -136,7 +136,7 @@ def _derive_phase(labels: dict, loading_active: bool, benchmarking_active: bool,
     return 'Loaded'
 
 
-def manage():
+def manage():  # noqa: C901 - split in #1014
     description = """This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     """
     print(description)

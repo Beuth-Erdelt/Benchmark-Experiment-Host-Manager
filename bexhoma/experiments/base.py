@@ -784,7 +784,7 @@ class ExperimentBase():
         if len(value) == 0:
             return []
         return [entry for entry in value.split(",") if len(entry) > 0]
-    def prepare_testbed(self,
+    def prepare_testbed(self,  # noqa: C901 - split in #1014
                         parameter: dict) -> None:
         """
         Prepares a testbed.
@@ -3110,7 +3110,7 @@ class ExperimentBase():
             return False
         return True
 
-    def work_benchmark_list(self, intervals: int = 30, stop_after_starting: bool = False, stop_after_loading: bool = False, stop_after_benchmarking: bool = False) -> None:
+    def work_benchmark_list(self, intervals: int = 30, stop_after_starting: bool = False, stop_after_loading: bool = False, stop_after_benchmarking: bool = False) -> None:  # noqa: C901 - split in #959
         """
         Run typical workflow:
 
@@ -3707,7 +3707,7 @@ class ExperimentBase():
             """
         #print(timing)
         return timing
-    def end_benchmarking(self,
+    def end_benchmarking(self,  # noqa: C901 - existing, not split yet (#1014)
                          jobname: str,
                          config: Optional[object] = None,
                          fetch_batch: Optional[MetricFetchBatch] = None,
@@ -4016,7 +4016,7 @@ class ExperimentBase():
         else:
             evaluator = self.evaluator
         evaluator.end_loading(jobname)
-    def show_summary_header(self) -> tuple:
+    def show_summary_header(self) -> tuple:  # noqa: C901 - existing, not split yet (#1014)
         """
         Print workload metadata and per-connection details, then return sorted connection list and monitoring data.
 
