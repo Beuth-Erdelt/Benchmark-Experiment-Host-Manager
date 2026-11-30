@@ -37,6 +37,7 @@ This file covers the shared design and decisions that apply across both.
 | `ROWS_TO_INSERT = OPERATIONS_TOTAL` in the generator | During load, 100 % of operations are INSERTs; the 5 % figure only applies to the benchmark's insert proportion in workloads D/E |
 | jemalloc built from source | Better memory allocation performance for Java workloads on Alpine |
 | redis-cli built from source | Alpine packages may lag behind; a known-good stable build is embedded |
+| aerospike binding rebuilt (`*/aerospike/AerospikeClient.java`, build stage `aerospike-binding`) | The binding of YCSB 0.17.0 ships the Aerospike client 3.1.2, older than the oldest client Aerospike supports for server 8 (6.0.0), and replaces a record by the updated field on update; the copy is built against client 10.5.0 with `UPDATE_ONLY`. Both copies are identical |
 
 ## Included JDBC drivers
 

@@ -61,6 +61,7 @@ EXPECTED = {
         'Valkey': ['save-snapshot.sh'],
         'Garnet': ['save-snapshot.sh'],
         'Cassandra': ['save-snapshot.sh'],
+        'Aerospike': ['save-snapshot.sh'],
     },
     'benchbase.py': {
         'PostgreSQL': ['reset-benchbase.sql'],
