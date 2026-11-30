@@ -25,6 +25,8 @@ See LICENSE for details.
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
 import operator
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
@@ -40,6 +42,9 @@ __all__ = [
     "load_catalog",
     "load_experiment",
     "load_environment",
+    "load_cluster_config",
+    "metrics_source_sha256",
+    "check_environment_current",
     "evaluate_derive_expression",
     "parse_memory_quantity",
     "normalize_memory_knob",
@@ -69,7 +74,7 @@ __all__ = [
 #: Bump whenever experiment_schema/catalog_concepts/workloads/systems shape
 #: changes -- must equal contracts/contract_catalog.yml's catalog_contract_version
 #: (see tests/test_naming_conformance.py).
-CATALOG_CONTRACT_VERSION = "1.15.0"
+CATALOG_CONTRACT_VERSION = "1.15.1"
 
 #: Names a ``derive:`` expression is allowed to reference.
 DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor")
@@ -187,6 +192,55 @@ def load_environment(path: str) -> dict[str, Any]:
     """
     with open(path, "r", encoding="utf-8") as environment_file:
         return yaml.safe_load(environment_file)
+
+
+def load_cluster_config(path: str) -> dict[str, Any]:
+    """Load a ``cluster.config`` (a Python literal), as ``bexhoma.clusters.Kubernetes`` reads it.
+
+    :param path: Path to the cluster configuration file.
+    :return: The parsed configuration.
+    :rtype: dict[str, Any]
+    """
+    with open(path, "r", encoding="utf-8") as config_file:
+        return ast.literal_eval(config_file.read())
+
+
+def metrics_source_sha256(definitions: dict[str, Any]) -> str:
+    """Fingerprint ``cluster.config``'s hardware metric definitions (``monitor.metrics``).
+
+    ``environment.yml`` records it as ``monitoring.source_sha256``, so a file
+    generated from other definitions than the current ``cluster.config`` can be
+    detected (:func:`check_environment_current`).
+
+    :param definitions: ``monitor.metrics`` from ``cluster.config``.
+    :return: SHA-256 hex digest of the definitions in a canonical form.
+    :rtype: str
+    """
+    canonical = json.dumps(definitions, sort_keys=True, default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def check_environment_current(environment: dict[str, Any], cluster_config: dict[str, Any]) -> None:
+    """Reject an ``environment.yml`` whose monitoring section predates ``cluster.config``.
+
+    ``environment.yml`` is not refreshed on its own, so this is the guard
+    against metric definitions that changed since it was generated: its
+    ``monitoring`` entries (``available``, ``required``, ...) would describe
+    metrics that are no longer the ones collected.
+
+    :param environment: Parsed environment descriptor.
+    :param cluster_config: Parsed ``cluster.config`` (see :func:`load_cluster_config`).
+    :raises SpecError: When ``monitoring.source_sha256`` is missing or differs.
+    """
+    definitions = (cluster_config.get("credentials", {}).get("k8s", {})
+                   .get("monitor", {}).get("metrics", {}))
+    recorded = (environment.get("monitoring") or {}).get("source_sha256")
+    if recorded != metrics_source_sha256(definitions):
+        reason = ("has no monitoring.source_sha256" if recorded is None
+                  else "was generated from other metric definitions than cluster.config has now")
+        raise SpecError(
+            f"environment.yml is stale: it {reason}; regenerate it with "
+            "'bexhoma environment create --refresh monitoring'")
 
 
 def _eval_derive_node(node: ast.AST, inputs: dict[str, float]) -> float:
@@ -730,10 +784,13 @@ def _node_allocatable_ceiling(
     )
 
 
-def validate_environment(environment: dict[str, Any], experiment: dict[str, Any]) -> None:
+def validate_environment(environment: dict[str, Any], experiment: dict[str, Any],
+                         cluster_config: Optional[dict[str, Any]] = None) -> None:
     """Validate an experiment spec against the cluster's ``environment.yml``.
 
-    Checks, in order: every node named under ``placement:`` exists in
+    Checks, in order: when ``cluster_config`` is given, that
+    ``environment.yml`` is not stale against it (see
+    :func:`check_environment_current`); every node named under ``placement:`` exists in
     ``environment.yml`` and is not excluded (tainted); every
     ``resources.cpu``/``resources.memory`` sweep cell's ``request``/``limit``
     fits under the allocatable capacity of the ``placement.sut`` node (or the
@@ -751,8 +808,12 @@ def validate_environment(environment: dict[str, Any], experiment: dict[str, Any]
     :param environment: Parsed environment descriptor, as returned by
         :func:`load_environment`.
     :param experiment: Parsed experiment spec.
+    :param cluster_config: Parsed ``cluster.config`` the experiment would run
+        with; ``None`` skips the staleness check.
     :raises SpecError: On any validation failure.
     """
+    if cluster_config is not None:
+        check_environment_current(environment, cluster_config)
     nodes_by_name = {node["name"]: node for node in environment.get("nodes", [])}
     excluded_node_names = {node["name"] for node in environment.get("excluded_nodes", [])}
 

@@ -52,6 +52,11 @@ class BenchmarkDescriptor:
     :param entry_script: File name of the entry script in the repository root.
     :param argv_builder: ``(catalog, experiment) -> argv`` for a catalog workload
         of this ``name``. ``None``: the benchmark cannot be run from the catalog.
+    :param thread_splits: The thread totals the benchmark splits evenly over its
+        pods, checked before a run (:func:`~bexhoma.experiments.system_builder.argument_error`):
+        ``'loading'`` (``-nlt`` over ``-nlp``), ``'benchmarking'`` (``-nbt`` over
+        ``-nbp``). A benchmark with rules of its own (e.g. a thread count of 0)
+        checks those in its entry script.
     """
     name: str
     types: tuple = ()
@@ -59,6 +64,7 @@ class BenchmarkDescriptor:
     collector: Optional[type] = None
     entry_script: str = ''
     argv_builder: Optional[Callable[[dict, dict], list]] = None
+    thread_splits: tuple = ()
 
 
 _BY_NAME: dict[str, BenchmarkDescriptor] = {}

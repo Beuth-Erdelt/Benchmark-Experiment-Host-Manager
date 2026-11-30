@@ -213,6 +213,14 @@ build_and_push_tpcds() {
     _push "bexhoma/loader_tpcds_clickhouse:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpcds_clickhouse:$version"
+
+  (
+    set -e
+    cd images/tpcds/loader_starrocks
+    _build -f Dockerfile -t "bexhoma/loader_tpcds_starrocks:$version" .
+    _push "bexhoma/loader_tpcds_starrocks:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpcds_starrocks:$version"
 }
 
 ###########
@@ -255,6 +263,14 @@ build_and_push_ssb() {
     _push "bexhoma/loader_ssb_clickhouse:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_ssb_clickhouse:$version"
+
+  (
+    set -e
+    cd images/ssb/loader_starrocks
+    _build -f Dockerfile -t "bexhoma/loader_ssb_starrocks:$version" .
+    _push "bexhoma/loader_ssb_starrocks:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_ssb_starrocks:$version"
 
   (
     set -e
@@ -330,6 +346,14 @@ build_and_push_tpch() {
     _push "bexhoma/loader_tpch_clickhouse:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_clickhouse:$version"
+
+  (
+    set -e
+    cd images/tpch/loader_starrocks
+    _build -f Dockerfile -t "bexhoma/loader_tpch_starrocks:$version" .
+    _push "bexhoma/loader_tpch_starrocks:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_starrocks:$version"
 
   (
     set -e
@@ -478,6 +502,14 @@ build_and_push_tpch_refresh() {
     _push "bexhoma/loader_tpch_refresh_clickhouse:$version"
   ) >"$(_next_log)" 2>&1 &
   _bg "bexhoma/loader_tpch_refresh_clickhouse:$version"
+
+  (
+    set -e
+    cd images/tpch_refresh/loader_starrocks
+    _build -f Dockerfile -t "bexhoma/loader_tpch_refresh_starrocks:$version" .
+    _push "bexhoma/loader_tpch_refresh_starrocks:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/loader_tpch_refresh_starrocks:$version"
 
   (
     set -e

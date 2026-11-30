@@ -42,6 +42,7 @@
     ./Example-MariaDBCS.md
     ./Example-MonetDB.md
     ./Example-ClickHouse.md
+    ./Example-StarRocks.md
     ./Example-Citus.md
     ./Example-YugaByteDB.md
     ./Example-CockroachDB.md
@@ -51,6 +52,7 @@
     ./Example-Valkey.md
     ./Example-Garnet.md
     ./Example-Cassandra.md
+    ./Example-Aerospike.md
     ./Example-CloudDatabase.md
     ./Example-Other-DBMS.md
     ./Example-custom.md

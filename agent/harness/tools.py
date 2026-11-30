@@ -717,7 +717,9 @@ class Workspace:
         :rtype: dict[str, Any]
         """
         target = self._resolve_in_inbox(path)
-        result = validation.validate_spec(str(target), self.catalog_path, self.environment_path)
+        result = validation.validate_spec(
+            str(target), self.catalog_path, self.environment_path,
+            str(self.root / _CLUSTER_CONFIG))
         if result.get("valid") and result.get("environment_checked"):
             self._validated[target] = self._fingerprint(target)
             # Archived even when the phase never submits (--dry-run, or a

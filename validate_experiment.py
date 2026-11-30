@@ -11,8 +11,10 @@ node existence/taints, CPU/memory ceilings, storage-class existence). See
 ``dev/Design-Catalog-Contract.md`` for the contract both validate against.
 
 Usage: ``python validate_experiment.py [experiment.yaml]
-[-c contracts/contract_catalog.yml] [-e environment.yml]``. Pass ``-e ""``
-to skip the environment check.
+[-c contracts/contract_catalog.yml] [-e environment.yml] [-cc cluster.config]``.
+Pass ``-e ""`` to skip the environment check. When ``cluster.config`` exists,
+``environment.yml`` is also checked for being stale against it (its
+``monitoring.source_sha256``); pass ``-cc ""`` to skip that.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -33,15 +35,19 @@ __all__ = ["validate"]
 _DEFAULT_EXPERIMENT = "experiment.yaml"
 _DEFAULT_CATALOG = os.path.join("contracts", "contract_catalog.yml")
 _DEFAULT_ENVIRONMENT = os.path.join("dev", "catalog", "environment.yml")
+_DEFAULT_CLUSTER_CONFIG = "cluster.config"
 
 
-def validate(experiment_path: str, catalog_path: str, environment_path: Optional[str]) -> bool:
+def validate(experiment_path: str, catalog_path: str, environment_path: Optional[str],
+             cluster_config_path: Optional[str] = None) -> bool:
     """Validate an experiment.yaml against the catalog contract and, optionally, environment.yml.
 
     :param experiment_path: Path to the experiment YAML file.
     :param catalog_path: Path to ``contract_catalog.yml``.
     :param environment_path: Path to ``environment.yml``, or ``None`` to skip
         the placement/resource-ceiling check.
+    :param cluster_config_path: Path to ``cluster.config``; when given and
+        present, ``environment.yml`` must not be stale against it.
     :return: ``True`` if every check passed.
     :rtype: bool
     """
@@ -67,8 +73,13 @@ def validate(experiment_path: str, catalog_path: str, environment_path: Optional
 
     print(f"Validating {experiment_path} against {environment_path} ...")
     environment = spec.load_environment(environment_path)
+    cluster_config = None
+    if cluster_config_path and os.path.isfile(cluster_config_path):
+        cluster_config = spec.load_cluster_config(cluster_config_path)
+    else:
+        print("  SKIP  no cluster.config given or found; staleness check not run")
     try:
-        spec.validate_environment(environment, experiment)
+        spec.validate_environment(environment, experiment, cluster_config)
     except spec.SpecError as error:
         print(f"  FAIL  {error}")
         return False
@@ -93,12 +104,17 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-e", "--environment", default=_DEFAULT_ENVIRONMENT,
                          help="path to environment.yml; pass an empty string to skip the "
                               f"placement/resource-ceiling check (default: {_DEFAULT_ENVIRONMENT})")
+    parser.add_argument("-cc", "--cluster-config", default=_DEFAULT_CLUSTER_CONFIG,
+                         help="path to cluster.config, to reject an environment.yml generated from other "
+                              "metric definitions; pass an empty string to skip "
+                              f"(default: {_DEFAULT_CLUSTER_CONFIG})")
     return parser
 
 
 if __name__ == "__main__":
     cli_args = _build_parser().parse_args()
-    passed = validate(cli_args.file, cli_args.catalog, cli_args.environment or None)
+    passed = validate(cli_args.file, cli_args.catalog, cli_args.environment or None,
+                      cli_args.cluster_config or None)
     print()
     print("RESULT:", "ALL CHECKS PASSED" if passed else "FAIL")
     sys.exit(0 if passed else 1)

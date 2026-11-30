@@ -18,6 +18,7 @@ images/ssb/
 ├── loader_postgresql/           — psql \COPY
 ├── loader_monetdb/              — mclient COPY ... FROM STDIN
 ├── loader_clickhouse/           — clickhouse-client INSERT ... FORMAT CSV (also ClickHouseCluster)
+├── loader_starrocks/            — Stream Load (curl HTTP PUT per file)
 ├── loader_mysql/                — LOAD DATA LOCAL INFILE, MySQL client
 ├── loader_mariadb/              — LOAD DATA LOCAL INFILE, MariaDB client (same loader.sh)
 └── README.md                    — this file
@@ -81,6 +82,7 @@ free local disk above while a flat file is generated, or the kubelet evicts the 
 | PostgreSQL (also PgDuckDB, Citus) | `psql \COPY <table> FROM '<file>' delimiter '\|' null ''` | answer must be `COPY <lines of the file>` |
 | MonetDB | `mclient COPY <lines> RECORDS INTO <table> FROM STDIN USING DELIMITERS '\|'` | `<lines> affected rows`; retries on worker/producer thread errors |
 | ClickHouse (also ClickHouseCluster) | `clickhouse-client --format_csv_delimiter='\|' INSERT INTO <table> FORMAT CSV` | exit code |
+| StarRocks | `curl --location-trusted -T <file> -H 'column_separator:\|' .../api/<db>/<table>/_stream_load` | `Status` Success and `NumberLoadedRows` of the JSON answer |
 | MySQL, MariaDB | `mysql --local-infile=1 -e "LOAD DATA LOCAL INFILE '<file>' INTO TABLE ssb.<table> FIELDS TERMINATED BY '\|'; SELECT ROW_COUNT(); COMMIT;"` | the only output line must be the lines of the file; `COMMIT` because MySQL's load durability switches autocommit off |
 
 The MySQL and MariaDB images differ only in the client and base image, as their TPC-H loaders

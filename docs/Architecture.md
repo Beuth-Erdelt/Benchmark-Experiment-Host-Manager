@@ -88,7 +88,7 @@ New behaviour of a configuration belongs in the helper that owns that subject, n
 
 ## Benchmarks
 
-A benchmark is one folder `bexhoma/benchmarks/<name>/`. Its `__init__.py` registers a `BenchmarkDescriptor` (name, result types, experiment class, collector class, entry script, catalog argv builder) with `benchmarks/registry.py`. The folder holds:
+A benchmark is one folder `bexhoma/benchmarks/<name>/`. Its `__init__.py` registers a `BenchmarkDescriptor` (name, result types, experiment class, collector class, entry script, catalog argv builder, thread splits) with `benchmarks/registry.py`. The folder holds:
 
 - `cli.py`: arguments and the setup of the experiment,
 - `experiment.py`: a subclass of `MixedExperiment` (TPC-H, TPC-DS and SSB share `DbmsBenchmarkerExperiment`),

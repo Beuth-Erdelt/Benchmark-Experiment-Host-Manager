@@ -575,7 +575,11 @@ class ClusterConfigTest(unittest.TestCase):
             self.assertRegex(abbreviation, r'^[a-z][a-z0-9]{1,2}$')
         local = os.path.join(_REPO, 'cluster.config')
         if os.path.isfile(local):
-            self.assertEqual({dbms: entry.get('abbreviation') for dbms, entry in self.dockers('cluster.config').items()
+            local_dockers = self.dockers('cluster.config')
+            missing = [dbms for dbms in abbreviations if dbms not in local_dockers]
+            self.assertEqual(missing, [], 'cluster.config lacks these dockers of k8s-cluster.config: '
+                                          'copy their entries from there')
+            self.assertEqual({dbms: entry.get('abbreviation') for dbms, entry in local_dockers.items()
                               if dbms in abbreviations}, abbreviations)
 
 

@@ -20,4 +20,5 @@ __all__ = ['Benchbase', 'BenchbaseExperiment', 'BenchbaseEvaluator', 'BenchbaseC
 #: What generic code needs to know about this benchmark.
 DESCRIPTOR = BenchmarkDescriptor(
     name='benchbase', types=('benchbase',), experiment=BenchbaseExperiment, collector=BenchbaseCollector,
-    entry_script='benchbase.py')
+    # -nlt 0 means one loader thread per processor: benchbase.py checks the loading split itself
+    entry_script='benchbase.py', thread_splits=('benchmarking',))

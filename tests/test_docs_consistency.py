@@ -37,7 +37,7 @@ FOREIGN = {
     # SQL and DBMS functions or types
     'avg', 'cast', 'coalesce', 'concat', 'count', 'date', 'decimal', 'grouping', 'lag', 'lead',
     'number', 'varchar', 'varchar2', 'pg_stat_reset', 'pg_stat_reset_shared', 'reset_sql_stats',
-    'master_add_node',
+    'master_add_node', 'nullif', 'substring',
     # PromQL
     'rate', 'irate',
     # library calls and methods of built-in types

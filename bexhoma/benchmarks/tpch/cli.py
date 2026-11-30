@@ -12,16 +12,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
-from bexhoma import *  # noqa: F403
+from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
 from bexhoma.system_descriptors import (IncompatibleBenchmark, dbms_choices, default_dockers, dimension_dockers,
                                         load_dockers, refresh_template, storage_prefix, unsupported_dimension)
 from bexhoma.experiments.system_builder import (build_configuration, entry_parameters, loading_layouts,
-                                                tenancy_error, tenant_ids)
+                                                argument_error, tenant_ids)
 # resource sweeps (-rc/-lc/-rr/-lr/-rst lists) are expanded for every DBMS by
 # ExperimentBase.expand_resource_cells(); kept here under its old name
-from dbmsbenchmarker import *  # noqa: F403
 import logging
 import urllib3
 import argparse
@@ -126,7 +125,12 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     :return: exit code of :meth:`~bexhoma.experiments.base.ExperimentBase.process`
         (``1`` if a test of the summary failed)
     :rtype: int
+    :raises SystemExit: When the arguments cannot run (:func:`argument_error`), as ``main()`` refuses them;
+        the catalog path calls ``run()`` directly.
     """
+    reason = argument_error('tpch', args)
+    if reason:
+        raise SystemExit(f"tpch: {reason}")
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
     debugging = int(args.debug)
@@ -185,11 +189,11 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.AWS(context=args.context)  # noqa: F405
+        cluster = clusters.AWS(context=args.context)
         # scale up
         #cluster.scale_nodegroups(node_sizes)
     else:
-        cluster = clusters.Kubernetes(context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(context=args.context)
     # the DBMS -xdim applies to
     dimension_dbms = dimension_dockers(cluster.dockers, 'tpch')
     # limit number of sut
@@ -322,7 +326,7 @@ def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
     parser = build_parser()
     args = parser.parse_args()
-    reason = tenancy_error('tpch', args)
+    reason = argument_error('tpch', args)
     if reason:
         parser.error(reason)
     dockers = load_dockers()

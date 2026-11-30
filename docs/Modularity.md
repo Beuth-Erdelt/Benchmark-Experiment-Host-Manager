@@ -94,6 +94,7 @@ DESCRIPTOR = BenchmarkDescriptor(
 | `collector` | Collector class for a benchmark run of one of `types` (used by `MixedCollector`). |
 | `entry_script` | File name of the entry script in the repository root. |
 | `argv_builder` | Optional: `(catalog, experiment) -> argv` for a catalog workload of this name. |
+| `thread_splits` | Optional: the thread totals the benchmark splits evenly over its pods, `'loading'` (`-nlt` over `-nlp`) and `'benchmarking'` (`-nbt` over `-nbp`). `argument_error()` (`bexhoma/experiments/system_builder.py`) checks them with the tenancy, in `main()` and in `run()`, so the catalog path refuses what the command line refuses. Rules of its own (e.g. Benchbase's `-nlt 0`, sockperf without threads) stay in the entry script. |
 
 The registry (`bexhoma/benchmarks/registry.py`) imports every folder on first use.
 A folder that fails to import, or defines no `DESCRIPTOR`, raises: a benchmark never

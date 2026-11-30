@@ -8,6 +8,11 @@ default), #968 application metrics in the catalog, #969 summary order, #970 resu
 sections "Refresh environment.yml on every local agent start" and the network/filesystem item under
 "Check in cluster.config first" below are superseded by #965 and #966; the `tikv_store_size_bytes`
 duplicate is fixed in `k8s-cluster.config`.
+Implemented 2026-11-29 on branch `environment-refresh` (environment contract 1.6.0, catalog 1.15.1):
+#964 (`spec.check_environment_current()`), #965 (`refresh_environment()`, `--refresh`,
+`--baseline-parts`, per-section `collected_at`, agent start keeps the baseline), #966 (diskIO stays on;
+`monitoring.collector` plus `available: false`/`unavailable_reason` for the own cAdvisor), #967
+(`--current-load`). Not yet run against a cluster.
 
 Earlier status: **partly implemented** (2026-10-09). Done in `bexhoma/environment.py`
 (environment contract 1.2.0): node occupancy from Prometheus (section "Node

@@ -45,6 +45,30 @@ def _template_metrics() -> dict:
     return config["credentials"]["k8s"]["monitor"]
 
 
+_GO_ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v",
+               "\\": "\\", '"': '"', "'": "'"}
+
+
+def _go_unquote(text: str) -> str:
+    """Unquote the body of a double-quoted PromQL string as Prometheus does (Go escape rules).
+
+    Raises ``ValueError`` on an escape Go rejects, such as ``\\-``, which is the
+    parse error Prometheus answers with.
+    """
+    out, i = [], 0
+    while i < len(text):
+        if text[i] != "\\":
+            out.append(text[i])
+            i += 1
+            continue
+        escaped = text[i + 1:i + 2]
+        if escaped not in _GO_ESCAPES:
+            raise ValueError(f"unknown escape sequence {escaped!r}")
+        out.append(_GO_ESCAPES[escaped])
+        i += 2
+    return "".join(out)
+
+
 class PureHelpersTest(unittest.TestCase):
     """Provisioner -> pool, placeholder detection, image names, the record."""
 
@@ -71,6 +95,19 @@ class PureHelpersTest(unittest.TestCase):
         self.assertEqual(ceph_storage.rbd_images_pattern(["csi-vol-a", 'x"|.*', "csi-vol-a", "csi-vol-b"]),
                          "csi-vol-a|csi-vol-b")
         self.assertEqual(ceph_storage.rbd_images_pattern([]), "")
+
+    def test_pool_checks_escape_for_promql_strings(self) -> None:
+        pools = ["ceph-blockpool", "rbd.pool", "nvme"]
+        for build, label in ((ceph_storage.promql_pool_check, "name"),
+                             (ceph_storage.promql_volume_check, "pool")):
+            with self.subTest(label):
+                query = build(pools)
+                self.assertIn(f'{label}=~"ceph\\\\-blockpool|rbd\\\\.pool|nvme"', query)
+                literal = query.split('=~"', 1)[1].rsplit('"', 1)[0]
+                regex = _go_unquote(literal)
+                for pool in pools:
+                    self.assertRegex(pool, f"^(?:{regex})$")
+                self.assertNotRegex("rbdxpool", f"^(?:{regex})$")
 
     def test_record_only_exposes_what_is_collected(self) -> None:
         record = ceph_storage.storage_monitoring_record(
@@ -491,7 +528,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_metrics_carry_needs(self) -> None:
         cluster = types.SimpleNamespace(config={"credentials": {"k8s": {"monitor": _template_metrics()}}})
-        with mock.patch.object(environment, "_available_series", return_value=None):
+        with mock.patch.object(environment, "_available_series", return_value=(None, environment.COLLECTOR_UNKNOWN)):
             hardware = environment.collect_monitoring_metrics(cluster)["hardware"]
         self.assertEqual(hardware["ceph_pool_write"]["needs"], "ceph_pool")
         self.assertEqual(hardware["ceph_volume_write"]["needs"], "ceph_volume")

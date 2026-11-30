@@ -16,6 +16,36 @@
 #   A Redis message queue is consulted for pod-assignment details.
 #   Java 8 JRE, Python 2, redis-cli, jemalloc, and JDBC drivers are installed.
 ######################################################################################
+
+######################################################################################
+# Build stage: the aerospike binding of YCSB against the Aerospike Java client 10.x
+######################################################################################
+# The binding of YCSB 0.17.0 brings the client 3.1.2, older than the oldest client that
+# Aerospike supports for server 8.x (6.0.0), and replaces a record on update (all fields
+# not updated are lost). aerospike/AerospikeClient.java is that binding with two changes,
+# see its header. The jars come from Maven Central and are checked by their SHA-1.
+FROM alpine:3.15 AS aerospike-binding
+RUN apk add --no-cache openjdk8 curl
+WORKDIR /build
+RUN mkdir -p lib core src/site/ycsb/db classes && \
+    fetch() { curl -sSfL -o "$2/$(basename "$1")" "https://repo1.maven.org/maven2/$1" && echo "$3  $2/$(basename "$1")" | sha1sum -c -; } && \
+    fetch com/aerospike/aerospike-client-jdk8/10.5.0/aerospike-client-jdk8-10.5.0.jar lib cf98b27e860811621e59d258813b8596e8948c37 && \
+    fetch org/gnu/gnu-crypto/2.0.1/gnu-crypto-2.0.1.jar lib f53ad21694351e9cc3b4bfb2f5c1bb68aa4d2bae && \
+    fetch org/luaj/luaj-jse/3.0.1/luaj-jse-3.0.1.jar lib 99245b2df284805e1cb835e9be47c243f9717511 && \
+    fetch org/mindrot/jbcrypt/0.4/jbcrypt-0.4.jar lib af7e61017f73abb18ac4e036954f9f28c6366c07 && \
+    fetch org/yaml/snakeyaml/2.4/snakeyaml-2.4.jar lib e0666b825b796f85521f02360e77f4c92c5a7a07 && \
+    fetch site/ycsb/core/0.17.0/core-0.17.0.jar core d47f6ddaedd1c2e531e5ed73eecdde140d4f7aa9
+COPY ./aerospike/AerospikeClient.java src/site/ycsb/db/AerospikeClient.java
+RUN javac -source 8 -target 8 -cp "lib/*:core/*" -d classes src/site/ycsb/db/AerospikeClient.java && \
+    jar cf lib/aerospike-binding-0.17.0-bexhoma.jar -C classes . && \
+    mkdir -p licenses && \
+    curl -sSfL -o licenses/aerospike-client-java-LICENSE.md https://raw.githubusercontent.com/aerospike/aerospike-client-java/10.5.0/LICENSE.md && \
+    curl -sSfL -o licenses/luaj-README-MIT.html https://raw.githubusercontent.com/luaj/luaj/v3.0.1/README.html && \
+    curl -sSfL -o licenses/jbcrypt-LICENSE https://raw.githubusercontent.com/jeremyh/jBCrypt/e015c2c110ab7cf544400893f3543b45f359ff58/LICENSE && \
+    curl -sSfL -o licenses/snakeyaml-Apache-2.0.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/Apache-2.0.txt && \
+    curl -sSfL -o licenses/gnu-crypto-GPL-2.0-or-later.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/GPL-2.0-or-later.txt && \
+    curl -sSfL -o licenses/gnu-crypto-Classpath-exception-2.0.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/Classpath-exception-2.0.txt
+
 FROM alpine:3.15
 
 ######################################################################################
@@ -74,6 +104,13 @@ RUN apk update && apk add --update curl openjdk8-jre && \
     rm -rf *.tar.gz
 
 RUN mv "${YCSB}-${YCSB_VERSION}" "${YCSB}"
+
+# aerospike binding from the build stage instead of the one of YCSB 0.17.0
+COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/
+COPY --from=aerospike-binding /build/licenses/ /licenses/aerospike/
+RUN rm -f "${YCSB}"/aerospike-binding/lib/*.jar && \
+    mv /tmp/aerospike-lib/*.jar "${YCSB}"/aerospike-binding/lib/ && \
+    rm -rf /tmp/aerospike-lib
 
 WORKDIR "${YCSB}"
 

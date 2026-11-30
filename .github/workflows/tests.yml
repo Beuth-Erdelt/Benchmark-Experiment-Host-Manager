@@ -18,14 +18,15 @@ jobs:
       - run: pip install ruff==0.17.6
       - run: ruff check --output-format=github bexhoma agent experiment.py
 
-  # The oldest Python that pyproject.toml allows (requires-python) and the one of
-  # the images and the cluster runner. Coverage is measured on 3.12 only.
+  # Every Python from the oldest that pyproject.toml allows (requires-python) to
+  # the newest; 3.12 is the one of the images and the cluster runner, and coverage
+  # is measured on 3.12 only. Keep the classifiers in pyproject.toml in step.
   pytest:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.12"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v5
         with:

@@ -7,12 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
-from bexhoma import *  # noqa: F403
-from bexhoma.cli_args import make_base_parser, resolve_scaling_factor, threads_per_pod_error
+from bexhoma import clusters
+from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import (build_configuration, entry_of, entry_parameters, pooling_variants,
-                                                selected_dockers, tenancy_error)
+                                                selected_dockers, argument_error)
 from bexhoma.system_descriptors import dbms_choices
-from dbmsbenchmarker import *  # noqa: F403
 import logging
 import urllib3
 import argparse
@@ -80,7 +79,12 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     :return: exit code of :meth:`~bexhoma.experiments.base.ExperimentBase.process`
         (``1`` if a test of the summary failed)
     :rtype: int
+    :raises SystemExit: When the arguments cannot run (:func:`argument_error`), as ``main()`` refuses them;
+        the catalog path calls ``run()`` directly.
     """
+    reason = argument_error('ycsb', args)
+    if reason:
+        raise SystemExit(f"ycsb: {reason}")
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
     if args.debug:
@@ -130,11 +134,11 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.AWS(context=args.context)  # noqa: F405
+        cluster = clusters.AWS(context=args.context)
         # scale up
         #cluster.scale_nodegroups(node_sizes)
     else:
-        cluster = clusters.Kubernetes(context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
     # set experiment
@@ -286,15 +290,9 @@ def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
     parser = build_parser()
     args = parser.parse_args()
-    reason = tenancy_error('ycsb', args)
+    reason = argument_error('ycsb', args)
     if reason:
         parser.error(reason)
-    for threads, pods, threads_option, pods_option in (
-            (args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp'),
-            (args.num_benchmarking_threads, args.num_benchmarking_pods, '-nbt', '-nbp')):
-        reason = threads_per_pod_error(threads, pods, threads_option, pods_option)
-        if reason:
-            parser.error(reason)
     sys.exit(run(args))
 
 

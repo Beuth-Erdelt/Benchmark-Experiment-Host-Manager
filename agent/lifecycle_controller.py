@@ -282,13 +282,33 @@ def _resume_benchmark_orchestrator(
     status_file.write_text(json.dumps(status, indent=2), encoding="utf-8")
 
 
-def _refresh_environment(root: Path, destination: Path) -> None:
-    """Capture current cluster facts before the design phase starts."""
-    subprocess.run(
-        [sys.executable, "-m", "bexhoma.environment", "--output", str(destination)],
-        cwd=root,
-        check=True,
-    )
+#: Sections refreshed on every start; the hardware baseline (minutes, pods on
+#: every node) and the optional current load are kept as they are.
+_REFRESHED_SECTIONS = "nodes,occupancy,storage_classes,limits,monitoring"
+
+
+def _environment_command(destination: Path, seed: Path | None) -> list[str]:
+    """Build the ``bexhoma.environment`` call for this start.
+
+    An existing descriptor -- this lifecycle's own from an earlier start, or
+    else one supplied with the inputs -- is refreshed section by section, so
+    a hardware baseline in it survives. Without one, a new file is created.
+
+    :param destination: Where this lifecycle's ``environment.yml`` lives.
+    :param seed: ``environment.yml`` supplied with the inputs, if any.
+    :return: The command.
+    :rtype: list[str]
+    """
+    command = [sys.executable, "-m", "bexhoma.environment", "--output", str(destination)]
+    previous = destination if destination.is_file() else seed if seed and seed.is_file() else None
+    if previous is not None:
+        command += ["--refresh", _REFRESHED_SECTIONS, "--input", str(previous)]
+    return command
+
+
+def _refresh_environment(root: Path, destination: Path, seed: Path | None = None) -> None:
+    """Capture current cluster facts before the design phase starts, keeping a hardware baseline."""
+    subprocess.run(_environment_command(destination, seed), cwd=root, check=True)
 
 
 def main() -> int:
@@ -331,7 +351,7 @@ def main() -> int:
         source_context=os.environ.get("AGENT_SOURCE_CONTEXT") or None,
     )
     environment = lifecycle_state / "environment.yml"
-    _refresh_environment(root, environment)
+    _refresh_environment(root, environment, input_directory / "environment.yml")
 
     command = [
         sys.executable, "-m", "agent.lifecycle",

@@ -57,6 +57,13 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--cluster-config", default="",
+        help=(
+            "path to cluster.config; when given, an environment.yml generated "
+            "from other metric definitions is refused as stale (default: no check)"
+        ),
+    )
+    parser.add_argument(
         "--indent", type=int, default=None,
         help="pretty-print the JSON verdict with this indent (default: compact)",
     )
@@ -73,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     verdict = validation.validate_spec(
         args.experiment, args.catalog, args.environment or None,
+        args.cluster_config or None,
     )
     json.dump(verdict, sys.stdout, indent=args.indent)
     sys.stdout.write("\n")

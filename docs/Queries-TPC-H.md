@@ -3160,31 +3160,32 @@ order by cntrycode
 ## Cross-Reference: Dialect Overrides by Query
 
 A checkmark means that DBMS has a SQL override in the config; blank means the default SQL is used.
+StarRocks has the dialect `PostgreSQL`: it runs the PostgreSQL overrides, except where it has its own (Q8 and Q10: the main text, as StarRocks has no `DOUBLE PRECISION`; Q22: `substring(c_phone, 1, 2)`).
 
-| Query | MySQL | T-SQL | Oracle | DB2 | MonetDB | Clickhouse | OmniSci | MariaDBCS | Citus | PostgreSQL |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Q1 | ✓ | ✓ | | ✓ | ✓ | | | | | |
-| Q2 | | ✓ | ✓ | | | ✓ | ✓ | ✓ | | |
-| Q3 | ✓ | ✓ | ✓ | | | | | | | |
-| Q4 | ✓ | ✓ | | ✓ | | ✓ | | | | |
-| Q5 | ✓ | ✓ | | ✓ | | | | ✓ | | |
-| Q6 | ✓ | ✓ | | ✓ | | | | | | |
-| Q7 | ✓ | ✓ | | | | | | | | |
-| Q8 | ✓ | ✓ | | | | | | | ✓ | ✓ |
-| Q9 | ✓ | ✓ | | | | | ✓ | | | |
-| Q10 | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ |
-| Q11 | ✓ | | | ✓ | ✓ | ✓ | | | | |
-| Q12 | ✓ | ✓ | | ✓ | | | | | | |
-| Q13 | | | | | | | | | | |
-| Q14 | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | |
-| Q15 | ✓ | ✓ | | ✓ | ✓ | | | | | |
-| Q16 | | | | | | | | | | |
-| Q17 | | | | | | ✓ | ✓ | ✓ | ✓ | |
-| Q18 | ✓ | ✓ | ✓ | | | | | | | |
-| Q19 | | | | | | | | ✓ | | |
-| Q20 | ✓ | ✓ | | ✓ | | ✓ | ✓ | | ✓ | |
-| Q21 | | ✓ | ✓ | | | ✓ | | | | |
-| Q22 | | ✓ | ✓ | | | ✓ | | | ✓ | |
+| Query | MySQL | T-SQL | Oracle | DB2 | MonetDB | Clickhouse | OmniSci | MariaDBCS | Citus | PostgreSQL | StarRocks |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Q1 | ✓ | ✓ | | ✓ | ✓ | | | | | | |
+| Q2 | | ✓ | ✓ | | | ✓ | ✓ | ✓ | | | |
+| Q3 | ✓ | ✓ | ✓ | | | | | | | | |
+| Q4 | ✓ | ✓ | | ✓ | | ✓ | | | | | |
+| Q5 | ✓ | ✓ | | ✓ | | | | ✓ | | | |
+| Q6 | ✓ | ✓ | | ✓ | | | | | | | |
+| Q7 | ✓ | ✓ | | | | | | | | | |
+| Q8 | ✓ | ✓ | | | | | | | ✓ | ✓ | ✓ |
+| Q9 | ✓ | ✓ | | | | | ✓ | | | | |
+| Q10 | ✓ | ✓ | ✓ | ✓ | | | | | ✓ | ✓ | ✓ |
+| Q11 | ✓ | | | ✓ | ✓ | ✓ | | | | | |
+| Q12 | ✓ | ✓ | | ✓ | | | | | | | |
+| Q13 | | | | | | | | | | | |
+| Q14 | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | | |
+| Q15 | ✓ | ✓ | | ✓ | ✓ | | | | | | |
+| Q16 | | | | | | | | | | | |
+| Q17 | | | | | | ✓ | ✓ | ✓ | ✓ | | |
+| Q18 | ✓ | ✓ | ✓ | | | | | | | | |
+| Q19 | | | | | | | | ✓ | | | |
+| Q20 | ✓ | ✓ | | ✓ | | ✓ | ✓ | | ✓ | | |
+| Q21 | | ✓ | ✓ | | | ✓ | | | | | |
+| Q22 | | ✓ | ✓ | | | ✓ | | | ✓ | | ✓ |
 
 ---
 

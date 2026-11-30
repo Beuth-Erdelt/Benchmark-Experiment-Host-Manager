@@ -347,6 +347,7 @@ folder declares.
 | `ycsb/DatabaseService` | Done |
 | `ycsb/Dragonfly` | Done |
 | `ycsb/Cassandra` | Done |
+| `ycsb/Aerospike` | Done |
 | `ycsb/Kinetica` | Done |
 | `ycsb/MariaDB` | Done |
 | `ycsb/MonetDB` | Done |

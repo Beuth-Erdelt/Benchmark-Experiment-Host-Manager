@@ -10,10 +10,10 @@ Copyright (C) 2021 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-from bexhoma import *  # noqa: F403
+from bexhoma import clusters, evaluators, experiments
 from bexhoma.benchmarks import registry
 from bexhoma.scripts.cli import EXPERIMENT_MODES
-from dbmsbenchmarker import *  # noqa: F403
+from dbmsbenchmarker import benchmarker, inspector
 import logging
 import urllib3
 import argparse
@@ -164,7 +164,7 @@ def manage():
         logger_loader.setLevel(logging.DEBUG)
     connection = args.connection
     if args.mode == 'stop':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         if args.experiment is None:
             if connection is None:
                 connection = ''
@@ -175,7 +175,7 @@ def manage():
             #cluster.kubectl('delete all -l experiment='+cluster.code)
             # kubectl delete all -l experiment=1742207308
         else:
-            experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)  # noqa: F405
+            experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
             experiment.stop_sut()
             experiment.stop_monitoring()
             experiment.stop_loading()
@@ -187,7 +187,7 @@ def manage():
         if args.experiment is not None:
             # -fe re-evaluates by executing a command inside the running dashboard pod,
             # which needs a live cluster connection; a plain summary only reads local files.
-            cluster = clusters.Kubernetes(clusterconfig, context=args.context, connect=args.force_evaluate)  # noqa: F405
+            cluster = clusters.Kubernetes(clusterconfig, context=args.context, connect=args.force_evaluate)
             resultfolder = cluster.config['benchmarker']['resultfolder']
             code = args.experiment
             with open(resultfolder+"/"+code+"/queries.config",'r') as inp:
@@ -208,7 +208,7 @@ def manage():
                 if descriptor is not None and descriptor.experiment is not None:
                     experiment = descriptor.experiment(cluster=cluster, code=code, **sf_kwargs)
                 else:
-                    experiment = experiments.ExperimentBase(cluster=cluster, code=code)  # noqa: F405
+                    experiment = experiments.ExperimentBase(cluster=cluster, code=code)
                 # Reconstructing from just type/SF leaves experiment.workload at its
                 # __init__ defaults (e.g. monitoring_components={}). evaluate_results()
                 # uses self.workload['monitoring_components'] to decide which extra
@@ -232,7 +232,7 @@ def manage():
                 # exit 1 when a test of the summary failed, like a run
                 sys.exit(experiment.tests_outcome())
     elif args.mode == 'dashboard':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         if args.action == 'start':
             cluster.start_dashboard()
         elif args.action == 'shutdown':
@@ -240,24 +240,24 @@ def manage():
         else:
             cluster.forward_dashboard_ports()
     elif args.mode == 'messagequeue':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         if args.action == 'shutdown':
             cluster.stop_messagequeue()
         else:
             cluster.start_messagequeue()
     elif args.mode == 'localdashboard':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         resultfolder = cluster.config['benchmarker']['resultfolder']
         sys.argv += ['-r',resultfolder]
         sys.argv.remove('localdashboard')
         from dbmsbenchmarker.scripts import dashboardcli
         dashboardcli.startup()
     elif args.mode == 'localresults':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         # path of folder containing experiment results
         resultfolder = cluster.resultfolder
         # create evaluation object for result folder
-        evaluate = inspector.inspector(resultfolder)  # noqa: F405
+        evaluate = inspector.inspector(resultfolder)
         # dataframe of experiments
         df = evaluate.get_experiments_preview().sort_values('time')
         df = df.reset_index()
@@ -273,7 +273,7 @@ def manage():
         # Display the PrettyTable
         print(pt)
     elif args.mode == 'data':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         dashboard_name = cluster.get_dashboard_pod_name()
         if len(dashboard_name) > 0:
             cmd = {}
@@ -285,10 +285,10 @@ def manage():
         cmd = ["jupyter","notebook","--notebook-dir","images/evaluator_dbmsbenchmarker/notebooks","--NotebookApp.ip","0.0.0.0","--no-browser","--NotebookApp.allow_origin","*"]
         subprocess.Popen(cmd)
     elif args.mode == 'master':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         cluster.forward_sut_port(experiment=args.experiment, configuration=connection)
     elif args.mode == 'status':
-        cluster = clusters.Kubernetes(clusterconfig, context=args.context)  # noqa: F405
+        cluster = clusters.Kubernetes(clusterconfig, context=args.context)
         app = cluster.appname
         # single bulk fetch per resource kind: every Pod and PVC is read once
         # here and then filtered/grouped in memory below, instead of issuing
@@ -356,7 +356,7 @@ def manage():
             volumes[name]['used'] = pvc_labels.get('volume_used', "")
         if len(volumes) > 0:
             df = pd.DataFrame(volumes).T
-            df = df.reindex(index=evaluators.natural_sort(df.index))  # noqa: F405
+            df = df.reindex(index=evaluators.natural_sort(df.index))
             h = ['Volumes'] + list(df.columns)
             print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
         # get all worker volumes: every StatefulSet volumeClaimTemplate PVC,
@@ -364,7 +364,7 @@ def manage():
         volumes = _worker_volumes(all_pvcs)
         if len(volumes) > 0:
             df = pd.DataFrame(volumes).T
-            df = df.reindex(index=evaluators.natural_sort(df.index))  # noqa: F405
+            df = df.reindex(index=evaluators.natural_sort(df.index))
             h = ['Volumes of Workers'] + list(df.columns)
             print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
         # group already-fetched pods by experiment and configuration
@@ -498,16 +498,16 @@ def manage():
             h = [df.index.name] + list(df.columns)
             if args.verbose:
                 # this shows all columns even if empty
-                df = df.reindex(index=evaluators.natural_sort(df.index))  # noqa: F405
+                df = df.reindex(index=evaluators.natural_sort(df.index))
                 print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
             else:
                 df_empty = df.eq('')
                 df_short = df.drop(df_empty.columns[df_empty.all()].tolist(), axis=1)
                 h_short = [df_short.index.name] + list(df_short.columns)
                 # this shows only columns with not all empty
-                df = df.reindex(index=evaluators.natural_sort(df.index))  # noqa: F405
+                df = df.reindex(index=evaluators.natural_sort(df.index))
                 print(tabulate(df_short, headers=h_short, tablefmt="grid", floatfmt=".2f", showindex="always"))
-    benchmarker.logger.setLevel(logging.ERROR)  # noqa: F405
+    benchmarker.logger.setLevel(logging.ERROR)
 
 
 # `python -m bexhoma.scripts.experimentsmanager ...` runs the same as `bexperiments ...`;
