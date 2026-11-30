@@ -1,0 +1,72 @@
+calls:
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+        init_containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+    job: {}
+    statefulset: {}
+  dockerimage: busybox
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '8'
+      memory: 16Gi
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '8'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args: []
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets []'
+- '<configuration>: pvcs []'
+- '<configuration>: list of pvcs []'
+- '<configuration>: template has no volume, runs without storage'
+- '<configuration>: found labels on pvc = []'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT PVC name = bexhoma-storage-<configuration>-nvme-tpch-1'
+- '<configuration>: name of worker pods = bx-w-<configuration>-nvme-tpch-1'
+- '<configuration>: name of worker service headless = bx-w-<configuration>-nvme-tpch-1'
+resources_total:
+  components:
+    sut:
+      cpu: 8.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 8.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_STORE_FIRST: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+  BEXHOMA_STORE_LIST: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+  BEXHOMA_STORE_NAME: bx-store-<configuration>-nvme-tpch-1
+  BEXHOMA_STORE_SERVICE: bx-store-<configuration>-nvme-tpch-1
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_WORKER_FIRST: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+  BEXHOMA_WORKER_LIST: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+  BEXHOMA_WORKER_LIST_SPACE: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-nvme-tpch-1
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-nvme-tpch-1
+  STATEFULSET_NAME: bx-w-<configuration>-nvme-tpch-1
