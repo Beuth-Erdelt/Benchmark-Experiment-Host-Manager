@@ -14,7 +14,8 @@ State of every `plan-*.md` in `dev/`, checked 2026-11-26 against the plan texts 
 
 | Plan | State | Open |
 |---|---|---|
-| [quality-audit](plan-quality-audit.md) | planned | Q1 is #1003, Q2 partly #959, Q3-Q5; recurring audit prompt |
+| [quality-audit](plan-quality-audit.md) | planned | Q1 is #1003, Q2 #1014 and #959, Q3 #1015, Q4-Q5; recurring audit prompt |
+| [summary-export](plan-summary-export.md) | planned | E1-E5, decisions D1-D5; no issues yet |
 | [explicit-rounds](plan-explicit-rounds.md) | planned | C1-C4, then #925 |
 | [experiment-yaml-source-of-truth](plan-experiment-yaml-source-of-truth.md) | planned | W1-W11, Q1-Q7 |
 | [pgduckdb-force-execution](plan-pgduckdb-force-execution.md) | planned | all (P1, "for later") |
@@ -135,6 +136,12 @@ Comparison of result sets across DBMS with levels and tolerances (DBMS-Benchmark
 Identify the agent harness without git: version from package metadata, fingerprint over a declared manifest,
 build stamp at release, git only as a label. Steps 1-5 (`fingerprint.py`, publish workflow, `.gitignore`,
 docs).
+
+### [summary-export](plan-summary-export.md) (draft 2026-11-30, untracked)
+
+Summary as build, test, clean, export: one `Summary` from the unchanged benchmark hooks, exporters for
+text (always), the agent report (today's `-rp`) and a new RO-Crate file; `-ex/--export`. E1-E2 are #1015
+step 3 for the summary. The crate is not ready for publication; redaction stays in publish-bundle (D4).
 
 ### [publish-bundle](plan-publish-bundle.md)
 
