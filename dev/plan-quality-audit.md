@@ -1,7 +1,8 @@
 # Plan: recurring software quality audit
 
-Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 is issue #1003; Q2 and Q6 are #959 and #960;
-Q3-Q5 are not tracked yet.
+Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 is issue #1003; Q2 is #1014 and #959
+(`work_benchmark_list()`); Q3 is #1015; Q6 is #960; Q4-Q5 are not tracked yet. Order of work for Q1-Q3
+in section 3 (planned 2026-11-30, not started).
 
 Purpose: every few months, audit design, readability, robustness and visibility of deviations in
 `bexhoma/`, compare with the previous audit (section 4), and turn the findings into issues. Section 1 is
@@ -99,9 +100,9 @@ Highest complexity (AST script; complexity / lines / nesting):
 
 | Step | Finding | Priority | State |
 |---|---|---|---|
-| Q1 | Control path: 1.1 loader label writes unchecked (`loading.py:132-152`, writes at 180/185/290/295), a rejected label hangs the `schema=True` wait; 1.2 `-lt`/`-et` default to no limit; 1.3 `kubectl()` returns `None` and `create -f`, cleanup `delete`s and `get_container_restart_counts()` (`{}` = "no restarts") don't check; 1.4 `HostProbe` returns `0`/`""`/`(0, 0)` on errors, mixed types, volume/disk/hugepages not covered by S9's `Host information complete`; 1.5 four shell paths with different error handling (`kubectl()`, `execute_command_in_pod()`, the two in `loading.py`, `AWS.eksctl()`) | critical | #1003 |
-| Q2 | Complexity: `start_sut` (complexity 256, 917 lines), `work_benchmark_list` (149), `LoadingCoordinator.check` (91), `prepare_testbed` (87), `manage` (86, nesting 16), `hardware/cli.py main` (nesting 14). Splitting `work_benchmark_list()` is #959; the rest is not tracked | high | #959 in part |
-| Q3 | God classes `Kubernetes` (API, kubectl, Prometheus, Ceph, dashboard, AWS) and `ExperimentBase` (CLI, workflow, results, summary, upload); the composition used in `configurations/` is not applied to them. Data clumps: `load_data_asynch` 19 parameters, `run_pod` 17, `create_manifest_job` 16 | high | open |
+| Q1 | Control path: 1.1 loader label writes unchecked (`loading.py:132-152`, writes at 180/185/290/295), a rejected label hangs the `schema=True` wait; 1.2 `-lt`/`-et` default to no limit; 1.3 `kubectl()` returns `None` and `create -f`, cleanup `delete`s and `get_container_restart_counts()` (`{}` = "no restarts") don't check; 1.4 `HostProbe` returns `0`/`""`/`(0, 0)` on errors, mixed types, volume/disk/hugepages not covered by S9's `Host information complete`; 1.5 four shell paths with different error handling (`kubectl()`, `execute_command_in_pod()`, the two in `loading.py`, `AWS.eksctl()`) | critical | #1003, planned (section 3) |
+| Q2 | Complexity: `start_sut` (complexity 256, 917 lines), `work_benchmark_list` (149), `LoadingCoordinator.check` (91), `prepare_testbed` (87), `manage` (86, nesting 16), `hardware/cli.py main` (nesting 14). Splitting `work_benchmark_list()` is #959, the rest and a C901 gate are #1014 | high | #1014, #959, planned (section 3) |
+| Q3 | God classes `Kubernetes` (API, kubectl, Prometheus, Ceph, dashboard, AWS) and `ExperimentBase` (CLI, workflow, results, summary, upload); the composition used in `configurations/` is not applied to them. Data clumps: `load_data_asynch` 19 parameters, `run_pod` 17, `create_manifest_job` 16 | high | #1015, planned (section 3) |
 | Q4 | Swallowed errors in the evaluator: `evaluators/base.py:310` (unreadable log = "no known errors"), `:730` (broken individual `.config` drops the connection), `:865-868` (double `except: pass` drops tenant loading durations). `print(e)` without context: `clusters.py:3130`, `experiments/base.py:3671`. `clusters.py:554` goes on after "Could not connect to Kubernetes". `connections.config` uploads (`experiments/base.py:3912, 3949, 3986`) only logged at debug level. Broad `except Exception` also hides own `KeyError`/`TypeError` | medium | open |
 | Q5 | Hygiene: about 68 commented-out code lines and `"""` blocks in `experiments/base.py` (around 3886-3920, one names an undefined `stderr`); 125 `getattr`/`hasattr` on attributes that always exist (e.g. `max_loading_minutes`); commands built by concatenation with `shell=True` and no `shlex.quote` (label values come from configuration); 552 prints vs. 177 logger calls | medium | open |
 | Q6 | Lint leftovers and type checks | low | #960 |
@@ -114,3 +115,38 @@ median function.
 
 Corrections to the report as given in the chat: ruff already runs in CI (#931) and diff coverage is
 blocking (#957); "add ruff" there means only adding the complexity rules (C901) as a gate for new code.
+
+## 3. Plan for Q1-Q3 (2026-11-30)
+
+One PR per step, each on its own branch from `dev`. Splits are refactorings only, no change of behaviour.
+
+| # | Step | Issue | Note |
+|---|---|---|---|
+| 1 | Q1.1 + loader part of Q1.5: one checked kubectl function (timeout, exit code, stderr, outage budget) at module level, used by `Kubernetes.kubectl()` and both helpers in `loading.py`; a rejected label write is retried a bounded number of times, then the configuration's loading fails fatally | #1003 | removes the known endless wait; first |
+| 2 | Q2 gate and safety net: ruff `C901` with `max-complexity = 25`, existing offenders `# noqa: C901`; golden tests for the SUT manifest of `start_sut` (`test_dbms_snapshots.py` stops before `process()`); table-driven test for `LoadingCoordinator.check` | #1014 | |
+| 3 | Q1.2: idle check during loading instead of a no-progress watchdog; loader pods and SUT both below a small CPU share for N minutes abort the load ("loading idle", failed test); without monitoring the summary says the check could not run; `-lt`/`-et` stay optional, default no limit | #1003 | decided 2026-11-30, see below; before #959 |
+| 4 | Q1.3 + `eksctl()`: `kubectl_result()` with `ok/stdout/stderr`, `kubectl()` a thin wrapper; `create -f`, cleanup `delete`s (`NotFound` = success, else `_record_runtime_failure`), `get_container_restart_counts()` (`None` = unknown), `clusters.py:3409/3459` | #1003 | `eksctl()` unit-tested only |
+| 5 | Split `start_sut`: closures to methods, pre-loop helpers, dispatch by `kind` (`_patch_pvc`, `_patch_statefulset`, `_patch_job`, `_patch_service`, `_patch_deployment`), StatefulSet/Deployment split by concern | #1014 | cluster runs afterwards |
+| 6 | Q1.4: `HostProbe` returns `None` on a failed probe, one type per method; `Host information complete` covers volume, disk, hugepages; list the consumers that compute with these values first | #1003 | |
+| 7 | Split `LoadingCoordinator.check` | #1014 | after step 1 (same file) |
+| 8 | Split `prepare_testbed` | #1014 | |
+| 9 | Split `work_benchmark_list()` | #959 | after step 3 (watchdog in the main loop) |
+| 10 | Split `experimentsmanager.manage`, `hardware/cli.py main`; optionally `metrics.get_connection_config` | #1014 | CLI smoke test |
+| 11 | Q3: experiment state out of `Kubernetes` (`set_code`, `set_queryfile`, `set_workload`, ... duplicate `ExperimentBase`'s setters; benchmark packages call `cluster.set_experiments_configfolder`) | #1015 | independent, may come earlier |
+| 12 | Q3: frozen `LoadTask` for `load_data_asynch` (19 parameters), `JobSpec` shared by `run_pod` and `create_manifest_job` | #1015 | `LoadTask` after step 1 |
+| 13 | Q3: `Kubernetes` by composition (`api`, `exec`, `jobs`, `components`, `queue`, `archive`); no delegates, all callers in the repository switch (v0.x, breaking change named in the release notes); a test keeps methods off `Kubernetes`; one PR per component | #1015 | after step 4; cluster runs afterwards |
+| 14 | Q3: `ExperimentBase` by composition (`ResultStore`, `SummaryReporter`, main-loop handlers of #959); setters and the hooks overridden by benchmarks (`show_summary`, `prepare_testbed`, `evaluate_results`, `add_configuration`, `add_benchmark`) stay | #1015 | after steps 8 and 9; cluster runs afterwards |
+
+No class renames in Q3 (`Kubernetes`, `AWS`, `ExperimentBase` keep their names).
+
+Why not a no-progress watchdog (Q1.2): during loading, labels and pod states change only at phase
+boundaries. At TPC-H SF 1000 a single step (COPY or index of `lineitem`) runs for hours without a change,
+so the threshold would have to exceed the longest step, which makes it a late wall-clock limit. Pods that
+cannot be scheduled (`LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES`) and image pull errors are already caught,
+and lost labels are fixed by step 1. What remains is a loader or DBMS that runs but does nothing
+(deadlock, hung connection, lock wait), and only activity tells that apart from a long, healthy COPY.
+Decision: such a load is aborted, not only warned about, because a deadlock does not resolve itself.
+
+Verification: unit tests with a stubbed cluster for every changed failure path; cluster runs
+(`test-docs-*`: TPC-H, YCSB; after step 5 also a tenancy run and `-nc 2`) after steps 1+4 and after
+step 5, and after steps 13 and 14, each only after the maintainer agrees.
