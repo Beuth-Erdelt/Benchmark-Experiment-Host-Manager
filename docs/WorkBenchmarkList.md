@@ -63,313 +63,165 @@ def work_benchmark_list(
 
 ## Pseudocode
 
+The loop itself only dispatches: every pass hands each configuration to
+`_work_on_configuration()`, which calls the step of its phase. The state of a
+pass (SUT pod counts, queued submissions, ready tenants, the next wait) is a
+`LoopPass`.
+
 ```
 FUNCTION work_benchmark_list(intervals, stop_after_starting,
                               stop_after_loading, stop_after_benchmarking):
 
     # ── Pre-loop ──────────────────────────────────────────────────────────
+    _note_cluster_monitoring()      # cluster.monitor_cluster_exists
+    _store_experiment_dicts()       # experiment_dict of each config as JSON
 
-    IF cluster monitoring is healthy:
-        mark monitor_cluster_exists = True
-
-    FOR each config IN self.configurations:
-        IF config has loader or benchmarker entries:
-            write experiment_dict to a JSON file in the result folder
-
-    intervals_wait = 0          # first tick is immediate
-    do = True
-
-    # ── Main loop ─────────────────────────────────────────────────────────
-
+    intervals_wait = 0              # first pass is immediate
     WHILE do:
         wait(intervals_wait)
-        intervals_wait = intervals   # subsequent ticks use the full interval
+        IF _experiment_timed_out(start):     # --experiment-timeout
+            RETURN                           # experiment removed
+        loop_pass = LoopPass(intervals, _sut_pod_counts())
 
-        _benchmark_just_submitted = False
-
-        # Count how many SUT pods are already running / pending,
-        # both within this experiment and across the whole cluster.
-        num_pods_running_experiment = ...
-        num_pods_pending_experiment = ...
-        num_pods_running_cluster    = ...
-        num_pods_pending_cluster    = ...
-
-        # ── Part A: advance each configuration through its lifecycle ───────
-
+        # ── Part A: one step per configuration ───────────────────────────
         FOR each config IN self.configurations:
+            IF NOT _work_on_configuration(config, loop_pass, ...):
+                RETURN                       # experiment aborted
 
-            IF config.sut_removing AND self._sut_still_removing(config):
-                CONTINUE   # SUT of the previous repetition is still terminating
-
-            # ── Phase 1: Start SUT ────────────────────────────────────────
-
-            IF SUT is NOT running:
-                IF config.experiment_done:
-                    CONTINUE to next config
-
-                IF SUT is NOT pending:
-                    # Respect per-experiment and per-cluster SUT limits.
-                    IF max_sut limit exists (experiment or cluster):
-                        we_can_start = True
-                        IF running+pending >= self.max_sut:   # experiment limit
-                            we_can_start = False
-                            print "has to wait"
-                        IF running+pending >= cluster.max_sut: # cluster limit
-                            we_can_start = False
-                            print "has to wait"
-                        IF we_can_start:
-                            self._start_sut_or_abort(config)   # config.lifecycle.start_sut()
-                            increment pod counters
-                    ELSE:
-                        self._start_sut_or_abort(config)   # config.lifecycle.start_sut()
-                        increment pod counters
-                ELSE:
-                    print "is pending"
-
-                CONTINUE to next config   # SUT not ready yet; skip further phases
-
-            # SUT is running from here on.
-
-            # ── Phase 2 / 3: Wait for monitoring, health, then load ───────
-
-            config.loader.check()    # refreshes loading_started / loading_finished
-
-            IF NOT config.loading_started:
-
-                IF config has benchmarks AND monitoring_active AND monitoring NOT running:
-                    IF monitoring NOT pending:
-                        config.lifecycle.start_monitoring()
-                    CONTINUE   # wait for monitoring
-
-                IF SUT is running but NOT healthy:
-                    print "waits for health check"
-                    CONTINUE
-
-                IF SUT workers are NOT healthy:
-                    print "waits for worker health check"
-                    CONTINUE
-
-                # Respect the optional loading delay (e.g., 60 s after SUT start).
-                IF config.loading_after_time is None:
-                    # First time here: compute when loading may begin.
-                    delay = config.dockertemplate.get('delay_prepare', 60)
-                    IF delay > 0:
-                        config.loading_after_time = now + delay
-                        CONTINUE   # come back later
-                    ELSE:
-                        proceed to start loading immediately
-
-                IF now < config.loading_after_time:
-                    print "will start loading but not before <time>"
-                    CONTINUE
-
-                # Start the actual loading process.
-                IF tenant_per == 'container':
-                    mark config as ready-to-load
-                    # Real start is deferred until ALL containers are ready (see below)
-                ELSE:
-                    IF config.loading_active:
-                        config.loader.start_exec()
-                        config.loader.start_pod(parallelism, num_pods)
-                    ELSE:
-                        config.loader.start_exec()   # schema / DDL only
-
-            IF config.loading_finished AND config has benchmarks:
-                IF monitoring needed but not running:
-                    start monitoring or wait
-                    CONTINUE
-
-            # Store logs of any completed 'init' job pods.
-            FOR each succeeded init pod:
-                store pod log
-                store pod description (if not already stored)
-
-            # ── Tenant-per-container synchronisation ─────────────────────
-
-            IF tenant_per == 'container' AND NOT config.loading_finished:
-                IF NOT config.tenant_started_to_load:
-                    IF all containers are ready-to-load:
-                        FOR each container config:
-                            start loading (and loading pod)
-                ELIF NOT config.tenant_started_to_index:
-                    IF all containers are ready-to-index:
-                        FOR each container config:
-                            run indexing script
-
-            # ── Phase 4: Submit benchmarker job(s) ───────────────────────
-
-            IF config.loading_finished:
-
-                IF SUT not healthy (or workers not healthy):
-                    CONTINUE   # wait
-
-                # Enforce the post-load warm-up window.
-                IF config.loading_after_time is None:
-                    # Loaded from PVC; set delay as if loading just finished.
-                    ...set loading_after_time; CONTINUE
-                IF now < config.loading_after_time:
-                    print "will start benchmarking but not before <time>"
-                    CONTINUE
-
-                # Do not submit a new job while any benchmarker jobs
-                # (running OR succeeded-but-not-yet-cleaned-up) still exist.
-                # The cleanup happens in Part B; submitting here too early
-                # would corrupt the client counter sequence.
-                _active_jobs = get_jobs(benchmarker)
-                IF _active_jobs:
-                    IF any job is still running:
-                        print "has running benchmarks"
-                    CONTINUE   # wait for Part B to clean up
-
-                # --- Path A: experiment_dict-driven benchmarks ---
-                IF experiment_dict has benchmarker entries AND client round exists:
-                    IF tenant_per == 'container':
-                        tenants_ready[config] = (run, config.client)
-                        CONTINUE   # released after the loop, see below
-                    # _queue_round():
-                    client_round = experiment_dict["benchmarker"][config.client - 1]
-                    config.client += 1
-                    IF config.client > self.client:
-                        reset global client counter and Redis pod-count queue
-
-                    FOR each (benchmark_index, bench_entry) IN client_round:
-                        connection_name = "<config>-<run>-<client>-<benchmark_index>"
-                        IF bench_entry has parameters:
-                            config.benchmarking_parameters = bench_entry["parameters"]
-                        config.runner.run_pod(
-                            connection  = connection_name,
-                            parallelism = bench_entry["parallelism"],
-                            benchmark_run = benchmark_index,
-                            template_override = bench_entry.get("template"),
-                        )
-                    _benchmark_just_submitted = True
-
-                # --- Path B: legacy benchmark_list ---
-                ELIF NOT experiment_dict path AND config.benchmark_list not empty:
-                    parallelism = config.benchmark_list.pop(0)
-                    client = config.client; config.client += 1
-                    IF config.client > self.client:
-                        reset global client counter and Redis pod-count queue
-                    IF config.benchmarking_parameters_list not empty:
-                        benchmarking_parameters = config.benchmarking_parameters_list.pop(0)
-                        config.set_benchmarking_parameters(**benchmarking_parameters)
-                    connection_name = "<config>-<run>-<client>"
-                    config.runner.run_pod(connection, parallelism)
-                    _benchmark_just_submitted = True
-
-                # ── Phase 5: All benchmarks done — stop or repeat ─────────
-
-                ELSE:  # no more benchmark entries remain
-                    # _leaves_sut_running(): keep only if stop_after_benchmarking
-                    # (-ks yes; default in load/start), this is the last repetition
-                    # (or mode start), and no other configuration waits for the
-                    # slot under -ms/-mse/max_sut_dbms (else stop and record why)
-                    IF NOT _leaves_sut_running(config):
-                        print "can be stopped"
-                        # Collect SUT pod logs and descriptions.
-                        FOR each deployment pod:
-                            store pod log (for each container)
-                            store pod description
-                            log restart count
-                        FOR each statefulset pod:
-                            store pod log, description, restart count
-
-                        config.lifecycle.stop_sut()
-                        config.num_experiment_to_apply_done += 1
-
-                        IF more repetitions remain (num_experiment_to_apply_done < num_experiment_to_apply):
-                            # self._prepare_next_repetition(config): no waiting here
-                            IF NOT experiment_dict driven:
-                                restore benchmark_list from template
-                                restore benchmarking_parameters_list from template
-                            self.client = 0
-                            config.reset_sut()
-                            config.sut_removing = True
-                            # Later passes skip the configuration until its old SUT is
-                            # gone (_sut_still_removing), then Phase 1 starts it again,
-                            # so the -mse / -ms / max_sut_dbms limits are checked anew.
-                        ELSE:
-                            config.experiment_done = True
-
-                    ELSE:  # keep the SUT of the last repetition
-                        print "can be stopped, but we leave it running"
-                        generate and print port-forward command
-                        IF this was the first client and more repetitions remain:
-                            run a prepare-only benchmarker pod
-                            mark repetition as done
-
-            ELSE:  # loading_finished is False
-                print "is loading"
-
-        # ── Container tenants: release rounds (_release_tenant_rounds) ────
-
-        FOR each round position in tenants_ready (lowest first):
-            IF every tenant whose next round is at or before it is ready for it:
-                FOR each of these tenants:
-                    queue its round (_queue_round)
-            ELSE:
-                print "waits for tenants ... to be ready for round ..."
-
+        FOR each tenant released by _release_tenant_rounds(loop_pass.tenants_ready):
+            queue its round (_queue_round)
         run the queued submissions side by side (_submit_round: reset, then jobs)
 
-        # ── Part B: Harvest completed benchmarker jobs ────────────────────
+        # ── Part B: harvest completed benchmarker jobs ───────────────────
+        running, incomplete = _end_jobs_of_pass(loop_pass)
 
-        _we_have_running_benchmarks = False
-        _we_have_incomplete_jobs    = False
+        intervals_wait = loop_pass.intervals_wait    # a step may have shortened it
+        do = _loop_goes_on(running, incomplete, loop_pass.benchmark_submitted, ...)
 
-        FOR each config IN self.configurations:
-            jobs = get_jobs(benchmarker, config)
-            pods = get_job_pods(benchmarker, config)
 
-            FOR each job IN jobs:
-                _we_have_running_benchmarks = True
+FUNCTION _work_on_configuration(config, loop_pass):
+    IF config.sut_removing:
+        _sut_still_removing(config)          # old SUT of the previous repetition
+        RETURN
+    IF SUT is NOT running:
+        _work_on_sut_not_running(config)     # Phase 1
+        RETURN
+    config.loader.check()                    # refreshes loading_started / loading_finished
+    abort if loading has to be aborted (_abort_loading_if_needed)
+    IF NOT config.loading_started AND NOT _start_loading_when_ready(config):
+        RETURN                               # Phases 2 and 3: still waiting
+    abort if the load failed before it ran (loading_failed_fatal)
+    IF loaded AND _has_rounds_left(config) AND _waits_for_monitoring(config):
+        RETURN
+    _store_init_job_pods(config)             # logs of succeeded init job pods
+    IF tenant_per == 'container' AND NOT loaded:
+        _start_tenant_phase(config)
+    IF loaded:
+        _work_on_loaded(config, loop_pass)   # Phases 4 and 5
+    ELSE:
+        _print_loading_progress(config)      # "is loading (n/m parallel loading jobs done)"
 
-                FOR each pod IN pods:
-                    IF pod log not yet stored:
-                        status = get_pod_status(pod)
-                        IF status == Succeeded OR Failed:
-                            store pod logs (all containers)
-                            store pod description
 
-                job_success = get_job_status(job)
-                IF NOT job_success:
-                    _we_have_incomplete_jobs = True
+# ── Phase 1: start the SUT ───────────────────────────────────────────────
+FUNCTION _work_on_sut_not_running(config, loop_pass):
+    IF config.experiment_done: RETURN
+    IF SUT is pending: print "is pending"; RETURN
+    IF _sut_slot_free(config, loop_pass):    # -mse, -ms, max_sut_dbms; prints each cap that holds
+        _start_sut_or_abort(config)          # config.lifecycle.start_sut()
+        loop_pass.count_started_sut(config)  # counts for the configs after it in this pass
 
-                IF job_success:
-                    FOR each pod IN pods:
-                        IF status == Succeeded OR Failed:
-                            store pod logs and description
-                            delete pod
-                    end_benchmarking(job, config)   # record timing, result metadata
-                    delete job
-                    config.host.check_volumes()
 
-        # ── Loop termination check ─────────────────────────────────────────
+# ── Phases 2 and 3: monitoring, health, delay, then load ─────────────────
+FUNCTION _start_loading_when_ready(config):
+    IF _has_rounds_left(config) AND _waits_for_monitoring(config):
+        RETURN False                         # starts monitoring if not pending
+    IF _waits_for_health(config):            # SUT, then workers
+        RETURN False
+    IF config.loading_after_time is None:
+        delay = _delay_prepare(config)       # delay_prepare of the DBMS, default 60 s
+        IF delay > 0:
+            config.loading_after_time = now + delay
+            RETURN False
+    ELIF now < config.loading_after_time:
+        print "will start loading but not before <time>"
+        RETURN False
+    IF tenant_per == 'container':
+        config.tenant_ready_to_load = True   # started with all tenants, see below
+    ELSE:
+        _start_loader(config)                # loader.start_exec(), and loader.start_pod() if loading_active
+    RETURN True
 
-        IF _we_have_running_benchmarks:
-            do = False   # start from "stop" assumption
 
-            IF _benchmark_just_submitted:
-                # New job may not appear in get_jobs() yet; force another pass.
-                do = True
+FUNCTION _start_tenant_phase(config):        # tenant_per == 'container'
+    IF NOT config.tenant_started_to_load:
+        IF all tenants are ready to load:
+            _start_tenants_loading()         # experiment-wide loader counters, then _start_loader() each
+    ELIF NOT config.tenant_started_to_index:
+        IF all tenants are ready to index:
+            _start_tenants_indexing()        # index scripts of every tenant
 
-            FOR each config:
-                IF SUT is pending:                        do = True
-                IF not yet loaded:                        do = True
-                IF still has benchmark entries to submit: do = True
-                IF more repetitions pending (and not stop_after_benchmarking):
-                                                          do = True
-                IF stop_after_starting AND repetitions remain:
-                                                          do = True
 
-            IF _we_have_incomplete_jobs:
-                do = True
+# ── Phases 4 and 5: benchmark rounds, then stop or repeat ─────────────────
+FUNCTION _work_on_loaded(config, loop_pass):
+    IF _waits_for_health(config): RETURN
+    IF _waits_before_benchmarking(config): RETURN   # delay_prepare after a start from a PVC
+    IF _has_rounds_left(config) AND _waits_for_monitoring(config): RETURN
+    IF _has_active_jobs(config):             # running, or succeeded but not ended yet
+        RETURN                               # a round that did not start is skipped
+    IF experiment_dict has a round left:
+        IF tenant_per == 'container':
+            loop_pass.tenants_ready[config] = _next_round_position(config)
+            RETURN                           # released after the loop
+        queue the round (_queue_round)       # counters, client += 1
+    ELIF NOT experiment_dict AND config.benchmark_list not empty:
+        queue the round (_queue_legacy_round)
+    ELIF NOT _leaves_sut_running(config):
+        _stop_repetition(config)
+    ELSE:
+        _keep_sut(config)
 
-        ELSE:
-            # No benchmarker jobs at all in the cluster.
-            # Stop only when every config has finished all repetitions.
-            IF all(config.experiment_done for config in self.configurations):
-                do = False
+
+FUNCTION _stop_repetition(config):
+    IF mode load: run a prepare-only benchmarker pod
+    print "can be stopped"
+    _store_sut_logs(config)                  # logs, previous logs, descriptions, restarts JSON
+    config.lifecycle.stop_sut()
+    config.num_experiment_to_apply_done += 1
+    IF more repetitions remain:
+        _prepare_next_repetition(config)     # reset; later passes wait for the old SUT
+                                             # (_sut_still_removing), then Phase 1 starts it
+                                             # again, so the caps are checked anew
+    ELSE:
+        config.experiment_done = True
+
+
+FUNCTION _keep_sut(config):                  # last repetition, -ks yes
+    print "can be stopped, but we leave it running" and the port-forward command
+    IF this was the first client and repetitions remain:
+        run a prepare-only benchmarker pod; mark the repetitions as done
+    config.experiment_done = True
+
+
+# ── Part B ───────────────────────────────────────────────────────────────
+FUNCTION _end_jobs_of_pass(loop_pass):
+    FOR each config, side by side: _end_finished_jobs(config)
+        # store pods of finished jobs; for a succeeded (or terminally failed) job:
+        # end_benchmarking(), delete job, config.host.check_volumes()
+    an ended job shortens the next wait (_follow_up_wait)
+    RETURN running (a job is listed), incomplete (a job has not succeeded)
+
+
+FUNCTION _loop_goes_on(running, incomplete, benchmark_submitted):
+    IF NOT running:
+        RETURN NOT all configs are experiment_done
+    do = benchmark_submitted                 # a new job may not be listed yet
+    FOR each config:
+        IF SUT is pending:                        do = True
+        IF not yet loaded:                        do = True
+        IF still has benchmark entries to submit: do = True
+        IF more repetitions pending:              do = True
+    IF incomplete:                                do = True
+    RETURN do
 ```
 
 ---
@@ -379,8 +231,9 @@ FUNCTION work_benchmark_list(intervals, stop_after_starting,
 ### Single polling loop over a configuration list
 
 All configurations (`self.configurations`) are advanced in the same loop tick.
-Because each phase check uses `continue`, a configuration that is blocked in an
-early phase simply skips all later phases without disturbing the others.
+Because each step returns as soon as the configuration has to wait, a configuration
+that is blocked in an early phase simply skips all later phases without disturbing
+the others.
 
 ### Separation of Part A (submit) and Part B (harvest)
 
@@ -389,11 +242,11 @@ Part A never touches completed job objects; Part B never submits new jobs.
 This avoids a race condition where a just-submitted job might be mistakenly
 collected before its first pod is scheduled.
 
-### `_benchmark_just_submitted` guard
+### `benchmark_submitted` guard
 
 After submitting a job, the Kubernetes API may not yet return it from
-`get_jobs()`. The `_benchmark_just_submitted` flag forces at least one more
-loop iteration before the termination check can set `do = False`.
+`get_jobs()`. The `benchmark_submitted` flag of the pass forces at least one more
+loop iteration before `_loop_goes_on()` can end the loop.
 
 ### SUT pod-count gating
 
@@ -479,5 +332,5 @@ The loop exits (`do = False`) when one of the following is true:
 
 1. No benchmarker jobs exist anywhere in the cluster **and** every configuration
    has `experiment_done = True`.
-2. `_we_have_running_benchmarks` is `True` (jobs were seen this tick) but after
-   all continuation conditions are evaluated, none of them is still `True`.
+2. Benchmarker jobs were seen this tick, but after all continuation conditions of
+   `_loop_goes_on()` are evaluated, none of them is still `True`.

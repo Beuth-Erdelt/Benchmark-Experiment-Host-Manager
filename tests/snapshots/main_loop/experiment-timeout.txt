@@ -1,0 +1,134 @@
+cluster.is_monitoring_healthy()
+print: Cluster monitoring            : is running
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:00:00')
+pg-1.status.sut_pending()
+print: pg-1                          : will start now
+_start_sut_or_abort('pg-1')
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:00:30')
+pg-1.status.sut_pending()
+print: pg-1                          : is pending
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:01:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+print: pg-1                          : waits for monitoring
+pg-1.status.monitoring_pending()
+pg-1.lifecycle.start_monitoring()
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:01:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+print: pg-1                          : will start loading but not before 2026-11-30 12:02:30 (that is in 60 secs)
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:02:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+print: pg-1                          : will start loading but not before 2026-11-30 12:02:30
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:02:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+pg-1.loader.start_exec()
+pg-1.loader.start_pod(parallelism=2, num_pods=1)
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+debug: Store description of pod pg-1-init
+cluster.store_pod_description('pg-1-init', number=None)
+print: pg-1                          : is loading
+_end_finished_jobs('pg-1')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+print: Experiment                    : exceeded maximum timeout of 3 minutes (3.0 elapsed) - stopping and removing all components
+_record_runtime_failure('Experiment ended by --experiment-timeout after 3 minutes')
+remove_experiment()
+--- end
+pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=False benchmark_list=[] sut=running
+experiment: client=0 workload={} monitor_cluster_exists=True waits=6
+--- file bexhoma-experiment-dict-pg-1-42.json
+{
+  "loader": [
+    {
+      "name": "load0",
+      "num_pods": 1
+    }
+  ],
+  "benchmarker": [
+    [
+      {
+        "name": "bench",
+        "benchmarker": "b",
+        "template": "t",
+        "parallelism": 1,
+        "num_pods": 1,
+        "parameters": {}
+      }
+    ]
+  ]
+}
