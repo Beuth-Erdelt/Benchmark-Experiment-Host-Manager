@@ -29,8 +29,10 @@ import ast
 import json
 import urllib.request
 import urllib.parse
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 from urllib3.exceptions import MaxRetryError, ProtocolError
 from urllib3.util.retry import Retry
@@ -403,6 +405,67 @@ def start_process(start, *args, **kwargs):
             print(f"Starting a local process failed ({e}), retrying in "
                   f"{PROCESS_START_RETRY_SECONDS}s (attempt {attempt}/{PROCESS_START_ATTEMPTS}) ...")
             time.sleep(PROCESS_START_RETRY_SECONDS)
+
+
+@dataclass(frozen=True)
+class KubectlResult:
+    """
+    Outcome of one kubectl command run by :func:`run_kubectl`.
+
+    :param ok: Whether kubectl exited with code 0.
+    :param stdout: Decoded stdout, without known client warnings.
+    :param stderr: Decoded stderr, or why the command did not finish.
+    :param returncode: Exit code of kubectl; ``None`` if it timed out.
+    """
+    ok: bool
+    stdout: str
+    stderr: str
+    returncode: Optional[int]
+
+
+def run_kubectl(command: str, context: str,
+                timeout: float = CLUSTER_KUBECTL_TIMEOUT_SECONDS,
+                outage_budget: float = CLUSTER_OUTAGE_BUDGET_SECONDS) -> KubectlResult:
+    """
+    Run ``kubectl --context <context> <command>`` and tell whether it worked.
+
+    For code without a :class:`Kubernetes` object, such as the loader threads
+    (:func:`bexhoma.configurations.loading.load_data_asynch`), and only for
+    commands that are safe to repeat (``get``, ``label --overwrite``): while the
+    cluster cannot be reached, or a call hangs past ``timeout``, the command is
+    retried for up to ``outage_budget`` seconds. Any other failure is returned
+    at once, with kubectl's stderr, for the caller to decide.
+
+    :param command: kubectl subcommand (without ``kubectl --context ...``).
+    :param context: Kubernetes context.
+    :param timeout: Seconds one call may take.
+    :param outage_budget: Seconds to keep retrying an unreachable cluster.
+    :return: The outcome of the last attempt.
+    """
+    deadline = time.monotonic() + outage_budget
+    fullcommand = f'kubectl --context {context} {command}'
+    while True:
+        started = time.monotonic()
+        proc = start_process(
+            subprocess.Popen, fullcommand, stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            CALL_STATS.record_kubectl(time.monotonic() - started)
+            if wait_for_cluster(deadline):
+                continue
+            return KubectlResult(False, '', f'timed out after {timeout}s', None)
+        CALL_STATS.record_kubectl(time.monotonic() - started)
+        stdout_text = _strip_client_warnings(decode_output(stdout or b''))
+        stderr_text = decode_output(stderr or b'')
+        if proc.returncode == 0:
+            return KubectlResult(True, stdout_text, stderr_text, 0)
+        if is_cluster_connection_error(stderr_text) and wait_for_cluster(deadline):
+            continue
+        return KubectlResult(False, stdout_text, stderr_text, proc.returncode)
 
 
 def to_unc(path: str) -> str:

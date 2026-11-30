@@ -12,10 +12,9 @@ import threading
 from datetime import datetime, timezone
 from math import ceil
 from timeit import default_timer
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable, Optional
 
-from ..clusters import (CLUSTER_OUTAGE_BUDGET_SECONDS, exit_code_line, is_cluster_connection_error,
-                        script_end_line, start_process, wait_for_cluster, wrap_script)
+from ..clusters import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
@@ -72,11 +71,122 @@ def loading_script_errors(labels: dict) -> dict:
             if key.startswith('errors_') and str(value).isdigit() and int(value) > 0}
 
 
+#: Attempts at writing the labels of a loading phase that kubectl rejects. An
+#: unreachable cluster is retried before (see :func:`bexhoma.clusters.run_kubectl`).
+LABEL_WRITE_ATTEMPTS = 3
+
+#: Pause between two attempts at writing labels.
+LABEL_WRITE_RETRY_SECONDS = 10
+
+#: Characters of kubectl's stderr kept in a failure reason.
+LABEL_ERROR_CHARS = 200
+
+
+class LoaderThreadFailure(RuntimeError):
+    """A loader thread could not write or read the labels that drive the load."""
+
+
+def _kubectl_error(result) -> str:
+    """Short form of why a kubectl command failed, for a failure reason."""
+    text = ' '.join(result.stderr.split()) or f'exit code {result.returncode}'
+    return text if len(text) <= LABEL_ERROR_CHARS else text[:LABEL_ERROR_CHARS - 3] + '...'
+
+
+def write_loading_labels(kind: str, name: str, labels: dict, context: str) -> None:
+    """Write the labels of a loading phase to a SUT pod or volume.
+
+    The labels are the only way a loader thread reports to the experiment loop:
+    a lost ``<phase>=True`` would make it wait for good. A rejected write is
+    retried :data:`LABEL_WRITE_ATTEMPTS` times.
+
+    :param kind: ``'pods'`` or ``'pvc'``.
+    :param name: Name of the pod or PVC.
+    :param labels: Label name to value.
+    :param context: Kubernetes context.
+    :raises LoaderThreadFailure: If the labels could not be written.
+    """
+    command = f'label {kind} {name} --overwrite '
+    for key, value in labels.items():
+        command = command + f" {key}={value}"
+    for attempt in range(1, LABEL_WRITE_ATTEMPTS + 1):
+        result = run_kubectl(command, context)
+        if result.ok:
+            return
+        logging.getLogger('load_data_asynch').warning(
+            f"label {kind} {name}: attempt {attempt}/{LABEL_WRITE_ATTEMPTS} failed: {_kubectl_error(result)}")
+        if attempt < LABEL_WRITE_ATTEMPTS:
+            time.sleep(LABEL_WRITE_RETRY_SECONDS)
+    raise LoaderThreadFailure(f"labels of {kind} {name} could not be written ({_kubectl_error(result)})")
+
+
+def read_pod_labels(pod: str, context: str) -> dict:
+    """Read the labels of a SUT pod in a loader thread.
+
+    :param pod: Name of the pod.
+    :param context: Kubernetes context.
+    :return: Label name to value.
+    :raises LoaderThreadFailure: If the labels could not be read.
+    """
+    result = run_kubectl(f'get pod {pod} -o jsonpath="{{.metadata.labels}}"', context)
+    if not result.ok:
+        raise LoaderThreadFailure(f"labels of pod {pod} could not be read ({_kubectl_error(result)})")
+    try:
+        return json.loads(result.stdout)
+    except ValueError:
+        raise LoaderThreadFailure(f"labels of pod {pod} could not be read (no JSON: {result.stdout[:80]!r})")
+
+
 def load_data_asynch(
     app, component, experiment, configuration, pod_sut, scriptfolder,
     commands, loadData, path, volume, context, service_name,
     time_offset=0, time_start_int=0, script_type='schema',
     namespace='', num_tenants=0, id_tenant=0, database=None,
+    on_failure: Optional[Callable[[str, bool], None]] = None,
+    stop: Optional[threading.Event] = None,
+):
+    """Run :func:`_run_loading_scripts` and report what goes wrong instead of dying silently.
+
+    It runs in a thread of its own. Before, an exception there (a label that
+    could not be written or read) ended the thread without a trace, and the
+    experiment loop waited for a label that never came.
+
+    :param on_failure: Called as ``on_failure(reason, fatal)`` from this thread.
+        ``fatal`` is ``True`` when the SUT pod's labels are lost, so the load
+        cannot finish. Without it, the exception is raised.
+    :param stop: Set when the load was given up: the thread runs no further
+        script and stops waiting for other tenants.
+
+    The other parameters are those of :func:`_run_loading_scripts`.
+    """
+    def report_volume_failure(reason: str) -> None:
+        if on_failure is None:
+            raise LoaderThreadFailure(reason)
+        on_failure(reason, False)
+
+    try:
+        _run_loading_scripts(
+            app, component, experiment, configuration, pod_sut, scriptfolder,
+            commands, loadData, path, volume, context, service_name,
+            time_offset=time_offset, time_start_int=time_start_int, script_type=script_type,
+            namespace=namespace, num_tenants=num_tenants, id_tenant=id_tenant, database=database,
+            report_volume_failure=report_volume_failure, stop=stop)
+    except Exception as exc:
+        if on_failure is None:
+            raise
+        reason = f"{script_type} scripts: {exc}"
+        if not isinstance(exc, LoaderThreadFailure):
+            reason = f"{script_type} scripts: loader thread ended with {type(exc).__name__}: {exc}"
+        logging.getLogger('load_data_asynch').error(f"{configuration}: {reason}")
+        on_failure(reason, True)
+
+
+def _run_loading_scripts(
+    app, component, experiment, configuration, pod_sut, scriptfolder,
+    commands, loadData, path, volume, context, service_name,
+    time_offset=0, time_start_int=0, script_type='schema',
+    namespace='', num_tenants=0, id_tenant=0, database=None,
+    report_volume_failure: Optional[Callable[[str], None]] = None,
+    stop: Optional[threading.Event] = None,
 ):
     """Execute loading scripts inside the SUT pod in a background thread.
 
@@ -105,11 +215,31 @@ def load_data_asynch(
     :param num_tenants: Total number of tenants; 0 means single-tenant mode.
     :param id_tenant: Index of this tenant (0-based).
     :param database: List of database names to iterate scripts over.
+    :param report_volume_failure: Called with the reason when the PVC's labels
+        could not be written. The pod's labels drive the load, so it goes on.
+    :param stop: Set when the load was given up (see :func:`load_data_asynch`).
+    :raises LoaderThreadFailure: If the pod's labels could not be written or read.
     """
     if database is None:
         database = []
     logger = logging.getLogger('load_data_asynch')
 
+    def stopped() -> bool:
+        return stop is not None and stop.is_set()
+
+    def write_labels(labels: dict) -> None:
+        write_loading_labels('pods', pod_sut, labels, context)
+        if len(volume) > 0:
+            try:
+                write_loading_labels('pvc', volume, labels, context)
+            except LoaderThreadFailure as exc:
+                if report_volume_failure is None:
+                    raise
+                report_volume_failure(f"{script_type} scripts: {exc}")
+
+    # Scripts run once: a broken connection is not retried, and there is no
+    # timeout, since a load script may run for hours. Its outcome is judged by
+    # script_failed() from the end marker and kubectl's exit code.
     def execute_command_in_pod_sut(command, pod, context):
         fullcommand = (
             'kubectl --context {context} exec {pod} --container=dbms -- bash -c "{command}"'
@@ -128,25 +258,6 @@ def load_data_asynch(
         stdout_text = stdout.decode('utf-8')
         return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
                                  + exit_code_line(proc.returncode))
-
-    def kubectl(command, context):
-        # Only used for reading and (over)writing labels, which is safe to
-        # repeat; a lost "phase done" label would stall loading for good.
-        fullcommand = f'kubectl --context {context} {command}'
-        logger.debug(f'execute_command_in_pod_sut({fullcommand})')
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
-        while True:
-            proc = start_process(
-                subprocess.Popen,
-                fullcommand, stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
-            stdout, stderr = proc.communicate()
-            logger.debug(stdout.decode('utf-8'))
-            logger.debug(stderr.decode('utf-8'))
-            if (is_cluster_connection_error(stderr.decode('utf-8'))
-                    and wait_for_cluster(deadline)):
-                continue
-            return stdout.decode('utf-8')
 
     time_scriptgroup_start = default_timer()
     # This phase is timed from its own start; time_loading_start is when the
@@ -174,15 +285,7 @@ def load_data_asynch(
         labels['loading_phase_start'] = time_phase_start
         labels['num_tenants_ready'] = 0
         labels[f'errors_{script_type}'] = 0
-    fullcommand = 'label pods ' + pod_sut + ' --overwrite '
-    for key, value in labels.items():
-        fullcommand = fullcommand + f" {key}={value}"
-    kubectl(fullcommand, context)
-    if len(volume) > 0:
-        fullcommand = 'label pvc ' + volume + ' --overwrite '
-        for key, value in labels.items():
-            fullcommand = fullcommand + f" {key}={value}"
-        kubectl(fullcommand, context)
+    write_labels(labels)
     # execute scripts
     times_script = dict()
     num_failed = 0                                                          # scripts with errors (script_failed), labelled errors_<script_type>
@@ -191,6 +294,9 @@ def load_data_asynch(
     shellcommand = 'if [ -f {scriptname} ]; then sh -e {scriptname}; else exit 0; fi'
     for db in database:
         for c in commands:
+            if stopped():
+                logger.info(f"{configuration}: load given up, {script_type} script {c} not run")
+                return
             time_scrip_start = default_timer()
             filename, file_extension = os.path.splitext(c)
             if file_extension.lower() == '.sql':
@@ -246,9 +352,10 @@ def load_data_asynch(
     num_tenants_ready = 0
     if num_tenants > 0:
         while True:
-            fullcommand = f'get pod {pod_sut} -o jsonpath="{{.metadata.labels}}"'
-            labels_raw = kubectl(fullcommand, context)
-            labels_pod = json.loads(labels_raw)
+            if stopped():
+                logger.info(f"{configuration}: load given up, tenant {id_tenant} stops waiting")
+                return
+            labels_pod = read_pod_labels(pod_sut, context)
             logger.debug(f"#### Found labels {id_tenant}: {labels_pod}")
             if 'time_loading_start' in labels_pod:
                 time_loading_start = int(labels_pod['time_loading_start'])
@@ -284,15 +391,7 @@ def load_data_asynch(
         labels['time_loading'] = time_loading
     for subscript_type, time_subscript_type in times_script.items():
         labels[f'time_{subscript_type}'] = ceil(time_subscript_type)
-    fullcommand = f'label pods {pod_sut} --overwrite '
-    for key, value in labels.items():
-        fullcommand = fullcommand + f" {key}={value}"
-    kubectl(fullcommand, context)
-    if len(volume) > 0:
-        fullcommand = f'label pvc {volume} --overwrite '
-        for key, value in labels.items():
-            fullcommand = fullcommand + f" {key}={value}"
-        kubectl(fullcommand, context)
+    write_labels(labels)
 
 
 class LoadingCoordinator:
@@ -311,6 +410,55 @@ class LoadingCoordinator:
         self._config = config
         self.last_reset_failed = []                                             # scripts that failed in the last reset (exec_reset_script)
         self.workers_failed = []                                                # scripts that failed in the last run on the workers
+        self.thread_failures: list[tuple[str, bool]] = []                       # (reason, fatal) reported by loader threads, taken by take_thread_failures()
+        self.stop_threads = threading.Event()                                   # set when the load is given up; a new one per load (start_exec)
+
+    def __getstate__(self) -> dict:
+        """State for copying a configuration (e.g. the resource sweep): no event, no thread failures.
+
+        A copy is a configuration of its own, with no load and no loader threads yet.
+        """
+        state = self.__dict__.copy()
+        del state['stop_threads']
+        state['thread_failures'] = []
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        """Restore a copy, with an event of its own."""
+        self.__dict__.update(state)
+        self.stop_threads = threading.Event()
+
+    def report_thread_failure(self, reason: str, fatal: bool = True) -> None:
+        """Record what went wrong in a loader thread (:func:`load_data_asynch`).
+
+        Called from the thread; the experiment loop takes it over in
+        :meth:`take_thread_failures`. A fatal failure also tells the other loader
+        threads of this load to stop.
+
+        :param reason: What went wrong.
+        :param fatal: ``True`` if the load cannot finish (labels of the SUT pod lost).
+        """
+        self.thread_failures.append((reason, fatal))
+        if fatal:
+            self.stop_threads.set()
+
+    def take_thread_failures(self) -> None:
+        """Turn failures reported by loader threads into loading failures.
+
+        A fatal one ends the load with :meth:`fail_loading_fatally`, so the
+        experiment aborts with that reason instead of waiting for a label that
+        will not come. Any other one is a loading failure: the summary shows it,
+        and the volume is not marked as loaded.
+        """
+        cfg = self._config
+        while self.thread_failures:
+            reason, fatal = self.thread_failures.pop(0)
+            reason = f"loader thread: {reason}"
+            print(f"{cfg.configuration:30s}: {reason}")
+            if fatal and not getattr(cfg, 'loading_failed_fatal', ''):
+                self.fail_loading_fatally(reason)
+            else:
+                cfg.loading_failed.append(reason)
 
     def start_pod(
         self,
@@ -452,8 +600,11 @@ class LoadingCoordinator:
         :meth:`fail_loading_fatally`, so the experiment aborts with that reason
         instead of starting loaders that fail the same way.
 
+        A loader thread that could not write its labels (see
+        :meth:`take_thread_failures`) ends the wait the same way.
+
         :return: False if the loading timeout ran out before the label was set,
-            or a Schema script failed.
+            a Schema script failed, or a loader thread failed.
         :rtype: bool
         """
         cfg = self._config
@@ -462,6 +613,10 @@ class LoadingCoordinator:
         t_start = default_timer()
         waiting = False
         while True:
+            self.take_thread_failures()
+            if getattr(cfg, 'loading_failed_fatal', ''):
+                # e.g. the Schema thread could not write schema=True: no label will come
+                return False
             pod_labels = cfg.experiment.cluster.get_pods_labels(
                 app=app, component='sut', experiment=experiment, configuration=configuration)
             done = [labels for labels in pod_labels.values() if labels.get('schema') == 'True']
@@ -544,6 +699,8 @@ class LoadingCoordinator:
                     print(f"{cfg.configuration:30s}: {reason}")
                     self.fail_loading_fatally(reason)
                     return False
+                # a new load: threads of an earlier, given-up load keep their own event
+                self.stop_threads = threading.Event()
                 try:
                     self.load_data(scripts=cfg.initscript)
                 except RuntimeError as exc:
@@ -749,6 +906,7 @@ class LoadingCoordinator:
             cfg.loading_active = False
             cfg.monitor_loading = False
             return
+        self.take_thread_failures()
         loading_pods_active = True
         if cfg.loading_active:
             app = cfg.experiment.cluster.appname
@@ -1099,6 +1257,8 @@ class LoadingCoordinator:
         :param reason: Why loading cannot run.
         """
         cfg = self._config
+        # loader threads still running for this load run no further script
+        self.stop_threads.set()
         cfg.loading_failed.append(reason)
         cfg.loading_failed_fatal = reason
         cfg.loading_started = True
@@ -1420,6 +1580,7 @@ class LoadingCoordinator:
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
                         'database': databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run schema-wise scripts {thread_args}")
@@ -1441,10 +1602,14 @@ class LoadingCoordinator:
                         'time_start_int': time_start_int,
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run create database scripts {thread_args}")
                     load_data_asynch(**thread_args)
+                    if self.stop_threads.is_set():
+                        # the databases of the tenants could not be created
+                        return
                 for tenant in range(cfg.num_tenants):
                     tenant_databases = [f'tenant_{tenant}']
                     thread_args = {
@@ -1461,6 +1626,7 @@ class LoadingCoordinator:
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
                         'database': tenant_databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run database-wise scripts {thread_args}")
@@ -1481,6 +1647,7 @@ class LoadingCoordinator:
                     'time_start_int': time_start_int,
                     'namespace': cfg.experiment.cluster.namespace,
                     'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                    'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                 }
                 cfg.logger.debug(
                     f"load_data_asynch - run container-wise scripts {thread_args}")
@@ -1501,6 +1668,7 @@ class LoadingCoordinator:
                 'time_start_int': time_start_int,
                 'namespace': cfg.experiment.cluster.namespace,
                 'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
             }
             cfg.logger.debug(f"load_data_asynch - run scripts {thread_args}")
             thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)
