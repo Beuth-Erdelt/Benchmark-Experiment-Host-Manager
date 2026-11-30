@@ -67,7 +67,7 @@ def _cluster(cfg):
 
 
 #: Templates without a PVC. With storage requested, start_sut() fails on them
-#: (IndexError in get_labels_from_loaded_pvc()); they are used without storage.
+#: (IndexError in LifecycleManager._labels_of_loaded_pvc()); they are used without storage.
 NO_PVC = {'deploymenttemplate-Dummy.yml', 'deploymenttemplate-PostgreSQLService.yml'}
 
 #: Options applied to every template.
