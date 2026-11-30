@@ -68,6 +68,9 @@ ARCHIVE_TIMEOUT_SECONDS = 600
 #: benchmark data; a legitimate slow transfer must not be mistaken for a hang.
 CLUSTER_KUBECTL_TIMEOUT_SECONDS = 600
 
+#: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
+EKSCTL_TIMEOUT_SECONDS = 1800
+
 #: How long a single cluster call keeps retrying while the cluster cannot be
 #: reached. The API server is only reachable over a VPN that can drop for a
 #: minute or more; pods inside the cluster keep running meanwhile, so the host
@@ -407,6 +410,11 @@ def start_process(start, *args, **kwargs):
             time.sleep(PROCESS_START_RETRY_SECONDS)
 
 
+def _is_not_found(output: str) -> bool:
+    """Whether kubectl's output says the object does not exist."""
+    return 'Error from server (NotFound)' in (output or '')
+
+
 @dataclass(frozen=True)
 class KubectlResult:
     """
@@ -584,6 +592,7 @@ class Kubernetes():
             self._read_context_config(context)
 
         self.context = context
+        self.calls_failed: list[str] = []                               # kubectl commands that had to work and did not (kubectl_checked)
         self.experiments = []
         self.benchmark = None
         self.experiments_configfolder = experiments_configfolder
@@ -921,7 +930,7 @@ class Kubernetes():
                 body=kubernetes_client.V1DeleteOptions(propagation_policy='Background')),
             client='v1apps')
         if result is API_NOT_CALLED:
-            self.kubectl('delete deployment ' + deployment)
+            self.kubectl_checked('delete deployment ' + deployment, missing_ok=True)
 
     def delete_secrets(self, label_selector):
         """
@@ -935,7 +944,7 @@ class Kubernetes():
             lambda: self.v1core.delete_collection_namespaced_secret(
                 namespace=self.namespace, label_selector=label_selector))
         if result is API_NOT_CALLED:
-            self.kubectl('delete secret -l ' + label_selector)
+            self.kubectl_checked('delete secret -l ' + label_selector, missing_ok=True)
 
     def label_pod(self, pod, labels):
         """
@@ -2104,6 +2113,7 @@ class Kubernetes():
         ``BEXHOMA_PACKAGE_VERSION`` placeholder substituted, then applied.
 
         :param filename_source: Path to the source manifest template file.
+        :return: Whether the object was created; a failure is recorded (see :meth:`kubectl_checked`).
         """
         filename = Path(filename_source)
         path = Path(self.config['benchmarker']['resultfolder'])
@@ -2117,17 +2127,31 @@ class Kubernetes():
                 data = data.replace("BEXHOMA_PACKAGE_VERSION", __version__)
                 with open(filename_replaced, "w") as template_filled:
                     template_filled.write(data)
-            self.kubectl('create -f ' + filename_replaced.as_posix())
+            created = self.kubectl_checked('create -f ' + filename_replaced.as_posix())
             self.logger.debug(
-                f"Copied manifest from {filename_source} to {filename_replaced.as_posix()} and run it"
-            )
-        else:
-            print(f"Manifest not found: {filename_source}")
-            exit()
+                f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
+                + (" and run it" if created else ", but could not create it"))
+            return created
+        print(f"Manifest not found: {filename_source}")
+        exit()
 
     def kubectl(self, command):
         """
-        Run a ``kubectl`` command in the configured context.
+        Run a ``kubectl`` command in the configured context and return its output.
+
+        For commands whose output is read; a caller that must know whether a
+        command worked (create, delete) uses :meth:`kubectl_result` or
+        :meth:`kubectl_checked`.
+
+        :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
+        :return: Decoded stdout string, or ``None`` on failure.
+        """
+        result = self.kubectl_result(command)
+        return result.stdout if result.ok else None
+
+    def kubectl_result(self, command) -> KubectlResult:
+        """
+        Run a ``kubectl`` command in the configured context and tell whether it worked.
 
         Decodes output using UTF-8, Latin-1, or CP-1252 (in that order).
         On an ``Unauthorized`` response the access token is refreshed and the
@@ -2139,7 +2163,7 @@ class Kubernetes():
         lost reports ``AlreadyExists`` on the retry, which counts as success.
 
         :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
-        :return: Decoded stdout string, or ``None`` on failure.
+        :return: The outcome; ``stderr`` holds kubectl's error message on failure.
         """
         deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
 
@@ -2167,7 +2191,7 @@ class Kubernetes():
                 self._report_kubectl_error(command, f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s")
                 if wait_for_cluster(deadline):
                     return run_with_fallback(fullcommand, retried=True)
-                return None
+                return KubectlResult(False, '', f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s", None)
             except subprocess.CalledProcessError as e:
                 combined_output = (e.output or b'') + (e.stderr or b'')
                 output_text = combined_output.decode('utf-8', errors='replace')
@@ -2180,26 +2204,50 @@ class Kubernetes():
                 if retried and 'AlreadyExists' in output_text:
                     # the first attempt went through before its reply was lost
                     self.logger.debug(f"kubectl {command}: {output_text}")
-                    return output_text
+                    return KubectlResult(True, output_text, '', e.returncode)
                 self._report_kubectl_error(command, f"exit code {e.returncode}", output_text)
                 if is_cluster_connection_error(output_text) and wait_for_cluster(deadline):
                     return run_with_fallback(fullcommand, retried=True)
-                return None
+                return KubectlResult(False, _strip_client_warnings(decode_output(e.output or b'')),
+                                     _strip_client_warnings(decode_output(e.stderr or b'')), e.returncode)
             except Exception as e:
                 self._report_kubectl_error(command, f"{type(e).__name__}: {e}")
                 self.logger.debug(traceback.format_exc())
-                return None
+                return KubectlResult(False, '', f"{type(e).__name__}: {e}", None)
             for enc in encodings:
                 try:
-                    return _strip_client_warnings(raw.decode(enc))
+                    return KubectlResult(True, _strip_client_warnings(raw.decode(enc)),
+                                         decode_output(result.stderr or b''), 0)
                 except UnicodeDecodeError:
                     continue
             self._report_kubectl_error(command, "output in no known encoding")
-            return None
+            return KubectlResult(False, '', 'output in no known encoding', 0)
 
         fullcommand = f'kubectl --context {self.context} {command}'
         self.logger.debug(f'Kubernetes.kubectl({fullcommand})')
         return run_with_fallback(fullcommand)
+
+    def kubectl_checked(self, command, missing_ok: bool = False) -> bool:
+        """
+        Run a ``kubectl`` command that must work, and record it when it does not.
+
+        For commands that change the cluster (``create``, ``delete``): a
+        failure is printed and kept in :attr:`calls_failed`, which the
+        experiment turns into a failed test of the summary
+        (:meth:`~bexhoma.experiments.base.ExperimentBase._record_runtime_gaps`).
+
+        :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
+        :param missing_ok: Count ``NotFound`` as success, e.g. deleting what is already gone.
+        :return: Whether the command worked.
+        """
+        result = self.kubectl_result(command)
+        if result.ok or (missing_ok and _is_not_found(result.stderr)):
+            return True
+        reason = ' '.join(result.stderr.split())[:200] or f"exit code {result.returncode}"
+        print(f"{'Experiment':30s}: ERROR - kubectl {command} failed: {reason}")
+        # setdefault: stand-ins of the tests may skip __init__
+        self.__dict__.setdefault('calls_failed', []).append(f"kubectl {command}: {reason}")
+        return False
 
     def execute_command_in_pod(self, command, pod='', container='', params='',
                                retry_interrupted: bool = True, report_exit: bool = False):
@@ -2753,7 +2801,8 @@ class Kubernetes():
         Return the restart count of every regular container in a Pod.
 
         :param pod: Name of the Pod.
-        :return: Container name to ``restartCount``; empty if the Pod is gone.
+        :return: Container name to ``restartCount``; empty if the Pod is gone,
+            ``None`` if the counts could not be read (unknown, not "no restarts").
         """
         pod_object = self._read_pod(pod)
         if pod_object is None:
@@ -2762,12 +2811,17 @@ class Kubernetes():
             statuses = (pod_object.status.container_statuses or []) if pod_object.status else []
             return {status.name: int(status.restart_count) for status in statuses
                     if status.restart_count is not None}
-        names = self.kubectl('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].name}"')
-        counts = self.kubectl('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].restartCount}"')
-        names = names.split() if names else []
-        counts = counts.split() if counts else []
+        names = self.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].name}"')
+        counts = self.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].restartCount}"')
+        if not names.ok or not counts.ok:
+            if _is_not_found(names.stderr) or _is_not_found(counts.stderr):
+                return {}
+            # unknown, not "no restarts"
+            return None
+        names = names.stdout.split()
+        counts = counts.stdout.split()
         if len(names) != len(counts):
-            return {}
+            return None
         return {name: int(count) for name, count in zip(names, counts) if count.isdigit()}
 
     def get_terminated_containers(self, pod):
@@ -3533,7 +3587,27 @@ class Kubernetes():
         pod_dashboard = self.get_dashboard_pod_name(component='dashboard')
         if pod_dashboard:
             fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address 0.0.0.0'
-            self.kubectl(fullcommand)
+            self._port_forward(fullcommand)
+
+    def _port_forward(self, command) -> bool:
+        """
+        Run a ``kubectl port-forward`` until it ends, and say why when it fails.
+
+        Not through :meth:`kubectl`: a port forward runs until it is stopped,
+        so the timeout of a kubectl call would end it after
+        :data:`CLUSTER_KUBECTL_TIMEOUT_SECONDS`.
+
+        :param command: kubectl subcommand, ``port-forward ...``.
+        :return: Whether kubectl ended without an error.
+        """
+        fullcommand = f'kubectl --context {self.context} {command}'
+        self.logger.debug(f'Kubernetes._port_forward({fullcommand})')
+        result = start_process(subprocess.run, fullcommand, shell=True, stderr=subprocess.PIPE)
+        if result.returncode == 0:
+            return True
+        print(f"ERROR: kubectl {command} ended with exit code {result.returncode}: "
+              f"{' '.join(decode_output(result.stderr or b'').split())[:300]}")
+        return False
 
     @staticmethod
     def find_free_local_port(base_port, tries=100, address='0.0.0.0'):
@@ -3583,7 +3657,7 @@ class Kubernetes():
                 return
             print(f"Connect to {pod_master} via localhost:{port}")
             fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
-            self.kubectl(fullcommand)
+            self._port_forward(fullcommand)
 
     def add_to_messagequeue(self, queue, data):
         """
@@ -3987,6 +4061,9 @@ class Kubernetes():
         """
         if counts is None:
             counts = self.get_pod_restart_counts(pod_name)
+        if counts is None:
+            # unknown: kubectl could not read them, so neither the logs
+            return
         restarted = [container for container, restarts in counts.items() if restarts > 0]
         if not restarted:
             return
@@ -4068,12 +4145,26 @@ class AWS(Kubernetes):
         """
         Run an ``eksctl`` command and return its stdout.
 
+        A failure (exit code, timeout after :data:`EKSCTL_TIMEOUT_SECONDS`) is
+        printed with eksctl's stderr and kept in :attr:`calls_failed`.
+
         :param command: eksctl subcommand string (without the ``eksctl`` prefix).
-        :return: stdout of the eksctl command.
+        :return: stdout of the eksctl command, or ``None`` on failure.
         """
         fullcommand = f'eksctl {command}'
         self.logger.debug(f'AWS.eksctl({fullcommand})')
-        return subprocess.run(fullcommand, shell=True, capture_output=True, text=True).stdout
+        try:
+            result = start_process(subprocess.run, fullcommand, shell=True, capture_output=True, text=True,
+                                   timeout=EKSCTL_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            reason = f"timed out after {EKSCTL_TIMEOUT_SECONDS}s"
+        else:
+            if result.returncode == 0:
+                return result.stdout
+            reason = ' '.join((result.stderr or '').split())[:200] or f"exit code {result.returncode}"
+        print(f"{'Experiment':30s}: ERROR - eksctl {command} failed: {reason}")
+        self.__dict__.setdefault('calls_failed', []).append(f"eksctl {command}: {reason}")
+        return None
 
     @bounded_api_retry
     def get_nodes(self, app='', nodegroup_type='', nodegroup_name=''):

@@ -668,8 +668,9 @@ class LoadingCoordinator:
             self.check()
             if not cfg.loading_started:
                 # restarts during the load make it a failed load (see check())
-                cfg.sut_restarts_at_loading_start = sum(
-                    cfg.experiment.cluster.get_pod_restart_counts(pod_sut).values())
+                # None when unknown: check_sut_restarts_during_loading() then checks nothing
+                counts = cfg.experiment.cluster.get_pod_restart_counts(pod_sut)
+                cfg.sut_restarts_at_loading_start = sum(counts.values()) if counts is not None else None
                 # a pod replaced during the load has a new UID, but no restarts.
                 # Its labels are gone, so it looks "not loaded yet" and would be
                 # loaded again while the old loader jobs may still write through the
@@ -1230,7 +1231,8 @@ class LoadingCoordinator:
         """
         cfg = self._config
         try:
-            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod)
+            # unknown counts are stored as unknown ("" and {})
+            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
             filename = cfg.experiment.result_filename_local(
@@ -1279,7 +1281,12 @@ class LoadingCoordinator:
         before = getattr(cfg, 'sut_restarts_at_loading_start', None)
         if before is None:
             return
-        after = sum(cfg.experiment.cluster.get_pod_restart_counts(pod).values())
+        counts = cfg.experiment.cluster.get_pod_restart_counts(pod)
+        if counts is None:
+            print(f"{cfg.configuration:30s}: WARNING - restarts of the SUT during loading unknown, "
+                  "its restart counts could not be read")
+            return
+        after = sum(counts.values())
         if after > before:
             cfg.loading_failed.append("SUT restarted {} time{} during loading".format(
                 after - before, '' if after - before == 1 else 's'))

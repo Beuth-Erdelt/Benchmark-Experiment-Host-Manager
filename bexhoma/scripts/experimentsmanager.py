@@ -180,7 +180,7 @@ def manage():
             experiment.stop_monitoring()
             experiment.stop_loading()
             experiment.stop_benchmarker()
-            cluster.kubectl('delete all -l experiment='+args.experiment)
+            cluster.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
             # "all" does not include Secrets (TLS material of the SUTs)
             cluster.delete_secrets('experiment='+args.experiment+',component=tls')
     elif args.mode == 'summary':
