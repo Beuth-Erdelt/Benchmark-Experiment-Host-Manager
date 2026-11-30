@@ -295,9 +295,17 @@ class RuntimeGapsTest(unittest.TestCase):
 
     def test_logs_not_stored(self) -> None:
         e = experiment()
-        e.cluster = mock.Mock(logs_not_stored=['b.log', 'a.log', 'a.log'])
+        e.cluster = mock.Mock(logs_not_stored=['b.log', 'a.log', 'a.log'], calls_failed=[])
         e._record_runtime_gaps()
         self.assertEqual(e._runtime_test_results, [(False, 'Pod log stored: a.log'), (False, 'Pod log stored: b.log')])
+
+    def test_cluster_calls_failed(self) -> None:
+        """A create or cleanup delete that kubectl rejected is a failed test (#1003)."""
+        e = experiment()
+        e.cluster = mock.Mock(logs_not_stored=[], calls_failed=['kubectl delete all -l experiment=42: Forbidden'])
+        e._record_runtime_gaps()
+        self.assertEqual(e._runtime_test_results,
+                         [(False, 'Cluster call: kubectl delete all -l experiment=42: Forbidden')])
 
     def test_store_pod_log_gives_up(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)

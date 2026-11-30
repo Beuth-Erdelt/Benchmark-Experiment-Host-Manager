@@ -1,0 +1,515 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 4000
+  - name: port-web
+    port: 10080
+    protocol: TCP
+    targetPort: 10080
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: null
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 2379
+    protocol: TCP
+    targetPort: 2379
+  - name: port-web
+    port: 2380
+    protocol: TCP
+    targetPort: 2380
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: null
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: store
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-store-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 20160
+    protocol: TCP
+    targetPort: 20160
+  selector:
+    app: bexhoma
+    component: store
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - args:
+        - --name=$(POD_NAME)
+        - --data-dir=/var/lib/pd
+        - --client-urls=http://0.0.0.0:2379
+        - --peer-urls=http://0.0.0.0:2380
+        - --advertise-client-urls=http://$(POD_NAME).$(BEXHOMA_WORKER_SERVICE):2379
+        - --advertise-peer-urls=http://$(POD_NAME).$(BEXHOMA_WORKER_SERVICE):2380
+        - --initial-cluster=$(BEXHOMA_INITIAL_CLUSTER)
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        - name: BEXHOMA_STORE_LIST_SPACE
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_REPLICAS
+          value: '3'
+        image: pingcap/pd:v8.5.3
+        name: dbms
+        ports:
+        - containerPort: 2379
+          name: client
+        - containerPort: 2380
+          name: peer
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /var/lib/pd
+          name: bxw
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - 'mkdir -p /etc/pd
+
+          if [ -f /var/lib/pd/member/snap/db ]; then
+
+          echo ''initial-cluster-state = "existing"''
+
+          echo ''initial-cluster-state = "existing"'' > /etc/pd/pd.toml
+
+          else
+
+          echo ''initial-cluster-state = "new"''
+
+          echo ''initial-cluster-state = "new"'' > /etc/pd/pd.toml
+
+          fi
+
+          '
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        - name: BEXHOMA_STORE_LIST_SPACE
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_REPLICAS
+          value: '3'
+        image: busybox:1.36
+        name: init-pd-config
+        volumeMounts: null
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: store
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-store-<configuration>-nvme-tpch-1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: store
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-store-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: store
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - args:
+        - --addr=0.0.0.0:20160
+        - --advertise-addr=$(POD_NAME).$(BEXHOMA_STORE_SERVICE):20160
+        - --pd=$(BEXHOMA_WORKER_LIST)
+        - --data-dir=/var/lib/tikv
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        - name: BEXHOMA_STORE_LIST_SPACE
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_REPLICAS
+          value: '3'
+        image: pingcap/tikv:v8.5.3
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - sh
+              - -c
+              - pd-ctl -u http://127.0.0.1:2379 leader resign; sleep 10
+        name: dbms
+        ports:
+        - containerPort: 20160
+          name: tikv
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /var/lib/tikv
+          name: bxw
+      terminationGracePeriodSeconds: 60
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: store
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - 'set -ex;
+
+          yum update -y;
+
+          yum install -y mysql;
+
+          echo "Starting TiDB..." && \
+
+          /tidb-server --store=tikv --path=$(BEXHOMA_WORKER_LIST)
+
+          '
+        command:
+        - /bin/sh
+        - -c
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        - name: BEXHOMA_STORE_LIST_SPACE
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1 bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_REPLICAS
+          value: '3'
+        image: pingcap/tidb:v8.5.3
+        name: dbms
+        ports:
+        - containerPort: 4000
+          name: mysql
+        - containerPort: 10080
+          name: status
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null
+      volumes: []

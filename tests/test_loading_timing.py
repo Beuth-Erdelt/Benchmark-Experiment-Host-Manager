@@ -37,6 +37,7 @@ class LoadDataAsynchTimingTest(unittest.TestCase):
             commands.append(command)
             proc = mock.Mock()
             proc.communicate.return_value = (b'', b'')
+            proc.returncode = 0
             return proc
 
         with (

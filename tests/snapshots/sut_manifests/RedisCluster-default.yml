@@ -1,0 +1,199 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --maxclients
+        - '10000'
+        - --io-threads
+        - '64'
+        env:
+        - name: MASTER
+          value: 'true'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: redis:8.10.2
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - redis-cli ping | grep PONG
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: dshm
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: init
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-<code>
+spec:
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: init
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - sh
+        - -c
+        - "echo \"Creating Redis Cluster...\"\n\n# Ensure all nodes are ready by checking cluster info\nfor node in $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) print $i}'); do\n  until redis-cli -h $node -p 6379 ping | grep -q 'PONG'; do\n    echo \"Waiting for Redis node $node to be ready...\"\n    sleep 5\n  done\n  echo \"Node $node is ready.\"\ndone\nlast_entry=$(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{print $NF}')\necho \"Checking cluster status of $last_entry\"\nredis-cli -h $node -p 6379 cluster nodes\nif redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; then\n  echo \"Cluster already initialized.\"\nelse\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s.perdelt.svc.cluster.local:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\") --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s.{$POD_NAMESPACE}.svc.cluster.local:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  yes yes | redis-cli -h \"$node\" --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk -v ns=\"$POD_NAMESPACE\" '{for(i=1;i<=NF;i++) printf \"%s.%s.svc.cluster.local:6379 \", $i, ns}') --cluster-replicas \"$BEXHOMA_REPLICAS\" --cluster-yes\n  echo \"Waiting for Redis Cluster to be ready...\"\n  until redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n    echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n    sleep 5\n  done\nfi\necho \"1/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\necho \"2/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\necho \"3/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\nredis-cli -h $node -p 6379 cluster info\nredis-cli -h $node -p 6379 cluster nodes\necho \"Redis Cluster is ready!\"\n"
+        env:
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: redis:8.10.2
+        imagePullPolicy: IfNotPresent
+        name: dbms
+      restartPolicy: OnFailure
+  ttlSecondsAfterFinished: 300

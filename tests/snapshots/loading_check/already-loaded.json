@@ -1,0 +1,27 @@
+{
+ "calls": [
+  [
+   "get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ]
+ ],
+ "config": {
+  "loading_active": false,
+  "loading_failed": [],
+  "loading_failed_fatal": "",
+  "loading_finished": true,
+  "loading_started": true,
+  "monitor_loading": true,
+  "time_loading": 0,
+  "time_loading_end": 0,
+  "time_loading_start": 0,
+  "times_scripts": {}
+ },
+ "stdout": []
+}
