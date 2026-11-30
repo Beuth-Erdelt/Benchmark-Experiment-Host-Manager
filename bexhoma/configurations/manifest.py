@@ -437,7 +437,7 @@ class ManifestBuilder:
         if any(memory_volume_exceeds_limit(volume, memory_limit) for volume in volumes):
             print(f"{self._config.configuration:30s}: warning: volume[{volume_name}] is in RAM and may grow beyond the memory limit {memory_limit} (-lr)")
 
-    def create_manifest_job(
+    def create_manifest_job(  # noqa: C901 - existing, not split yet (#1014)
         self,
         app: str = '',
         component: str = 'benchmarker',

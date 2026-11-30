@@ -32,7 +32,7 @@ class BenchmarkRunner:
         """
         self._config = config
 
-    def run_pod(
+    def run_pod(  # noqa: C901 - existing, not split yet (#1014)
         self,
         connection: Optional[str] = None,
         alias: str = '',
