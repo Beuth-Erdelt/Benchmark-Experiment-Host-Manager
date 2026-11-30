@@ -1,0 +1,501 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 5432
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - -c
+        - max_worker_processes=16
+        - -c
+        - max_parallel_workers=16
+        - -c
+        - max_parallel_workers_per_gather=8
+        - -c
+        - max_parallel_maintenance_workers=4
+        - -c
+        - max_wal_size=32GB
+        - -c
+        - shared_buffers=16GB
+        - -c
+        - max_connections=1024
+        - -c
+        - autovacuum_max_workers=10
+        - -c
+        - autovacuum_vacuum_cost_limit=3000
+        - -c
+        - vacuum_cost_limit=1000
+        - -c
+        - checkpoint_completion_target=0.9
+        - -c
+        - cpu_tuple_cost=0.03
+        - -c
+        - effective_cache_size=32GB
+        - -c
+        - maintenance_work_mem=512MB
+        - -c
+        - wal_buffers=64MB
+        - -c
+        - work_mem=64MB
+        - -c
+        - temp_buffers=64MB
+        - -c
+        - autovacuum_work_mem=-1
+        - -c
+        - max_stack_depth=4MB
+        - -c
+        - max_files_per_process=4000
+        - -c
+        - effective_io_concurrency=32
+        - -c
+        - wal_level=replica
+        - -c
+        - max_wal_senders=8
+        - -c
+        - checkpoint_timeout=1h
+        - -c
+        - checkpoint_warning=0
+        - -c
+        - autovacuum=on
+        - -c
+        - max_locks_per_transaction=64
+        - -c
+        - max_pred_locks_per_transaction=64
+        - -c
+        - default_statistics_target=500
+        - -c
+        - random_page_cost=1.1
+        command:
+        - bash
+        - -c
+        - ulimit -S -n "$(ulimit -H -n)" || true; exec docker-entrypoint.sh "$@"
+        - docker-entrypoint.sh
+        env:
+        - name: POSTGRES_HOST_AUTH_METHOD
+          value: trust
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '2'
+        image: citusdata/citus:14.2.0
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - gosu postgres /usr/lib/postgresql/18/bin/pg_ctl stop -m smart -t 120
+        name: dbms
+        ports:
+        - containerPort: 5432
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "if pg_isready -h localhost -p 5432 -U postgres > /dev/null; then\n  recovery_status=$(psql -h localhost -p 5432 -U postgres -t -c \"SELECT pg_is_in_recovery();\" | xargs);\n  [ \"$recovery_status\" = \"f\" ] && exit 0 || exit 1;\nelse\n  exit 1;\nfi\n"
+          initialDelaySeconds: 15
+          periodSeconds: 60
+          successThreshold: 3
+          timeoutSeconds: 10
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+        - mountPath: /var/lib/postgresql/data
+          name: benchmark-storage-volume
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      shareProcessNamespace: true
+      tolerations: null
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim:
+          claimName: bexhoma-storage-<configuration>-nvme-tpch-1
+      - emptyDir:
+          medium: Memory
+        name: dshm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 5432
+    protocol: TCP
+    targetPort: 5432
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - -c
+        - max_worker_processes=16
+        - -c
+        - max_parallel_workers=16
+        - -c
+        - max_parallel_workers_per_gather=8
+        - -c
+        - max_parallel_maintenance_workers=4
+        - -c
+        - max_wal_size=32GB
+        - -c
+        - shared_buffers=16GB
+        - -c
+        - max_connections=1024
+        - -c
+        - autovacuum_max_workers=10
+        - -c
+        - autovacuum_vacuum_cost_limit=3000
+        - -c
+        - vacuum_cost_limit=1000
+        - -c
+        - checkpoint_completion_target=0.9
+        - -c
+        - cpu_tuple_cost=0.03
+        - -c
+        - effective_cache_size=32GB
+        - -c
+        - maintenance_work_mem=512MB
+        - -c
+        - wal_buffers=64MB
+        - -c
+        - work_mem=64MB
+        - -c
+        - temp_buffers=64MB
+        - -c
+        - autovacuum_work_mem=-1
+        - -c
+        - plan_cache_mode=force_custom_plan
+        - -c
+        - max_stack_depth=4MB
+        - -c
+        - max_files_per_process=4000
+        - -c
+        - effective_io_concurrency=32
+        - -c
+        - wal_level=replica
+        - -c
+        - max_wal_senders=8
+        - -c
+        - checkpoint_timeout=1h
+        - -c
+        - checkpoint_warning=0
+        - -c
+        - autovacuum=on
+        - -c
+        - max_locks_per_transaction=64
+        - -c
+        - max_pred_locks_per_transaction=64
+        - -c
+        - default_statistics_target=500
+        - -c
+        - random_page_cost=1.1
+        command:
+        - bash
+        - -c
+        - ulimit -S -n "$(ulimit -H -n)" || true; exec docker-entrypoint.sh "$@"
+        - docker-entrypoint.sh
+        env:
+        - name: PGPASSWORD
+          value: postgres
+        - name: POSTGRES_PASSWORD
+          value: postgres
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: POSTGRES_HOST_AUTH_METHOD
+          value: trust
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '2'
+        image: citusdata/citus:14.2.0
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - gosu postgres /usr/lib/postgresql/18/bin/pg_ctl stop -m smart -t 120
+        name: dbms
+        ports:
+        - containerPort: 5432
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "if pg_isready -h localhost -p 5432 -U postgres > /dev/null; then\n  recovery_status=$(psql -h localhost -p 5432 -U postgres -t -c \"SELECT pg_is_in_recovery();\" | xargs);\n  [ \"$recovery_status\" = \"f\" ] && exit 0 || exit 1;\nelse\n  exit 1;\nfi\n"
+          initialDelaySeconds: 15
+          periodSeconds: 60
+          successThreshold: 3
+          timeoutSeconds: 10
+        resources:
+          limits:
+            memory: 4Gi
+          requests:
+            cpu: '2'
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: bxw
+        - mountPath: /dev/shm
+          name: dshm
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: null
+      shareProcessNamespace: true
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+      - emptyDir:
+          medium: Memory
+        name: dshm
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 7Gi
+      storageClassName: nvme

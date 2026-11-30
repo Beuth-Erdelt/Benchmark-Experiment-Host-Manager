@@ -1,0 +1,828 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 4000
+  - name: port-web
+    port: 9500
+    protocol: TCP
+    targetPort: 9500
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: pd
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-pd-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 2379
+    protocol: TCP
+    targetPort: 2379
+  - name: port-web
+    port: 2380
+    protocol: TCP
+    targetPort: 2380
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: pd
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: tikv
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-tikv-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 20160
+    protocol: TCP
+    targetPort: 20160
+  - name: port-web
+    port: 20180
+    protocol: TCP
+    targetPort: 20180
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: tikv
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: pd
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-pd-<configuration>-nvme-tpch-1
+spec:
+  minReadySeconds: 10
+  podManagementPolicy: Parallel
+  replicas: 3
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: pd
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-pd-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: pd
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: bexhoma
+                  component: pd
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /bin/sh
+        - -c
+        - "set -e\n\necho \"===== PD PVC DIAGNOSTIC ($(date -u)) =====\"\necho \"POD_NAME=${POD_NAME}\"\necho \"--- mount info for /var/lib/pd ---\"\ndf -h /var/lib/pd || true\nmount | grep /var/lib/pd || echo \"(no specific mount line - may be part of a parent mount)\"\necho \"--- full tree under /var/lib/pd ---\"\nls -laR /var/lib/pd || echo \"(/var/lib/pd does not exist or is empty)\"\necho \"--- member/ summary ---\"\nif [ -d /var/lib/pd/member ]; then\n  echo \"member/ EXISTS\"\n  [ -d /var/lib/pd/member/wal ]  && echo \"  wal/  exists: $(ls -la /var/lib/pd/member/wal)\"   || echo \"  wal/  MISSING\"\n  [ -d /var/lib/pd/member/snap ] && echo \"  snap/ exists: $(ls -la /var/lib/pd/member/snap)\" || echo \"  snap/ MISSING\"\nelse\n  echo \"member/ DOES NOT EXIST  -> this volume is empty (fresh bootstrap expected)\"\nfi\necho \"===== END DIAGNOSTIC =====\"\n\nEXTRA=\"$(cat /pd-args/extra-args)\"\nexec /pd-server \\\n  --name=\"${POD_NAME}\" \\\n  --data-dir=/var/lib/pd \\\n  --client-urls=http://0.0.0.0:2379 \\\n  --peer-urls=http://0.0.0.0:2380 \\\n  --advertise-client-urls=\"http://${POD_NAME}.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379\" \\\n  --advertise-peer-urls=\"http://${POD_NAME}.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2380\" \\\n  ${EXTRA}\n"
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_INITIAL_CLUSTER
+          value: bx-pd-<configuration>-nvme-tpch-1-0=http://bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-1=http://bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-2=http://bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2380
+        - name: BEXHOMA_PD_LIST
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_LIST
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        image: pingcap/pd:v8.5.8
+        imagePullPolicy: IfNotPresent
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - '# 1. Ask PD to resign leadership so another member takes over cleanly
+
+                curl -sf -X POST http://localhost:2379/pd/api/v1/leader/resign || true
+
+                # 2. Give etcd time to complete any in-flight WAL writes
+
+                sleep 5
+
+                # 3. Force flush to CephFS
+
+                sync
+
+                # 4. Wait for endpoint deregistration
+
+                sleep 10
+
+                '
+        livenessProbe:
+          failureThreshold: 5
+          periodSeconds: 10
+          tcpSocket:
+            port: 2379
+          timeoutSeconds: 3
+        name: dbms
+        ports:
+        - containerPort: 2379
+          name: client
+        - containerPort: 2380
+          name: peer
+        readinessProbe:
+          failureThreshold: 3
+          periodSeconds: 5
+          tcpSocket:
+            port: 2379
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /health
+            port: 2379
+          periodSeconds: 5
+        volumeMounts:
+        - mountPath: /var/lib/pd
+          name: bxw
+        - mountPath: /pd-args
+          name: pd-args
+      initContainers:
+      - command:
+        - /bin/sh
+        - -c
+        - "set -ex\nSVC=\"${BEXHOMA_PD_SERVICE}\"\nPREFIX=$(echo \"$POD_NAME\" | sed 's/-[0-9]*$//')\nREPLICAS=\"${BEXHOMA_PD_REPLICAS:-3}\"\n\n# Build the etcd initial-cluster string for N replicas (N >= 1).\nINITIAL_CLUSTER=\"\"\ni=0\nwhile [ \"$i\" -lt \"$REPLICAS\" ]; do\n  MEMBER=\"${PREFIX}-${i}=http://${PREFIX}-${i}.${SVC}.${NAMESPACE}.svc.cluster.local:2380\"\n  if [ -z \"$INITIAL_CLUSTER\" ]; then\n    INITIAL_CLUSTER=\"$MEMBER\"\n  else\n    INITIAL_CLUSTER=\"${INITIAL_CLUSTER},${MEMBER}\"\n  fi\n  i=$((i + 1))\ndone\n\n# Always pass --initial-cluster. On first boot etcd uses it to\n# bootstrap; on every later restart etcd ignores it and recovers\n# identity + membership from its own WAL. Nothing is deleted here.\nprintf '%s' \"--initial-cluster=${INITIAL_CLUSTER}\" > /pd-args/extra-args\n\necho \"extra-args contents:\"\ncat /pd-args/extra-args\necho \"\"\n"
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_REPLICAS
+          value: '3'
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_INITIAL_CLUSTER
+          value: bx-pd-<configuration>-nvme-tpch-1-0=http://bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-1=http://bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-2=http://bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2380
+        - name: BEXHOMA_PD_LIST
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_LIST
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        name: pd-init
+        resources:
+          limits:
+            cpu: 200m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /pd-args
+          name: pd-args
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 90
+      volumes:
+      - emptyDir: {}
+        name: pd-args
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: pd
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: tikv
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-tikv-<configuration>-nvme-tpch-1
+spec:
+  minReadySeconds: 10
+  podManagementPolicy: Parallel
+  replicas: 3
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: tikv
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-tikv-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: tikv
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: bexhoma
+                  component: tikv
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --addr=0.0.0.0:20160
+        - --advertise-addr=$(POD_NAME).$(BEXHOMA_TIKV_SERVICE).$(NAMESPACE).svc.cluster.local:20160
+        - --status-addr=0.0.0.0:20180
+        - --advertise-status-addr=$(POD_NAME).$(BEXHOMA_TIKV_SERVICE).$(NAMESPACE).svc.cluster.local:20180
+        - --pd=$(BEXHOMA_PD_LIST)
+        - --data-dir=/var/lib/tikv
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_LIST
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_INITIAL_CLUSTER
+          value: bx-pd-<configuration>-nvme-tpch-1-0=http://bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-1=http://bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-2=http://bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2380
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_REPLICAS
+          value: '3'
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_LIST
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '3'
+        image: pingcap/tikv:v8.5.8
+        imagePullPolicy: IfNotPresent
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 30
+        livenessProbe:
+          failureThreshold: 5
+          periodSeconds: 10
+          tcpSocket:
+            port: 20160
+          timeoutSeconds: 3
+        name: dbms
+        ports:
+        - containerPort: 20160
+          name: tikv
+        - containerPort: 20180
+          name: metrics
+        readinessProbe:
+          failureThreshold: 3
+          periodSeconds: 5
+          tcpSocket:
+            port: 20160
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 30
+          periodSeconds: 5
+          tcpSocket:
+            port: 20160
+        volumeMounts:
+        - mountPath: /var/lib/tikv
+          name: bxw
+      initContainers:
+      - command:
+        - /bin/sh
+        - -c
+        - "set -e\nPD_HOST=\"${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local\"\necho \"Waiting for PD at ${PD_HOST}:2379 ...\"\ni=0\nwhile [ \"$i\" -lt 60 ]; do\n  if nc -w 2 \"${PD_HOST}\" 2379 < /dev/null 2>/dev/null; then\n    echo \"PD is reachable.\"\n    exit 0\n  fi\n  echo \"  PD not reachable yet (attempt ${i}), retrying in 3s...\"\n  i=$((i + 1))\n  sleep 3\ndone\necho \"WARNING: PD not reachable after timeout; starting TiKV anyway.\"\nexit 0\n"
+        env:
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_INITIAL_CLUSTER
+          value: bx-pd-<configuration>-nvme-tpch-1-0=http://bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-1=http://bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-2=http://bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2380
+        - name: BEXHOMA_PD_LIST
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_LIST
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        name: wait-for-pd
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 120
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: tikv
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: bexhoma
+                  component: sut
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - "set -e\necho \"Installing mysql client...\"\nyum install -y mysql --nogpgcheck || echo \"WARNING: mysql client install failed; continuing.\"\necho \"Waiting for at least one TiKV store to be Up...\"\nuntil curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -qE '\"state_name\":[[:space:]]*\"Up\"'; do\n  echo \"  No TiKV store Up yet, sleeping 5s...\"\n  sleep 5\ndone\necho \"TiKV is Up. Starting TiDB...\"\nexec /tidb-server --store=tikv --status=9500 --path=\"${BEXHOMA_PD_LIST}\"\n"
+        command:
+        - /bin/sh
+        - -c
+        env:
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_PD_LIST
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379,bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1:2379 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1:2379,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_INITIAL_CLUSTER
+          value: bx-pd-<configuration>-nvme-tpch-1-0=http://bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-1=http://bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2380,bx-pd-<configuration>-nvme-tpch-1-2=http://bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2380
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: bx-pd-<configuration>-nvme-tpch-1-0.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-1.bx-pd-<configuration>-nvme-tpch-1:2379 bx-pd-<configuration>-nvme-tpch-1-2.bx-pd-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_PD_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_LIST
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379,bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: bx-tikv-<configuration>-nvme-tpch-1-0.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-1.bx-tikv-<configuration>-nvme-tpch-1:2379 bx-tikv-<configuration>-nvme-tpch-1-2.bx-tikv-<configuration>-nvme-tpch-1:2379
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '3'
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-nvme-tpch-1
+        image: pingcap/tidb:v8.5.8
+        imagePullPolicy: IfNotPresent
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 10
+        livenessProbe:
+          failureThreshold: 5
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 10
+          timeoutSeconds: 3
+        name: dbms
+        ports:
+        - containerPort: 4000
+          name: mysql
+        - containerPort: 9500
+          name: status
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 5
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            add:
+            - DAC_OVERRIDE
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 90
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 10
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
