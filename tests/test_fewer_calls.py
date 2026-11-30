@@ -400,7 +400,7 @@ class HostProbeTest(unittest.TestCase):
             'df -hP | grep volumes': 'csi-cephfs-node@x=/volumes/csi/csi-vol-1/2 1000G 674G 327G 68% '
                                      '/cockroach/cockroach-data/extern/data\n',
         })
-        self.assertEqual(probe.get_host_volume(mount_path='/cockroach/cockroach-data'), (0, 0))
+        self.assertEqual(probe.get_host_volume(mount_path='/cockroach/cockroach-data'), ('', ''))
         self.assertEqual(commands, ['df -hP /cockroach/cockroach-data'])
 
     def test_volume_fallback_only_without_path(self) -> None:
@@ -409,10 +409,22 @@ class HostProbeTest(unittest.TestCase):
         self.assertEqual(probe.get_host_volume(), ('100G', '55G'))
         self.assertEqual(commands, ['df -hP | grep volumes'])
 
-    def test_failed_disk_probes_give_zero(self) -> None:
+    def test_failed_probes_give_none(self) -> None:
+        """A failed probe is unknown (None), not a size or count of 0 (#1003)."""
         probe, _ = _probe({})
-        self.assertEqual(probe.get_host_diskspace_used(), 0)
-        self.assertEqual(probe.get_host_diskspace_used_data('/data'), 0)
+        self.assertIsNone(probe.get_host_diskspace_used())
+        self.assertIsNone(probe.get_host_diskspace_used_data('/data'))
+        self.assertEqual(probe.get_host_volume(mount_path='/data'), (None, None))
+        for name in ('get_host_memory', 'get_host_cores', 'get_host_system', 'get_host_cpulist',
+                     'get_host_hugepages_total', 'get_host_hugepages_free'):
+            with self.subTest(probe=name):
+                self.assertIsNone(getattr(probe, name)())
+
+    def test_no_data_path_is_zero(self) -> None:
+        """Without a known data path there is nothing to measure: 0, not a failed probe."""
+        probe, commands = _probe({})
+        probe._config.deployment_infos = {}
+        self.assertEqual(probe.get_host_diskspace_used_data(''), 0)
 
     def test_host_info_once_per_pod_uid(self) -> None:
         pod = _pod(uid='uid-1', node='cl-worker7')

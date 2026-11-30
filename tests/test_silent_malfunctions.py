@@ -411,6 +411,22 @@ class SutPodsTest(unittest.TestCase):
         self.assertEqual(e._test_results[0][0], test_status.WARNING)
         self.assertIn('CPU, Cores', e._test_results[0][1])
 
+    def test_failed_probes_are_named(self) -> None:
+        """A failed probe (None) is told apart from an empty value, also beyond RAM/CPU/cores/node (#1003)."""
+        e = experiment()
+        e._test_host_info_complete([self.connection('u1', RAM=None, volume_size=None, volume_used=None,
+                                                    hugepages_total=0, disk=None)])
+        self.assertEqual(e._test_results[0][0], test_status.WARNING)
+        self.assertIn('RAM (probe failed), disk (probe failed), volume_size (probe failed), '
+                      'volume_used (probe failed)', e._test_results[0][1])
+        self.assertNotIn('hugepages_total', e._test_results[0][1])
+
+    def test_no_volume_is_complete(self) -> None:
+        """Ephemeral storage has no volume: empty, not a failed probe."""
+        e = experiment()
+        e._test_host_info_complete([self.connection('u1', volume_size='', volume_used='', datadisk=0)])
+        self.assertEqual(e._test_results, [(True, 'Host information complete')])
+
 
 class ConfiguredAmountTest(unittest.TestCase):
     """S7: a run shorter than configured fails."""

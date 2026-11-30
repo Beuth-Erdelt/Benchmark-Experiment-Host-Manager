@@ -126,14 +126,15 @@ class HostProbe:
         every provisioner (an RBD device has no "volumes" in its df line).
         Without ``mount_path``, uses the SUT's pvc mount path, then its data
         path (:meth:`get_data_paths`). A known path on the container's root
-        filesystem has no volume (ephemeral storage): (0, 0). Only without
+        filesystem has no volume (ephemeral storage): ``("", "")``. Only without
         any path, the first df line matching "volumes" is taken - with a
         path it could be another volume, e.g. bexhoma-data mounted below
         the data directory.
 
         :param pod: Optional pod name override; defaults to current SUT pod.
         :param mount_path: Optional mount path of the volume inside the pod.
-        :return: Tuple (size, used) as human-readable strings.
+        :return: Tuple (size, used) as human-readable strings; ``("", "")``
+            without a volume, ``(None, None)`` if ``df`` gave no answer.
         :rtype: tuple
         """
         self._config.logger.debug('HostProbe.get_host_volume()')
@@ -146,12 +147,16 @@ class HostProbe:
                 _, stdout, _ = self._run(command, pod=pod)
                 lines = [x for x in stdout.split('\n') if x.strip() != '']
                 parts = lines[-1].split() if len(lines) > 1 else []
+                if len(parts) <= 5:
+                    # no df line for the path: the probe failed
+                    return None, None
                 # mounted on "/" means the path is not on a volume
-                if len(parts) > 5 and parts[-1] != '/':
-                    return parts[1], parts[2]
+                if parts[-1] == '/':
+                    return "", ""
+                return parts[1], parts[2]
             except Exception as exc:
                 logging.error(exc)
-            return 0, 0
+                return None, None
         try:
             command = "df -hP | grep volumes"
             _, stdout, _ = self._run(command, pod=pod)
@@ -161,17 +166,17 @@ class HostProbe:
                 size = parts[1]
                 used = parts[2]
                 return size, used
-            else:
-                return 0, 0
+            # no line with "volumes": no volume
+            return "", ""
         except Exception as exc:
             logging.error(exc)
-            return "", ""
+            return None, None
 
-    def get_host_hugepages_total(self) -> int:
+    def get_host_hugepages_total(self) -> Optional[int]:
         """Return the HugePages_Total value from /proc/meminfo.
 
-        :return: Total huge pages count, or 0 on failure.
-        :rtype: int
+        :return: Total huge pages count, or ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_hugepages_total()')
         try:
@@ -181,13 +186,13 @@ class HostProbe:
             return mem
         except Exception as exc:
             logging.error(exc)
-            return 0
+            return None
 
-    def get_host_hugepages_free(self) -> int:
+    def get_host_hugepages_free(self) -> Optional[int]:
         """Return the HugePages_Free value from /proc/meminfo.
 
-        :return: Free huge pages count, or 0 on failure.
-        :rtype: int
+        :return: Free huge pages count, or ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_hugepages_free()')
         try:
@@ -197,29 +202,29 @@ class HostProbe:
             return mem
         except Exception as exc:
             logging.error(exc)
-            return 0
+            return None
 
-    def get_host_cpulist(self) -> str:
+    def get_host_cpulist(self) -> Optional[str]:
         """Return the allowed CPU list from /proc/self/status.
 
-        :return: CPU list string, or empty string on failure.
-        :rtype: str
+        :return: CPU list string, or ``None`` if the probe failed (every Linux process has one).
+        :rtype: str | None
         """
         self._config.logger.debug('HostProbe.get_host_cpulist()')
         try:
             command = "grep ^Cpus_allowed_list /proc/self/status | awk '{print $2}'"
             _, stdout, _ = self._run(command)
             result = stdout.replace('Cpus_allowed_list:\t', '').replace('\n', '')
-            return result
+            return result or None
         except Exception as exc:
             logging.error(exc)
-            return ""
+            return None
 
-    def get_host_memory(self) -> int:
+    def get_host_memory(self) -> Optional[int]:
         """Return total RAM in bytes from /proc/meminfo.
 
-        :return: Total RAM in bytes, or 0 on failure.
-        :rtype: int
+        :return: Total RAM in bytes, or ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_memory()')
         try:
@@ -229,7 +234,7 @@ class HostProbe:
             return mem
         except Exception as exc:
             logging.error(exc)
-            return 0
+            return None
 
     def get_host_cpu(self) -> str:
         """Return CPU model name from /proc/cpuinfo.
@@ -245,34 +250,31 @@ class HostProbe:
         cpu = cpu.replace('model name\t: ', '')
         return cpu.replace('\n', '')
 
-    def get_host_cores(self) -> int:
+    def get_host_cores(self) -> Optional[int]:
         """Return the number of CPU cores from /proc/cpuinfo.
 
-        :return: Core count, or 0 on failure.
-        :rtype: int
+        :return: Core count, or ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_cores()')
         command = 'grep -c ^processor /proc/cpuinfo'
         try:
             _, stdout, _ = self._run(command)
-            if len(stdout) > 0:
-                return int(stdout)
-            else:
-                return 0
+            return int(stdout)
         except Exception as exc:
             logging.error(exc)
-            return 0
+            return None
 
-    def get_host_system(self) -> str:
+    def get_host_system(self) -> Optional[str]:
         """Return the OS kernel version via uname -r.
 
-        :return: Kernel version string.
-        :rtype: str
+        :return: Kernel version string, or ``None`` if the probe failed.
+        :rtype: str | None
         """
         self._config.logger.debug('HostProbe.get_host_system()')
         command = 'uname -r'
         _, stdout, _ = self._run(command)
-        return stdout.replace('\n', '')
+        return stdout.replace('\n', '') or None
 
     def get_host_restarts(self, pod_sut: str = '', counts: Optional[dict] = None) -> str:
         """Return the container restart counts for the SUT pod.
@@ -290,11 +292,12 @@ class HostProbe:
             counts = self._config.experiment.cluster.get_pod_restart_counts(pod_sut)
         return sut_restarts.clean_restart_counts(" ".join(str(count) for count in counts.values()))
 
-    def get_host_node(self) -> str:
+    def get_host_node(self) -> Optional[str]:
         """Return the node name the SUT pod is scheduled on.
 
-        :return: Node name string, or empty string on failure.
-        :rtype: str
+        :return: Node name string, ``""`` while the pod is not scheduled,
+            ``None`` if the pod could not be read.
+        :rtype: str | None
         """
         self._config.logger.debug('HostProbe.get_host_node()')
         pod_object = self._read_pod()
@@ -305,11 +308,10 @@ class HostProbe:
         try:
             datastore = json.loads(result)
             if self._config.pod_sut == datastore['metadata']['name']:
-                node = datastore['spec']['nodeName']
-                return node
+                return datastore['spec'].get('nodeName', '')
         except Exception:
-            return ""
-        return ""
+            return None
+        return None
 
     def get_host_gpus(self) -> str:
         """Return GPU model summary string from nvidia-smi -L.
@@ -374,13 +376,13 @@ class HostProbe:
         timestamp_local = os.popen(command).read()
         return int(timestamp_remote) - int(timestamp_local)
 
-    def get_host_diskspace_used_data(self, data_path: str = '') -> int:
+    def get_host_diskspace_used_data(self, data_path: str = '') -> Optional[int]:
         """Return disk space used for database data directory in megabytes.
 
         :param data_path: Directory to measure; defaults to the SUT's data
             path (:meth:`get_data_paths`).
-        :return: Size in megabytes, or 0 on failure or if no data path is known.
-        :rtype: int
+        :return: Size in megabytes; 0 if no data path is known, ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_diskspace_used_data()')
         datadir = data_path or self.get_data_paths()[0]
@@ -393,15 +395,15 @@ class HostProbe:
         command = "du --block-size=1M -xLs " + datadir
         try:
             _, stdout, _ = self._run(command)
-            return int(_field(stdout, -1, 0) or 0)
+            return int(_field(stdout, -1, 0))
         except Exception:
-            return 0
+            return None
 
-    def get_host_diskspace_used(self) -> int:
+    def get_host_diskspace_used(self) -> Optional[int]:
         """Return disk space used on the root filesystem in megabytes.
 
-        :return: Used disk space in megabytes, or 0 on failure.
-        :rtype: int
+        :return: Used disk space in megabytes, or ``None`` if the probe failed.
+        :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_diskspace_used()')
         # the third field of df's second line, as awk 'NR == 2{print $3}' gave it
@@ -410,7 +412,7 @@ class HostProbe:
             _, stdout, _ = self._run(command)
             return int(_field(stdout, 1, 2))
         except Exception:
-            return 0
+            return None
 
     def check_volumes(self, measured: Optional[dict] = None) -> None:
         """Write volume size/used labels to PVCs by probing mounted volumes in pods.
@@ -465,6 +467,9 @@ class HostProbe:
         :param size: Volume size as ``df -h`` gives it.
         :param used: Used space as ``df -h`` gives it.
         """
+        if size is None or used is None:
+            # the probe failed: the labels keep their last known values
+            return
         written = self.__dict__.setdefault('_pvc_labels_written', {})
         if written.get(pvc) == (size, used):
             return

@@ -4099,13 +4099,13 @@ class ExperimentBase():
                     # currently: only first component, only benchmarking
                     # TODO: make dynamical
                     #break
-            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
+            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             for info in infos:
                 print(info)
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
                     print(f"  * sut {i}")
-                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
+                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
                     for info in infos:
                         print(info)
             if 'worker' in c and len(c['worker']) > 0:
@@ -4163,14 +4163,22 @@ class ExperimentBase():
         return connections_sorted, monitoring_applications
     #: Host information every SUT pod must report; a failed probe leaves '' or 0.
     HOST_INFO_REQUIRED = ('RAM', 'CPU', 'Cores', 'node')
+    #: Host information that may be empty or 0 (no volume, no hugepages), but whose
+    #: probe must not fail (``None``, see :class:`bexhoma.configurations.host.HostProbe`).
+    HOST_INFO_PROBED = ('host', 'disk', 'datadisk', 'volume_size', 'volume_used',
+                        'hugepages_total', 'hugepages_free', 'cpu_list')
     def _test_host_info_complete(self, connections_sorted: list) -> None:
         """
         Record whether the SUT host information of every connection is complete.
 
-        The probes (:class:`bexhoma.configurations.host.HostProbe`) return ``''``
-        or ``0`` when a command in the pod fails, e.g. a missing tool in the
-        image; the summary then prints nothing for that value. A warning, as
-        the results themselves are not affected.
+        The probes (:class:`bexhoma.configurations.host.HostProbe`) return
+        ``None`` when a command in the pod fails, e.g. a missing tool in the
+        image; the summary then prints nothing for that value. The values of
+        :attr:`HOST_INFO_REQUIRED` must not be empty either, those of
+        :attr:`HOST_INFO_PROBED` may be (no volume, no hugepages). A failed
+        probe is named as such. A warning, as the results themselves are not
+        affected. Results written before probes returned ``None`` had ``''``
+        or ``0`` for a failed probe; for them only the required values count.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
         """
@@ -4179,7 +4187,9 @@ class ExperimentBase():
             host = c.get('hostsystem') or {}
             if not host:
                 continue
-            missing = [key for key in self.HOST_INFO_REQUIRED if str(host.get(key, '')).strip() in ('', '0', 'None')]
+            missing = [f"{key} (probe failed)" if key in host and host[key] is None else key
+                       for key in self.HOST_INFO_REQUIRED if str(host.get(key, '')).strip() in ('', '0', 'None')]
+            missing += [f"{key} (probe failed)" for key in self.HOST_INFO_PROBED if key in host and host[key] is None]
             if missing:
                 incomplete.add(f"{c.get('configuration', c['name'])}: {', '.join(missing)}")
         if not any(c.get('hostsystem') for c in connections_sorted):
