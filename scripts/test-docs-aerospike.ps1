@@ -113,7 +113,7 @@ bexhoma ycsb `
   -rsr                          <# delete and recreate the PVC at experiment start #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
-  --set "deployment[bexhoma-deployment-aerospike].container[dbms].storage-engine=device"  <# data in the file on the volume, only the primary index in RAM #> `
+  --set "deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device"  <# data in the file on the volume, only the primary index in RAM #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `

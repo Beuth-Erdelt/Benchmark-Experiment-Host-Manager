@@ -83,7 +83,7 @@ spec:
         # Community Edition, index digest sha256:efc554e47965cc8a27f89398f2316d736e7c28ca9c8abb009b891e905f84f75c
         image: aerospike/aerospike-server:8.2.0.2
         # The script writes aerospike.conf from the arguments below (change them with --set,
-        # e.g. container[dbms].storage-engine=device) and starts asd through the entrypoint
+        # e.g. container[dbms].storage_engine=device) and starts asd through the entrypoint
         # of the image, which overwrites /etc/aerospike/aerospike.conf with its own template.
         #   storage-engine      memory: data in RAM, persisted to a file on the volume;
         #                       device: data in the file, primary index in RAM
@@ -201,6 +201,8 @@ spec:
             # ready when this node sees all nodes of the cluster, so that loading starts on the whole cluster
             command: ["sh", "-c", "asinfo -v status | grep -q ok && [ \"$(asinfo -v statistics | tr ';' '\n' | sed -n 's/^cluster_size=//p')\" -ge $(echo $BEXHOMA_WORKER_LIST_SPACE | wc -w) ]"]
           initialDelaySeconds: 5
+          # asinfo takes about 0.7 s; the default timeout of probes is 1 s
+          timeoutSeconds: 10
           periodSeconds: 5
         livenessProbe:
           tcpSocket:

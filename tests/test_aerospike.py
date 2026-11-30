@@ -86,6 +86,32 @@ class AerospikeTemplateTest(unittest.TestCase):
             for name in args:
                 self.assertIn(f'--{name}=*)', container['command'][2])
 
+    def test_documented_set_selectors_patch_the_arguments(self):
+        """The selectors of the docs and the test scripts parse and replace --storage-engine."""
+        from bexhoma.experiments.base import parse_set_arg
+        from bexhoma.configurations.manifest import patch_container
+        texts = [_read('docs', 'Example-Aerospike.md'), _read('scripts', 'test-docs-aerospike.sh'),
+                 _read('scripts', 'test-docs-aerospike.ps1')]
+        selectors = set()
+        for text in texts:
+            selectors.update(re.findall(r'(?:deployment|statefulset)\[bexhoma-[a-z]+(?:-aerospike)?\]'
+                                        r'\.container\[dbms\]\.[A-Za-z0-9_.-]+=\w+', text))
+        self.assertTrue(selectors)
+        for s in selectors:
+            selector, value = parse_set_arg(s)
+            kind = 'Deployment' if selector['kind'] == 'deployment' else 'StatefulSet'
+            doc = [d for d in (self.single if kind == 'Deployment' else self.cluster)
+                   if d['kind'] == kind and d['metadata']['name'] == selector['workload']][0]
+            self.assertTrue(patch_container(doc, 'dbms', selector['param'], value), s)
+            args = [c for c in doc['spec']['template']['spec']['containers'] if c['name'] == 'dbms'][0]['args']
+            self.assertIn('--storage-engine=device', args, s)
+            self.assertEqual(len(args), 4, s)
+
+    def test_readiness_probes_allow_for_asinfo(self):
+        """asinfo takes about 0.7 s per call; the default probe timeout of 1 s is too short."""
+        for container in self.nodes:
+            self.assertGreaterEqual(container['readinessProbe'].get('timeoutSeconds', 1), 5)
+
     def test_config_is_not_the_one_of_the_entrypoint(self):
         """The entrypoint of the image writes /etc/aerospike/aerospike.conf from its own template."""
         for container in self.nodes:

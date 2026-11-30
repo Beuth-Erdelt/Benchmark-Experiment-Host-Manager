@@ -119,9 +119,11 @@ The settings are arguments of that container, so the summary shows them and `--s
 
 For example, the data on the volume instead of in memory:
 ```bash
---set deployment[bexhoma-deployment-aerospike].container[dbms].storage-engine=device
---set statefulset[bexhoma-worker].container[dbms].storage-engine=device
+--set deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device
+--set statefulset[bexhoma-worker].container[dbms].storage_engine=device
 ```
+
+The selector writes `_` for `-` (`storage_engine` replaces `--storage-engine`).
 
 The cluster nodes find each other by a mesh heartbeat: every worker is a seed (`mesh-seed-address-port`, the DNS names of the pods).
 All nodes start at once; a seed without a DNS record yet is retried.
