@@ -1,0 +1,1262 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 22
+  - name: port-sut-0-tcp
+    port: 20000
+    protocol: TCP
+    targetPort: 20000
+  - name: port-sut-0-udp
+    port: 20000
+    protocol: UDP
+    targetPort: 20000
+  - name: port-sut-1-tcp
+    port: 20001
+    protocol: TCP
+    targetPort: 20001
+  - name: port-sut-1-udp
+    port: 20001
+    protocol: UDP
+    targetPort: 20001
+  - name: port-sut-2-tcp
+    port: 20002
+    protocol: TCP
+    targetPort: 20002
+  - name: port-sut-2-udp
+    port: 20002
+    protocol: UDP
+    targetPort: 20002
+  - name: port-sut-3-tcp
+    port: 20003
+    protocol: TCP
+    targetPort: 20003
+  - name: port-sut-3-udp
+    port: 20003
+    protocol: UDP
+    targetPort: 20003
+  - name: port-sut-4-tcp
+    port: 20004
+    protocol: TCP
+    targetPort: 20004
+  - name: port-sut-4-udp
+    port: 20004
+    protocol: UDP
+    targetPort: 20004
+  - name: port-sut-5-tcp
+    port: 20005
+    protocol: TCP
+    targetPort: 20005
+  - name: port-sut-5-udp
+    port: 20005
+    protocol: UDP
+    targetPort: 20005
+  - name: port-sut-6-tcp
+    port: 20006
+    protocol: TCP
+    targetPort: 20006
+  - name: port-sut-6-udp
+    port: 20006
+    protocol: UDP
+    targetPort: 20006
+  - name: port-sut-7-tcp
+    port: 20007
+    protocol: TCP
+    targetPort: 20007
+  - name: port-sut-7-udp
+    port: 20007
+    protocol: UDP
+    targetPort: 20007
+  - name: port-sut-8-tcp
+    port: 20008
+    protocol: TCP
+    targetPort: 20008
+  - name: port-sut-8-udp
+    port: 20008
+    protocol: UDP
+    targetPort: 20008
+  - name: port-sut-9-tcp
+    port: 20009
+    protocol: TCP
+    targetPort: 20009
+  - name: port-sut-9-udp
+    port: 20009
+    protocol: UDP
+    targetPort: 20009
+  - name: port-sut-10-tcp
+    port: 20010
+    protocol: TCP
+    targetPort: 20010
+  - name: port-sut-10-udp
+    port: 20010
+    protocol: UDP
+    targetPort: 20010
+  - name: port-sut-11-tcp
+    port: 20011
+    protocol: TCP
+    targetPort: 20011
+  - name: port-sut-11-udp
+    port: 20011
+    protocol: UDP
+    targetPort: 20011
+  - name: port-sut-12-tcp
+    port: 20012
+    protocol: TCP
+    targetPort: 20012
+  - name: port-sut-12-udp
+    port: 20012
+    protocol: UDP
+    targetPort: 20012
+  - name: port-sut-13-tcp
+    port: 20013
+    protocol: TCP
+    targetPort: 20013
+  - name: port-sut-13-udp
+    port: 20013
+    protocol: UDP
+    targetPort: 20013
+  - name: port-sut-14-tcp
+    port: 20014
+    protocol: TCP
+    targetPort: 20014
+  - name: port-sut-14-udp
+    port: 20014
+    protocol: UDP
+    targetPort: 20014
+  - name: port-sut-15-tcp
+    port: 20015
+    protocol: TCP
+    targetPort: 20015
+  - name: port-sut-15-udp
+    port: 20015
+    protocol: UDP
+    targetPort: 20015
+  - name: port-sut-ctrl
+    port: 12865
+    protocol: TCP
+    targetPort: 12865
+  - name: port-sut-16-tcp
+    port: 30000
+    protocol: TCP
+    targetPort: 30000
+  - name: port-sut-16-udp
+    port: 30000
+    protocol: UDP
+    targetPort: 30000
+  - name: port-sut-17-tcp
+    port: 30001
+    protocol: TCP
+    targetPort: 30001
+  - name: port-sut-17-udp
+    port: 30001
+    protocol: UDP
+    targetPort: 30001
+  - name: port-sut-18-tcp
+    port: 30002
+    protocol: TCP
+    targetPort: 30002
+  - name: port-sut-18-udp
+    port: 30002
+    protocol: UDP
+    targetPort: 30002
+  - name: port-sut-19-tcp
+    port: 30003
+    protocol: TCP
+    targetPort: 30003
+  - name: port-sut-19-udp
+    port: 30003
+    protocol: UDP
+    targetPort: 30003
+  - name: port-sut-20-tcp
+    port: 30004
+    protocol: TCP
+    targetPort: 30004
+  - name: port-sut-20-udp
+    port: 30004
+    protocol: UDP
+    targetPort: 30004
+  - name: port-sut-21-tcp
+    port: 30005
+    protocol: TCP
+    targetPort: 30005
+  - name: port-sut-21-udp
+    port: 30005
+    protocol: UDP
+    targetPort: 30005
+  - name: port-sut-22-tcp
+    port: 30006
+    protocol: TCP
+    targetPort: 30006
+  - name: port-sut-22-udp
+    port: 30006
+    protocol: UDP
+    targetPort: 30006
+  - name: port-sut-23-tcp
+    port: 30007
+    protocol: TCP
+    targetPort: 30007
+  - name: port-sut-23-udp
+    port: 30007
+    protocol: UDP
+    targetPort: 30007
+  - name: port-sut-24-tcp
+    port: 30008
+    protocol: TCP
+    targetPort: 30008
+  - name: port-sut-24-udp
+    port: 30008
+    protocol: UDP
+    targetPort: 30008
+  - name: port-sut-25-tcp
+    port: 30009
+    protocol: TCP
+    targetPort: 30009
+  - name: port-sut-25-udp
+    port: 30009
+    protocol: UDP
+    targetPort: 30009
+  - name: port-sut-26-tcp
+    port: 30010
+    protocol: TCP
+    targetPort: 30010
+  - name: port-sut-26-udp
+    port: 30010
+    protocol: UDP
+    targetPort: 30010
+  - name: port-sut-27-tcp
+    port: 30011
+    protocol: TCP
+    targetPort: 30011
+  - name: port-sut-27-udp
+    port: 30011
+    protocol: UDP
+    targetPort: 30011
+  - name: port-sut-28-tcp
+    port: 30012
+    protocol: TCP
+    targetPort: 30012
+  - name: port-sut-28-udp
+    port: 30012
+    protocol: UDP
+    targetPort: 30012
+  - name: port-sut-29-tcp
+    port: 30013
+    protocol: TCP
+    targetPort: 30013
+  - name: port-sut-29-udp
+    port: 30013
+    protocol: UDP
+    targetPort: 30013
+  - name: port-sut-30-tcp
+    port: 30014
+    protocol: TCP
+    targetPort: 30014
+  - name: port-sut-30-udp
+    port: 30014
+    protocol: UDP
+    targetPort: 30014
+  - name: port-sut-31-tcp
+    port: 30015
+    protocol: TCP
+    targetPort: 30015
+  - name: port-sut-31-udp
+    port: 30015
+    protocol: UDP
+    targetPort: 30015
+  - name: port-sut-32-tcp
+    port: 30016
+    protocol: TCP
+    targetPort: 30016
+  - name: port-sut-32-udp
+    port: 30016
+    protocol: UDP
+    targetPort: 30016
+  - name: port-sut-33-tcp
+    port: 30017
+    protocol: TCP
+    targetPort: 30017
+  - name: port-sut-33-udp
+    port: 30017
+    protocol: UDP
+    targetPort: 30017
+  - name: port-sut-34-tcp
+    port: 30018
+    protocol: TCP
+    targetPort: 30018
+  - name: port-sut-34-udp
+    port: 30018
+    protocol: UDP
+    targetPort: 30018
+  - name: port-sut-35-tcp
+    port: 30019
+    protocol: TCP
+    targetPort: 30019
+  - name: port-sut-35-udp
+    port: 30019
+    protocol: UDP
+    targetPort: 30019
+  - name: port-sut-36-tcp
+    port: 30020
+    protocol: TCP
+    targetPort: 30020
+  - name: port-sut-36-udp
+    port: 30020
+    protocol: UDP
+    targetPort: 30020
+  - name: port-sut-37-tcp
+    port: 30021
+    protocol: TCP
+    targetPort: 30021
+  - name: port-sut-37-udp
+    port: 30021
+    protocol: UDP
+    targetPort: 30021
+  - name: port-sut-38-tcp
+    port: 30022
+    protocol: TCP
+    targetPort: 30022
+  - name: port-sut-38-udp
+    port: 30022
+    protocol: UDP
+    targetPort: 30022
+  - name: port-sut-39-tcp
+    port: 30023
+    protocol: TCP
+    targetPort: 30023
+  - name: port-sut-39-udp
+    port: 30023
+    protocol: UDP
+    targetPort: 30023
+  - name: port-sut-40-tcp
+    port: 30024
+    protocol: TCP
+    targetPort: 30024
+  - name: port-sut-40-udp
+    port: 30024
+    protocol: UDP
+    targetPort: 30024
+  - name: port-sut-41-tcp
+    port: 30025
+    protocol: TCP
+    targetPort: 30025
+  - name: port-sut-41-udp
+    port: 30025
+    protocol: UDP
+    targetPort: 30025
+  - name: port-sut-42-tcp
+    port: 30026
+    protocol: TCP
+    targetPort: 30026
+  - name: port-sut-42-udp
+    port: 30026
+    protocol: UDP
+    targetPort: 30026
+  - name: port-sut-43-tcp
+    port: 30027
+    protocol: TCP
+    targetPort: 30027
+  - name: port-sut-43-udp
+    port: 30027
+    protocol: UDP
+    targetPort: 30027
+  - name: port-sut-44-tcp
+    port: 30028
+    protocol: TCP
+    targetPort: 30028
+  - name: port-sut-44-udp
+    port: 30028
+    protocol: UDP
+    targetPort: 30028
+  - name: port-sut-45-tcp
+    port: 30029
+    protocol: TCP
+    targetPort: 30029
+  - name: port-sut-45-udp
+    port: 30029
+    protocol: UDP
+    targetPort: 30029
+  - name: port-sut-46-tcp
+    port: 30030
+    protocol: TCP
+    targetPort: 30030
+  - name: port-sut-46-udp
+    port: 30030
+    protocol: UDP
+    targetPort: 30030
+  - name: port-sut-47-tcp
+    port: 30031
+    protocol: TCP
+    targetPort: 30031
+  - name: port-sut-47-udp
+    port: 30031
+    protocol: UDP
+    targetPort: 30031
+  - name: port-sut-48-tcp
+    port: 30032
+    protocol: TCP
+    targetPort: 30032
+  - name: port-sut-48-udp
+    port: 30032
+    protocol: UDP
+    targetPort: 30032
+  - name: port-sut-49-tcp
+    port: 30033
+    protocol: TCP
+    targetPort: 30033
+  - name: port-sut-49-udp
+    port: 30033
+    protocol: UDP
+    targetPort: 30033
+  - name: port-sut-50-tcp
+    port: 30034
+    protocol: TCP
+    targetPort: 30034
+  - name: port-sut-50-udp
+    port: 30034
+    protocol: UDP
+    targetPort: 30034
+  - name: port-sut-51-tcp
+    port: 30035
+    protocol: TCP
+    targetPort: 30035
+  - name: port-sut-51-udp
+    port: 30035
+    protocol: UDP
+    targetPort: 30035
+  - name: port-sut-52-tcp
+    port: 30036
+    protocol: TCP
+    targetPort: 30036
+  - name: port-sut-52-udp
+    port: 30036
+    protocol: UDP
+    targetPort: 30036
+  - name: port-sut-53-tcp
+    port: 30037
+    protocol: TCP
+    targetPort: 30037
+  - name: port-sut-53-udp
+    port: 30037
+    protocol: UDP
+    targetPort: 30037
+  - name: port-sut-54-tcp
+    port: 30038
+    protocol: TCP
+    targetPort: 30038
+  - name: port-sut-54-udp
+    port: 30038
+    protocol: UDP
+    targetPort: 30038
+  - name: port-sut-55-tcp
+    port: 30039
+    protocol: TCP
+    targetPort: 30039
+  - name: port-sut-55-udp
+    port: 30039
+    protocol: UDP
+    targetPort: 30039
+  - name: port-sut-56-tcp
+    port: 30040
+    protocol: TCP
+    targetPort: 30040
+  - name: port-sut-56-udp
+    port: 30040
+    protocol: UDP
+    targetPort: 30040
+  - name: port-sut-57-tcp
+    port: 30041
+    protocol: TCP
+    targetPort: 30041
+  - name: port-sut-57-udp
+    port: 30041
+    protocol: UDP
+    targetPort: 30041
+  - name: port-sut-58-tcp
+    port: 30042
+    protocol: TCP
+    targetPort: 30042
+  - name: port-sut-58-udp
+    port: 30042
+    protocol: UDP
+    targetPort: 30042
+  - name: port-sut-59-tcp
+    port: 30043
+    protocol: TCP
+    targetPort: 30043
+  - name: port-sut-59-udp
+    port: 30043
+    protocol: UDP
+    targetPort: 30043
+  - name: port-sut-60-tcp
+    port: 30044
+    protocol: TCP
+    targetPort: 30044
+  - name: port-sut-60-udp
+    port: 30044
+    protocol: UDP
+    targetPort: 30044
+  - name: port-sut-61-tcp
+    port: 30045
+    protocol: TCP
+    targetPort: 30045
+  - name: port-sut-61-udp
+    port: 30045
+    protocol: UDP
+    targetPort: 30045
+  - name: port-sut-62-tcp
+    port: 30046
+    protocol: TCP
+    targetPort: 30046
+  - name: port-sut-62-udp
+    port: 30046
+    protocol: UDP
+    targetPort: 30046
+  - name: port-sut-63-tcp
+    port: 30047
+    protocol: TCP
+    targetPort: 30047
+  - name: port-sut-63-udp
+    port: 30047
+    protocol: UDP
+    targetPort: 30047
+  - name: port-sut-64-tcp
+    port: 30048
+    protocol: TCP
+    targetPort: 30048
+  - name: port-sut-64-udp
+    port: 30048
+    protocol: UDP
+    targetPort: 30048
+  - name: port-sut-65-tcp
+    port: 30049
+    protocol: TCP
+    targetPort: 30049
+  - name: port-sut-65-udp
+    port: 30049
+    protocol: UDP
+    targetPort: 30049
+  - name: port-sut-66-tcp
+    port: 30050
+    protocol: TCP
+    targetPort: 30050
+  - name: port-sut-66-udp
+    port: 30050
+    protocol: UDP
+    targetPort: 30050
+  - name: port-sut-67-tcp
+    port: 30051
+    protocol: TCP
+    targetPort: 30051
+  - name: port-sut-67-udp
+    port: 30051
+    protocol: UDP
+    targetPort: 30051
+  - name: port-sut-68-tcp
+    port: 30052
+    protocol: TCP
+    targetPort: 30052
+  - name: port-sut-68-udp
+    port: 30052
+    protocol: UDP
+    targetPort: 30052
+  - name: port-sut-69-tcp
+    port: 30053
+    protocol: TCP
+    targetPort: 30053
+  - name: port-sut-69-udp
+    port: 30053
+    protocol: UDP
+    targetPort: 30053
+  - name: port-sut-70-tcp
+    port: 30054
+    protocol: TCP
+    targetPort: 30054
+  - name: port-sut-70-udp
+    port: 30054
+    protocol: UDP
+    targetPort: 30054
+  - name: port-sut-71-tcp
+    port: 30055
+    protocol: TCP
+    targetPort: 30055
+  - name: port-sut-71-udp
+    port: 30055
+    protocol: UDP
+    targetPort: 30055
+  - name: port-sut-72-tcp
+    port: 30056
+    protocol: TCP
+    targetPort: 30056
+  - name: port-sut-72-udp
+    port: 30056
+    protocol: UDP
+    targetPort: 30056
+  - name: port-sut-73-tcp
+    port: 30057
+    protocol: TCP
+    targetPort: 30057
+  - name: port-sut-73-udp
+    port: 30057
+    protocol: UDP
+    targetPort: 30057
+  - name: port-sut-74-tcp
+    port: 30058
+    protocol: TCP
+    targetPort: 30058
+  - name: port-sut-74-udp
+    port: 30058
+    protocol: UDP
+    targetPort: 30058
+  - name: port-sut-75-tcp
+    port: 30059
+    protocol: TCP
+    targetPort: 30059
+  - name: port-sut-75-udp
+    port: 30059
+    protocol: UDP
+    targetPort: 30059
+  - name: port-sut-76-tcp
+    port: 30060
+    protocol: TCP
+    targetPort: 30060
+  - name: port-sut-76-udp
+    port: 30060
+    protocol: UDP
+    targetPort: 30060
+  - name: port-sut-77-tcp
+    port: 30061
+    protocol: TCP
+    targetPort: 30061
+  - name: port-sut-77-udp
+    port: 30061
+    protocol: UDP
+    targetPort: 30061
+  - name: port-sut-78-tcp
+    port: 30062
+    protocol: TCP
+    targetPort: 30062
+  - name: port-sut-78-udp
+    port: 30062
+    protocol: UDP
+    targetPort: 30062
+  - name: port-sut-79-tcp
+    port: 30063
+    protocol: TCP
+    targetPort: 30063
+  - name: port-sut-79-udp
+    port: 30063
+    protocol: UDP
+    targetPort: 30063
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: SOCKPERF_NUM_SERVERS
+          value: '16'
+        - name: SOCKPERF_BASE_PORT
+          value: '20000'
+        - name: NETPERF_CONTROL_PORT
+          value: '12865'
+        - name: NETPERF_DATA_BASE_PORT
+          value: '30000'
+        - name: NETPERF_DATA_NUM_PORTS
+          value: '64'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: bexhoma/sut_hardware:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        name: dbms
+        ports:
+        - containerPort: 22
+          name: ssh
+        - containerPort: 20000
+          name: port-sut-0-tcp
+          protocol: TCP
+        - containerPort: 20000
+          name: port-sut-0-udp
+          protocol: UDP
+        - containerPort: 20001
+          name: port-sut-1-tcp
+          protocol: TCP
+        - containerPort: 20001
+          name: port-sut-1-udp
+          protocol: UDP
+        - containerPort: 20002
+          name: port-sut-2-tcp
+          protocol: TCP
+        - containerPort: 20002
+          name: port-sut-2-udp
+          protocol: UDP
+        - containerPort: 20003
+          name: port-sut-3-tcp
+          protocol: TCP
+        - containerPort: 20003
+          name: port-sut-3-udp
+          protocol: UDP
+        - containerPort: 20004
+          name: port-sut-4-tcp
+          protocol: TCP
+        - containerPort: 20004
+          name: port-sut-4-udp
+          protocol: UDP
+        - containerPort: 20005
+          name: port-sut-5-tcp
+          protocol: TCP
+        - containerPort: 20005
+          name: port-sut-5-udp
+          protocol: UDP
+        - containerPort: 20006
+          name: port-sut-6-tcp
+          protocol: TCP
+        - containerPort: 20006
+          name: port-sut-6-udp
+          protocol: UDP
+        - containerPort: 20007
+          name: port-sut-7-tcp
+          protocol: TCP
+        - containerPort: 20007
+          name: port-sut-7-udp
+          protocol: UDP
+        - containerPort: 20008
+          name: port-sut-8-tcp
+          protocol: TCP
+        - containerPort: 20008
+          name: port-sut-8-udp
+          protocol: UDP
+        - containerPort: 20009
+          name: port-sut-9-tcp
+          protocol: TCP
+        - containerPort: 20009
+          name: port-sut-9-udp
+          protocol: UDP
+        - containerPort: 20010
+          name: port-sut-10-tcp
+          protocol: TCP
+        - containerPort: 20010
+          name: port-sut-10-udp
+          protocol: UDP
+        - containerPort: 20011
+          name: port-sut-11-tcp
+          protocol: TCP
+        - containerPort: 20011
+          name: port-sut-11-udp
+          protocol: UDP
+        - containerPort: 20012
+          name: port-sut-12-tcp
+          protocol: TCP
+        - containerPort: 20012
+          name: port-sut-12-udp
+          protocol: UDP
+        - containerPort: 20013
+          name: port-sut-13-tcp
+          protocol: TCP
+        - containerPort: 20013
+          name: port-sut-13-udp
+          protocol: UDP
+        - containerPort: 20014
+          name: port-sut-14-tcp
+          protocol: TCP
+        - containerPort: 20014
+          name: port-sut-14-udp
+          protocol: UDP
+        - containerPort: 20015
+          name: port-sut-15-tcp
+          protocol: TCP
+        - containerPort: 20015
+          name: port-sut-15-udp
+          protocol: UDP
+        - containerPort: 12865
+          name: port-sut-ctrl
+          protocol: TCP
+        - containerPort: 30000
+          name: port-sut-16-tcp
+          protocol: TCP
+        - containerPort: 30000
+          name: port-sut-16-udp
+          protocol: UDP
+        - containerPort: 30001
+          name: port-sut-17-tcp
+          protocol: TCP
+        - containerPort: 30001
+          name: port-sut-17-udp
+          protocol: UDP
+        - containerPort: 30002
+          name: port-sut-18-tcp
+          protocol: TCP
+        - containerPort: 30002
+          name: port-sut-18-udp
+          protocol: UDP
+        - containerPort: 30003
+          name: port-sut-19-tcp
+          protocol: TCP
+        - containerPort: 30003
+          name: port-sut-19-udp
+          protocol: UDP
+        - containerPort: 30004
+          name: port-sut-20-tcp
+          protocol: TCP
+        - containerPort: 30004
+          name: port-sut-20-udp
+          protocol: UDP
+        - containerPort: 30005
+          name: port-sut-21-tcp
+          protocol: TCP
+        - containerPort: 30005
+          name: port-sut-21-udp
+          protocol: UDP
+        - containerPort: 30006
+          name: port-sut-22-tcp
+          protocol: TCP
+        - containerPort: 30006
+          name: port-sut-22-udp
+          protocol: UDP
+        - containerPort: 30007
+          name: port-sut-23-tcp
+          protocol: TCP
+        - containerPort: 30007
+          name: port-sut-23-udp
+          protocol: UDP
+        - containerPort: 30008
+          name: port-sut-24-tcp
+          protocol: TCP
+        - containerPort: 30008
+          name: port-sut-24-udp
+          protocol: UDP
+        - containerPort: 30009
+          name: port-sut-25-tcp
+          protocol: TCP
+        - containerPort: 30009
+          name: port-sut-25-udp
+          protocol: UDP
+        - containerPort: 30010
+          name: port-sut-26-tcp
+          protocol: TCP
+        - containerPort: 30010
+          name: port-sut-26-udp
+          protocol: UDP
+        - containerPort: 30011
+          name: port-sut-27-tcp
+          protocol: TCP
+        - containerPort: 30011
+          name: port-sut-27-udp
+          protocol: UDP
+        - containerPort: 30012
+          name: port-sut-28-tcp
+          protocol: TCP
+        - containerPort: 30012
+          name: port-sut-28-udp
+          protocol: UDP
+        - containerPort: 30013
+          name: port-sut-29-tcp
+          protocol: TCP
+        - containerPort: 30013
+          name: port-sut-29-udp
+          protocol: UDP
+        - containerPort: 30014
+          name: port-sut-30-tcp
+          protocol: TCP
+        - containerPort: 30014
+          name: port-sut-30-udp
+          protocol: UDP
+        - containerPort: 30015
+          name: port-sut-31-tcp
+          protocol: TCP
+        - containerPort: 30015
+          name: port-sut-31-udp
+          protocol: UDP
+        - containerPort: 30016
+          name: port-sut-32-tcp
+          protocol: TCP
+        - containerPort: 30016
+          name: port-sut-32-udp
+          protocol: UDP
+        - containerPort: 30017
+          name: port-sut-33-tcp
+          protocol: TCP
+        - containerPort: 30017
+          name: port-sut-33-udp
+          protocol: UDP
+        - containerPort: 30018
+          name: port-sut-34-tcp
+          protocol: TCP
+        - containerPort: 30018
+          name: port-sut-34-udp
+          protocol: UDP
+        - containerPort: 30019
+          name: port-sut-35-tcp
+          protocol: TCP
+        - containerPort: 30019
+          name: port-sut-35-udp
+          protocol: UDP
+        - containerPort: 30020
+          name: port-sut-36-tcp
+          protocol: TCP
+        - containerPort: 30020
+          name: port-sut-36-udp
+          protocol: UDP
+        - containerPort: 30021
+          name: port-sut-37-tcp
+          protocol: TCP
+        - containerPort: 30021
+          name: port-sut-37-udp
+          protocol: UDP
+        - containerPort: 30022
+          name: port-sut-38-tcp
+          protocol: TCP
+        - containerPort: 30022
+          name: port-sut-38-udp
+          protocol: UDP
+        - containerPort: 30023
+          name: port-sut-39-tcp
+          protocol: TCP
+        - containerPort: 30023
+          name: port-sut-39-udp
+          protocol: UDP
+        - containerPort: 30024
+          name: port-sut-40-tcp
+          protocol: TCP
+        - containerPort: 30024
+          name: port-sut-40-udp
+          protocol: UDP
+        - containerPort: 30025
+          name: port-sut-41-tcp
+          protocol: TCP
+        - containerPort: 30025
+          name: port-sut-41-udp
+          protocol: UDP
+        - containerPort: 30026
+          name: port-sut-42-tcp
+          protocol: TCP
+        - containerPort: 30026
+          name: port-sut-42-udp
+          protocol: UDP
+        - containerPort: 30027
+          name: port-sut-43-tcp
+          protocol: TCP
+        - containerPort: 30027
+          name: port-sut-43-udp
+          protocol: UDP
+        - containerPort: 30028
+          name: port-sut-44-tcp
+          protocol: TCP
+        - containerPort: 30028
+          name: port-sut-44-udp
+          protocol: UDP
+        - containerPort: 30029
+          name: port-sut-45-tcp
+          protocol: TCP
+        - containerPort: 30029
+          name: port-sut-45-udp
+          protocol: UDP
+        - containerPort: 30030
+          name: port-sut-46-tcp
+          protocol: TCP
+        - containerPort: 30030
+          name: port-sut-46-udp
+          protocol: UDP
+        - containerPort: 30031
+          name: port-sut-47-tcp
+          protocol: TCP
+        - containerPort: 30031
+          name: port-sut-47-udp
+          protocol: UDP
+        - containerPort: 30032
+          name: port-sut-48-tcp
+          protocol: TCP
+        - containerPort: 30032
+          name: port-sut-48-udp
+          protocol: UDP
+        - containerPort: 30033
+          name: port-sut-49-tcp
+          protocol: TCP
+        - containerPort: 30033
+          name: port-sut-49-udp
+          protocol: UDP
+        - containerPort: 30034
+          name: port-sut-50-tcp
+          protocol: TCP
+        - containerPort: 30034
+          name: port-sut-50-udp
+          protocol: UDP
+        - containerPort: 30035
+          name: port-sut-51-tcp
+          protocol: TCP
+        - containerPort: 30035
+          name: port-sut-51-udp
+          protocol: UDP
+        - containerPort: 30036
+          name: port-sut-52-tcp
+          protocol: TCP
+        - containerPort: 30036
+          name: port-sut-52-udp
+          protocol: UDP
+        - containerPort: 30037
+          name: port-sut-53-tcp
+          protocol: TCP
+        - containerPort: 30037
+          name: port-sut-53-udp
+          protocol: UDP
+        - containerPort: 30038
+          name: port-sut-54-tcp
+          protocol: TCP
+        - containerPort: 30038
+          name: port-sut-54-udp
+          protocol: UDP
+        - containerPort: 30039
+          name: port-sut-55-tcp
+          protocol: TCP
+        - containerPort: 30039
+          name: port-sut-55-udp
+          protocol: UDP
+        - containerPort: 30040
+          name: port-sut-56-tcp
+          protocol: TCP
+        - containerPort: 30040
+          name: port-sut-56-udp
+          protocol: UDP
+        - containerPort: 30041
+          name: port-sut-57-tcp
+          protocol: TCP
+        - containerPort: 30041
+          name: port-sut-57-udp
+          protocol: UDP
+        - containerPort: 30042
+          name: port-sut-58-tcp
+          protocol: TCP
+        - containerPort: 30042
+          name: port-sut-58-udp
+          protocol: UDP
+        - containerPort: 30043
+          name: port-sut-59-tcp
+          protocol: TCP
+        - containerPort: 30043
+          name: port-sut-59-udp
+          protocol: UDP
+        - containerPort: 30044
+          name: port-sut-60-tcp
+          protocol: TCP
+        - containerPort: 30044
+          name: port-sut-60-udp
+          protocol: UDP
+        - containerPort: 30045
+          name: port-sut-61-tcp
+          protocol: TCP
+        - containerPort: 30045
+          name: port-sut-61-udp
+          protocol: UDP
+        - containerPort: 30046
+          name: port-sut-62-tcp
+          protocol: TCP
+        - containerPort: 30046
+          name: port-sut-62-udp
+          protocol: UDP
+        - containerPort: 30047
+          name: port-sut-63-tcp
+          protocol: TCP
+        - containerPort: 30047
+          name: port-sut-63-udp
+          protocol: UDP
+        - containerPort: 30048
+          name: port-sut-64-tcp
+          protocol: TCP
+        - containerPort: 30048
+          name: port-sut-64-udp
+          protocol: UDP
+        - containerPort: 30049
+          name: port-sut-65-tcp
+          protocol: TCP
+        - containerPort: 30049
+          name: port-sut-65-udp
+          protocol: UDP
+        - containerPort: 30050
+          name: port-sut-66-tcp
+          protocol: TCP
+        - containerPort: 30050
+          name: port-sut-66-udp
+          protocol: UDP
+        - containerPort: 30051
+          name: port-sut-67-tcp
+          protocol: TCP
+        - containerPort: 30051
+          name: port-sut-67-udp
+          protocol: UDP
+        - containerPort: 30052
+          name: port-sut-68-tcp
+          protocol: TCP
+        - containerPort: 30052
+          name: port-sut-68-udp
+          protocol: UDP
+        - containerPort: 30053
+          name: port-sut-69-tcp
+          protocol: TCP
+        - containerPort: 30053
+          name: port-sut-69-udp
+          protocol: UDP
+        - containerPort: 30054
+          name: port-sut-70-tcp
+          protocol: TCP
+        - containerPort: 30054
+          name: port-sut-70-udp
+          protocol: UDP
+        - containerPort: 30055
+          name: port-sut-71-tcp
+          protocol: TCP
+        - containerPort: 30055
+          name: port-sut-71-udp
+          protocol: UDP
+        - containerPort: 30056
+          name: port-sut-72-tcp
+          protocol: TCP
+        - containerPort: 30056
+          name: port-sut-72-udp
+          protocol: UDP
+        - containerPort: 30057
+          name: port-sut-73-tcp
+          protocol: TCP
+        - containerPort: 30057
+          name: port-sut-73-udp
+          protocol: UDP
+        - containerPort: 30058
+          name: port-sut-74-tcp
+          protocol: TCP
+        - containerPort: 30058
+          name: port-sut-74-udp
+          protocol: UDP
+        - containerPort: 30059
+          name: port-sut-75-tcp
+          protocol: TCP
+        - containerPort: 30059
+          name: port-sut-75-udp
+          protocol: UDP
+        - containerPort: 30060
+          name: port-sut-76-tcp
+          protocol: TCP
+        - containerPort: 30060
+          name: port-sut-76-udp
+          protocol: UDP
+        - containerPort: 30061
+          name: port-sut-77-tcp
+          protocol: TCP
+        - containerPort: 30061
+          name: port-sut-77-udp
+          protocol: UDP
+        - containerPort: 30062
+          name: port-sut-78-tcp
+          protocol: TCP
+        - containerPort: 30062
+          name: port-sut-78-udp
+          protocol: UDP
+        - containerPort: 30063
+          name: port-sut-79-tcp
+          protocol: TCP
+        - containerPort: 30063
+          name: port-sut-79-udp
+          protocol: UDP
+        readinessProbe:
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          tcpSocket:
+            port: 22
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: dshm

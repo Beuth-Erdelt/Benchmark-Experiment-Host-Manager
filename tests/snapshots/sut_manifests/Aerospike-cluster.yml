@@ -1,0 +1,235 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --storage-engine=memory
+        - --filesize=
+        - --replication-factor=
+        - --service-threads=
+        command:
+        - /bin/bash
+        - -c
+        - "set -e\n# asd needs proto-fd-max (15000) file descriptors; the soft limit of the\n# container may be 1024, the hard limit is higher: raise the soft limit\nulimit -n \"$(ulimit -Hn)\"\nENGINE=memory; FILESIZE=; RF=; THREADS=\nfor a in \"$@\"; do\n  case \"$a\" in\n    --storage-engine=*) ENGINE=\"${a#*=}\" ;;\n    --filesize=*) FILESIZE=\"${a#*=}\" ;;\n    --replication-factor=*) RF=\"${a#*=}\" ;;\n    --service-threads=*) THREADS=\"${a#*=}\" ;;\n    *) echo \"unknown argument $a\"; exit 1 ;;\n  esac\ndone\ncase \"$ENGINE\" in memory|device) ;; *) echo \"storage-engine must be memory or device, not $ENGINE\"; exit 1 ;; esac\n# mesh heartbeat: every node of the cluster is a seed (none for a single node)\nSEEDS=\"\"\nNODES=0\nfor w in $BEXHOMA_WORKER_LIST_SPACE; do\n  SEEDS=\"$SEEDS\n        mesh-seed-address-port $w 3002\"\n  NODES=$((NODES+1))\ndone\nif [ \"$NODES\" -gt 8 ]; then echo \"the Community Edition allows at most 8 nodes, not $NODES\"; exit 1; fi\nDATA=/opt/aerospike/data\nFILE=$DATA/ycsb.dat\nmkdir -p $DATA /var/log/aerospike\nif [ -z \"$FILESIZE\" ]; then\n  if [ -f \"$FILE\" ]; then\n    SIZE_MIB=$(( $(stat -c %s \"$FILE\") / 1048576 ))\n  else\n    SIZE_MIB=$(( $(df -Pk $DATA | awk 'NR==2 {print $4}') / 1024 * 9 / 10 ))\n    if [ \"$ENGINE\" = memory ] && [ $(( MEMORY_LIMIT_MIB / 2 )) -lt \"$SIZE_MIB\" ]; then SIZE_MIB=$(( MEMORY_LIMIT_MIB / 2 )); fi\n    if [ \"$SIZE_MIB\" -gt 2097152 ]; then SIZE_MIB=2097152; fi\n  fi\n  FILESIZE=\"${SIZE_MIB}M\"\nfi\nRF=\"${RF:-$(( 1 + ${BEXHOMA_REPLICAS:-0} ))}\"\nTHREADS=\"${THREADS:-$CPU_LIMIT}\"\nCONF=/etc/aerospike/bexhoma.conf\ncat > $CONF <<EOF\nservice {\n    cluster-name bexhoma\n    service-threads $THREADS\n    proto-fd-max 15000\n}\nlogging {\n    console {\n        context any info\n    }\n    file /var/log/aerospike/aerospike.log {\n        context any info\n    }\n}\nnetwork {\n    service {\n        address any\n        port 3000\n    }\n    heartbeat {\n        mode mesh\n        address any\n        port 3002$SEEDS\n        interval 150\n        timeout 10\n    }\n    fabric {\n        address any\n        port 3001\n    }\n}\nnamespace ycsb {\n    replication-factor $RF\n    storage-engine $ENGINE {\n        file $FILE\n        filesize $FILESIZE\n    }\n}\nEOF\ncat $CONF\nexec /entrypoint.sh asd --config-file $CONF\n"
+        - aerospike
+        env:
+        - name: MEMORY_LIMIT_MIB
+          valueFrom:
+            resourceFieldRef:
+              containerName: dbms
+              divisor: 1Mi
+              resource: limits.memory
+        - name: CPU_LIMIT
+          valueFrom:
+            resourceFieldRef:
+              containerName: dbms
+              divisor: '1'
+              resource: limits.cpu
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        image: aerospike/aerospike-server:8.2.0.2
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 3000
+        name: dbms
+        ports:
+        - containerPort: 3000
+          name: server
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - asinfo -v status | grep -q ok
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 10
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        volumeMounts:
+        - mountPath: /opt/aerospike/data
+          name: benchmark-storage-volume
+      - env:
+        - name: AS_HOST
+          value: 127.0.0.1
+        - name: AS_PORT
+          value: '3000'
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        image: aerospike/aerospike-prometheus-exporter:1.36.0
+        name: monitor-application
+        ports:
+        - containerPort: 9145
+          name: metrics
+        resources:
+          limits:
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 64Mi
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - name: benchmark-storage-volume
+        persistentVolumeClaim:
+          claimName: bexhoma-storage-<configuration>-nvme-tpch-1
+      - emptyDir:
+          medium: Memory
+        name: dshm

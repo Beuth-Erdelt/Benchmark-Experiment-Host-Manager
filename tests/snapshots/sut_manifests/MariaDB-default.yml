@@ -1,0 +1,149 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 3306
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    bexhoma/arg-style: flag
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --max_connections=1500
+        - --character-set-server=utf8mb4
+        - --collation-server=utf8mb4_bin
+        - --innodb-read-io-threads=64
+        - --innodb-write-io-threads=64
+        - --innodb-use-native-aio=0
+        - --innodb-buffer-pool-size=8G
+        - --innodb-io-capacity=200
+        - --innodb-io-capacity-max=1000
+        - --innodb-log-buffer-size=1G
+        - --tmp-table-size=1G
+        - --max-heap-table-size=1G
+        env:
+        - name: MARIADB_USER
+          value: bexhoma
+        - name: MARIADB_ROOT_PASSWORD
+          value: password
+        - name: MARIADB_DATABASE
+          value: mariadb
+        - name: MYSQL_USER
+          value: bexhoma
+        - name: MYSQL_PASSWORD
+          value: password
+        - name: MYSQL_DATABASE
+          value: mariadb
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: mariadb:12.3.3
+        name: dbms
+        ports:
+        - containerPort: 3306
+        - containerPort: 9000
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - if mariadb --user=root --password=password -e 'SELECT 1+1;'; then exit 0; else exit 1; fi
+          initialDelaySeconds: 15
+          periodSeconds: 60
+          successThreshold: 3
+          timeoutSeconds: 10
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null
+      volumes: []

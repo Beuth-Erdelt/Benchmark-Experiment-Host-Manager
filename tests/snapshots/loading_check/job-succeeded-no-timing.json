@@ -1,0 +1,167 @@
+{
+ "calls": [
+  [
+   "get_job_status",
+   [
+    ""
+   ],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "get_jobs",
+   [
+    "bexhoma",
+    "loading",
+    "42",
+    "PostgreSQL-1"
+   ],
+   {}
+  ],
+  [
+   "get_job_status",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "get_job_pods",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42",
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "job_description_exists",
+   [],
+   {
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "store_job_description",
+   [],
+   {
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "experiment.end_loading",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "delete_job",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "get_pods",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "experiment._record_runtime_failure",
+   [
+    "Start and end times of job bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "label_pod",
+   [
+    "bexhoma-sut-pod",
+    {
+     "data": true,
+     "time_generated": 0,
+     "time_ingested": 0,
+     "time_loading": 1796035400,
+     "time_loading_end": 1999999999,
+     "time_loading_start": 1000
+    }
+   ],
+   {}
+  ],
+  [
+   "get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "label_pod",
+   [
+    "bexhoma-sut-pod",
+    {
+     "loaded": true
+    }
+   ],
+   {}
+  ]
+ ],
+ "config": {
+  "loading_active": true,
+  "loading_failed": [],
+  "loading_failed_fatal": "",
+  "loading_finished": true,
+  "loading_started": true,
+  "loading_timespans": {
+   "datagenerator": [],
+   "sensor": [],
+   "total": []
+  },
+  "monitor_loading": true,
+  "time_generating": 0.0,
+  "time_ingesting": 0.0,
+  "time_loading": 1796035400.0,
+  "time_loading_end": 1999999999,
+  "time_loading_start": 1000,
+  "time_schema": 0,
+  "times_scripts": {
+   "generated": 0.0,
+   "ingested": 0.0,
+   "loading": 1796035400.0,
+   "loading_end": 1999999999.0,
+   "loading_start": 1000.0
+  }
+ },
+ "stdout": [
+  "PostgreSQL-1                  : showing loader times",
+  "PostgreSQL-1                  : generator times (start/end per pod and container) []",
+  "PostgreSQL-1                  : loader times (start/end per pod and container) []",
+  "PostgreSQL-1                  : total times (start/end per pod and container) []",
+  "PostgreSQL-1                  : no timing data found for job bexhoma-loading-postgresql-1-42-1"
+ ]
+}
