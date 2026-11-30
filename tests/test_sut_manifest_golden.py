@@ -66,10 +66,6 @@ def _cluster(cfg):
     cfg.num_worker = 3
 
 
-#: Templates without a PVC. With storage requested, start_sut() fails on them
-#: (IndexError in LifecycleManager._labels_of_loaded_pvc()); they are used without storage.
-NO_PVC = {'deploymenttemplate-Dummy.yml', 'deploymenttemplate-PostgreSQLService.yml'}
-
 #: Options applied to every template.
 TEMPLATE_CASES = {
     'default': lambda cfg: None,
@@ -408,8 +404,8 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
         self.assertGreater(len(TEMPLATES), 30)
         for template in TEMPLATES:
             for case, option in TEMPLATE_CASES.items():
-                if case == 'cluster' and template in NO_PVC:
-                    continue
+                # also templates without a volume (Dummy, PostgreSQLService) with storage requested:
+                # they run without storage (#1027)
                 with self.subTest(template=template, case=case):
                     self.setUp()
                     name = template[len('deploymenttemplate-'):-len('.yml')]

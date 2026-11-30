@@ -906,6 +906,10 @@ scrape_configs:"""
         if start.use_storage and not start.use_ramdisk and not cfg.removes_storage_now():
             list_of_pvc = cfg.get_list_of_pvc()
             print(f"{cfg.configuration:30s}: list of pvcs {list_of_pvc}")
+            if not list_of_pvc:
+                # the template has no volume (e.g. a DBMS outside of Kubernetes): nothing loaded to find
+                print(f"{configuration:30s}: template has no volume, runs without storage")
+                return []
             volume = list_of_pvc[0]
             pvcs_labels = cfg.experiment.cluster.get_pvc_labels(pvc=volume)
             cfg.logger.debug(pvcs_labels)
@@ -1318,7 +1322,8 @@ scrape_configs:"""
                 and len(cfg.storage['storageClassName']) > 0):
             claim['spec']['storageClassName'] = cfg.storage['storageClassName']
         else:
-            del dep['spec']['storageClassName']
+            # the cluster's default class: the claim template names none
+            claim['spec'].pop('storageClassName', None)
         # the storage class is the same for all volumes of a configuration; the size
         # only for data components, others keep the template's size
         if (len(cfg.storage['storageSize']) > 0
