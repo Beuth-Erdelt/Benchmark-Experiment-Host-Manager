@@ -561,5 +561,96 @@
    "volume": "ssb",
    "worker_metric_strip_container": false
   }
- ]
+ ],
+ "experiment": {
+  "benchmarking_active": true,
+  "benchmarking_patch": "",
+  "cluster_monitor_cluster_active": false,
+  "dbms_args": [],
+  "ddl_assignments": {},
+  "ddl_keys_given": [],
+  "keep_sut": false,
+  "load_durability": "relaxed",
+  "loading_deactivated": false,
+  "loading_patch": "",
+  "max_experiment_minutes": null,
+  "max_loading_idle_minutes": 15,
+  "max_loading_minutes": null,
+  "monitor_app_active": false,
+  "monitoring_active": false,
+  "monitoring_metric_overrides": {},
+  "multi_tenant_volume": false,
+  "num_tenants": 0,
+  "query_management": {
+   "delay": 0,
+   "numCooldown": 0,
+   "numRun": 1,
+   "numWarmup": 0,
+   "timer": {
+    "connection": {
+     "active": true,
+     "delay": 0
+    },
+    "datatransfer": {
+     "active": false,
+     "compare": "result",
+     "precision": 0,
+     "sorted": true,
+     "store": "dataframe"
+    }
+   }
+  },
+  "resetscript_active": false,
+  "resource_cells": [
+   {
+    "cpu": "4",
+    "cpu_limit": "0",
+    "memory": "16Gi",
+    "memory_limit": "0",
+    "storage_type": null,
+    "worker_nodes": null
+   }
+  ],
+  "resources": {
+   "limits": {
+    "cpu": "0",
+    "memory": "0"
+   },
+   "nodeSelector": {
+    "cpu": "",
+    "gpu": ""
+   },
+   "requests": {
+    "cpu": "4",
+    "gpu": 0,
+    "memory": "16Gi"
+   }
+  },
+  "storage": {
+   "keep": true,
+   "storageClassName": null,
+   "storageSize": ""
+  },
+  "storage_types": [
+   null
+  ],
+  "tenant_per": "",
+  "workload": {
+   "benchmarking_active": true,
+   "defaultParameters": {
+    "SF": "1"
+   },
+   "info": "This experiment compares run time and resource consumption of SSB queries in different DBMS.\nSchema is the star schema (-xsv normal).\nDimensions of ClickHouseCluster, Citus are spread over the nodes like lineorder (-xdim distributed).\nSSB (SF=1) data is loaded and benchmark is executed.\nQueries use the constants of the specification (-xqv spec).\nQuery ordering is Q1.1 - Q4.3.\nTimeout per query is 1800.\nLoad durability is relaxed (-xld; restored after the load).\nExperiment uses bexhoma version <VERSION>.\nExperiment is limited to DBMS ['PostgreSQL', 'ClickHouse', 'ClickHouseCluster', 'Citus'].\nImport is handled by 1 processes (pods).\nLoading is tested with [1] threads, split into [1] pods.\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run once.\nLoading is not checked for idleness: that needs monitoring (-m or -mc).\nDistributed DBMS uses 2 worker nodes, 0 replicas and 0 shards per node.\nSUT requests 4 CPU and 16Gi RAM.",
+   "load_durability": "relaxed",
+   "loading_active": true,
+   "monitoring_components": {},
+   "multi_tenant_volume": false,
+   "name": "SSB Queries SF=1",
+   "num_run": 1,
+   "num_tenants": 0,
+   "optional_monitoring_components": [],
+   "tenant_per": "",
+   "type": "ssb"
+  }
+ }
 }
