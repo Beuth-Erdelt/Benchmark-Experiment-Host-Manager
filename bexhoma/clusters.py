@@ -10,6 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import contextlib
+import functools
 import time
 import threading
 import kubernetes.client as kubernetes_client
@@ -308,6 +309,46 @@ def script_end_line(command: str, stdout: str) -> str:
     if not command.strip() or SCRIPT_END_MARKER in (stdout or ''):
         return ''
     return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
+
+
+#: Per thread: handler name -> deadline of its current run of failed API
+#: calls (``None`` while it has not failed). Set by :func:`bounded_api_retry`.
+_API_RETRY_STATE = threading.local()
+
+
+def _api_retry_deadlines() -> dict:
+    """Return this thread's handler deadlines (see :data:`_API_RETRY_STATE`)."""
+    deadlines = getattr(_API_RETRY_STATE, 'deadlines', None)
+    if deadlines is None:
+        deadlines = _API_RETRY_STATE.deadlines = {}
+    return deadlines
+
+
+def bounded_api_retry(method):
+    """
+    Bound the retries of a handler that calls itself again after an API error.
+
+    The handler's except block calls
+    :meth:`Kubernetes._retry_after_api_error` and then itself. This decorator
+    marks the outermost call, so all its retries share one deadline, which is
+    forgotten once that call returns or raises.
+
+    :param method: A ``Kubernetes`` method retrying through
+        :meth:`Kubernetes._retry_after_api_error` under its own name.
+    :return: The wrapped method.
+    """
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        deadlines = _api_retry_deadlines()
+        outermost = method.__name__ not in deadlines
+        if outermost:
+            deadlines[method.__name__] = None
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            if outermost:
+                deadlines.pop(method.__name__, None)
+    return wrapper
 
 
 def _shorten(text: str, limit: int) -> str:
@@ -884,6 +925,7 @@ class Kubernetes():
             return True
         return None if result is None else True
 
+    @bounded_api_retry
     def get_deployments(self, app='', component='', experiment='', configuration=''):
         """
         Return names of Deployments matching the given label selectors.
@@ -911,11 +953,10 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_deployment", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_deployment", e, 'get_deployments')
             return self.get_deployments(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def get_pods(self, app='', component='', experiment='', configuration='', dbms='', status=''):
         """
         Return names of Pods matching the given label selectors and optional phase.
@@ -951,14 +992,13 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_pod for get_pods", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_pod for get_pods", e, 'get_pods')
             return self.get_pods(
                 app=app, component=component, experiment=experiment,
                 configuration=configuration, dbms=dbms, status=status
             )
 
+    @bounded_api_retry
     def get_stateful_sets(self, app='', component='', experiment='', configuration=''):
         """
         Return names of StatefulSets matching the given label selectors.
@@ -987,13 +1027,12 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_stateful_set", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_stateful_set", e, 'get_stateful_sets')
             return self.get_stateful_sets(
                 app=app, component=component, experiment=experiment, configuration=configuration
             )
 
+    @bounded_api_retry
     def get_nodes(self, app='', nodegroup_type='', nodegroup_name=''):
         """
         Return node objects matching the given label selectors.
@@ -1018,9 +1057,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_node for get_nodes", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_node for get_nodes", e, 'get_nodes')
             return self.get_nodes(
                 app=app, nodegroup_type=nodegroup_type, nodegroup_name=nodegroup_name
             )
@@ -1045,6 +1082,35 @@ class Kubernetes():
         print("{:30s}: failure in connecting ({}) when calling {}, {}".format(
             "Experiment", detail, name, action))
         self.logger.debug(f"{name}: {error}")
+
+    def _retry_after_api_error(self, name, error, handler):
+        """
+        Prepare a handler's next attempt after a failed API call, or give up.
+
+        While the cluster is unreachable (status 0, :class:`ClusterUnreachable`)
+        the handler keeps asking, so a run waits out a long outage (#986).
+        Any other error (e.g. 401, 403, 500) is retried with a new access token
+        for :data:`CLUSTER_OUTAGE_BUDGET_SECONDS` since the handler's first
+        failure, or since the cluster was last unreachable; then it is raised,
+        so the run ends with that error instead of hanging.
+
+        :param name: Called API method, for messages.
+        :param error: The ``ApiException``.
+        :param handler: Name of the handler, decorated with
+            :func:`bounded_api_retry`.
+        :raises ApiException: ``error``, once the budget is spent.
+        """
+        deadlines = _api_retry_deadlines()
+        now = time.monotonic()
+        if getattr(error, 'status', None) == 0 or deadlines.get(handler) is None:
+            deadlines[handler] = now + CLUSTER_OUTAGE_BUDGET_SECONDS
+        elif now > deadlines[handler]:
+            self._report_api_error(
+                name, error, action=f"giving up after {CLUSTER_OUTAGE_BUDGET_SECONDS}s")
+            raise error
+        self._report_api_error(name, error)
+        self.cluster_access()
+        self.wait(2)
 
     def _report_kubectl_error(self, command, detail, output=""):
         """
@@ -1144,6 +1210,7 @@ class Kubernetes():
         result = self.kubectl(f'get pod {pod} -o jsonpath="{{.metadata.uid}}"')
         return (result or '').strip().strip('"')
 
+    @bounded_api_retry
     def get_pod_status(self, pod, app=''):
         """
         Return the phase of a named Pod.
@@ -1175,11 +1242,10 @@ class Kubernetes():
             else:
                 return ""
         except ApiException as e:
-            self._report_api_error("list_namespaced_pod for get_pod_status", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_pod for get_pod_status", e, 'get_pod_status')
             return self.get_pod_status(pod=pod, app=app)
 
+    @bounded_api_retry
     def is_pod_ready(self, pod):
         """
         Return whether a Pod's ``Ready`` condition is ``True``.
@@ -1195,11 +1261,10 @@ class Kubernetes():
                     return condition.status == "True"
             return False
         except ApiException as e:
-            self._report_api_error("read_namespaced_pod for is_pod_ready", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("read_namespaced_pod for is_pod_ready", e, 'is_pod_ready')
             return self.is_pod_ready(pod=pod)
 
+    @bounded_api_retry
     def get_pods_labels(self, app='', component='', experiment='', configuration=''):
         """
         Return a dict mapping Pod name to label dict for Pods matching the given selectors.
@@ -1228,13 +1293,12 @@ class Kubernetes():
                     pod_labels[item.metadata.name] = item.metadata.labels
             return pod_labels
         except ApiException as e:
-            self._report_api_error("list_namespaced_pod for get_pods_labels", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_pod for get_pods_labels", e, 'get_pods_labels')
             return self.get_pods_labels(
                 app=app, component=component, experiment=experiment, configuration=configuration
             )
 
+    @bounded_api_retry
     def get_services(self, app='', component='', experiment='', configuration=''):
         """
         Return names of Services matching the given label selectors.
@@ -1263,13 +1327,12 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_service", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_service", e, 'get_services')
             return self.get_services(
                 app=app, component=component, experiment=experiment, configuration=configuration
             )
 
+    @bounded_api_retry
     def get_ports_of_service(self, app='', component='', experiment='', configuration=''):
         """
         Return the port numbers exposed by the first Service matching the given selectors.
@@ -1298,13 +1361,12 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_service", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_service", e, 'get_ports_of_service')
             return self.get_ports_of_service(
                 app=app, component=component, experiment=experiment, configuration=configuration
             )
 
+    @bounded_api_retry
     def get_pvc(self, app='', component='', experiment='', configuration='', pvc=''):
         """
         Return names of PersistentVolumeClaims matching the given selectors.
@@ -1338,13 +1400,12 @@ class Kubernetes():
             else:
                 return [p.metadata.name for p in api_response.items]
         except ApiException as e:
-            self._report_api_error("list_namespaced_persistent_volume_claim", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc')
             return self.get_pvc(
                 app=app, component=component, experiment=experiment, configuration=configuration
             )
 
+    @bounded_api_retry
     def pvc_exists(self, name):
         """
         Return whether a PVC with the given name exists in the namespace.
@@ -1362,9 +1423,7 @@ class Kubernetes():
             if e.status == 404:
                 return False
             else:
-                self._report_api_error("read_namespaced_persistent_volume_claim", e)
-                self.cluster_access()
-                self.wait(2)
+                self._retry_after_api_error("read_namespaced_persistent_volume_claim", e, 'pvc_exists')
                 return self.pvc_exists(name=name)
 
     def get_pvc_by_selector(self, label_selector):
@@ -1387,6 +1446,7 @@ class Kubernetes():
             print(f"WARN: could not list PVCs with selector {label_selector} ({getattr(e, 'status', e)})")
             return []
 
+    @bounded_api_retry
     def get_pvc_storage_class(self, name):
         """
         Return the storage class a PVC was provisioned on.
@@ -1404,9 +1464,7 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return None
-            self._report_api_error("read_namespaced_persistent_volume_claim", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("read_namespaced_persistent_volume_claim", e, 'get_pvc_storage_class')
             return self.get_pvc_storage_class(name=name)
 
     def get_storage_class_info(self, name):
@@ -1507,6 +1565,7 @@ class Kubernetes():
         self._ceph_metrics_support[pool] = support
         return support
 
+    @bounded_api_retry
     def get_pvc_labels(self, app='', component='', experiment='', configuration='', pvc=''):
         """
         Return label dicts of PVCs matching the given selectors.
@@ -1541,14 +1600,13 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_persistent_volume_claim", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc_labels')
             return self.get_pvc_labels(
                 app=app, component=component, experiment=experiment,
                 configuration=configuration, pvc=pvc
             )
 
+    @bounded_api_retry
     def get_pvc_specs(self, app='', component='', experiment='', configuration='', pvc=''):
         """
         Return spec objects of PVCs matching the given selectors.
@@ -1583,14 +1641,13 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_persistent_volume_claim", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc_specs')
             return self.get_pvc_specs(
                 app=app, component=component, experiment=experiment,
                 configuration=configuration, pvc=pvc
             )
 
+    @bounded_api_retry
     def get_pvc_status(self, app='', component='', experiment='', configuration='', pvc=''):
         """
         Return status objects of PVCs matching the given selectors.
@@ -1628,9 +1685,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_persistent_volume_claim", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_persistent_volume_claim", e, 'get_pvc_status')
             return self.get_pvc_status(
                 app=app, component=component, experiment=experiment,
                 configuration=configuration, pvc=pvc
@@ -1664,6 +1719,7 @@ class Kubernetes():
             label += ',configuration=' + configuration
         return label
 
+    @bounded_api_retry
     def list_pods_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full Pod objects matching the given label selectors in a single API call.
@@ -1687,11 +1743,10 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_pod(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_pod for list_pods_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_pod for list_pods_full", e, 'list_pods_full')
             return self.list_pods_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def list_pvcs_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full PersistentVolumeClaim objects matching the given label selectors in a single API call.
@@ -1715,11 +1770,10 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_persistent_volume_claim(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_persistent_volume_claim for list_pvcs_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_persistent_volume_claim for list_pvcs_full", e, 'list_pvcs_full')
             return self.list_pvcs_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def list_deployments_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full Deployment objects matching the given label selectors in a single API call.
@@ -1743,11 +1797,10 @@ class Kubernetes():
             api_response = self.v1apps.list_namespaced_deployment(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_deployment for list_deployments_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_deployment for list_deployments_full", e, 'list_deployments_full')
             return self.list_deployments_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def list_stateful_sets_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full StatefulSet objects matching the given label selectors in a single API call.
@@ -1771,11 +1824,10 @@ class Kubernetes():
             api_response = self.v1apps.list_namespaced_stateful_set(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_stateful_set for list_stateful_sets_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_stateful_set for list_stateful_sets_full", e, 'list_stateful_sets_full')
             return self.list_stateful_sets_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def list_services_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full Service objects matching the given label selectors in a single API call.
@@ -1799,11 +1851,10 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_service(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_service for list_services_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_service for list_services_full", e, 'list_services_full')
             return self.list_services_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def list_jobs_full(self, app: str = '', component: str = '', experiment: str = '', configuration: str = '') -> list:
         """
         Return full Job objects matching the given label selectors in a single API call.
@@ -1831,11 +1882,10 @@ class Kubernetes():
             api_response = self.v1batches.list_namespaced_job(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            self._report_api_error("list_namespaced_job for list_jobs_full", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_job for list_jobs_full", e, 'list_jobs_full')
             return self.list_jobs_full(app=app, component=component, experiment=experiment, configuration=configuration)
 
+    @bounded_api_retry
     def get_stateful_set_pods(self, stateful_set=''):
         """
         Return names of Pods belonging to a given StatefulSet.
@@ -1861,15 +1911,14 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return []
-            self._report_api_error("list_namespaced_pod for get_stateful_set_pods", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_namespaced_pod for get_stateful_set_pods", e, 'get_stateful_set_pods')
             return self.get_stateful_set_pods(stateful_set=stateful_set)
         ordinal = re.compile(re.escape(stateful_set) + r'-(\d+)$')
         pods = [(int(m.group(1)), p.metadata.name) for p in api_response.items
                 for m in [ordinal.match(p.metadata.name)] if m]
         return [name for _, name in sorted(pods)]
 
+    @bounded_api_retry
     def delete_stateful_set(self, name):
         """
         Delete a StatefulSet by name.
@@ -1881,11 +1930,10 @@ class Kubernetes():
         try:
             self.v1apps.delete_namespaced_stateful_set(name, self.namespace, body=body)
         except ApiException as e:
-            self._report_api_error("delete_namespaced_stateful_set", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("delete_namespaced_stateful_set", e, 'delete_stateful_set')
             return self.delete_stateful_set(name=name)
 
+    @bounded_api_retry
     def delete_pod(self, name):
         """
         Delete a Pod by name.  A 404 (already gone) is silently ignored.
@@ -1897,10 +1945,8 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_pod(name, self.namespace, body=body)
         except ApiException as e:
-            self._report_api_error("delete_namespaced_pod", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_pod", e, 'delete_pod')
                 return self.delete_pod(name=name)
 
     def delete_pvc(self, name):
@@ -1970,6 +2016,7 @@ class Kubernetes():
             self.cluster_access()
             return False
 
+    @bounded_api_retry
     def delete_service(self, name):
         """
         Delete a Service by name.
@@ -1981,9 +2028,7 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_service(name, self.namespace, body=body)
         except ApiException as e:
-            self._report_api_error("delete_namespaced_service", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("delete_namespaced_service", e, 'delete_service')
             return self.delete_service(name=name)
 
     def create_object_from_file(self, filename_source):
@@ -2756,6 +2801,7 @@ class Kubernetes():
         self.logger.debug(f"Pod {pod} has container {containers + init_containers}")
         return containers + init_containers
 
+    @bounded_api_retry
     def get_jobs(self, app='', component='', experiment='', configuration='', client=''):
         """
         Return names of Jobs matching the given label selectors.
@@ -2786,15 +2832,14 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_job", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("list_namespaced_job", e, 'get_jobs')
                 return self.get_jobs(
                     app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client
                 )
 
+    @bounded_api_retry
     def get_jobs_labels(self, app='', component='', experiment='', configuration='', client=''):
         """
         Return a dict mapping Job name to label dict for Jobs matching the given selectors.
@@ -2828,15 +2873,14 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_job", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("list_namespaced_job", e, 'get_jobs_labels')
                 return self.get_jobs_labels(
                     app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client
                 )
 
+    @bounded_api_retry
     def get_job_status(self, jobname='', app='', component='', experiment='', configuration='', client=''):
         """
         Return the completion status of a Job.
@@ -2894,10 +2938,8 @@ class Kubernetes():
             else:
                 return 0
         except ApiException as e:
-            self._report_api_error("read_namespaced_job_status", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("read_namespaced_job_status", e, 'get_job_status')
                 return self.get_job_status(
                     jobname=jobname, app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client
@@ -2905,6 +2947,7 @@ class Kubernetes():
             else:
                 return 0
 
+    @bounded_api_retry
     def get_job_failed(self, jobname: str) -> bool:
         """Return whether a Job has reached Kubernetes' terminal Failed condition.
 
@@ -2923,13 +2966,12 @@ class Kubernetes():
                 for condition in conditions
             )
         except ApiException as error:
-            self._report_api_error("read_namespaced_job_status for get_job_failed", error)
-            self.cluster_access()
-            self.wait(2)
             if error.status != 404:
+                self._retry_after_api_error("read_namespaced_job_status for get_job_failed", error, 'get_job_failed')
                 return self.get_job_failed(jobname)
             return False
 
+    @bounded_api_retry
     def delete_job(self, jobname='', app='', component='', experiment='', configuration='', client=''):
         """
         Delete a Job by name or by matching label selectors.
@@ -2959,15 +3001,14 @@ class Kubernetes():
                 jobname, self.namespace, propagation_policy='Background')
             return True
         except ApiException as e:
-            self._report_api_error("delete_namespaced_job", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_job", e, 'delete_job')
                 return self.delete_job(
                     jobname=jobname, app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client
                 )
 
+    @bounded_api_retry
     def delete_job_pods(self, jobname='', app='', component='', experiment='', configuration='', client=''):
         """
         Delete all Pods of a Job identified by name or by matching label selectors.
@@ -3000,15 +3041,14 @@ class Kubernetes():
             self.logger.debug(f'Kubernetes.delete_job_pods({jobname})')
             self.v1core.delete_namespaced_pod(jobname, self.namespace, body=body)
         except ApiException as e:
-            self._report_api_error("delete_namespaced_pod", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("delete_namespaced_pod", e, 'delete_job_pods')
                 return self.delete_job_pods(
                     jobname=jobname, app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client
                 )
 
+    @bounded_api_retry
     def get_job_pods(self, app='', component='', experiment='', configuration='', client='', jobname=''):
         """
         Return names of Pods belonging to Jobs matching the given label selectors.
@@ -3042,10 +3082,8 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_namespaced_pod for getJobPods", e)
-            self.cluster_access()
-            self.wait(2)
             if e.status != 404:
+                self._retry_after_api_error("list_namespaced_pod for getJobPods", e, 'get_job_pods')
                 return self.get_job_pods(
                     app=app, component=component, experiment=experiment,
                     configuration=configuration, client=client, jobname=jobname
@@ -3974,6 +4012,7 @@ class AWS(Kubernetes):
         self.logger.debug(f'AWS.eksctl({fullcommand})')
         return subprocess.run(fullcommand, shell=True, capture_output=True, text=True).stdout
 
+    @bounded_api_retry
     def get_nodes(self, app='', nodegroup_type='', nodegroup_name=''):
         """
         Return node objects matching the given selectors.
@@ -4001,9 +4040,7 @@ class AWS(Kubernetes):
             else:
                 return []
         except ApiException as e:
-            self._report_api_error("list_node for get_nodes", e)
-            self.cluster_access()
-            self.wait(2)
+            self._retry_after_api_error("list_node for get_nodes", e, 'get_nodes')
             return self.get_nodes(
                 app=app, nodegroup_type=nodegroup_type, nodegroup_name=nodegroup_name
             )
