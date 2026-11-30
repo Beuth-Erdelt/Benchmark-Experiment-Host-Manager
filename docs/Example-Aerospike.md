@@ -139,6 +139,10 @@ The binding of YCSB 0.17.0 ships the client 3.1.2, older than the oldest client 
 The copy in the images sets the timeouts (`as.timeout`, default 10000 ms) as total and socket timeout, and updates with `UPDATE_ONLY`.
 Inserts use `CREATE_ONLY`: a record that exists already counts as a failed insert.
 
+Aerospike queues the transactions on one record up to `transaction-pending-limit` (default kept); a further write fails with error 14 `KEY_BUSY` ("Hot key") and YCSB does not retry it.
+Workload A chooses keys zipfian, so a few records get many concurrent updates, the more so in a cluster, where a write waits for its replica.
+A few `[UPDATE-FAILED]` operations then fail the test `Execution Phase: contains FAILED column`; the summary counts them.
+
 ### Reset Scripts
 
 With `-ar`, [save-snapshot.sh](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/experiments/ycsb/Aerospike/save-snapshot.sh) runs after the load and before each benchmarking round, in the SUT pod (single node) or in every worker (cluster):
