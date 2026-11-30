@@ -896,8 +896,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling v1beta->list_namespaced_deployment: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_deployment", e)
             self.cluster_access()
             self.wait(2)
             return self.get_deployments(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -937,8 +936,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_pod for get_pods: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_pod for get_pods", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pods(
@@ -974,8 +972,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling AppsV1Api->list_namespaced_stateful_set: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_stateful_set", e)
             self.cluster_access()
             self.wait(2)
             return self.get_stateful_sets(
@@ -1006,13 +1003,33 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_node for get_nodes: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_node for get_nodes", e)
             self.cluster_access()
             self.wait(2)
             return self.get_nodes(
                 app=app, nodegroup_type=nodegroup_type, nodegroup_name=nodegroup_name
             )
+
+    def _report_api_error(self, name, error, action="new access token"):
+        """
+        Print one status line for a failed call to the cluster.
+
+        The full exception (HTTP headers and body) goes to the debug log only.
+
+        :param name: Called method, for the message.
+        :param error: The exception, or a short text saying what failed.
+        :param action: What happens next, e.g. a retry with a new access token.
+        """
+        if isinstance(error, str):
+            detail = error
+        else:
+            status = getattr(error, 'status', None)
+            reason = str(getattr(error, 'reason', None) or error).strip()
+            reason = reason.splitlines()[0] if reason else type(error).__name__
+            detail = f"{status} {reason}" if status else reason
+        print("{:30s}: failure in connecting ({}) when calling {}, {}".format(
+            "Experiment", detail, name, action))
+        self.logger.debug(f"{name}: {error}")
 
     def _call_api(self, name, call, client='v1core', definitive=(404,), attempts=3):
         """
@@ -1038,20 +1055,20 @@ class Kubernetes():
             return call()
         except ClusterUnreachable as e:
             # the client's retries are spent; kubectl waits for the cluster to come back
-            print(f"Exception when calling {name}: {e}\n")
+            self._report_api_error(name, e, action="falling back to kubectl")
             return API_NOT_CALLED
         except ApiException as e:
             if e.status in definitive:
                 return None
-            print(f"Exception when calling {name}: {e}\n")
+            if attempts <= 1:
+                self._report_api_error(name, e, action="falling back to kubectl")
+                return API_NOT_CALLED
+            self._report_api_error(name, e)
         except Exception as e:
             # a connection error the client's own retries did not overcome;
             # kubectl waits for the cluster to come back
-            print(f"Exception when calling {name}: {e}\n")
+            self._report_api_error(name, e, action="falling back to kubectl")
             return API_NOT_CALLED
-        if attempts <= 1:
-            return API_NOT_CALLED
-        print("Create new access token")
         self.cluster_access()
         self.wait(2)
         return self._call_api(name, call, client=client, definitive=definitive, attempts=attempts - 1)
@@ -1123,8 +1140,7 @@ class Kubernetes():
             else:
                 return ""
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_pod for get_pod_status: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_pod for get_pod_status", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pod_status(pod=pod, app=app)
@@ -1144,8 +1160,7 @@ class Kubernetes():
                     return condition.status == "True"
             return False
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->read_namespaced_pod for is_pod_ready: {e}\n")
-            print("Create new access token")
+            self._report_api_error("read_namespaced_pod for is_pod_ready", e)
             self.cluster_access()
             self.wait(2)
             return self.is_pod_ready(pod=pod)
@@ -1178,8 +1193,7 @@ class Kubernetes():
                     pod_labels[item.metadata.name] = item.metadata.labels
             return pod_labels
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_pod for get_pods_labels: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_pod for get_pods_labels", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pods_labels(
@@ -1214,7 +1228,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_service: {e}\n")
+            self._report_api_error("list_namespaced_service", e)
             self.cluster_access()
             self.wait(2)
             return self.get_services(
@@ -1249,7 +1263,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_service: {e}\n")
+            self._report_api_error("list_namespaced_service", e)
             self.cluster_access()
             self.wait(2)
             return self.get_ports_of_service(
@@ -1289,7 +1303,7 @@ class Kubernetes():
             else:
                 return [p.metadata.name for p in api_response.items]
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("list_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pvc(
@@ -1313,7 +1327,7 @@ class Kubernetes():
             if e.status == 404:
                 return False
             else:
-                print(f"Exception when calling CoreV1Api->read_namespaced_persistent_volume_claim: {e}\n")
+                self._report_api_error("read_namespaced_persistent_volume_claim", e)
                 self.cluster_access()
                 self.wait(2)
                 return self.pvc_exists(name=name)
@@ -1355,7 +1369,7 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return None
-            print(f"Exception when calling CoreV1Api->read_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("read_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pvc_storage_class(name=name)
@@ -1492,7 +1506,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("list_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pvc_labels(
@@ -1534,7 +1548,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("list_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pvc_specs(
@@ -1579,7 +1593,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("list_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return self.get_pvc_status(
@@ -1638,8 +1652,7 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_pod(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_pod for list_pods_full: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_pod for list_pods_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_pods_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1667,7 +1680,7 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_persistent_volume_claim(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_persistent_volume_claim for list_pvcs_full: {e}\n")
+            self._report_api_error("list_namespaced_persistent_volume_claim for list_pvcs_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_pvcs_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1695,8 +1708,7 @@ class Kubernetes():
             api_response = self.v1apps.list_namespaced_deployment(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling AppsV1Api->list_namespaced_deployment for list_deployments_full: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_deployment for list_deployments_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_deployments_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1724,8 +1736,7 @@ class Kubernetes():
             api_response = self.v1apps.list_namespaced_stateful_set(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling AppsV1Api->list_namespaced_stateful_set for list_stateful_sets_full: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_stateful_set for list_stateful_sets_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_stateful_sets_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1753,7 +1764,7 @@ class Kubernetes():
             api_response = self.v1core.list_namespaced_service(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_service for list_services_full: {e}\n")
+            self._report_api_error("list_namespaced_service for list_services_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_services_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1785,8 +1796,7 @@ class Kubernetes():
             api_response = self.v1batches.list_namespaced_job(self.namespace, label_selector=label)
             return api_response.items
         except ApiException as e:
-            print(f"Exception when calling BatchV1Api->list_namespaced_job for list_jobs_full: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_job for list_jobs_full", e)
             self.cluster_access()
             self.wait(2)
             return self.list_jobs_full(app=app, component=component, experiment=experiment, configuration=configuration)
@@ -1816,7 +1826,7 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return []
-            print(f"Exception when calling the API for get_stateful_set_pods: {e}\n")
+            self._report_api_error("list_namespaced_pod for get_stateful_set_pods", e)
             self.cluster_access()
             self.wait(2)
             return self.get_stateful_set_pods(stateful_set=stateful_set)
@@ -1836,7 +1846,7 @@ class Kubernetes():
         try:
             self.v1apps.delete_namespaced_stateful_set(name, self.namespace, body=body)
         except ApiException as e:
-            print(f"Exception when calling AppsV1Api->delete_namespaced_stateful_set: {e}\n")
+            self._report_api_error("delete_namespaced_stateful_set", e)
             self.cluster_access()
             self.wait(2)
             return self.delete_stateful_set(name=name)
@@ -1852,7 +1862,7 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_pod(name, self.namespace, body=body)
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->delete_namespaced_pod: {e}\n")
+            self._report_api_error("delete_namespaced_pod", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -1873,7 +1883,7 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return True
-            print(f"Exception when calling CoreV1Api->delete_namespaced_persistent_volume_claim: {e}\n")
+            self._report_api_error("delete_namespaced_persistent_volume_claim", e)
             self.cluster_access()
             self.wait(2)
             return False
@@ -1895,14 +1905,14 @@ class Kubernetes():
             return True
         except ApiException as e:
             if e.status != 409:
-                print(f"Exception when calling CoreV1Api->create_namespaced_secret: {e}\n")
+                self._report_api_error("create_namespaced_secret", e)
                 self.cluster_access()
                 return False
         try:
             self.v1core.replace_namespaced_secret(name, self.namespace, body)
             return True
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->replace_namespaced_secret: {e}\n")
+            self._report_api_error("replace_namespaced_secret", e)
             self.cluster_access()
             return False
 
@@ -1921,7 +1931,7 @@ class Kubernetes():
         except ApiException as e:
             if e.status == 404:
                 return True
-            print(f"Exception when calling CoreV1Api->delete_namespaced_secret: {e}\n")
+            self._report_api_error("delete_namespaced_secret", e)
             self.cluster_access()
             return False
 
@@ -1936,7 +1946,7 @@ class Kubernetes():
         try:
             self.v1core.delete_namespaced_service(name, self.namespace, body=body)
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->delete_namespaced_service: {e}\n")
+            self._report_api_error("delete_namespaced_service", e)
             self.cluster_access()
             self.wait(2)
             return self.delete_service(name=name)
@@ -2030,7 +2040,7 @@ class Kubernetes():
                         except UnicodeDecodeError:
                             continue
                     if b'Unauthorized' in combined_output:
-                        print("Create new access token")
+                        self._report_api_error("kubectl", "Unauthorized")
                         self.cluster_access()
                         self.wait(2)
                         return run_with_fallback(fullcommand, retried)
@@ -2169,7 +2179,7 @@ class Kubernetes():
                 return "", stdout, stderr
             except ApiException as e:
                 if attempt == 0 and 'Handshake status 401' in str(e.reason):
-                    print("Create new access token")
+                    self._report_api_error("connect_get_namespaced_pod_exec", "401 Unauthorized")
                     self.cluster_access()
                     continue
                 self.logger.debug(f'execute_command_in_pod_api({command}) failed, using kubectl: {e}')
@@ -2752,8 +2762,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling BatchV1Api->list_namespaced_job: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_job", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -2795,8 +2804,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling BatchV1Api->list_namespaced_job: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_job", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -2862,8 +2870,7 @@ class Kubernetes():
             else:
                 return 0
         except ApiException as e:
-            print(f"Exception when calling BatchV1Api->read_namespaced_job_status: {e}\n")
-            print("Create new access token")
+            self._report_api_error("read_namespaced_job_status", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -2892,11 +2899,7 @@ class Kubernetes():
                 for condition in conditions
             )
         except ApiException as error:
-            print(
-                "Exception when calling BatchV1Api->read_namespaced_job_status "
-                f"for get_job_failed: {error}\n"
-            )
-            print("Create new access token")
+            self._report_api_error("read_namespaced_job_status for get_job_failed", error)
             self.cluster_access()
             self.wait(2)
             if error.status != 404:
@@ -2932,7 +2935,7 @@ class Kubernetes():
                 jobname, self.namespace, propagation_policy='Background')
             return True
         except ApiException as e:
-            print(f"Exception when calling BatchV1Api->delete_namespaced_job: {e}\n")
+            self._report_api_error("delete_namespaced_job", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -2973,7 +2976,7 @@ class Kubernetes():
             self.logger.debug(f'Kubernetes.delete_job_pods({jobname})')
             self.v1core.delete_namespaced_pod(jobname, self.namespace, body=body)
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->delete_namespaced_pod: {e}\n")
+            self._report_api_error("delete_namespaced_pod", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -3015,8 +3018,7 @@ class Kubernetes():
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_namespaced_pod for getJobPods: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_namespaced_pod for getJobPods", e)
             self.cluster_access()
             self.wait(2)
             if e.status != 404:
@@ -3678,7 +3680,7 @@ class Kubernetes():
                     self.logger.debug(f"endpoints: {endpoints_list}")
                     return endpoints_list
         except Exception as e:
-            print(f"Exception when calling get_service_endpoints: {e}\n")
+            print("{:30s}: failure in reading endpoints of {} ({})".format("Experiment", service_name, e))
         return []
 
 
@@ -3975,8 +3977,7 @@ class AWS(Kubernetes):
             else:
                 return []
         except ApiException as e:
-            print(f"Exception when calling CoreV1Api->list_node for get_nodes: {e}\n")
-            print("Create new access token")
+            self._report_api_error("list_node for get_nodes", e)
             self.cluster_access()
             self.wait(2)
             return self.get_nodes(
