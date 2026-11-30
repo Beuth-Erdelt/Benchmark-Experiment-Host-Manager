@@ -94,7 +94,12 @@ select = [
     "A001", "A002",             # shadowed built-ins
     "B006",                     # mutable default argument
     "UP031", "UP032",           # % formatting, .format() instead of f-string
+    "C901",                     # complexity of a function, limit below (#1014)
 ]
+
+# Functions above the limit carry "# noqa: C901"; a split removes the comment (#1014, #959).
+[tool.ruff.lint.mccabe]
+max-complexity = 25
 
 # ---- Dynamic metadata sources ----
 [tool.setuptools.dynamic]

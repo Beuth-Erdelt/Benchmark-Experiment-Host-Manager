@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 9042
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - -c
+        - while true; do echo hello; sleep 10;done
+        command:
+        - /bin/sh
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: cassandra:5.0.9
+        name: dbms
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      tolerations: null

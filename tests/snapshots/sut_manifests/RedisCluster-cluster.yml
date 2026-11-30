@@ -1,0 +1,488 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --maxclients
+        - '10000'
+        - --io-threads
+        - '64'
+        env:
+        - name: MASTER
+          value: 'true'
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: redis:8.10.2
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - redis-cli ping | grep PONG
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - emptyDir:
+          medium: Memory
+        name: dshm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: null
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 6379
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - redis-server
+        - --cluster-enabled
+        - 'yes'
+        - --cluster-config-file
+        - /data/nodes.conf
+        - --cluster-node-timeout
+        - '5000'
+        - --appendonly
+        - 'yes'
+        - --protected-mode
+        - 'no'
+        - --cluster-announce-port
+        - '6379'
+        - --cluster-announce-bus-port
+        - '16379'
+        - --cluster-announce-ip $(POD_NAME)
+        - --cluster-announce-hostname $(POD_NAME).$(STATEFULSET_NAME)
+        - --cluster-preferred-endpoint-type
+        - hostname
+        env:
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: WATCH_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: redis:8.10.2
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - redis-cli
+              - shutdown
+              - save
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+        - containerPort: 16379
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - redis-cli ping | grep PONG
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /data
+          name: bxw
+      - args:
+        - --redis.addr=redis://localhost:6379
+        - --is-cluster
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: oliver006/redis_exporter:v1.94.0
+        name: monitor-application
+        ports:
+        - containerPort: 9121
+          name: metrics
+      dnsConfig:
+        searches:
+        - bx-w-<configuration>-nvme-tpch-1.bexhoma.svc.cluster.local
+      nodeSelector: null
+      terminationGracePeriodSeconds: 60
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+      - emptyDir:
+          medium: Memory
+        name: dshm
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: init
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: init
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - sh
+        - -c
+        - "echo \"Creating Redis Cluster...\"\n\n# Ensure all nodes are ready by checking cluster info\nfor node in $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) print $i}'); do\n  until redis-cli -h $node -p 6379 ping | grep -q 'PONG'; do\n    echo \"Waiting for Redis node $node to be ready...\"\n    sleep 5\n  done\n  echo \"Node $node is ready.\"\ndone\nlast_entry=$(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{print $NF}')\necho \"Checking cluster status of $last_entry\"\nredis-cli -h $node -p 6379 cluster nodes\nif redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; then\n  echo \"Cluster already initialized.\"\nelse\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s.perdelt.svc.cluster.local:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\") --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  #yes yes | redis-cli -h $node --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk '{for(i=1;i<=NF;i++) printf \"%s.{$POD_NAMESPACE}.svc.cluster.local:6379 \", $i}') --cluster-replicas $BEXHOMA_REPLICAS --cluster-yes\n  yes yes | redis-cli -h \"$node\" --cluster create $(echo \"$BEXHOMA_WORKER_LIST_SPACE\" | awk -v ns=\"$POD_NAMESPACE\" '{for(i=1;i<=NF;i++) printf \"%s.%s.svc.cluster.local:6379 \", $i, ns}') --cluster-replicas \"$BEXHOMA_REPLICAS\" --cluster-yes\n  echo \"Waiting for Redis Cluster to be ready...\"\n  until redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n    echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n    sleep 5\n  done\nfi\necho \"1/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\necho \"2/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\necho \"3/3 Redis Cluster test in 5 seconds again...\"\nsleep 5\nredis-cli -h $node -p 6379 cluster info\nuntil redis-cli -h $node -p 6379 cluster info | grep -q 'cluster_state:ok'; do\n  echo \"Redis Cluster is not ready yet. Retrying in 5 seconds...\"\n  sleep 5\ndone\nredis-cli -h $node -p 6379 cluster info\nredis-cli -h $node -p 6379 cluster nodes\necho \"Redis Cluster is ready!\"\n"
+        env:
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: redis:8.10.2
+        imagePullPolicy: IfNotPresent
+        name: dbms
+      restartPolicy: OnFailure
+  ttlSecondsAfterFinished: 300

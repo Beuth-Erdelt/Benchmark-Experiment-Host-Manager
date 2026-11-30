@@ -1,0 +1,198 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  selector:
+    statefulset.kubernetes.io/pod-name: bx-w-<configuration>-<code>-0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - sh
+        - -c
+        - 'exec dragonfly --logtostderr --admin_port=8080
+
+          '
+        env:
+        - name: DFLY_maxmemory
+          value: 64GiB
+        - name: DFLY_proactor_threads
+          value: '16'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: docker.dragonflydb.io/dragonflydb/dragonfly:v2.0.2
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+          name: server
+        readinessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: init
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-<code>
+spec:
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: init
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - bash
+        - -c
+        - "set -e\n\napt-get update && \\\n  apt-get install -y --no-install-recommends redis-tools jq ca-certificates && \\\n  rm -rf /var/lib/apt/lists/*\n\necho \"Installing dependencies...\"\npip install --no-cache-dir redis requests\n\necho \"Downloading cluster_mgr.py...\"\npython3 - <<EOF\nimport requests\nurl = \"https://raw.githubusercontent.com/dragonflydb/dragonfly/main/tools/cluster_mgr.py\"\nr = requests.get(url)\nopen(\"/tmp/cluster_mgr.py\", \"w\").write(r.text)\nEOF\n\necho \"Parsing BEXHOMA_WORKER_LIST...\"\n# Convert comma to space if needed\nNODES_RAW=$(echo \"$BEXHOMA_WORKER_LIST\" | tr ',' ' ')\nNODES=($NODES_RAW)\n\necho \"Waiting for Dragonfly pods...\"\npython3 - <<PY\nimport socket\nimport time\nnodes = '${NODES_RAW}'\nfor node in nodes.split():\n    host = node.split(\":\")[0] if \":\" in node else node\n    port = 6379\n    print(f\"Waiting for {host}:{port} ...\")\n    while True:\n        try:\n            with socket.create_connection((host, port), timeout=2):\n                break\n        except Exception:\n            time.sleep(2)\nprint(\"All nodes reachable\")\nPY\n\nPORT=6379\nFIRST_NODE=${NODES[0]}\nPORT=6379\n\nALREADY_CONFIGURED=$(python3 - <<PY\nimport os\nimport redis\nFIRST_NODE = os.environ.get(\"FIRST_NODE\", \"$FIRST_NODE\")\nPORT = int(os.environ.get(\"PORT\", \"$PORT\"))\n\nr = redis.Redis(host=FIRST_NODE, port=PORT, decode_responses=True)\ntry:\n    info = r.cluster(\"INFO\")\n    cluster_state = info.get(\"cluster_state\", \"fail\")\n    slots_assigned = int(info.get(\"cluster_slots_assigned\", 0))\n    if cluster_state == \"ok\" and slots_assigned > 0:\n        print(\"yes\")\n    else:\n        print(\"no\")\nexcept redis.exceptions.ResponseError:\n    # Cluster not yet configured\n    print(\"no\")\nPY\n)\n\n#echo \"Configuring first pod as initial master...\"\nif [ \"$ALREADY_CONFIGURED\" = \"no\" ]; then\n    echo \"Configuring first pod as initial master with pre-assigned slots...\"\n\n    # Pass the full slot assignment to the first node\n    python3 /tmp/cluster_mgr.py \\\n        --action=config_single_remote \\\n        --target_host $FIRST_NODE \\\n        --target_port $PORT \\\n        --num_masters 3\n\n    echo \"Attaching remaining nodes...\"\n    for node in \"${NODES[@]:1}\"; do\n      echo \"Attaching $node as master...\"\n      python3 /tmp/cluster_mgr.py \\\n        --action=attach \\\n        --target_host $FIRST_NODE \\\n        --target_port 6379 \\\n        --attach_host $node \\\n        --attach_port 6379 \\\n        --attach_as_replica False\n    done\nelse\n    echo \"[INFO] Node $FIRST_NODE already configured, skipping initial config\"\nfi\n\necho \"Verify:\"\necho \"redis-cli -h ${NODES[0]} -p $PORT CLUSTER SLOTS\"\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER SLOTS\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER INFO\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER NODES\n\necho \"Dragonfly cluster formation complete!\"\n"
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: NUM_MASTERS
+          value: '3'
+        - name: REPLICAS_PER_MASTER
+          value: '0'
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: python:3.11-slim
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - redis-cli
+              - SAVE
+        name: dbms
+      restartPolicy: OnFailure
+      terminationGracePeriodSeconds: 180
+  ttlSecondsAfterFinished: 300

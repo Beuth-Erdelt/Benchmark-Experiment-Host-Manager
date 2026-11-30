@@ -142,8 +142,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 741s 
-* Code: 1795901525
+* Duration: 646s 
+* Code: 1796036792
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -153,7 +153,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.0.
+  * Experiment uses bexhoma version 0.13.1.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -175,10 +175,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:867608
+  * disk:1185374
   * datadisk:5792
   * volume_size:1.8T
-  * volume_used:848G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -188,13 +188,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795901525
+    * code:1796036792
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1795901525-846d56b98f-8m9r6: 0
+* bexhoma-sut-postgresql-1-1796036792-645b857695-ww4sr: 0
 
 ### Workflow
 
@@ -212,7 +212,7 @@ TPC-DS Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |      119.00 |           8.00 |            0.00 |         49.00 |           49.00 |              8 |         0 |             | None           |             0 | False         |               30.25 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       98.00 |           2.00 |            1.00 |         48.00 |           38.00 |              8 |         0 |             | None           |             0 | False         |               36.73 | False               |
 
 ### Benchmarking
 
@@ -220,13 +220,13 @@ TPC-DS Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        155 |            0.35 |            10617.44 |           2299.35 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        170 |            0.32 |            11626.24 |           2096.47 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        155 |            0.35 |            10617.44 |           2299.35 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        170 |            0.32 |            11626.24 |           2096.47 |          -1 |
 
 #### Query Completion per Phase
 
@@ -239,105 +239,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |
 |:--------------|-----------------------:|
-| TPC-DS Q1     |                  91.90 |
-| TPC-DS Q2     |                 328.02 |
-| TPC-DS Q3     |                 107.36 |
-| TPC-DS Q4     |                7299.20 |
-| TPC-DS Q5     |                 469.85 |
-| TPC-DS Q6     |               57140.77 |
-| TPC-DS Q7     |                 326.95 |
-| TPC-DS Q8     |                  45.82 |
-| TPC-DS Q9     |                2074.85 |
-| TPC-DS Q10    |                 923.53 |
-| TPC-DS Q11    |                3750.18 |
-| TPC-DS Q12    |                  55.66 |
-| TPC-DS Q13    |                 638.08 |
-| TPC-DS Q14a+b |                2424.21 |
-| TPC-DS Q15    |                  94.18 |
-| TPC-DS Q16    |                 196.37 |
-| TPC-DS Q17    |                 258.14 |
-| TPC-DS Q18    |                 462.67 |
-| TPC-DS Q19    |                 350.31 |
-| TPC-DS Q20    |                  88.57 |
-| TPC-DS Q21    |                 240.56 |
-| TPC-DS Q22    |                2671.73 |
-| TPC-DS Q23a+b |                4033.69 |
-| TPC-DS Q24a+b |                 659.06 |
-| TPC-DS Q25    |                 309.23 |
-| TPC-DS Q26    |                 385.19 |
-| TPC-DS Q27    |                 601.56 |
-| TPC-DS Q28    |                1361.12 |
-| TPC-DS Q29    |                 273.82 |
-| TPC-DS Q30    |                8650.97 |
-| TPC-DS Q31    |                1347.73 |
-| TPC-DS Q32    |                 113.33 |
-| TPC-DS Q33    |                 327.15 |
-| TPC-DS Q34    |                  17.91 |
-| TPC-DS Q35    |                1621.78 |
-| TPC-DS Q36    |                 339.39 |
-| TPC-DS Q37    |                 275.27 |
-| TPC-DS Q38    |                 819.10 |
-| TPC-DS Q39a+b |                2037.55 |
-| TPC-DS Q40    |                 107.86 |
-| TPC-DS Q41    |                1154.07 |
-| TPC-DS Q42    |                 205.11 |
-| TPC-DS Q43    |                  28.24 |
-| TPC-DS Q44    |                   2.82 |
-| TPC-DS Q45    |                  77.60 |
-| TPC-DS Q46    |                  33.14 |
-| TPC-DS Q47    |                1182.53 |
-| TPC-DS Q48    |                 483.25 |
-| TPC-DS Q49    |                 425.52 |
-| TPC-DS Q50    |                 315.14 |
-| TPC-DS Q51    |                 694.92 |
-| TPC-DS Q52    |                 107.28 |
-| TPC-DS Q53    |                 207.36 |
-| TPC-DS Q54    |                 609.45 |
-| TPC-DS Q55    |                 162.01 |
-| TPC-DS Q56    |                 462.62 |
-| TPC-DS Q57    |                 682.36 |
-| TPC-DS Q58    |                 345.39 |
-| TPC-DS Q59    |                 411.19 |
-| TPC-DS Q60    |                 306.87 |
-| TPC-DS Q61    |                 106.50 |
-| TPC-DS Q62    |                  93.30 |
-| TPC-DS Q63    |                 115.50 |
-| TPC-DS Q64    |                 610.90 |
-| TPC-DS Q65    |                 474.13 |
-| TPC-DS Q66    |                 169.65 |
-| TPC-DS Q67    |                3397.91 |
-| TPC-DS Q68    |                  71.48 |
-| TPC-DS Q69    |                 228.22 |
-| TPC-DS Q70    |                 345.69 |
-| TPC-DS Q71    |                 256.73 |
-| TPC-DS Q72    |                 824.64 |
-| TPC-DS Q73    |                  21.75 |
-| TPC-DS Q74    |                 795.05 |
-| TPC-DS Q75    |                 563.82 |
-| TPC-DS Q76    |                 206.04 |
-| TPC-DS Q77    |                 283.51 |
-| TPC-DS Q78    |                1608.51 |
-| TPC-DS Q79    |                 122.66 |
-| TPC-DS Q80    |                 364.53 |
-| TPC-DS Q81    |                6604.79 |
-| TPC-DS Q82    |                 347.90 |
-| TPC-DS Q83    |                  65.97 |
-| TPC-DS Q84    |                  18.88 |
-| TPC-DS Q85    |                 419.54 |
-| TPC-DS Q86    |                 402.44 |
-| TPC-DS Q87    |                 994.89 |
-| TPC-DS Q88    |                1969.45 |
-| TPC-DS Q89    |                 120.36 |
-| TPC-DS Q90    |                  96.16 |
-| TPC-DS Q91    |                 121.47 |
-| TPC-DS Q92    |                  40.39 |
-| TPC-DS Q93    |                 255.79 |
-| TPC-DS Q94    |                 127.83 |
-| TPC-DS Q95    |                3815.54 |
-| TPC-DS Q96    |                  96.02 |
-| TPC-DS Q97    |                 348.82 |
-| TPC-DS Q98    |                 301.25 |
-| TPC-DS Q99    |                 163.65 |
+| TPC-DS Q1     |                 102.87 |
+| TPC-DS Q2     |                 338.72 |
+| TPC-DS Q3     |                 101.57 |
+| TPC-DS Q4     |                6334.03 |
+| TPC-DS Q5     |                 460.03 |
+| TPC-DS Q6     |               54699.46 |
+| TPC-DS Q7     |                 301.66 |
+| TPC-DS Q8     |                  45.81 |
+| TPC-DS Q9     |                2945.28 |
+| TPC-DS Q10    |                 890.14 |
+| TPC-DS Q11    |                3189.66 |
+| TPC-DS Q12    |                 108.66 |
+| TPC-DS Q13    |                 944.53 |
+| TPC-DS Q14a+b |                2174.97 |
+| TPC-DS Q15    |                  99.13 |
+| TPC-DS Q16    |                 193.10 |
+| TPC-DS Q17    |                 251.67 |
+| TPC-DS Q18    |                 327.98 |
+| TPC-DS Q19    |                 135.09 |
+| TPC-DS Q20    |                  81.25 |
+| TPC-DS Q21    |                 227.70 |
+| TPC-DS Q22    |                2657.12 |
+| TPC-DS Q23a+b |                3468.21 |
+| TPC-DS Q24a+b |                 558.12 |
+| TPC-DS Q25    |                 252.06 |
+| TPC-DS Q26    |                 197.57 |
+| TPC-DS Q27    |                 306.23 |
+| TPC-DS Q28    |                1302.48 |
+| TPC-DS Q29    |                 265.36 |
+| TPC-DS Q30    |                 828.13 |
+| TPC-DS Q31    |                1769.55 |
+| TPC-DS Q32    |                  65.74 |
+| TPC-DS Q33    |                 304.05 |
+| TPC-DS Q34    |                  17.93 |
+| TPC-DS Q35    |                 971.46 |
+| TPC-DS Q36    |                 279.57 |
+| TPC-DS Q37    |                 316.87 |
+| TPC-DS Q38    |                 818.68 |
+| TPC-DS Q39a+b |                2084.01 |
+| TPC-DS Q40    |                 107.78 |
+| TPC-DS Q41    |                1152.61 |
+| TPC-DS Q42    |                 198.16 |
+| TPC-DS Q43    |                  39.59 |
+| TPC-DS Q44    |                   3.20 |
+| TPC-DS Q45    |                 141.54 |
+| TPC-DS Q46    |                  39.82 |
+| TPC-DS Q47    |                1175.01 |
+| TPC-DS Q48    |                 468.35 |
+| TPC-DS Q49    |                 429.98 |
+| TPC-DS Q50    |                 403.84 |
+| TPC-DS Q51    |                 686.23 |
+| TPC-DS Q52    |                  90.30 |
+| TPC-DS Q53    |                 114.04 |
+| TPC-DS Q54    |                  67.08 |
+| TPC-DS Q55    |                  85.65 |
+| TPC-DS Q56    |                 314.16 |
+| TPC-DS Q57    |                 688.98 |
+| TPC-DS Q58    |                 292.42 |
+| TPC-DS Q59    |                 414.02 |
+| TPC-DS Q60    |                 330.95 |
+| TPC-DS Q61    |                 101.61 |
+| TPC-DS Q62    |                  91.42 |
+| TPC-DS Q63    |                 110.56 |
+| TPC-DS Q64    |                 549.62 |
+| TPC-DS Q65    |                 503.29 |
+| TPC-DS Q66    |                 153.85 |
+| TPC-DS Q67    |                2530.73 |
+| TPC-DS Q68    |                  33.82 |
+| TPC-DS Q69    |                 301.82 |
+| TPC-DS Q70    |                 358.34 |
+| TPC-DS Q71    |                 246.97 |
+| TPC-DS Q72    |                 758.81 |
+| TPC-DS Q73    |                  19.88 |
+| TPC-DS Q74    |                 882.44 |
+| TPC-DS Q75    |                1025.92 |
+| TPC-DS Q76    |                 141.19 |
+| TPC-DS Q77    |                 288.25 |
+| TPC-DS Q78    |                1007.89 |
+| TPC-DS Q79    |                 173.51 |
+| TPC-DS Q80    |                 525.31 |
+| TPC-DS Q81    |               36436.52 |
+| TPC-DS Q82    |                 339.11 |
+| TPC-DS Q83    |                  71.23 |
+| TPC-DS Q84    |                  64.12 |
+| TPC-DS Q85    |                 260.71 |
+| TPC-DS Q86    |                 167.17 |
+| TPC-DS Q87    |                1131.23 |
+| TPC-DS Q88    |                2051.68 |
+| TPC-DS Q89    |                  22.10 |
+| TPC-DS Q90    |                  93.01 |
+| TPC-DS Q91    |                 115.31 |
+| TPC-DS Q92    |                  42.10 |
+| TPC-DS Q93    |                 241.95 |
+| TPC-DS Q94    |                 125.19 |
+| TPC-DS Q95    |                3624.47 |
+| TPC-DS Q96    |                  92.48 |
+| TPC-DS Q97    |                 334.14 |
+| TPC-DS Q98    |                 137.32 |
+| TPC-DS Q99    |                 410.22 |
 
 ### Errors (failed queries)
 

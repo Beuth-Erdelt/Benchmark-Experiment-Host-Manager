@@ -79,7 +79,7 @@ def target_per_pod(target, pods):
         return 0
     return max(1, int(target/pods))
 
-def main() -> None:
+def main() -> None:  # noqa: C901 - existing, not split yet (#1014)
     """Run the entry script with the command line in ``sys.argv``."""
     description = """Run Benchbase benchmarks (TPC-C, YCSB, Twitter, CH-Benchmark) against a DBMS in Kubernetes.
     Controls loading concurrency, benchmarking throughput targets, optional connection pooling, and resource allocation.
