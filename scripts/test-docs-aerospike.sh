@@ -206,8 +206,8 @@ report_result $? "YCSB Aerospike single device PVC  sf=1  nbp=1  nc=2"
 # -nlp 8                        number of data loader pods
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 128                      threads per benchmarking pod
-# -nw 3                         number of Aerospike nodes
+# -nbt 64                       threads per benchmarking pod (fewer requests queue on one record: hot keys)
+# -nw 3                        number of Aerospike nodes
 # -nwr 1                        replicas per record: replication factor 2
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
@@ -231,7 +231,7 @@ bexhoma ycsb \
   -nlp 8 \
   -nlt 64 \
   -nbp 1 \
-  -nbt 128 \
+  -nbt 64 \
   -nw 3 \
   -nwr 1 \
   -xop 5 \

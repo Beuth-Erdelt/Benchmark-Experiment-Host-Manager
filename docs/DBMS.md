@@ -1007,7 +1007,7 @@ See [Example: Benchmark Garnet](Example-Garnet.md) for configuration, deployment
 `Aerospike` is the configuration key for Aerospike Community Edition as a single node, `AerospikeCluster` for a cluster of up to 8 nodes (`-nw`), used as the SUT for YCSB with its `aerospike` binding.
 The binding is built in the YCSB images against a current Java client and keeps the other fields of a record on update.
 Workload E does not run: the binding has no scan.
-A write to a record with too many pending transactions fails with `KEY_BUSY` (hot key) instead of waiting; YCSB does not retry it, so with workload A the test `Execution Phase: contains FAILED column` can fail.
+A write to a record with too many pending transactions fails with `KEY_BUSY` (hot key) instead of waiting; YCSB does not retry it, so with workload A the test `Execution Phase: contains FAILED column` can fail; see [Hot Keys](Example-Aerospike.md#hot-keys) for reasons and options.
 Monitoring uses an `aerospike-prometheus-exporter` sidecar on port 9145.
 
 See [Example: Benchmark Aerospike](Example-Aerospike.md) for configuration, deployment, settings, scripts and examples.

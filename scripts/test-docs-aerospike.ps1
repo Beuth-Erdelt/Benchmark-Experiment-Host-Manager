@@ -140,8 +140,8 @@ bexhoma ycsb `
   -nlp 8                        <# number of data loader pods #> `
   -nlt 64                       <# threads per loader pod #> `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
-  -nbt 128                      <# threads per benchmarking pod #> `
-  -nw 3                         <# number of Aerospike nodes #> `
+  -nbt 64                       <# threads per benchmarking pod (fewer requests queue on one record: hot keys) #> `
+  -nw 3                        <# number of Aerospike nodes #> `
   -nwr 1                        <# replicas per record: replication factor 2 #> `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `

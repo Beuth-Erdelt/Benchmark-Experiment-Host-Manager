@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**418 passed, 0 failed, 1 warn, 0 unchecked** (419 runs)
+**422 passed, 0 failed, 1 warn, 0 unchecked** (423 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -333,6 +333,10 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_starrocks_storage.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 745s |  |
 | passed | docs_tpch_starrockscluster.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 894s |  |
 | passed | docs_tpch_starrockscluster_copies.log | Example-StarRocks.md | 2026-11-29 | 0.13.1 | 696s |  |
+| passed | docs_ycsb_aerospike.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 156s |  |
+| passed | docs_ycsb_aerospike_cluster.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 271s |  |
+| passed | docs_ycsb_aerospike_monitoring.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 355s |  |
+| passed | docs_ycsb_aerospike_storage.log | Example-Aerospike.md | 2026-11-30 | 0.13.1 | 468s |  |
 | passed | docs_ycsb_cassandra.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 297s |  |
 | passed | docs_ycsb_cassandra_cluster.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 535s |  |
 | passed | docs_ycsb_cassandra_monitoring.log | Example-Cassandra.md | 2026-11-16 | 0.11.18 | 452s |  |
