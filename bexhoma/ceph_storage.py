@@ -31,7 +31,8 @@ from typing import Any, Optional
 __all__ = [
     "STORAGE_PLACEHOLDERS", "NEEDS_CEPH_POOL", "NEEDS_CEPH_VOLUME",
     "ceph_pool_of", "query_placeholders", "unresolved_placeholders", "metric_needs",
-    "is_valid_image_name", "rbd_images_pattern", "promql_pool_check", "promql_volume_check",
+    "is_valid_image_name", "rbd_images_pattern", "promql_regex_literal",
+    "promql_pool_check", "promql_volume_check",
     "storage_monitoring_record",
 ]
 
@@ -140,6 +141,21 @@ def rbd_images_pattern(images: list[str]) -> str:
     return "|".join(dict.fromkeys(image for image in images if is_valid_image_name(image)))
 
 
+def promql_regex_literal(names: list[str]) -> str:
+    """Join ``names`` into a regex alternation for a double-quoted PromQL string.
+
+    PromQL unquotes the string with Go's escape rules before RE2 sees it, and
+    those reject an escape like ``\\-`` (what :func:`re.escape` makes of
+    ``-``). Each backslash is therefore doubled, so ``ceph-blockpool`` becomes
+    ``ceph\\\\-blockpool`` in the query text and ``ceph\\-blockpool`` for RE2.
+
+    :param names: Literal names to match exactly.
+    :return: The escaped alternation, to put between ``"..."``.
+    :rtype: str
+    """
+    return "|".join(re.escape(name).replace("\\", "\\\\") for name in names)
+
+
 def promql_pool_check(pools: list[str]) -> str:
     """PromQL listing which of ``pools`` the Ceph exporter reports.
 
@@ -147,8 +163,7 @@ def promql_pool_check(pools: list[str]) -> str:
     :return: A query whose result has one series per reported pool, label ``name``.
     :rtype: str
     """
-    pattern = "|".join(re.escape(pool) for pool in pools)
-    return f'count by (name) (ceph_pool_metadata{{name=~"{pattern}"}})'
+    return f'count by (name) (ceph_pool_metadata{{name=~"{promql_regex_literal(pools)}"}})'
 
 
 def promql_volume_check(pools: list[str]) -> str:
@@ -158,8 +173,7 @@ def promql_volume_check(pools: list[str]) -> str:
     :return: A query whose result has one series per pool with RBD stats, label ``pool``.
     :rtype: str
     """
-    pattern = "|".join(re.escape(pool) for pool in pools)
-    return f'count by (pool) (ceph_rbd_write_bytes{{pool=~"{pattern}"}})'
+    return f'count by (pool) (ceph_rbd_write_bytes{{pool=~"{promql_regex_literal(pools)}"}})'
 
 
 def storage_monitoring_record(
