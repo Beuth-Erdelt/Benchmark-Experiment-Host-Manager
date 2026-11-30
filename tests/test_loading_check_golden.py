@@ -26,7 +26,7 @@ import logging
 import os
 import types
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest import mock
 
 from bexhoma.configurations import loading
@@ -40,16 +40,24 @@ JOB = 'bexhoma-loading-postgresql-1-42-1'
 
 
 class FixedDatetime(datetime):
-    """The clock of check(), fixed."""
+    """The clock of check(), fixed, and the same in every time zone.
+
+    check() turns naive local times into timestamps (``datetime.timestamp()``),
+    which depends on the time zone of the machine; here they count as UTC, so
+    the snapshots are the same on a developer machine and in CI.
+    """
 
     @classmethod
     def now(cls, tz=None):
         return cls(2026, 11, 30, 12, 0, 0, 1)
 
+    def timestamp(self):
+        return datetime.timestamp(self.replace(tzinfo=timezone.utc))
 
-#: What check() computes from the fixed clock; depends on the local time zone,
-#: so it is replaced by NOW_PLACEHOLDER (a number, valid inside and outside strings).
-NOW = str(int(datetime.timestamp(FixedDatetime.now())))
+
+#: What check() computes from the fixed clock, replaced by NOW_PLACEHOLDER in the
+#: snapshots (a number, valid inside and outside strings).
+NOW = str(int(FixedDatetime.now().timestamp()))
 NOW_PLACEHOLDER = '1999999999'
 
 
