@@ -1,0 +1,109 @@
+calls:
+- 'get_pvc_labels [] {''pvc'': ''bexhoma-storage-<configuration>-nvme-tpch-1''}'
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- 'get_pvc [] {''app'': ''bexhoma'', ''component'': ''storage'', ''experiment'': ''tpch-1'', ''configuration'': ''<configuration>-nvme''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - monitor-application
+        - dbms
+        init_containers:
+        - fix-permissions
+        mount_path: /var/lib/postgresql/data
+        name: bexhoma-sut-<configuration>-<code>
+        name_pvc: bexhoma-storage-<configuration>-nvme-tpch-1
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+        pvc:
+        - bexhoma-storage-<configuration>-nvme-tpch-1
+    job: {}
+    statefulset: {}
+  dockerimage: postgres:18.6
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args:
+  - -c
+  - max_connections=640
+  - -c
+  - max_worker_processes=16
+  - -c
+  - max_parallel_workers=16
+  - -c
+  - max_parallel_workers_per_gather=8
+  - -c
+  - max_parallel_maintenance_workers=4
+  - -c
+  - shared_buffers=16GB
+  - -c
+  - effective_cache_size=40GB
+  - -c
+  - work_mem=512MB
+  - -c
+  - maintenance_work_mem=2GB
+  - -c
+  - autovacuum=off
+  - -c
+  - wal_level=minimal
+  - -c
+  - max_wal_senders=0
+  - -c
+  - max_wal_size=32GB
+  - -c
+  - checkpoint_timeout=1h
+  - -c
+  - checkpoint_completion_target=1.0
+  - -c
+  - lock_timeout=30s
+  - -c
+  - idle_in_transaction_session_timeout=30000
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: true
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets []'
+- '<configuration>: pvcs [''sut'']'
+- '<configuration>: list of pvcs [''bexhoma-storage-<configuration>-nvme-tpch-1'']'
+- '<configuration>: found labels on pvc = []'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT PVC name = bexhoma-storage-<configuration>-nvme-tpch-1'
+- I need 3 copies of volumeMounts
+- I need 3 copies of volumes
+- I need 3 copies of volumeMounts
+- I need 3 copies of PVC
+resources_total:
+  components:
+    sut:
+      cpu: 4.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 4.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_WORKER_LIST: ''
+  BEXHOMA_WORKER_LIST_SPACE: ''
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-nvme-tpch-1
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-nvme-tpch-1

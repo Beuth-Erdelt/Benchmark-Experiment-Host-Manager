@@ -1,0 +1,108 @@
+calls:
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - monitor-application
+        - dbms
+        data_path: /var/lib/postgresql/data
+        init_containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+    job: {}
+    statefulset: {}
+  dockerimage: postgres:18.3
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args:
+  - -c
+  - max_connections=3000
+  - -c
+  - max_worker_processes=64
+  - -c
+  - max_parallel_workers=64
+  - -c
+  - max_parallel_workers_per_gather=64
+  - -c
+  - max_parallel_maintenance_workers=64
+  - -c
+  - effective_io_concurrency=64
+  - -c
+  - io_method=worker
+  - -c
+  - shared_buffers=256GB
+  - -c
+  - effective_cache_size=256GB
+  - -c
+  - work_mem=32GB
+  - -c
+  - maintenance_work_mem=4GB
+  - -c
+  - temp_buffers=4GB
+  - -c
+  - wal_buffers=1GB
+  - -c
+  - autovacuum=off
+  - -c
+  - wal_level=minimal
+  - -c
+  - max_wal_senders=0
+  - -c
+  - fsync=on
+  - -c
+  - wal_compression=on
+  - -c
+  - synchronous_commit=on
+  - -c
+  - max_wal_size=32GB
+  - -c
+  - min_wal_size=32GB
+  - -c
+  - checkpoint_timeout=12h
+  - -c
+  - checkpoint_completion_target=1.0
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets []'
+- '<configuration>: pvcs [''sut'']'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+resources_total:
+  components:
+    sut:
+      cpu: 4.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 4.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_WORKER_LIST: ''
+  BEXHOMA_WORKER_LIST_SPACE: ''
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-<code>
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-<code>

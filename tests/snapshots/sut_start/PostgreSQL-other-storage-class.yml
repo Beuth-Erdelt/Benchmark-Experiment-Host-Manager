@@ -1,0 +1,47 @@
+calls:
+- 'get_pvc_labels [] {''pvc'': ''bexhoma-storage-<configuration>-nvme-tpch-1''}'
+- get_pvc_storage_class ['bexhoma-storage-<configuration>-nvme-tpch-1'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_pvc: bexhoma-storage-<configuration>-nvme-tpch-1
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+        pvc:
+        - bexhoma-storage-<configuration>-nvme-tpch-1
+    statefulset: {}
+  dockerimage: ''
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: ''
+  storage_reused: false
+  sut_startup_args: []
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets []'
+- '<configuration>: pvcs [''sut'']'
+- '<configuration>: list of pvcs [''bexhoma-storage-<configuration>-nvme-tpch-1'']'
+- '<configuration>: storage bexhoma-storage-<configuration>-nvme-tpch-1 exists'
+resources_total: null
+returned:
+- 'raised ValueError: <configuration>: existing storage bexhoma-storage-<configuration>-nvme-tpch-1 is on storage class ''ceph'', but ''nvme'' is requested; remove it (-rsr) or request ''ceph'''
+sut_parameters: {}

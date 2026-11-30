@@ -1,0 +1,81 @@
+calls:
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+        init_containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+    job: {}
+    statefulset:
+      pd:
+        containers: []
+        name: bx-pd-<configuration>-<code>
+        name_service: bx-pd-<configuration>-<code>
+        pods: []
+      tikv:
+        containers: []
+        name: bx-tikv-<configuration>-<code>
+        name_service: bx-tikv-<configuration>-<code>
+        pods: []
+  dockerimage: pingcap/tidb:v8.5.8
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args:
+  - "set -e\necho \"Installing mysql client...\"\nyum install -y mysql --nogpgcheck || echo \"WARNING: mysql client install failed; continuing.\"\necho \"Waiting for at least one TiKV store to be Up...\"\nuntil curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -qE '\"state_name\":[[:space:]]*\"Up\"'; do\n  echo \"  No TiKV store Up yet, sleeping 5s...\"\n  sleep 5\ndone\necho \"TiKV is Up. Starting TiDB...\"\nexec /tidb-server --store=tikv --status=9500 --path=\"${BEXHOMA_PD_LIST}\"\n"
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets [''pd'', ''tikv'']'
+- '<configuration>: pvcs []'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+resources_total:
+  components:
+    sut:
+      cpu: 4.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 4.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_PD_LIST: ''
+  BEXHOMA_PD_LIST_SPACE: ''
+  BEXHOMA_PD_NAME: bx-pd-<configuration>-<code>
+  BEXHOMA_PD_REPLICAS: '0'
+  BEXHOMA_PD_SERVICE: bx-pd-<configuration>-<code>
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_TIKV_LIST: ''
+  BEXHOMA_TIKV_LIST_SPACE: ''
+  BEXHOMA_TIKV_NAME: bx-tikv-<configuration>-<code>
+  BEXHOMA_TIKV_REPLICAS: '0'
+  BEXHOMA_TIKV_SERVICE: bx-tikv-<configuration>-<code>
+  BEXHOMA_WORKER_LIST: ''
+  BEXHOMA_WORKER_LIST_SPACE: ''
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-<code>
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-<code>
