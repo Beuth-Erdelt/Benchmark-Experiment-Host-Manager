@@ -74,6 +74,9 @@ VARIANTS = {
     'hw-sockperf': ['-xht', 'sockperf', '-xspm', 'pp,ul', '-xspp', 'tcp,udp'],
     'hw-netperf': ['-xht', 'netperf'],
     'hw-fio-sweep': ['-xht', 'fio', '-xfrw', 'randread,randwrite', '-xfbs', '4k,8k', '-xfid', '1,8'],
+    # rwmixread only for randrw, fsync, overwrite and engine axes; one SUT per container tenant
+    'hw-fio-mix': ['-xfrw', 'randrw,read', '-xfmx', '30,70', '-xfsy', '0,1', '-xfow', '0,1', '-xfe', 'sync,libaio'],
+    'hw-tenants-container': ['-xht', 'sysbench', '-mtn', '2', '-mtb', 'container', '-nbt', '2'],
     # the options of prepare_testbed(): monitoring, timeouts, nodes, limits, --set, DDL, storage removal
     'testbed-options': ['-m', '-ma', '-et', '600', '-lt', '120', '-lit', '30',
                         '-rnn', 'n1', '-rnl', 'n2', '-rnb', 'n3', '-rnp', 'n4', '-rnw', 'a+b', '-nw', '2',
@@ -96,14 +99,15 @@ ONLY_FOR = {'flat': {'ssb.py'}, 'distributed': {'tpch.py', 'ssb.py'},
             'pooling': {'benchbase.py', 'ycsb.py'}, 'replicas': {'benchbase.py', 'ycsb.py'},
             'cluster': {'ycsb.py'}, 'workload': {'ycsb.py'},
             'hw-sysbench': {'hardware.py'}, 'hw-sockperf': {'hardware.py'}, 'hw-netperf': {'hardware.py'},
-            'hw-fio-sweep': {'hardware.py'},
+            'hw-fio-sweep': {'hardware.py'}, 'hw-fio-mix': {'hardware.py'}, 'hw-tenants-container': {'hardware.py'},
             'testbed-options': {'tpch.py', 'ycsb.py'}, 'testbed-monitoring-cluster': {'tpch.py', 'ycsb.py'},
             'testbed-load': {'tpch.py', 'ycsb.py'}, 'testbed-start': {'tpch.py', 'ycsb.py'}}
 
 #: Scripts that take only some of the common variants: the hardware benchmark has no DBMS to load,
 #: scale out or share between tenants, so those variants build the same experiment as ``default``.
 ONLY_VARIANTS = {'hardware.py': {'default', 'ram-sweep', 'benchmarking', 'storage',
-                                 'hw-sysbench', 'hw-sockperf', 'hw-netperf', 'hw-fio-sweep'}}
+                                 'hw-sysbench', 'hw-sockperf', 'hw-netperf', 'hw-fio-sweep',
+                                 'hw-fio-mix', 'hw-tenants-container'}}
 
 #: Variant argv of a script that differs from the common one.
 SCRIPT_ARGV = {('ycsb.py', 'factors'): ['-xnlf', '1,2', '-xnbf', '1,2', '-xtb', '100', '-nbp', '2', '-nbt', '2', '-nlp', '2', '-nlt', '2'],
