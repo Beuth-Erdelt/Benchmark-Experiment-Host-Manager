@@ -42,6 +42,15 @@ class ParseMissingMetricsTest(unittest.TestCase):
         [entry] = missing_metrics.parse_missing_metrics("ERROR:root:Metrics missing for CPU")
         self.assertEqual(entry.title, "CPU")
 
+    def test_logger_of_dbmsbenchmarker_0_19(self) -> None:
+        # DBMSBenchmarker 0.19.0 logs to its module logger; older result folders have ERROR:root:
+        for line in [_LINE, _LINE_CONNECTION]:
+            new = line.replace('ERROR:root:', 'ERROR:dbmsbenchmarker.monitor:')
+            self.assertEqual(missing_metrics.parse_missing_metrics(new), missing_metrics.parse_missing_metrics(line))
+        failed = FailedRequestTest._ERROR.replace('ERROR:root:', 'ERROR:dbmsbenchmarker.monitor:')
+        [entry] = missing_metrics.parse_missing_metrics(failed)
+        self.assertEqual((entry.title, entry.connection, entry.failed), ("CPU Throttle", "pg-1", True))
+
     def test_clean_log(self) -> None:
         self.assertEqual(missing_metrics.parse_missing_metrics("Fetch metric interval 1 to 2 = 1 s span\n"), [])
 
