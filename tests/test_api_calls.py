@@ -153,11 +153,12 @@ class DeleteTest(unittest.TestCase):
 
     def test_fallback_to_kubectl(self) -> None:
         cluster = _bare_cluster()
-        cluster.kubectl = mock.Mock()
+        cluster.kubectl_checked = mock.Mock(return_value=True)
         cluster.delete_deployment('bexhoma-sut-x')
         cluster.delete_secrets('experiment=42,component=tls')
-        self.assertEqual([c.args[0] for c in cluster.kubectl.call_args_list],
-                         ['delete deployment bexhoma-sut-x', 'delete secret -l experiment=42,component=tls'])
+        self.assertEqual(cluster.kubectl_checked.call_args_list,
+                         [mock.call('delete deployment bexhoma-sut-x', missing_ok=True),
+                          mock.call('delete secret -l experiment=42,component=tls', missing_ok=True)])
 
 
 class ServiceEndpointsTest(unittest.TestCase):

@@ -1,0 +1,160 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 3306
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    bexhoma/arg-style: flag
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - --max_connections=1500
+        - --character-set-server=utf8mb4
+        - --collation-server=utf8mb4_bin
+        command:
+        - /bin/bash
+        - -c
+        - "export DEBIAN_FRONTEND=noninteractive\napt-get update -qq || exit 1\napt-get install -y -qq --no-install-recommends mariadb-plugin-columnstore procps rsyslog > /dev/null || exit 1\nln -sf mariadb /usr/bin/mysql\nprintf '[client]\\nuser=root\\npassword=%s\\n' \"$MARIADB_ROOT_PASSWORD\" > /root/.my.cnf\n# else install_mcs_mysql.sh logs in with the unknown password of this file and creates no function\nrm -f /etc/mysql/debian.cnf\n\nLOG=/var/log/mariadb/columnstore\nTMP=$(mcsGetConfig SystemConfig SystemTempFileDir)\nDBRM=/var/lib/columnstore/data1/systemFiles/dbrm\nCATALOG_DONE=/var/lib/columnstore/.bexhoma-catalog-done\nmkdir -p $LOG/{archive,corefiles,trace,cpimport,install} $LOG/data/bulk/{data/import,job,rollback,tmpjob} \\\n  $DBRM /var/lib/columnstore/storagemanager $TMP /var/lock/subsys\nchown -R mysql:mysql $LOG /etc/columnstore /var/lib/columnstore $TMP\nchmod 777 /dev/shm\n\n# the daemons log via syslog only; without the owner lines of the file, rsyslogd may not chown\ngrep '^local1' /usr/share/columnstore/columnstoreSyslog7 > /etc/rsyslog.d/49-columnstore.conf\nsed -i '/imklog/d' /etc/rsyslog.conf\nrsyslogd\n\n# ColumnStore sizes by the RAM of the node unless it is told a cgroup, then its shares (DBBC\n# NumBlocksPct, HashJoin TotalUmMemory) apply to the limit of the pod. The cgroup of the container\n# itself will not do: cpuset.cpus is empty there, which ColumnStore takes for one core. So it gets\n# a copy with the cores of the pod; the name is a path relative to /sys/fs/cgroup.\nMCS_CGROUP=/tmp/mcs-cgroup\nmkdir -p $MCS_CGROUP\nln -sf /sys/fs/cgroup/* $MCS_CGROUP/\nrm -f $MCS_CGROUP/cpuset.cpus\necho \"0-$(( $(nproc) - 1 ))\" > $MCS_CGROUP/cpuset.cpus\nchown -R mysql:mysql $MCS_CGROUP\nmcsSetConfig SystemConfig CGroup ../../..$MCS_CGROUP\nmcsSetConfig DBBC NumBlocksPct $MCS_NUM_BLOCKS_PCT\nmcsSetConfig HashJoin TotalUmMemory $MCS_TOTAL_UM_MEMORY\necho \"ColumnStore: version $(tr '\\n' ' ' < /usr/share/columnstore/releasenum), memory limit $(cat /sys/fs/cgroup/memory.max), cores $(cat $MCS_CGROUP/cpuset.cpus), NumBlocksPct=$MCS_NUM_BLOCKS_PCT, TotalUmMemory=$MCS_TOTAL_UM_MEMORY\"\n\nJEMALLOC=$(ldconfig -p | grep -m1 libjemalloc | awk '{print $1}')\nif [ -f $CATALOG_DONE ]; then\n  gosu mysql mcs-loadbrm.py no || exit 1\nfi\ngosu mysql env MALLOC_CONF= workernode DBRM_Worker1\ngosu mysql env MALLOC_CONF= controllernode\ngosu mysql env MALLOC_CONF= LD_PRELOAD=$JEMALLOC PrimProc\ngosu mysql env MALLOC_CONF= LD_PRELOAD=$JEMALLOC WriteEngineServer\ngosu mysql env MALLOC_CONF= DMLProc\ngosu mysql env MALLOC_CONF= DDLProc\nif [ ! -f $CATALOG_DONE ]; then\n  gosu mysql dbbuilder 7 > $LOG/install/dbbuilder.log 2>&1\n  cat $LOG/install/dbbuilder.status\nfi\n\ndocker-entrypoint.sh mariadbd \"$@\" &\nSERVER=$!\n\n# only the final server listens on TCP, not the temporary one of the first start\n(\n  until mariadb --protocol=tcp --host=127.0.0.1 -e 'SELECT 1' > /dev/null 2>&1; do sleep 1; done\n  if [ ! -f $CATALOG_DONE ]; then\n    mariadb < /usr/share/columnstore/syscatalog_mysql.sql\n    /usr/sbin/install_mcs_mysql.sh --tmpdir=$LOG/install\n    cat $LOG/install/mysql_install.log\n    mariadb < /usr/share/columnstore/columnstore_info.sql\n    # table_usage() of the check scripts creates a table there\n    mariadb -e \"GRANT ALL ON columnstore_info.* TO '$MARIADB_USER'@'%'\"\n    touch $CATALOG_DONE\n    chown mysql:mysql $CATALOG_DONE\n  fi\n  echo \"ColumnStore: ready\"\n) &\n\n# a query can kill PrimProc: nothing would restart it (no systemd), the container would look\n# healthy and all later queries would fail\n(\n  while sleep 2; do\n    if ! pgrep -x PrimProc > /dev/null; then\n      echo \"ColumnStore: PrimProc died, restarting it\"\n      gosu mysql env MALLOC_CONF= LD_PRELOAD=$JEMALLOC PrimProc\n    fi\n  done\n) &\nWATCHDOG=$!\n\nshutdown_columnstore() {\n  kill $WATCHDOG\n  kill -TERM $SERVER\n  wait $SERVER\n  pkill DMLProc\n  pkill DDLProc\n  sleep 1\n  pkill WriteEngineServer\n  pkill PrimProc\n  sleep 1\n  gosu mysql mcs-savebrm.py\n  pkill controllernode\n  pkill workernode\n  exit 0\n}\ntrap shutdown_columnstore TERM INT\nwait $SERVER\n"
+        - --
+        env:
+        - name: MARIADB_USER
+          value: bexhoma
+        - name: MARIADB_PASSWORD
+          value: password
+        - name: MARIADB_ROOT_PASSWORD
+          value: password
+        - name: MARIADB_DATABASE
+          value: mariadb
+        - name: MCS_NUM_BLOCKS_PCT
+          value: '20'
+        - name: MCS_TOTAL_UM_MEMORY
+          value: 65%
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: mariadb:12.3.3
+        name: dbms
+        ports:
+        - containerPort: 3306
+        - containerPort: 9000
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - mariadb --user=root --password=password -e 'SELECT COUNT(*) FROM calpontsys.systable;'
+          failureThreshold: 6
+          periodSeconds: 10
+          timeoutSeconds: 30
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - mariadb --user=root --password=password -e 'SELECT COUNT(*) FROM calpontsys.systable;'
+          failureThreshold: 120
+          periodSeconds: 5
+          timeoutSeconds: 10
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: shm
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 2Gi
+        name: shm

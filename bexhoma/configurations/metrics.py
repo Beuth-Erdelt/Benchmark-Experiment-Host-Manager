@@ -107,7 +107,7 @@ class MetricsCollector:
         """
         self._config = config
 
-    def get_connection_config(
+    def get_connection_config(  # noqa: C901 - split in #1014
         self,
         connection: str,
         alias: str = '',

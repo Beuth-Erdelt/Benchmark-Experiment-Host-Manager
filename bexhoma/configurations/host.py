@@ -288,6 +288,8 @@ class HostProbe:
             if len(pod_sut) == 0:
                 pod_sut = self._config.pod_sut
             counts = self._config.experiment.cluster.get_pod_restart_counts(pod_sut)
+        if counts is None:
+            return ""
         return sut_restarts.clean_restart_counts(" ".join(str(count) for count in counts.values()))
 
     def get_host_node(self) -> str:

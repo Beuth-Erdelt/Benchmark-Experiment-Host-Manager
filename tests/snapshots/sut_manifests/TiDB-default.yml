@@ -1,0 +1,200 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 4000
+  - name: port-web
+    port: 9500
+    protocol: TCP
+    targetPort: 9500
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: bexhoma
+                  component: sut
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - "set -e\necho \"Installing mysql client...\"\nyum install -y mysql --nogpgcheck || echo \"WARNING: mysql client install failed; continuing.\"\necho \"Waiting for at least one TiKV store to be Up...\"\nuntil curl -sf \"http://${BEXHOMA_PD_NAME}-0.${BEXHOMA_PD_SERVICE}.${NAMESPACE}.svc.cluster.local:2379/pd/api/v1/stores\" \\\n      | grep -qE '\"state_name\":[[:space:]]*\"Up\"'; do\n  echo \"  No TiKV store Up yet, sleeping 5s...\"\n  sleep 5\ndone\necho \"TiKV is Up. Starting TiDB...\"\nexec /tidb-server --store=tikv --status=9500 --path=\"${BEXHOMA_PD_LIST}\"\n"
+        command:
+        - /bin/sh
+        - -c
+        env:
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: BEXHOMA_PD_NAME
+          value: bx-pd-<configuration>-<code>
+        - name: BEXHOMA_PD_SERVICE
+          value: bx-pd-<configuration>-<code>
+        - name: BEXHOMA_PD_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_PD_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_PD_REPLICAS
+          value: '0'
+        - name: BEXHOMA_TIKV_LIST
+          value: ''
+        - name: BEXHOMA_TIKV_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_TIKV_NAME
+          value: bx-tikv-<configuration>-<code>
+        - name: BEXHOMA_TIKV_REPLICAS
+          value: '0'
+        - name: BEXHOMA_TIKV_SERVICE
+          value: bx-tikv-<configuration>-<code>
+        image: pingcap/tidb:v8.5.8
+        imagePullPolicy: IfNotPresent
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 10
+        livenessProbe:
+          failureThreshold: 5
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 10
+          timeoutSeconds: 3
+        name: dbms
+        ports:
+        - containerPort: 4000
+          name: mysql
+        - containerPort: 9500
+          name: status
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 5
+          timeoutSeconds: 3
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            add:
+            - DAC_OVERRIDE
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 90
+          httpGet:
+            path: /status
+            port: 9500
+          periodSeconds: 10
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30

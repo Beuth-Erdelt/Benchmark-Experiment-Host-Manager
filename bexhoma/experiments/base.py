@@ -550,10 +550,14 @@ class ExperimentBase():
 
         So far: pod logs that could not be stored (:meth:`bexhoma.clusters.Kubernetes.store_pod_log`).
         A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
-        a missing loader log would otherwise go unnoticed.
+        a missing loader log would otherwise go unnoticed. And kubectl commands
+        that had to work and did not (:meth:`bexhoma.clusters.Kubernetes.kubectl_checked`),
+        e.g. a ``create`` or a cleanup ``delete``.
         """
         for filename in sorted(set(getattr(getattr(self, 'cluster', None), 'logs_not_stored', []) or [])):
             self._record_runtime_failure(f"Pod log stored: {filename}")
+        for call in sorted(set(getattr(getattr(self, 'cluster', None), 'calls_failed', []) or [])):
+            self._record_runtime_failure(f"Cluster call: {call}")
 
     def _show_summary_or_abort_note(self) -> None:
         """Print the summary, or a short one when the experiment ended before its first result."""
@@ -790,7 +794,7 @@ class ExperimentBase():
         if len(value) == 0:
             return []
         return [entry for entry in value.split(",") if len(entry) > 0]
-    def prepare_testbed(self,
+    def prepare_testbed(self,  # noqa: C901 - split in #1014
                         parameter: dict) -> None:
         """
         Prepares a testbed.
@@ -1825,7 +1829,7 @@ class ExperimentBase():
         self.stop_loading()
         self.stop_monitoring()
         self.stop_sut()
-        self.cluster.kubectl('delete all -l experiment='+self.code)
+        self.cluster.kubectl_checked('delete all -l experiment='+self.code, missing_ok=True)
         # "all" does not include Secrets (TLS material of the SUTs, see bexhoma.tls)
         self.cluster.delete_secrets('experiment='+self.code+',component='+TLS_COMPONENT)
     def start_monitoring(self):
@@ -3180,7 +3184,7 @@ class ExperimentBase():
             return False
         return True
 
-    def work_benchmark_list(self, intervals: int = 30, stop_after_starting: bool = False, stop_after_loading: bool = False, stop_after_benchmarking: bool = False) -> None:
+    def work_benchmark_list(self, intervals: int = 30, stop_after_starting: bool = False, stop_after_loading: bool = False, stop_after_benchmarking: bool = False) -> None:  # noqa: C901 - split in #959
         """
         Run typical workflow:
 
@@ -3560,7 +3564,8 @@ class ExperimentBase():
                                 for container in info.get('containers', []) + info.get('init_containers', []):
                                     self.cluster.store_pod_log(pod, container, number=config.num_experiment_to_apply_done+1)
                                 # one read of the restart counts for the previous logs, the summary and the snapshot
-                                per_container = self.cluster.get_pod_restart_counts(pod)
+                                # None (unknown) is kept as unknown: "" and {} in the summary and snapshot
+                                per_container = self.cluster.get_pod_restart_counts(pod) or {}
                                 self.cluster.store_previous_pod_logs(pod, number=config.num_experiment_to_apply_done+1, counts=per_container)
                                 if not self.cluster.pod_description_exists(pod_name=pod):
                                     self.cluster.logger.debug(f"Store description of pod {pod}")
@@ -3777,7 +3782,7 @@ class ExperimentBase():
             """
         #print(timing)
         return timing
-    def end_benchmarking(self,
+    def end_benchmarking(self,  # noqa: C901 - existing, not split yet (#1014)
                          jobname: str,
                          config: Optional[object] = None,
                          fetch_batch: Optional[MetricFetchBatch] = None,
@@ -4086,7 +4091,7 @@ class ExperimentBase():
         else:
             evaluator = self.evaluator
         evaluator.end_loading(jobname)
-    def show_summary_header(self) -> tuple:
+    def show_summary_header(self) -> tuple:  # noqa: C901 - existing, not split yet (#1014)
         """
         Print workload metadata and per-connection details, then return sorted connection list and monitoring data.
 

@@ -243,7 +243,7 @@ class LifecycleManager:
                 return name
         return ""
 
-    def start_monitoring(
+    def start_monitoring(  # noqa: C901 - existing, not split yet (#1014)
         self,
         app: str = '',
         component: str = 'monitoring',
@@ -583,7 +583,7 @@ scrape_configs:"""
             experiment=cfg.get_experiment_name(), configuration=cfg.configuration)
         return cfg.experiment.generate_port_forward(name)
 
-    def start_sut(
+    def start_sut(  # noqa: C901 - split in #1014
         self,
         app: str = '',
         component: str = 'sut',

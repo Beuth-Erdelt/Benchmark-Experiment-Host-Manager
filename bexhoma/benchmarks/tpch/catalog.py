@@ -92,7 +92,7 @@ def resolve_physical_design_overrides(catalog: dict[str, Any], experiment: dict[
     return overrides
 
 
-def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[str]:
+def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[str]:  # noqa: C901 - existing, not split yet (#1014)
     """Translate a resolved experiment.yml into a ``tpch.py`` argument vector.
 
     Called by :func:`bexhoma.spec.build_argv` once it has already validated
