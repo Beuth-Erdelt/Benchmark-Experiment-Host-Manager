@@ -12,10 +12,9 @@ import threading
 from datetime import datetime, timezone
 from math import ceil
 from timeit import default_timer
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable, Optional
 
-from ..clusters import (CLUSTER_OUTAGE_BUDGET_SECONDS, exit_code_line, is_cluster_connection_error,
-                        script_end_line, start_process, wait_for_cluster, wrap_script)
+from ..clusters import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
@@ -72,11 +71,122 @@ def loading_script_errors(labels: dict) -> dict:
             if key.startswith('errors_') and str(value).isdigit() and int(value) > 0}
 
 
+#: Attempts at writing the labels of a loading phase that kubectl rejects. An
+#: unreachable cluster is retried before (see :func:`bexhoma.clusters.run_kubectl`).
+LABEL_WRITE_ATTEMPTS = 3
+
+#: Pause between two attempts at writing labels.
+LABEL_WRITE_RETRY_SECONDS = 10
+
+#: Characters of kubectl's stderr kept in a failure reason.
+LABEL_ERROR_CHARS = 200
+
+
+class LoaderThreadFailure(RuntimeError):
+    """A loader thread could not write or read the labels that drive the load."""
+
+
+def _kubectl_error(result) -> str:
+    """Short form of why a kubectl command failed, for a failure reason."""
+    text = ' '.join(result.stderr.split()) or f'exit code {result.returncode}'
+    return text if len(text) <= LABEL_ERROR_CHARS else text[:LABEL_ERROR_CHARS - 3] + '...'
+
+
+def write_loading_labels(kind: str, name: str, labels: dict, context: str) -> None:
+    """Write the labels of a loading phase to a SUT pod or volume.
+
+    The labels are the only way a loader thread reports to the experiment loop:
+    a lost ``<phase>=True`` would make it wait for good. A rejected write is
+    retried :data:`LABEL_WRITE_ATTEMPTS` times.
+
+    :param kind: ``'pods'`` or ``'pvc'``.
+    :param name: Name of the pod or PVC.
+    :param labels: Label name to value.
+    :param context: Kubernetes context.
+    :raises LoaderThreadFailure: If the labels could not be written.
+    """
+    command = f'label {kind} {name} --overwrite '
+    for key, value in labels.items():
+        command = command + f" {key}={value}"
+    for attempt in range(1, LABEL_WRITE_ATTEMPTS + 1):
+        result = run_kubectl(command, context)
+        if result.ok:
+            return
+        logging.getLogger('load_data_asynch').warning(
+            f"label {kind} {name}: attempt {attempt}/{LABEL_WRITE_ATTEMPTS} failed: {_kubectl_error(result)}")
+        if attempt < LABEL_WRITE_ATTEMPTS:
+            time.sleep(LABEL_WRITE_RETRY_SECONDS)
+    raise LoaderThreadFailure(f"labels of {kind} {name} could not be written ({_kubectl_error(result)})")
+
+
+def read_pod_labels(pod: str, context: str) -> dict:
+    """Read the labels of a SUT pod in a loader thread.
+
+    :param pod: Name of the pod.
+    :param context: Kubernetes context.
+    :return: Label name to value.
+    :raises LoaderThreadFailure: If the labels could not be read.
+    """
+    result = run_kubectl(f'get pod {pod} -o jsonpath="{{.metadata.labels}}"', context)
+    if not result.ok:
+        raise LoaderThreadFailure(f"labels of pod {pod} could not be read ({_kubectl_error(result)})")
+    try:
+        return json.loads(result.stdout)
+    except ValueError:
+        raise LoaderThreadFailure(f"labels of pod {pod} could not be read (no JSON: {result.stdout[:80]!r})")
+
+
 def load_data_asynch(
     app, component, experiment, configuration, pod_sut, scriptfolder,
     commands, loadData, path, volume, context, service_name,
     time_offset=0, time_start_int=0, script_type='schema',
     namespace='', num_tenants=0, id_tenant=0, database=None,
+    on_failure: Optional[Callable[[str, bool], None]] = None,
+    stop: Optional[threading.Event] = None,
+):
+    """Run :func:`_run_loading_scripts` and report what goes wrong instead of dying silently.
+
+    It runs in a thread of its own. Before, an exception there (a label that
+    could not be written or read) ended the thread without a trace, and the
+    experiment loop waited for a label that never came.
+
+    :param on_failure: Called as ``on_failure(reason, fatal)`` from this thread.
+        ``fatal`` is ``True`` when the SUT pod's labels are lost, so the load
+        cannot finish. Without it, the exception is raised.
+    :param stop: Set when the load was given up: the thread runs no further
+        script and stops waiting for other tenants.
+
+    The other parameters are those of :func:`_run_loading_scripts`.
+    """
+    def report_volume_failure(reason: str) -> None:
+        if on_failure is None:
+            raise LoaderThreadFailure(reason)
+        on_failure(reason, False)
+
+    try:
+        _run_loading_scripts(
+            app, component, experiment, configuration, pod_sut, scriptfolder,
+            commands, loadData, path, volume, context, service_name,
+            time_offset=time_offset, time_start_int=time_start_int, script_type=script_type,
+            namespace=namespace, num_tenants=num_tenants, id_tenant=id_tenant, database=database,
+            report_volume_failure=report_volume_failure, stop=stop)
+    except Exception as exc:
+        if on_failure is None:
+            raise
+        reason = f"{script_type} scripts: {exc}"
+        if not isinstance(exc, LoaderThreadFailure):
+            reason = f"{script_type} scripts: loader thread ended with {type(exc).__name__}: {exc}"
+        logging.getLogger('load_data_asynch').error(f"{configuration}: {reason}")
+        on_failure(reason, True)
+
+
+def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
+    app, component, experiment, configuration, pod_sut, scriptfolder,
+    commands, loadData, path, volume, context, service_name,
+    time_offset=0, time_start_int=0, script_type='schema',
+    namespace='', num_tenants=0, id_tenant=0, database=None,
+    report_volume_failure: Optional[Callable[[str], None]] = None,
+    stop: Optional[threading.Event] = None,
 ):
     """Execute loading scripts inside the SUT pod in a background thread.
 
@@ -105,11 +215,31 @@ def load_data_asynch(
     :param num_tenants: Total number of tenants; 0 means single-tenant mode.
     :param id_tenant: Index of this tenant (0-based).
     :param database: List of database names to iterate scripts over.
+    :param report_volume_failure: Called with the reason when the PVC's labels
+        could not be written. The pod's labels drive the load, so it goes on.
+    :param stop: Set when the load was given up (see :func:`load_data_asynch`).
+    :raises LoaderThreadFailure: If the pod's labels could not be written or read.
     """
     if database is None:
         database = []
     logger = logging.getLogger('load_data_asynch')
 
+    def stopped() -> bool:
+        return stop is not None and stop.is_set()
+
+    def write_labels(labels: dict) -> None:
+        write_loading_labels('pods', pod_sut, labels, context)
+        if len(volume) > 0:
+            try:
+                write_loading_labels('pvc', volume, labels, context)
+            except LoaderThreadFailure as exc:
+                if report_volume_failure is None:
+                    raise
+                report_volume_failure(f"{script_type} scripts: {exc}")
+
+    # Scripts run once: a broken connection is not retried, and there is no
+    # timeout, since a load script may run for hours. Its outcome is judged by
+    # script_failed() from the end marker and kubectl's exit code.
     def execute_command_in_pod_sut(command, pod, context):
         fullcommand = (
             'kubectl --context {context} exec {pod} --container=dbms -- bash -c "{command}"'
@@ -128,25 +258,6 @@ def load_data_asynch(
         stdout_text = stdout.decode('utf-8')
         return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
                                  + exit_code_line(proc.returncode))
-
-    def kubectl(command, context):
-        # Only used for reading and (over)writing labels, which is safe to
-        # repeat; a lost "phase done" label would stall loading for good.
-        fullcommand = f'kubectl --context {context} {command}'
-        logger.debug(f'execute_command_in_pod_sut({fullcommand})')
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
-        while True:
-            proc = start_process(
-                subprocess.Popen,
-                fullcommand, stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
-            stdout, stderr = proc.communicate()
-            logger.debug(stdout.decode('utf-8'))
-            logger.debug(stderr.decode('utf-8'))
-            if (is_cluster_connection_error(stderr.decode('utf-8'))
-                    and wait_for_cluster(deadline)):
-                continue
-            return stdout.decode('utf-8')
 
     time_scriptgroup_start = default_timer()
     # This phase is timed from its own start; time_loading_start is when the
@@ -174,15 +285,7 @@ def load_data_asynch(
         labels['loading_phase_start'] = time_phase_start
         labels['num_tenants_ready'] = 0
         labels[f'errors_{script_type}'] = 0
-    fullcommand = 'label pods ' + pod_sut + ' --overwrite '
-    for key, value in labels.items():
-        fullcommand = fullcommand + f" {key}={value}"
-    kubectl(fullcommand, context)
-    if len(volume) > 0:
-        fullcommand = 'label pvc ' + volume + ' --overwrite '
-        for key, value in labels.items():
-            fullcommand = fullcommand + f" {key}={value}"
-        kubectl(fullcommand, context)
+    write_labels(labels)
     # execute scripts
     times_script = dict()
     num_failed = 0                                                          # scripts with errors (script_failed), labelled errors_<script_type>
@@ -191,6 +294,9 @@ def load_data_asynch(
     shellcommand = 'if [ -f {scriptname} ]; then sh -e {scriptname}; else exit 0; fi'
     for db in database:
         for c in commands:
+            if stopped():
+                logger.info(f"{configuration}: load given up, {script_type} script {c} not run")
+                return
             time_scrip_start = default_timer()
             filename, file_extension = os.path.splitext(c)
             if file_extension.lower() == '.sql':
@@ -246,9 +352,10 @@ def load_data_asynch(
     num_tenants_ready = 0
     if num_tenants > 0:
         while True:
-            fullcommand = f'get pod {pod_sut} -o jsonpath="{{.metadata.labels}}"'
-            labels_raw = kubectl(fullcommand, context)
-            labels_pod = json.loads(labels_raw)
+            if stopped():
+                logger.info(f"{configuration}: load given up, tenant {id_tenant} stops waiting")
+                return
+            labels_pod = read_pod_labels(pod_sut, context)
             logger.debug(f"#### Found labels {id_tenant}: {labels_pod}")
             if 'time_loading_start' in labels_pod:
                 time_loading_start = int(labels_pod['time_loading_start'])
@@ -284,15 +391,7 @@ def load_data_asynch(
         labels['time_loading'] = time_loading
     for subscript_type, time_subscript_type in times_script.items():
         labels[f'time_{subscript_type}'] = ceil(time_subscript_type)
-    fullcommand = f'label pods {pod_sut} --overwrite '
-    for key, value in labels.items():
-        fullcommand = fullcommand + f" {key}={value}"
-    kubectl(fullcommand, context)
-    if len(volume) > 0:
-        fullcommand = f'label pvc {volume} --overwrite '
-        for key, value in labels.items():
-            fullcommand = fullcommand + f" {key}={value}"
-        kubectl(fullcommand, context)
+    write_labels(labels)
 
 
 class LoadingCoordinator:
@@ -311,6 +410,55 @@ class LoadingCoordinator:
         self._config = config
         self.last_reset_failed = []                                             # scripts that failed in the last reset (exec_reset_script)
         self.workers_failed = []                                                # scripts that failed in the last run on the workers
+        self.thread_failures: list[tuple[str, bool]] = []                       # (reason, fatal) reported by loader threads, taken by take_thread_failures()
+        self.stop_threads = threading.Event()                                   # set when the load is given up; a new one per load (start_exec)
+
+    def __getstate__(self) -> dict:
+        """State for copying a configuration (e.g. the resource sweep): no event, no thread failures.
+
+        A copy is a configuration of its own, with no load and no loader threads yet.
+        """
+        state = self.__dict__.copy()
+        del state['stop_threads']
+        state['thread_failures'] = []
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        """Restore a copy, with an event of its own."""
+        self.__dict__.update(state)
+        self.stop_threads = threading.Event()
+
+    def report_thread_failure(self, reason: str, fatal: bool = True) -> None:
+        """Record what went wrong in a loader thread (:func:`load_data_asynch`).
+
+        Called from the thread; the experiment loop takes it over in
+        :meth:`take_thread_failures`. A fatal failure also tells the other loader
+        threads of this load to stop.
+
+        :param reason: What went wrong.
+        :param fatal: ``True`` if the load cannot finish (labels of the SUT pod lost).
+        """
+        self.thread_failures.append((reason, fatal))
+        if fatal:
+            self.stop_threads.set()
+
+    def take_thread_failures(self) -> None:
+        """Turn failures reported by loader threads into loading failures.
+
+        A fatal one ends the load with :meth:`fail_loading_fatally`, so the
+        experiment aborts with that reason instead of waiting for a label that
+        will not come. Any other one is a loading failure: the summary shows it,
+        and the volume is not marked as loaded.
+        """
+        cfg = self._config
+        while self.thread_failures:
+            reason, fatal = self.thread_failures.pop(0)
+            reason = f"loader thread: {reason}"
+            print(f"{cfg.configuration:30s}: {reason}")
+            if fatal and not getattr(cfg, 'loading_failed_fatal', ''):
+                self.fail_loading_fatally(reason)
+            else:
+                cfg.loading_failed.append(reason)
 
     def start_pod(
         self,
@@ -452,8 +600,11 @@ class LoadingCoordinator:
         :meth:`fail_loading_fatally`, so the experiment aborts with that reason
         instead of starting loaders that fail the same way.
 
+        A loader thread that could not write its labels (see
+        :meth:`take_thread_failures`) ends the wait the same way.
+
         :return: False if the loading timeout ran out before the label was set,
-            or a Schema script failed.
+            a Schema script failed, or a loader thread failed.
         :rtype: bool
         """
         cfg = self._config
@@ -462,6 +613,10 @@ class LoadingCoordinator:
         t_start = default_timer()
         waiting = False
         while True:
+            self.take_thread_failures()
+            if getattr(cfg, 'loading_failed_fatal', ''):
+                # e.g. the Schema thread could not write schema=True: no label will come
+                return False
             pod_labels = cfg.experiment.cluster.get_pods_labels(
                 app=app, component='sut', experiment=experiment, configuration=configuration)
             done = [labels for labels in pod_labels.values() if labels.get('schema') == 'True']
@@ -513,8 +668,9 @@ class LoadingCoordinator:
             self.check()
             if not cfg.loading_started:
                 # restarts during the load make it a failed load (see check())
-                cfg.sut_restarts_at_loading_start = sum(
-                    cfg.experiment.cluster.get_pod_restart_counts(pod_sut).values())
+                # None when unknown: check_sut_restarts_during_loading() then checks nothing
+                counts = cfg.experiment.cluster.get_pod_restart_counts(pod_sut)
+                cfg.sut_restarts_at_loading_start = sum(counts.values()) if counts is not None else None
                 # a pod replaced during the load has a new UID, but no restarts.
                 # Its labels are gone, so it looks "not loaded yet" and would be
                 # loaded again while the old loader jobs may still write through the
@@ -544,6 +700,8 @@ class LoadingCoordinator:
                     print(f"{cfg.configuration:30s}: {reason}")
                     self.fail_loading_fatally(reason)
                     return False
+                # a new load: threads of an earlier, given-up load keep their own event
+                self.stop_threads = threading.Event()
                 try:
                     self.load_data(scripts=cfg.initscript)
                 except RuntimeError as exc:
@@ -749,315 +907,400 @@ class LoadingCoordinator:
             cfg.loading_active = False
             cfg.monitor_loading = False
             return
+        self.take_thread_failures()
+        loading_pods_active = self._check_loading_jobs() if cfg.loading_active else False
+        self._check_phase_labels(loading_pods_active)
+
+    def _check_loading_jobs(self) -> bool:
+        """One pass over the loading jobs of the configuration (:meth:`check`).
+
+        Stores the logs and descriptions of finished pods; a succeeded job is
+        finished (:meth:`_finish_loading_job`).
+
+        :return: Whether loading pods are still active: ``False`` once the last
+            loading job of the configuration has succeeded.
+        :rtype: bool
+        """
+        cfg = self._config
+        cluster = cfg.experiment.cluster
+        app = cluster.appname
+        component = 'loading'
+        experiment = cfg.code
+        configuration = cfg.configuration
         loading_pods_active = True
-        if cfg.loading_active:
-            app = cfg.experiment.cluster.appname
-            component = 'loading'
-            experiment = cfg.code
-            configuration = cfg.configuration
-            success = cfg.experiment.cluster.get_job_status(
+        # the status of all loading jobs together; each job is asked below again
+        cluster.get_job_status(
+            app=app, component=component,
+            experiment=experiment, configuration=configuration)
+        jobs = cluster.get_jobs(app, component, cfg.code, configuration)
+        for job in jobs:
+            cluster.logger.debug(f"Found running job {job}")
+            success = cluster.get_job_status(job)
+            cluster.logger.debug(f'job {job} has success status {success}')
+            # only this job's pods: a finished job deletes them below, while
+            # parallel loading jobs of the same configuration may still run
+            pods = cluster.get_job_pods(
                 app=app, component=component,
-                experiment=experiment, configuration=configuration)
-            jobs = cfg.experiment.cluster.get_jobs(
-                app, component, cfg.code, configuration)
-            for job in jobs:
-                cfg.experiment.cluster.logger.debug(
-                    f"Found running job {job}")
-                success = cfg.experiment.cluster.get_job_status(job)
-                cfg.experiment.cluster.logger.debug(
-                    f'job {job} has success status {success}')
-                # only this job's pods: a finished job deletes them below, while
-                # parallel loading jobs of the same configuration may still run
-                pods = cfg.experiment.cluster.get_job_pods(
-                    app=app, component=component,
-                    experiment=experiment, configuration=configuration, jobname=job) or []
-                for pod in pods:
-                    # finished pods whose files are all stored are not inspected again
-                    if pod in stored_pods(cfg.experiment.cluster):
-                        continue
-                    status = cfg.experiment.cluster.get_pod_status(pod)
-                    cfg.experiment.cluster.logger.debug(
-                        f"Pod {pod} has status {status}")
-                    if status in ("Succeeded", "Failed"):
-                        containers = cfg.experiment.cluster.get_pod_containers(pod)
-                        all_stored = len(containers) > 0
-                        for container in containers:
-                            if len(container) > 0:
-                                if not cfg.experiment.cluster.pod_log_exists(
-                                        pod_name=pod, container=container):
-                                    cfg.experiment.cluster.logger.debug(
-                                        f"Store logs of job {job} pod {pod} container {container}")
-                                    cfg.experiment.cluster.store_pod_log(
-                                        pod_name=pod, container=container)
-                                all_stored = all_stored and cfg.experiment.cluster.pod_log_exists(
-                                    pod_name=pod, container=container) is True
-                        if not cfg.experiment.cluster.pod_description_exists(pod_name=pod):
-                            cfg.experiment.cluster.logger.debug(
-                                f"Store description of job {job} pod {pod}")
-                            cfg.experiment.cluster.store_pod_description(pod_name=pod)
-                        if all_stored and cfg.experiment.cluster.pod_description_exists(pod_name=pod) is True:
-                            stored_pods(cfg.experiment.cluster).add(pod)
-                if success:
-                    cfg.experiment.cluster.logger.debug(
-                        f'job {job} will be suspended and parallel loading will be considered finished'
-                        )
-                    pod_labels = cfg.experiment.cluster.get_pods_labels(
-                        app=app, component='sut',
-                        experiment=experiment, configuration=configuration)
-                    # With more than one loader entry, several loading Jobs run
-                    # concurrently; only the one that pushes num_data_jobs_ready to
-                    # num_data_jobs may finalize (write data=True, trigger indexing).
-                    # Safe without a distributed lock because a single orchestrator
-                    # process is the only writer of this label.
-                    num_data_jobs = len(cfg.experiment_dict['loader']) or 1
-                    is_last_data_job = num_data_jobs <= 1
-                    # Job names are always suffixed with the 1-based loader-entry
-                    # position (data_job — see start_pod()); recover the entry's
-                    # human-readable name from it so log output says which of the
-                    # (possibly parallel) loaders this status refers to.
-                    loader_name = ''
-                    data_job_idx = None
-                    try:
-                        data_job_idx = int(job.rsplit('-', 1)[-1])
-                    except ValueError:
-                        data_job_idx = None
-                    if data_job_idx is not None and 1 <= data_job_idx <= len(cfg.experiment_dict['loader']):
-                        loader_name = cfg.experiment_dict['loader'][data_job_idx - 1].get('name', '')
-                    else:
-                        data_job_idx = None
-                    if len(pod_labels) > 0:
-                        pod = next(iter(pod_labels.keys()))
-                        if 'time_loading_start' in pod_labels[pod]:
-                            cfg.time_loading_start = int(pod_labels[pod]['time_loading_start'])
-                        if 'time_loading_end' in pod_labels[pod]:
-                            cfg.time_loading_end = int(pod_labels[pod]['time_loading_end'])
-                        if 'time_loading' in pod_labels[pod]:
-                            cfg.time_loading = float(pod_labels[pod]['time_loading'])
-                        for key, value in pod_labels[pod].items():
-                            if key.startswith("time_"):
-                                time_type = key[len("time_"):]
-                                cfg.times_scripts[time_type] = float(value)
-                        if num_data_jobs > 1:
-                            new_ready = int(pod_labels[pod].get('num_data_jobs_ready', 0)) + 1
-                            is_last_data_job = new_ready >= num_data_jobs
-                            job_labels = {'num_data_jobs': num_data_jobs, 'num_data_jobs_ready': new_ready}
-                            if data_job_idx is not None:
-                                job_labels[f'data_job_{data_job_idx}_done'] = True
-                            cfg.experiment.cluster.label_pod(pod, job_labels)
-                            # Per-entry data_job_{i}_done labels (written above, persisted on the
-                            # pod, and read back here from the labels fetched at the top of this
-                            # iteration) let us name exactly which entries remain, rather than just
-                            # "all other entries" — those may include ones that already finished in
-                            # an earlier check() call.
-                            still_loading = [
-                                entry.get('name', str(i))
-                                for i, entry in enumerate(cfg.experiment_dict['loader'], start=1)
-                                if i != data_job_idx and pod_labels[pod].get(f'data_job_{i}_done') != 'True'
-                            ] if not is_last_data_job else []
-                            print("{:30s}: loader '{}' finished ({}/{} parallel loading jobs done{})".format(
-                                cfg.configuration, loader_name or job, new_ready, num_data_jobs,
-                                "; still loading: " + ", ".join(still_loading) if still_loading else ""))
-                    for pod in pods:
-                        status = cfg.experiment.cluster.get_pod_status(pod)
-                        cfg.experiment.cluster.logger.debug(
-                            f"Pod {pod} has status {status}")
-                        cfg.experiment.cluster.logger.debug(
-                            f"Store logs of job {job} pod {pod}")
-                        containers = cfg.experiment.cluster.get_pod_containers(pod)
-                        for container in containers:
-                            if len(container) > 0:
-                                cfg.experiment.cluster.store_pod_log(
-                                    pod_name=pod, container=container)
-                        if not cfg.experiment.cluster.pod_description_exists(pod_name=pod):
-                            cfg.experiment.cluster.logger.debug(
-                                f"Store description of job {job} pod {pod}")
-                            cfg.experiment.cluster.store_pod_description(pod_name=pod)
-                        cfg.experiment.cluster.delete_pod(pod)
-                    if not cfg.experiment.cluster.job_description_exists(jobname=job):
-                        cfg.experiment.cluster.logger.debug(
-                            f"Store description of job {job}")
-                        # Captured just before deletion (not on an earlier poll) so the
-                        # Job's own Events include every Pod it ever spawned over its
-                        # full lifetime -- e.g. a failed Pod's replacement -- which
-                        # survives even after that failed Pod object itself has already
-                        # been garbage-collected and dropped out of `pods` above.
-                        cfg.experiment.cluster.store_job_description(jobname=job)
-                    cfg.experiment.end_loading(job)
-                    cfg.experiment.cluster.delete_job(job)
-                    if is_last_data_job:
-                        loading_pods_active = False
-                    pods_sut = cfg.experiment.cluster.get_pods(
-                        app=app, component='sut',
-                        experiment=experiment, configuration=configuration)
-                    if len(pods_sut) > 0:
-                        pod_sut = pods_sut[0]
-                        print("{:30s}: showing loader times{}".format(
-                            cfg.configuration, f" ({loader_name})" if loader_name else ""))
-                        timing_datagenerator, timing_sensor, timing_total = (
-                            cfg.experiment.get_job_timing_loading(job))
-                        print(f"{cfg.configuration:30s}: generator times (start/end per pod and container) {timing_datagenerator}")
-                        print(f"{cfg.configuration:30s}: loader times (start/end per pod and container) {timing_sensor}")
-                        print(f"{cfg.configuration:30s}: total times (start/end per pod and container) {timing_total}")
-                        generator_time = 0
-                        loader_time = 0
-                        total_time = 0
-                        cfg.loading_timespans = {}
-                        cfg.loading_timespans['datagenerator'] = timing_datagenerator
-                        cfg.loading_timespans['sensor'] = timing_sensor
-                        cfg.loading_timespans['total'] = timing_total
-                        if not timing_total:
-                            print(f"{cfg.configuration:30s}: no timing data found for job {job}")
-                            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
-                        if len(timing_datagenerator) > 0:
-                            cfg.experiment.cluster.logger.debug(
-                                f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
-                            timing_start = min([start for (start, end) in timing_datagenerator])
-                            timing_end = max([end for (start, end) in timing_datagenerator])
-                            total_time = timing_end - timing_start
-                            generator_time = total_time
-                            print(f"{cfg.configuration:30s}: generator timespan (first to last [s]) = {total_time}")
-                        if len(timing_sensor) > 0:
-                            cfg.experiment.cluster.logger.debug(
-                                f"Loader times (duration per pod [s]): {[end - start for (start, end) in timing_sensor]}")
-                            timing_start = min([start for (start, end) in timing_sensor])
-                            timing_end = max([end for (start, end) in timing_sensor])
-                            total_time = timing_end - timing_start
-                            loader_time = total_time
-                            print(f"{cfg.configuration:30s}: loader timespan (first to last [s]) = {total_time}")
-                        if len(timing_datagenerator) > 0 and len(timing_sensor) > 0:
-                            timing_total = timing_datagenerator + timing_sensor
-                            cfg.experiment.cluster.logger.debug(
-                                f"Total times (start/end per pod and container): {timing_total}")
-                            timing_start = min([start for (start, end) in timing_total])
-                            timing_end = max([end for (start, end) in timing_total])
-                            total_time = timing_end - timing_start
-                            print(f"{cfg.configuration:30s}: total timespan (first to last [s]) = {total_time}")
-                        time_now = str(datetime.now())
-                        time_now_int = int(datetime.timestamp(
-                            datetime.strptime(time_now, '%Y-%m-%d %H:%M:%S.%f')))
-                        cfg.time_loading_end = int(time_now_int)
-                        cfg.time_schema = cfg.time_loading
-                        if total_time > 0:
-                            cfg.time_loading = ceil(total_time + cfg.time_loading)
-                        else:
-                            cfg.time_loading = ceil(
-                                int(cfg.time_loading_end) - int(cfg.time_loading_start)
-                                + cfg.time_loading)
-                        cfg.time_generating = generator_time
-                        cfg.time_ingesting = loader_time
-                        cfg.experiment.cluster.logger.debug("LOADING LABELS")
-                        cfg.experiment.cluster.logger.debug(cfg.time_loading_start)
-                        cfg.experiment.cluster.logger.debug(cfg.time_loading_end)
-                        cfg.experiment.cluster.logger.debug(cfg.time_loading)
-                        time_labels = {
-                            'time_loading_end': cfg.time_loading_end,
-                            'time_loading_start': cfg.time_loading_start,
-                            'time_ingested': loader_time,
-                            'time_loading': cfg.time_loading,
-                            'time_generated': generator_time,
-                        }
-                        if is_last_data_job:
-                            time_labels['data'] = True
-                        cfg.experiment.cluster.label_pod(pod_sut, time_labels)
-                        use_storage = cfg.use_storage()
-                        use_ramdisk = cfg.use_ramdisk()
-                        if use_storage and not use_ramdisk:
-                            volume = self.get_volume_to_label()
-                            if volume:
-                                cfg.experiment.cluster.label_pvc(volume, time_labels)
-                    if is_last_data_job and len(cfg.indexscript):
-                        if cfg.tenant_per == 'container' and not cfg.loading_finished:
-                            cfg.tenant_ready_to_index = True
-                        else:
-                            try:
-                                self.load_data(
-                                    scripts=cfg.indexscript,
-                                    time_offset=cfg.time_loading,
-                                    time_start_int=cfg.time_loading_start,
-                                    script_type='index')
-                            except RuntimeError as exc:
-                                # no 'index' label will come: the experiment aborts
-                                # with diagnostics (see ExperimentBase._loading_abort_reason)
-                                reason = f"index scripts could not be uploaded: {exc}"
-                                print(f"{cfg.configuration:30s}: {reason}")
-                                cfg.loading_failed.append(reason)
-                                cfg.loading_failed_fatal = reason
+                experiment=experiment, configuration=configuration, jobname=job) or []
+            self._store_finished_job_pods(job, pods)
+            if success and self._finish_loading_job(job, pods):
+                loading_pods_active = False
+        return loading_pods_active
+
+    def _store_finished_job_pods(self, job: str, pods: list) -> None:
+        """Store the logs and descriptions of the finished pods of a loading job, once.
+
+        :param job: Name of the loading job.
+        :param pods: Its pods.
+        """
+        cluster = self._config.experiment.cluster
+        for pod in pods:
+            # finished pods whose files are all stored are not inspected again
+            if pod in stored_pods(cluster):
+                continue
+            status = cluster.get_pod_status(pod)
+            cluster.logger.debug(f"Pod {pod} has status {status}")
+            if status not in ("Succeeded", "Failed"):
+                continue
+            containers = cluster.get_pod_containers(pod)
+            all_stored = len(containers) > 0
+            for container in containers:
+                if len(container) > 0:
+                    if not cluster.pod_log_exists(pod_name=pod, container=container):
+                        cluster.logger.debug(f"Store logs of job {job} pod {pod} container {container}")
+                        cluster.store_pod_log(pod_name=pod, container=container)
+                    all_stored = all_stored and cluster.pod_log_exists(
+                        pod_name=pod, container=container) is True
+            if not cluster.pod_description_exists(pod_name=pod):
+                cluster.logger.debug(f"Store description of job {job} pod {pod}")
+                cluster.store_pod_description(pod_name=pod)
+            if all_stored and cluster.pod_description_exists(pod_name=pod) is True:
+                stored_pods(cluster).add(pod)
+
+    def _finish_loading_job(self, job: str, pods: list) -> bool:
+        """Finish a succeeded loading job: bookkeeping, cleanup, times, index phase.
+
+        With more than one loader entry, several loading jobs run concurrently;
+        only the one that pushes ``num_data_jobs_ready`` to ``num_data_jobs``
+        finalizes (writes ``data=True``, starts the index phase). Safe without a
+        distributed lock because a single orchestrator process is the only
+        writer of this label.
+
+        :param job: Name of the succeeded loading job.
+        :param pods: Its pods.
+        :return: Whether it was the last loading job of the configuration.
+        :rtype: bool
+        """
+        cfg = self._config
+        cluster = cfg.experiment.cluster
+        cluster.logger.debug(f'job {job} will be suspended and parallel loading will be considered finished')
+        pod_labels = cluster.get_pods_labels(
+            app=cluster.appname, component='sut',
+            experiment=cfg.code, configuration=cfg.configuration)
+        num_data_jobs = len(cfg.experiment_dict['loader']) or 1
+        is_last_data_job = num_data_jobs <= 1
+        loader_name, data_job_idx = self._loader_entry_of_job(job)
+        if len(pod_labels) > 0:
+            pod = next(iter(pod_labels.keys()))
+            self._read_loading_times(pod_labels[pod])
+            if num_data_jobs > 1:
+                is_last_data_job = self._note_data_job_done(
+                    job, pod, pod_labels[pod], num_data_jobs, data_job_idx, loader_name)
+        self._remove_finished_job(job, pods)
+        pods_sut = cluster.get_pods(
+            app=cluster.appname, component='sut',
+            experiment=cfg.code, configuration=cfg.configuration)
+        if len(pods_sut) > 0:
+            self._label_loading_times(job, pods_sut[0], loader_name, is_last_data_job)
+        if is_last_data_job and len(cfg.indexscript):
+            self._start_index_phase()
+        return is_last_data_job
+
+    def _loader_entry_of_job(self, job: str) -> tuple:
+        """The loader entry a loading job belongs to.
+
+        Job names are always suffixed with the 1-based loader-entry position
+        (data_job, see :meth:`start_pod`); the entry's human-readable name is
+        recovered from it, so log output says which of the (possibly parallel)
+        loaders a status refers to.
+
+        :param job: Name of the loading job.
+        :return: ``(name, position)``; ``('', None)`` if the job names no entry.
+        :rtype: tuple[str, int | None]
+        """
+        loader = self._config.experiment_dict['loader']
+        try:
+            data_job_idx = int(job.rsplit('-', 1)[-1])
+        except ValueError:
+            return '', None
+        if 1 <= data_job_idx <= len(loader):
+            return loader[data_job_idx - 1].get('name', ''), data_job_idx
+        return '', None
+
+    def _note_data_job_done(self, job: str, pod: str, labels: dict, num_data_jobs: int,
+                            data_job_idx, loader_name: str) -> bool:
+        """Count a finished one of several parallel loading jobs on the SUT pod.
+
+        Per-entry ``data_job_{i}_done`` labels (written here, persisted on the
+        pod, and read back from the labels fetched before) name exactly which
+        entries remain, rather than just "all other entries": those may include
+        ones that finished in an earlier :meth:`check`.
+
+        :param job: Name of the finished loading job.
+        :param pod: Name of the SUT pod.
+        :param labels: Labels of the SUT pod, read before.
+        :param num_data_jobs: Number of parallel loading jobs.
+        :param data_job_idx: Position of the job's loader entry, or ``None``.
+        :param loader_name: Name of the job's loader entry.
+        :return: Whether it was the last of them.
+        :rtype: bool
+        """
+        cfg = self._config
+        new_ready = int(labels.get('num_data_jobs_ready', 0)) + 1
+        is_last_data_job = new_ready >= num_data_jobs
+        job_labels = {'num_data_jobs': num_data_jobs, 'num_data_jobs_ready': new_ready}
+        if data_job_idx is not None:
+            job_labels[f'data_job_{data_job_idx}_done'] = True
+        cfg.experiment.cluster.label_pod(pod, job_labels)
+        still_loading = [
+            entry.get('name', str(i))
+            for i, entry in enumerate(cfg.experiment_dict['loader'], start=1)
+            if i != data_job_idx and labels.get(f'data_job_{i}_done') != 'True'
+        ] if not is_last_data_job else []
+        print("{:30s}: loader '{}' finished ({}/{} parallel loading jobs done{})".format(
+            cfg.configuration, loader_name or job, new_ready, num_data_jobs,
+            "; still loading: " + ", ".join(still_loading) if still_loading else ""))
+        return is_last_data_job
+
+    def _remove_finished_job(self, job: str, pods: list) -> None:
+        """Store what is left of a finished loading job, then delete it and its pods.
+
+        :param job: Name of the loading job.
+        :param pods: Its pods.
+        """
+        cfg = self._config
+        cluster = cfg.experiment.cluster
+        for pod in pods:
+            status = cluster.get_pod_status(pod)
+            cluster.logger.debug(f"Pod {pod} has status {status}")
+            cluster.logger.debug(f"Store logs of job {job} pod {pod}")
+            containers = cluster.get_pod_containers(pod)
+            for container in containers:
+                if len(container) > 0:
+                    cluster.store_pod_log(pod_name=pod, container=container)
+            if not cluster.pod_description_exists(pod_name=pod):
+                cluster.logger.debug(f"Store description of job {job} pod {pod}")
+                cluster.store_pod_description(pod_name=pod)
+            cluster.delete_pod(pod)
+        if not cluster.job_description_exists(jobname=job):
+            cluster.logger.debug(f"Store description of job {job}")
+            # Captured just before deletion (not on an earlier poll) so the
+            # Job's own Events include every Pod it ever spawned over its
+            # full lifetime -- e.g. a failed Pod's replacement -- which
+            # survives even after that failed Pod object itself has already
+            # been garbage-collected and dropped out of `pods` above.
+            cluster.store_job_description(jobname=job)
+        cfg.experiment.end_loading(job)
+        cluster.delete_job(job)
+
+    @staticmethod
+    def _timespan(pairs: list) -> int:
+        """Seconds from the first start to the last end of ``(start, end)`` pairs."""
+        return max(end for (_, end) in pairs) - min(start for (start, _) in pairs)
+
+    def _label_loading_times(self, job: str, pod_sut: str, loader_name: str, is_last_data_job: bool) -> None:
+        """Compute the times of a finished loading job and label the SUT pod and its volume.
+
+        :param job: Name of the loading job.
+        :param pod_sut: Name of the SUT pod.
+        :param loader_name: Name of the job's loader entry, for the log.
+        :param is_last_data_job: Whether it was the last loading job; then ``data=True`` is written too.
+        """
+        cfg = self._config
+        cluster = cfg.experiment.cluster
+        print("{:30s}: showing loader times{}".format(
+            cfg.configuration, f" ({loader_name})" if loader_name else ""))
+        timing_datagenerator, timing_sensor, timing_total = cfg.experiment.get_job_timing_loading(job)
+        print(f"{cfg.configuration:30s}: generator times (start/end per pod and container) {timing_datagenerator}")
+        print(f"{cfg.configuration:30s}: loader times (start/end per pod and container) {timing_sensor}")
+        print(f"{cfg.configuration:30s}: total times (start/end per pod and container) {timing_total}")
+        generator_time = 0
+        loader_time = 0
+        total_time = 0
+        cfg.loading_timespans = {
+            'datagenerator': timing_datagenerator,
+            'sensor': timing_sensor,
+            'total': timing_total,
+        }
+        if not timing_total:
+            print(f"{cfg.configuration:30s}: no timing data found for job {job}")
+            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
+        if len(timing_datagenerator) > 0:
+            cluster.logger.debug(
+                f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
+            total_time = generator_time = self._timespan(timing_datagenerator)
+            print(f"{cfg.configuration:30s}: generator timespan (first to last [s]) = {total_time}")
+        if len(timing_sensor) > 0:
+            cluster.logger.debug(
+                f"Loader times (duration per pod [s]): {[end - start for (start, end) in timing_sensor]}")
+            total_time = loader_time = self._timespan(timing_sensor)
+            print(f"{cfg.configuration:30s}: loader timespan (first to last [s]) = {total_time}")
+        if len(timing_datagenerator) > 0 and len(timing_sensor) > 0:
+            timing_total = timing_datagenerator + timing_sensor
+            cluster.logger.debug(f"Total times (start/end per pod and container): {timing_total}")
+            total_time = self._timespan(timing_total)
+            print(f"{cfg.configuration:30s}: total timespan (first to last [s]) = {total_time}")
+        time_now = str(datetime.now())
+        cfg.time_loading_end = int(datetime.timestamp(datetime.strptime(time_now, '%Y-%m-%d %H:%M:%S.%f')))
+        cfg.time_schema = cfg.time_loading
+        if total_time > 0:
+            cfg.time_loading = ceil(total_time + cfg.time_loading)
         else:
-            loading_pods_active = False
+            cfg.time_loading = ceil(int(cfg.time_loading_end) - int(cfg.time_loading_start) + cfg.time_loading)
+        cfg.time_generating = generator_time
+        cfg.time_ingesting = loader_time
+        cluster.logger.debug("LOADING LABELS")
+        cluster.logger.debug(cfg.time_loading_start)
+        cluster.logger.debug(cfg.time_loading_end)
+        cluster.logger.debug(cfg.time_loading)
+        time_labels = {
+            'time_loading_end': cfg.time_loading_end,
+            'time_loading_start': cfg.time_loading_start,
+            'time_ingested': loader_time,
+            'time_loading': cfg.time_loading,
+            'time_generated': generator_time,
+        }
+        if is_last_data_job:
+            time_labels['data'] = True
+        cluster.label_pod(pod_sut, time_labels)
+        if cfg.use_storage() and not cfg.use_ramdisk():
+            volume = self.get_volume_to_label()
+            if volume:
+                cluster.label_pvc(volume, time_labels)
+
+    def _start_index_phase(self) -> None:
+        """Start the index scripts after the last loading job.
+
+        With container tenancy, the experiment loop starts them once all tenants
+        are loaded (``tenant_ready_to_index``).
+        """
+        cfg = self._config
+        if cfg.tenant_per == 'container' and not cfg.loading_finished:
+            cfg.tenant_ready_to_index = True
+            return
+        try:
+            self.load_data(
+                scripts=cfg.indexscript,
+                time_offset=cfg.time_loading,
+                time_start_int=cfg.time_loading_start,
+                script_type='index')
+        except RuntimeError as exc:
+            # no 'index' label will come: the experiment aborts
+            # with diagnostics (see ExperimentBase._loading_abort_reason)
+            reason = f"index scripts could not be uploaded: {exc}"
+            print(f"{cfg.configuration:30s}: {reason}")
+            cfg.loading_failed.append(reason)
+            cfg.loading_failed_fatal = reason
+
+    @staticmethod
+    def _phase_state(labels: dict, loading_pods_active: bool, index_expected: bool) -> tuple:
+        """Whether loading has started and finished, from the phase labels of the SUT pod.
+
+        Priority: index (always last) > data > schema. With an index phase
+        expected, ``data`` alone is not the end: its background thread may not
+        have written ``index`` yet (fire-and-forget ``thread.start()`` racing
+        this poll).
+
+        :param labels: Labels of the SUT pod.
+        :param loading_pods_active: Whether loading pods still run.
+        :param index_expected: Whether index scripts are configured.
+        :return: ``(started, finished)``.
+        :rtype: tuple[bool, bool]
+        """
+        if 'index' in labels:
+            return True, labels['index'] == 'True'
+        if 'data' in labels:
+            return True, False if index_expected else labels['data'] == 'True'
+        if 'schema' in labels and not loading_pods_active:
+            return True, labels['schema'] == 'True'
+        if any(key in labels for key in ('schema', 'data', 'index')):
+            return True, False
+        return False, False
+
+    def _check_phase_labels(self, loading_pods_active: bool) -> None:
+        """Update the loading state and times from the labels of the SUT pod.
+
+        :param loading_pods_active: Whether loading pods still run.
+        """
+        cfg = self._config
         pod_labels = cfg.experiment.cluster.get_pods_labels(
             app=cfg.appname, component='sut',
             experiment=cfg.experiment.code, configuration=cfg.configuration)
-        if len(pod_labels) > 0:
-            pod = next(iter(pod_labels.keys()))
-            # Determine loading_started and loading_finished from phase labels.
-            # Priority: index (always last) > data > schema.
-            if 'index' in pod_labels[pod]:
-                cfg.loading_started = True
-                cfg.loading_finished = (pod_labels[pod]['index'] == 'True')
-            elif 'data' in pod_labels[pod]:
-                cfg.loading_started = True
-                if len(cfg.indexscript):
-                    # An index/constraint/statistics phase is expected but its
-                    # background thread has not written its 'index' label yet
-                    # (fire-and-forget thread.start() racing this poll) - don't
-                    # treat 'data' alone as the terminal signal.
-                    cfg.loading_finished = False
-                else:
-                    cfg.loading_finished = (pod_labels[pod]['data'] == 'True')
-            elif 'schema' in pod_labels[pod] and not loading_pods_active:
-                cfg.loading_started = True
-                cfg.loading_finished = (pod_labels[pod]['schema'] == 'True')
-            elif any(k in pod_labels[pod] for k in ('schema', 'data', 'index')):
-                cfg.loading_started = True
-                cfg.loading_finished = False
-            else:
-                cfg.loading_started = False
-                cfg.loading_finished = False
-            # Write loaded=True once the terminal phase is done.
-            if cfg.loading_finished and pod_labels[pod].get('loaded') != 'True':
-                # the phase is over for the pod either way; the volume is marked
-                # loaded only after a clean load, so a failed one is never reused
-                cfg.experiment.cluster.label_pod(pod, {'loaded': True})
-                self.check_sut_restarts_during_loading(pod)
-                script_errors = loading_script_errors(pod_labels[pod])
-                failed = bool(cfg.loading_failed or script_errors)
-                if failed:
-                    print("{:30s}: loading failed ({}), the volume is not marked as loaded".format(
-                        cfg.configuration, "; ".join(
-                            cfg.loading_failed
-                            + [f"failed {phase} scripts: {count}"
-                               for phase, count in script_errors.items()])))
-                    cfg.experiment.cluster.label_pod(pod, {'loading_failed': True})
-                use_storage = cfg.use_storage()
-                use_ramdisk = cfg.use_ramdisk()
-                # an inherited volume keeps the labels of the load that filled it
-                if use_storage and not use_ramdisk and not cfg.loading_inherited:
-                    volume = self.get_volume_to_label()
-                    if volume:
-                        # what the volume holds: DDL and loading values, shape (see
-                        # SutConfiguration.volume_parameter_labels); a reuse reads them
-                        labels = ({'loaded': False, 'loading_failed': True} if failed
-                                  else {'loaded': True})
-                        labels.update(cfg.volume_parameter_labels())
-                        cfg.experiment.cluster.label_pvc(volume, labels)
-            if 'time_loading_start' in pod_labels[pod]:
-                cfg.time_loading_start = int(pod_labels[pod]['time_loading_start'])
-            if 'time_loading_end' in pod_labels[pod]:
-                cfg.time_loading_end = int(pod_labels[pod]['time_loading_end'])
-            if 'time_loading' in pod_labels[pod]:
-                cfg.time_loading = float(pod_labels[pod]['time_loading'])
-            if 'time_schema' in pod_labels[pod]:
-                cfg.time_schema = float(pod_labels[pod]['time_schema'])
-            if 'time_generated' in pod_labels[pod]:
-                cfg.time_generating = float(pod_labels[pod]['time_generated'])
-            if 'time_ingested' in pod_labels[pod]:
-                cfg.time_ingesting = float(pod_labels[pod]['time_ingested'])
-            if 'time_index' in pod_labels[pod]:
-                cfg.time_index = float(pod_labels[pod]['time_index'])
-            for key, value in pod_labels[pod].items():
-                if key.startswith("time_"):
-                    time_type = key[len("time_"):]
-                    cfg.times_scripts[time_type] = float(value)
+        if len(pod_labels) == 0:
+            return
+        pod = next(iter(pod_labels.keys()))
+        labels = pod_labels[pod]
+        cfg.loading_started, cfg.loading_finished = self._phase_state(
+            labels, loading_pods_active, len(cfg.indexscript) > 0)
+        # Write loaded=True once the terminal phase is done.
+        if cfg.loading_finished and labels.get('loaded') != 'True':
+            self._mark_loaded(pod, labels)
+        self._read_loading_times(labels)
+        if 'time_schema' in labels:
+            cfg.time_schema = float(labels['time_schema'])
+        if 'time_generated' in labels:
+            cfg.time_generating = float(labels['time_generated'])
+        if 'time_ingested' in labels:
+            cfg.time_ingesting = float(labels['time_ingested'])
+        if 'time_index' in labels:
+            cfg.time_index = float(labels['time_index'])
+
+    def _mark_loaded(self, pod: str, labels: dict) -> None:
+        """Label the SUT pod and its volume at the end of the load.
+
+        The phase is over for the pod either way; the volume is marked loaded
+        only after a clean load, so a failed one is never reused.
+
+        :param pod: Name of the SUT pod.
+        :param labels: Its labels.
+        """
+        cfg = self._config
+        cluster = cfg.experiment.cluster
+        cluster.label_pod(pod, {'loaded': True})
+        self.check_sut_restarts_during_loading(pod)
+        script_errors = loading_script_errors(labels)
+        failed = bool(cfg.loading_failed or script_errors)
+        if failed:
+            print("{:30s}: loading failed ({}), the volume is not marked as loaded".format(
+                cfg.configuration, "; ".join(
+                    cfg.loading_failed
+                    + [f"failed {phase} scripts: {count}" for phase, count in script_errors.items()])))
+            cluster.label_pod(pod, {'loading_failed': True})
+        # an inherited volume keeps the labels of the load that filled it
+        if cfg.use_storage() and not cfg.use_ramdisk() and not cfg.loading_inherited:
+            volume = self.get_volume_to_label()
+            if volume:
+                # what the volume holds: DDL and loading values, shape (see
+                # SutConfiguration.volume_parameter_labels); a reuse reads them
+                volume_labels = {'loaded': False, 'loading_failed': True} if failed else {'loaded': True}
+                volume_labels.update(cfg.volume_parameter_labels())
+                cluster.label_pvc(volume, volume_labels)
+
+    def _read_loading_times(self, labels: dict) -> None:
+        """Take the loading times from the labels of the SUT pod.
+
+        :param labels: Labels of the SUT pod.
+        """
+        cfg = self._config
+        if 'time_loading_start' in labels:
+            cfg.time_loading_start = int(labels['time_loading_start'])
+        if 'time_loading_end' in labels:
+            cfg.time_loading_end = int(labels['time_loading_end'])
+        if 'time_loading' in labels:
+            cfg.time_loading = float(labels['time_loading'])
+        for key, value in labels.items():
+            if key.startswith("time_"):
+                cfg.times_scripts[key[len("time_"):]] = float(value)
 
     def store_replaced_pod_snapshot(self, pod: str, uid: str) -> None:
         """Write this repetition's restart snapshot for a SUT pod that replaced the loaded one.
@@ -1072,7 +1315,8 @@ class LoadingCoordinator:
         """
         cfg = self._config
         try:
-            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod)
+            # unknown counts are stored as unknown ("" and {})
+            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
             filename = cfg.experiment.result_filename_local(
@@ -1099,6 +1343,8 @@ class LoadingCoordinator:
         :param reason: Why loading cannot run.
         """
         cfg = self._config
+        # loader threads still running for this load run no further script
+        self.stop_threads.set()
         cfg.loading_failed.append(reason)
         cfg.loading_failed_fatal = reason
         cfg.loading_started = True
@@ -1119,7 +1365,12 @@ class LoadingCoordinator:
         before = getattr(cfg, 'sut_restarts_at_loading_start', None)
         if before is None:
             return
-        after = sum(cfg.experiment.cluster.get_pod_restart_counts(pod).values())
+        counts = cfg.experiment.cluster.get_pod_restart_counts(pod)
+        if counts is None:
+            print(f"{cfg.configuration:30s}: WARNING - restarts of the SUT during loading unknown, "
+                  "its restart counts could not be read")
+            return
+        after = sum(counts.values())
         if after > before:
             cfg.loading_failed.append("SUT restarted {} time{} during loading".format(
                 after - before, '' if after - before == 1 else 's'))
@@ -1420,6 +1671,7 @@ class LoadingCoordinator:
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
                         'database': databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run schema-wise scripts {thread_args}")
@@ -1441,10 +1693,14 @@ class LoadingCoordinator:
                         'time_start_int': time_start_int,
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run create database scripts {thread_args}")
                     load_data_asynch(**thread_args)
+                    if self.stop_threads.is_set():
+                        # the databases of the tenants could not be created
+                        return
                 for tenant in range(cfg.num_tenants):
                     tenant_databases = [f'tenant_{tenant}']
                     thread_args = {
@@ -1461,6 +1717,7 @@ class LoadingCoordinator:
                         'namespace': cfg.experiment.cluster.namespace,
                         'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
                         'database': tenant_databases,
+                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                     }
                     cfg.logger.debug(
                         f"load_data_asynch - run database-wise scripts {thread_args}")
@@ -1481,6 +1738,7 @@ class LoadingCoordinator:
                     'time_start_int': time_start_int,
                     'namespace': cfg.experiment.cluster.namespace,
                     'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                    'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
                 }
                 cfg.logger.debug(
                     f"load_data_asynch - run container-wise scripts {thread_args}")
@@ -1501,6 +1759,7 @@ class LoadingCoordinator:
                 'time_start_int': time_start_int,
                 'namespace': cfg.experiment.cluster.namespace,
                 'num_tenants': 0, 'id_tenant': 0, 'database': databases,
+                'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
             }
             cfg.logger.debug(f"load_data_asynch - run scripts {thread_args}")
             thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)

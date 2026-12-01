@@ -31,7 +31,7 @@ RUN apt-get update && apt-get install -y git default-jre nano && rm -rf /var/lib
 # Install DBMSBenchmarker Python package ({version}) — system-wide first pass
 ######################################################################################
 RUN pip uninstall dbmsbenchmarker -y
-RUN JAVA_HOME=/usr/lib/jvm/java-1.8.0/ pip install --no-cache-dir --upgrade --force-reinstall git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}
+RUN JAVA_HOME=/usr/lib/jvm/java-1.8.0/ pip install --no-cache-dir --upgrade --force-reinstall "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}"
 
 ######################################################################################
 # Clone DBMSBenchmarker repository into /usr/src/app/DBMS-Benchmarker
@@ -57,7 +57,7 @@ RUN python -m pip install virtualenv
 RUN python -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-RUN pip install --no-cache-dir --upgrade --force-reinstall git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}
+RUN pip install --no-cache-dir --upgrade --force-reinstall "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}"
 
 ######################################################################################
 # Install Jupyter Notebook
@@ -82,5 +82,7 @@ COPY ./notebooks /usr/src/app/DBMS-Benchmarker/notebooks
 
 ######################################################################################
 # Start the DBMSBenchmarker dashboard
+# --host 0.0.0.0: since DBMSBenchmarker 0.19.0 the dashboard listens on 127.0.0.1
+# by default, which is not reachable through the service of the pod
 ######################################################################################
-CMD ls /usr/src/app/DBMS-Benchmarker -lh; ls /usr/src/app/DBMS-Benchmarker/DBMS-Benchmarker -lh; python ./dashboard.py -r /results
+CMD ls /usr/src/app/DBMS-Benchmarker -lh; ls /usr/src/app/DBMS-Benchmarker/DBMS-Benchmarker -lh; python ./dashboard.py -r /results --host 0.0.0.0

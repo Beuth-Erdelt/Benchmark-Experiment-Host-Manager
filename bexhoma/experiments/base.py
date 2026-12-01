@@ -46,6 +46,8 @@ from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, OrderedUpload, run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
+from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
+                                  loading_cpu_query)
 
 if TYPE_CHECKING:
     from bexhoma.configurations.base import SutConfiguration
@@ -119,6 +121,9 @@ BENCHMARK_START_TIMEOUT_MINUTES = 15
 #: never placed leaves the others waiting forever, also without ``-lt``.
 LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES = 15
 
+#: Samples in a row without a CPU value after which the idle check of a load says so.
+LOADING_IDLE_UNKNOWN_WARN = 5
+
 #: Container waiting reasons that mean a loading pod cannot pull its image.
 IMAGE_PULL_WAITING_REASONS = frozenset({'ErrImagePull', 'ImagePullBackOff'})
 
@@ -130,6 +135,35 @@ FOLLOW_UP_WAIT_SECONDS = 0
 #: Follow-up waits in a row before the loop waits the full interval again, so
 #: a state that does not resolve never turns into a tight loop.
 MAX_FOLLOW_UP_WAITS_IN_A_ROW = 3
+
+class LoopPass:
+    """The state of one pass of :meth:`ExperimentBase.work_benchmark_list` over all configurations.
+
+    :param intervals: Seconds until the next pass, as planned so far; a step may shorten it.
+    :param pods: Numbers of SUT pods at the start of the pass, see :meth:`ExperimentBase._sut_pod_counts`.
+    """
+
+    def __init__(self, intervals: int, pods: dict) -> None:
+        self.intervals_wait = intervals
+        #: SUT pods running and pending, of this experiment and cluster-wide; counted up by SUTs started in this pass
+        self.pods = pods
+        #: SUTs started in this pass per DBMS, not seen by the cluster yet
+        self.pending_dbms: dict[str, int] = {}
+        #: metric fetches of all configurations of this pass run together, in parallel
+        self.submit_batch = MetricFetchBatch()
+        #: job submissions of this pass, run side by side after the loop (_submit_round())
+        self.submissions: list = []
+        #: container tenants ready in this pass for their next round: name -> (run, client)
+        self.tenants_ready: dict[str, tuple[int, int]] = {}
+        #: a benchmark round was submitted in this pass
+        self.benchmark_submitted = False
+
+    def count_started_sut(self, config) -> None:
+        """Count a SUT started in this pass as pending, for the caps of the configurations after it."""
+        self.pods['experiment_pending'] += 1
+        self.pods['cluster_pending'] += 1
+        if config.max_sut_dbms is not None:
+            self.pending_dbms[config.docker] = self.pending_dbms.get(config.docker, 0) + 1
 
 def parse_set_arg(s: str) -> Tuple[dict, str]:
     """
@@ -274,6 +308,7 @@ class ExperimentBase():
         self.load_durability = LOAD_DURABILITY_DEFAULT                 # durability of the DBMS during the load (-xld): durable, relaxed or unsafe
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
         self.max_loading_minutes: Optional[int] = None                   # abort a configuration that remains in loading after this many minutes; None = no limit
+        self.max_loading_idle_minutes: int = LOADING_IDLE_MINUTES        # abort a load whose SUT and loading pods stay idle this long (-lit); 0 = no check
         self.client = 0                                                 # number of client in benchmarking list - for synching between different configs (multi-tenant container-wise)
         self.num_tenants = 0                                            # number of tenants for multi-tenant experiments
         self.tenant_per = ""                                            # granularity of tenancy: 'container', 'schema', etc.
@@ -544,10 +579,14 @@ class ExperimentBase():
 
         So far: pod logs that could not be stored (:meth:`bexhoma.clusters.Kubernetes.store_pod_log`).
         A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
-        a missing loader log would otherwise go unnoticed.
+        a missing loader log would otherwise go unnoticed. And kubectl commands
+        that had to work and did not (:meth:`bexhoma.clusters.Kubernetes.kubectl_checked`),
+        e.g. a ``create`` or a cleanup ``delete``.
         """
         for filename in sorted(set(getattr(getattr(self, 'cluster', None), 'logs_not_stored', []) or [])):
             self._record_runtime_failure(f"Pod log stored: {filename}")
+        for call in sorted(set(getattr(getattr(self, 'cluster', None), 'calls_failed', []) or [])):
+            self._record_runtime_failure(f"Cluster call: {call}")
 
     def _show_summary_or_abort_note(self) -> None:
         """Print the summary, or a short one when the experiment ended before its first result."""
@@ -793,7 +832,44 @@ class ExperimentBase():
         It also sets monitoring, storage, components settings, SUT resources and nodes for components.
         It makes sure, dashboard, messagequeue, data dir and result dir are ready.
 
+        The steps run in this order, because each one appends its lines to
+        ``workload['info']``.
+
         :param parameter: Comma separated list of values
+        """
+        args = self._take_testbed_args(parameter)
+        mode = str(parameter['mode'])
+        self.set_monitoring_metric_overrides(
+            getattr(args, 'monitoring_metrics', None) or {},
+            monitoring_enabled=bool(args.monitoring or args.monitoring_cluster),
+        )
+        # only for dbmsbenchmarker
+        num_run = int(args.num_run) if 'num_run' in parameter else 0
+        self.workload['num_run'] = num_run
+        datatransfer = args.datatransfer if 'datatransfer' in parameter else False
+        self._set_resource_cells(args)
+        # entry scripts with their own parser may not know -ks
+        self.keep_sut = resolve_keep_sut(
+            mode, getattr(args, 'keep_sut', 'auto'), getattr(args, 'skip_shutdown', False))
+        self._set_load_settings(args)
+        self._set_tenancy(args)
+        self._start_cluster_components()
+        self._set_monitoring(args, num_run, datatransfer)
+        self._set_sut_resources(args)
+        self._set_node_placement(args)
+        self._describe_testbed(args, mode, num_run)
+        self.workload['benchmarking_active'] = self.benchmarking_is_active()
+        self.workload['loading_active'] = self.loading_is_active()
+
+    def _info(self, text: str) -> None:
+        """Append ``text`` to ``workload['info']`` as it is (with its own line break, if any)."""
+        self.workload['info'] = self.workload['info'] + text
+
+    def _take_testbed_args(self, parameter: dict) -> SimpleNamespace:
+        """Keep the CLI arguments, parse ``--set`` and apply the mode (step of :meth:`prepare_testbed`).
+
+        :param parameter: The CLI arguments as a dict.
+        :return: The arguments as a namespace, also kept as :attr:`args`.
         """
         if ('type' not in self.workload) or (len(self.workload['type']) == 0):
             # set default workload type
@@ -806,46 +882,20 @@ class ExperimentBase():
             for s in args.sets:
                 sel, value = parse_set_arg(s)
                 self.dbms_args.append((sel, value))
-        #print(self.dbms_args)
         mode = str(parameter['mode'])
-        if mode=='load' or mode=='start':
+        if mode == 'load' or mode == 'start':
             self.benchmarking_active = False
-        if mode=='start':
+        if mode == 'start':
             self.loading_deactivated = True
-        num_experiment_to_apply = int(args.num_config)
-        # configure number of clients per config
-        list_clients = args.num_query_executors.split(",")
-        if len(list_clients) > 0:
-            list_clients = [int(x) for x in list_clients if len(x) > 0]
-        else:
-            list_clients = []
-        monitoring = args.monitoring
-        monitoring_cluster = args.monitoring_cluster
-        monitoring_app = args.monitoring_app
-        self.set_monitoring_metric_overrides(
-            getattr(args, 'monitoring_metrics', None) or {},
-            monitoring_enabled=bool(monitoring or monitoring_cluster),
-        )
-        # only for dbmsbenchmarker
-        if 'num_run' in parameter:
-            numRun = int(args.num_run)
-        else:
-            numRun = 0
-        self.workload['num_run'] = numRun
-        if 'datatransfer' in parameter:
-            datatransfer = args.datatransfer
-        else:
-            datatransfer = False
-        num_loading_pods = self.get_parameter_as_list('num_loading_pods')
-        num_loading_threads = self.get_parameter_as_list('num_loading_threads')
-        num_benchmarking_pods = self.get_parameter_as_list('num_benchmarking_pods')
-        num_benchmarking_threads = self.get_parameter_as_list('num_benchmarking_threads')
-        num_pooling_pods = self.get_parameter_as_list('num_pooling_pods')
-        num_pooling_in = self.get_parameter_as_list('num_pooling_in')
-        num_pooling_out = self.get_parameter_as_list('num_pooling_out')
-        cpu_type = str(args.request_cpu_type)
-        gpu_type = str(args.request_gpu_type)
-        gpus = str(args.request_gpu)
+        return args
+
+    def _set_resource_cells(self, args: SimpleNamespace) -> None:
+        """Expand -rc/-lc/-rr/-lr/-rst/-rnw into resource cells and check them (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        :raises ValueError: For a sweep the experiment cannot do, or a storage
+            type the cluster does not have.
+        """
         self.storage_types = split_storage_types(args.request_storage_type)
         # entry scripts with their own parser may not know -rnw
         worker_nodes = split_worker_nodes(
@@ -872,26 +922,12 @@ class ExperimentBase():
                     f"Invalid --request-storage-type {storage_type!r} for cluster context "
                     f"{self.cluster.context!r}. Valid values: {valid_storage_types}."
                 )
-        # a sweep sets each configuration's resources and class itself; the
-        # experiment-wide default is the first cell, so it is always valid
-        cpu = self.resource_cells[0]['cpu']
-        memory = self.resource_cells[0]['memory']
-        cpu_limit = self.resource_cells[0]['cpu_limit']
-        memory_limit = self.resource_cells[0]['memory_limit']
-        request_storage_type = self.storage_types[0]
-        request_storage_size = args.request_storage_size
-        request_storage_remove = args.request_storage_remove
-        # entry scripts with their own parser may not know -rsrp
-        request_storage_remove_per_repetition = getattr(args, 'request_storage_remove_per_repetition', False)
-        request_node_name = args.request_node_name
-        request_node_loading = args.request_node_loading
-        request_node_benchmarking = args.request_node_benchmarking
-        request_node_pooling = args.request_node_pooling
-        skip_loading = args.skip_loading
-        # entry scripts with their own parser may not know -ks
-        self.keep_sut = resolve_keep_sut(
-            mode, getattr(args, 'keep_sut', 'auto'), getattr(args, 'skip_shutdown', False))
-        num_worker = int(args.num_worker)
+
+    def _set_load_settings(self, args: SimpleNamespace) -> None:
+        """DDL parameters, reset, load durability and timeouts (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        """
         num_worker_replicas = int(args.num_worker_replicas)
         num_worker_shards = int(args.num_worker_shards)
         # DDL parameters: -nwr/-nws when set, -xddl on top; filled per configuration
@@ -903,209 +939,280 @@ class ExperimentBase():
                                                     ('num_worker_shards', num_worker_shards)) if value > 0},
             **xddl}
         if xddl:
-            self.workload['info'] = self.workload['info']+"\nDDL parameters: {}.".format(
-                ", ".join("{}={}".format(key, ",".join(values)) for key, values in xddl.items()))
+            self._info("\nDDL parameters: {}.".format(
+                ", ".join("{}={}".format(key, ",".join(values)) for key, values in xddl.items())))
         self.resetscript_active = args.activate_reset
         # entry scripts with their own parser may not know -xld
         self.load_durability = getattr(args, 'load_durability', LOAD_DURABILITY_DEFAULT)
         self.workload['load_durability'] = self.load_durability
-        self.workload['info'] = self.workload['info']+f"\nLoad durability is {self.load_durability} (-xld; restored after the load)."
+        self._info(f"\nLoad durability is {self.load_durability} (-xld; restored after the load).")
         if args.experiment_timeout is not None:
             self.max_experiment_minutes = int(args.experiment_timeout)
         if args.loading_timeout is not None:
             self.max_loading_minutes = int(args.loading_timeout)
-        multi_tenant_num = int(args.multi_tenant_num)
-        multi_tenant_by = args.multi_tenant_by
-        multi_tenant_volume = args.multi_tenant_volume
-        self.num_tenants = multi_tenant_num
-        self.tenant_per = multi_tenant_by
-        self.multi_tenant_volume = multi_tenant_volume
+        if getattr(args, 'loading_idle_timeout', None) is not None:
+            self.max_loading_idle_minutes = int(args.loading_idle_timeout)
+
+    def _set_tenancy(self, args: SimpleNamespace) -> None:
+        """Multi-tenancy (-mtn/-mtb/-mtv) (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        """
+        self.num_tenants = int(args.multi_tenant_num)
+        self.tenant_per = args.multi_tenant_by
+        self.multi_tenant_volume = args.multi_tenant_volume
         self.workload['num_tenants'] = self.num_tenants
         self.workload['tenant_per'] = self.tenant_per
         self.workload['multi_tenant_volume'] = self.multi_tenant_volume
-        check_tenant_loading_pods(num_loading_pods, multi_tenant_num, multi_tenant_by,
+        check_tenant_loading_pods(self.get_parameter_as_list('num_loading_pods'), self.num_tenants, self.tenant_per,
                                   one_pod_per_tenant=self.tenant_loading_one_pod_per_tenant)
+
+    def _start_cluster_components(self) -> None:
+        """Make sure data dir, result dir, dashboard and message queue are ready (step of :meth:`prepare_testbed`)."""
         self.cluster.start_datadir()
         self.cluster.start_resultdir()
         self.cluster.start_dashboard()
         self.cluster.start_messagequeue()
-        bexhoma_version = version('bexhoma')
-        self.workload['info'] = self.workload['info']+f"\nExperiment uses bexhoma version {bexhoma_version}."
-        if monitoring or monitoring_cluster:
+        self._info(f"\nExperiment uses bexhoma version {version('bexhoma')}.")
+
+    def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
+        """System and application metrics (-m/-mc/-ma) (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        :param num_run: Repetitions of each query (DBMSBenchmarker).
+        :param datatransfer: Whether result sets are transferred.
+        """
+        if args.monitoring or args.monitoring_cluster:
             # system metrics always come from a cluster-wide installation;
             # -m and -mc only differ in the components whose metrics are fetched
             self.monitoring_active = True
-            self.cluster.monitor_cluster_active = bool(monitoring_cluster)
-            if numRun > 0:
-                self.set_querymanagement_monitoring(numRun=numRun, delay=10, datatransfer=datatransfer)
+            self.cluster.monitor_cluster_active = bool(args.monitoring_cluster)
+            if num_run > 0:
+                self.set_querymanagement_monitoring(numRun=num_run, delay=10, datatransfer=datatransfer)
             self.cluster.start_monitoring_cluster()
-            if monitoring_cluster:
-                self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by a cluster-wide installation for all components."
+            if args.monitoring_cluster:
+                self._info("\nSystem metrics are monitored by a cluster-wide installation for all components.")
             else:
-                self.workload['info'] = self.workload['info']+"\nSystem metrics are monitored by a cluster-wide installation for the SUT."
+                self._info("\nSystem metrics are monitored by a cluster-wide installation for the SUT.")
         else:
             # we want to just run the queries
-            self.set_querymanagement_quicktest(numRun=numRun, datatransfer=datatransfer)
-        self.monitor_app_active = monitoring_app
-        if monitoring_app:
-            self.workload['info'] = self.workload['info']+"\nApplication metrics are monitored by sidecar containers."
+            self.set_querymanagement_quicktest(numRun=num_run, datatransfer=datatransfer)
+        self.monitor_app_active = args.monitoring_app
+        if args.monitoring_app:
+            self._info("\nApplication metrics are monitored by sidecar containers.")
         if self.monitoring_metric_overrides:
             switched = ", ".join(
                 f"{key} {'on' if active else 'off'}" for key, active in self.monitoring_metric_overrides.items())
-            self.workload['info'] = self.workload['info']+f"\nHardware metrics switched for this experiment: {switched}."
-        # set resources for dbms
+            self._info(f"\nHardware metrics switched for this experiment: {switched}.")
+
+    def _set_sut_resources(self, args: SimpleNamespace) -> None:
+        """Resources and storage of the SUT, from the first resource cell (step of :meth:`prepare_testbed`).
+
+        A sweep sets each configuration's resources and class itself; the
+        experiment-wide default is the first cell, so it is always valid.
+
+        :param args: The CLI arguments.
+        """
+        cell = self.resource_cells[0]
         self.set_resources(
-            requests = {
-                'cpu': cpu,
-                'memory': memory,
-                'gpu': 0
-            },
-            limits = {
-                'cpu': cpu_limit,
-                'memory': memory_limit
-            },
-            nodeSelector = {
-                'cpu': cpu_type,
-                'gpu': '',
-            },
-            #replicas_pooling = num_pooling_pods,
+            requests={'cpu': cell['cpu'], 'memory': cell['memory'], 'gpu': 0},
+            limits={'cpu': cell['cpu_limit'], 'memory': cell['memory_limit']},
+            nodeSelector={'cpu': str(args.request_cpu_type), 'gpu': ''},
         )
         # persistent storage
         self.set_storage(
-            storageClassName = request_storage_type,
-            storageSize = request_storage_size,#'100Gi',
-            keep = True
-            )
-        # note more infos about experiment in workload description
+            storageClassName=self.storage_types[0],
+            storageSize=args.request_storage_size,
+            keep=True
+        )
         if len(args.dbms):
             # import is limited to some DBMS
-            #if "," in args.dbms:
-            #    # list of DBMS
-            #    dbms = ", ".join(args.dbms)
-            #else:
-            #    # single DBMS
-            #    dbms = args.dbms
-            dbms = args.dbms
-            self.workload['info'] = self.workload['info']+f"\nExperiment is limited to DBMS {dbms}."
+            self._info(f"\nExperiment is limited to DBMS {args.dbms}.")
+
+    def _set_node_placement(self, args: SimpleNamespace) -> None:
+        """Pin loading, benchmarking, SUT, workers and pooling to nodes (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        """
+        num_loading_pods = self.get_parameter_as_list('num_loading_pods')
         if self.loading_is_active():
             if len(num_loading_pods):
                 # import uses several processes in pods
-                self.workload['info'] = self.workload['info']+"\nImport is handled by {} processes (pods).".format(" and ".join(map(str, num_loading_pods)))
+                self._info("\nImport is handled by {} processes (pods).".format(" and ".join(map(str, num_loading_pods))))
             # fix loading
-            if request_node_loading:
+            if args.request_node_loading:
                 self.patch_loading(patch=f"""
                 spec:
                   template:
                     spec:
                       nodeSelector:
-                        kubernetes.io/hostname: {request_node_loading}
+                        kubernetes.io/hostname: {args.request_node_loading}
                 """)
-                self.workload['info'] = self.workload['info']+f"\nLoading is fixed to {request_node_loading}."
+                self._info(f"\nLoading is fixed to {args.request_node_loading}.")
         # fix benchmarking
-        if request_node_benchmarking:
+        if args.request_node_benchmarking:
             self.patch_benchmarking(patch=f"""
             spec:
               template:
                 spec:
                   nodeSelector:
-                    kubernetes.io/hostname: {request_node_benchmarking}
+                    kubernetes.io/hostname: {args.request_node_benchmarking}
             """)
-            self.workload['info'] = self.workload['info']+f"\nBenchmarking is fixed to {request_node_benchmarking}."
+            self._info(f"\nBenchmarking is fixed to {args.request_node_benchmarking}.")
         # fix SUT
-        if request_node_name:
+        if args.request_node_name:
             self.set_resources(
-                nodeSelector = {
-                    'cpu': cpu_type,
+                nodeSelector={
+                    'cpu': str(args.request_cpu_type),
                     'gpu': '',
-                    'kubernetes.io/hostname': request_node_name
+                    'kubernetes.io/hostname': args.request_node_name
                 })
-            self.workload['info'] = self.workload['info']+f"\nSUT is fixed to {request_node_name}."
+            self._info(f"\nSUT is fixed to {args.request_node_name}.")
         # fix workers (all StatefulSets of the SUT), spread evenly over the nodes
         if self.resource_cells[0]['worker_nodes']:
             self.set_resources(nodes_worker=self.resource_cells[0]['worker_nodes'])
         worker_node_cells = [cell['worker_nodes'] for cell in self.resource_cells if cell['worker_nodes']]
         if len({tuple(nodes) for nodes in worker_node_cells}) == 1:
-            self.workload['info'] = self.workload['info']+"\nWorkers are fixed to {}.".format(
-                ", ".join(worker_node_cells[0]))
+            self._info("\nWorkers are fixed to {}.".format(", ".join(worker_node_cells[0])))
         elif worker_node_cells:
-            self.workload['info'] = self.workload['info']+"\nWorkers are fixed per configuration: {}.".format(
+            self._info("\nWorkers are fixed per configuration: {}.".format(
                 "; ".join("{}: {}".format(number, ", ".join(cell['worker_nodes'] or ['not fixed']))
-                          for number, cell in enumerate(self.resource_cells, start=1)))
+                          for number, cell in enumerate(self.resource_cells, start=1))))
         # fix pooling
-        if request_node_pooling:
+        if args.request_node_pooling:
             self.set_resources(
-                nodeSelector_pool = {
-                    'kubernetes.io/hostname': request_node_pooling
+                nodeSelector_pool={
+                    'kubernetes.io/hostname': args.request_node_pooling
                 })
-            self.workload['info'] = self.workload['info']+f"\nPooling is fixed to {request_node_pooling}."
-        if numRun > 1:
-            self.workload['info'] = self.workload['info']+f"\nEach query is repeated {numRun} times."
-        if skip_loading:
-            self.workload['info'] = self.workload['info']+"\nLoading is skipped."
+            self._info(f"\nPooling is fixed to {args.request_node_pooling}.")
+
+    def _describe_testbed(self, args: SimpleNamespace, mode: str, num_run: int) -> None:
+        """Describe the rest of the testbed in ``workload['info']`` (step of :meth:`prepare_testbed`).
+
+        :param args: The CLI arguments.
+        :param mode: ``run``, ``load`` or ``start``.
+        :param num_run: Repetitions of each query (DBMSBenchmarker).
+        """
+        if num_run > 1:
+            self._info(f"\nEach query is repeated {num_run} times.")
+        if args.skip_loading:
+            self._info("\nLoading is skipped.")
         if len({(cell['cpu'], cell['cpu_limit'], cell['memory'], cell['memory_limit']) for cell in self.resource_cells}) > 1:
-            self.workload['info'] = self.workload['info']+"\nResources are swept across {} configurations per DBMS: {}.".format(
+            self._info("\nResources are swept across {} configurations per DBMS: {}.".format(
                 len(self.resource_cells), "; ".join(
                     "{}: CPU {}/{}, RAM {}/{}".format(
                         number, cell['cpu'], cell['cpu_limit'], cell['memory'], cell['memory_limit'])
-                    for number, cell in enumerate(self.resource_cells, start=1)))
-        if len(self.storage_types) > 1:
-            self.workload['info'] = self.workload['info']+"\nStorage is swept across configurations: {}, size {}.".format(
-                ", ".join(storage_type or "ephemeral" for storage_type in self.storage_types), request_storage_size or "unset")
-            if request_storage_remove_per_repetition:
-                self.workload['info'] = self.workload['info']+" Persistent storage is removed before every repetition."
-            elif request_storage_remove:
-                self.workload['info'] = self.workload['info']+" Persistent storage is removed at experiment start."
-        elif request_storage_type and request_storage_size:
-            self.workload['info'] = self.workload['info']+f"\nDatabase is persisted to disk of type {request_storage_type} and size {request_storage_size}."
-            if request_storage_remove_per_repetition:
-                self.workload['info'] = self.workload['info']+" Persistent storage is removed before every repetition."
-            elif request_storage_remove:
-                self.workload['info'] = self.workload['info']+" Persistent storage is removed at experiment start."
-        elif request_storage_size and request_storage_type is None:
-            self.workload['info'] = self.workload['info']+f"\nDatabase uses ephemeral storage of size {request_storage_size}."
-        if self.loading_is_active():
-            self.workload['info'] = self.workload['info']+f"\nLoading is tested with {num_loading_threads} threads, split into {num_loading_pods} pods."
-        if self.benchmarking_is_active():
-            self.workload['info'] = self.workload['info']+f"\nBenchmarking is tested with {num_benchmarking_threads} threads, split into {num_benchmarking_pods} pods."
-        if len(num_pooling_pods) > 0 and  len(num_pooling_in) > 0 and len(num_pooling_out) > 0:
-            self.workload['info'] = self.workload['info']+f"\nPooling is done with {num_pooling_pods} pods having {num_pooling_in} inbound and {num_pooling_out} outbound connections in total."
-        if self.benchmarking_is_active():
-            self.workload['info'] = self.workload['info']+f"\nBenchmarking is run as {list_clients} times the number of benchmarking pods."
-        if multi_tenant_num > 0:
-            self.workload['info'] = self.workload['info']+f"\nNumber of tenants is {multi_tenant_num}, one {multi_tenant_by} per tenant."
-            if self.multi_tenant_volume:
-                self.workload['info'] = self.workload['info']+" Each tenant has a dedicated volume."
-        if num_experiment_to_apply > 1: 
-            self.workload['info'] = self.workload['info']+f"\nExperiment is run {num_experiment_to_apply} times."
+                    for number, cell in enumerate(self.resource_cells, start=1))))
+        self._describe_storage(args)
+        self._describe_jobs(args)
+        self._describe_limits(mode)
+        self._describe_sut(args)
+
+    def _describe_storage(self, args: SimpleNamespace) -> None:
+        """Describe the storage of the SUT in ``workload['info']``.
+
+        :param args: The CLI arguments.
+        """
+        request_storage_type = self.storage_types[0]
+        request_storage_size = args.request_storage_size
+        # entry scripts with their own parser may not know -rsrp
+        if getattr(args, 'request_storage_remove_per_repetition', False):
+            removal = " Persistent storage is removed before every repetition."
+        elif args.request_storage_remove:
+            removal = " Persistent storage is removed at experiment start."
         else:
-            self.workload['info'] = self.workload['info']+"\nExperiment is run once."
+            removal = ""
+        if len(self.storage_types) > 1:
+            self._info("\nStorage is swept across configurations: {}, size {}.".format(
+                ", ".join(storage_type or "ephemeral" for storage_type in self.storage_types),
+                request_storage_size or "unset") + removal)
+        elif request_storage_type and request_storage_size:
+            self._info(f"\nDatabase is persisted to disk of type {request_storage_type} and size {request_storage_size}."
+                       + removal)
+        elif request_storage_size and request_storage_type is None:
+            self._info(f"\nDatabase uses ephemeral storage of size {request_storage_size}.")
+
+    def _describe_jobs(self, args: SimpleNamespace) -> None:
+        """Describe loading, benchmarking, pooling, tenants and repetitions in ``workload['info']``.
+
+        :param args: The CLI arguments.
+        """
+        if self.loading_is_active():
+            self._info("\nLoading is tested with {} threads, split into {} pods.".format(
+                self.get_parameter_as_list('num_loading_threads'), self.get_parameter_as_list('num_loading_pods')))
+        if self.benchmarking_is_active():
+            self._info("\nBenchmarking is tested with {} threads, split into {} pods.".format(
+                self.get_parameter_as_list('num_benchmarking_threads'),
+                self.get_parameter_as_list('num_benchmarking_pods')))
+        num_pooling_pods = self.get_parameter_as_list('num_pooling_pods')
+        num_pooling_in = self.get_parameter_as_list('num_pooling_in')
+        num_pooling_out = self.get_parameter_as_list('num_pooling_out')
+        if len(num_pooling_pods) > 0 and len(num_pooling_in) > 0 and len(num_pooling_out) > 0:
+            self._info(f"\nPooling is done with {num_pooling_pods} pods having {num_pooling_in} inbound and "
+                       f"{num_pooling_out} outbound connections in total.")
+        if self.benchmarking_is_active():
+            self._info(f"\nBenchmarking is run as {self._list_clients(args)} times the number of benchmarking pods.")
+        if self.num_tenants > 0:
+            self._info(f"\nNumber of tenants is {self.num_tenants}, one {self.tenant_per} per tenant.")
+            if self.multi_tenant_volume:
+                self._info(" Each tenant has a dedicated volume.")
+        num_experiment_to_apply = int(args.num_config)
+        if num_experiment_to_apply > 1:
+            self._info(f"\nExperiment is run {num_experiment_to_apply} times.")
+        else:
+            self._info("\nExperiment is run once.")
+
+    @staticmethod
+    def _list_clients(args: SimpleNamespace) -> list:
+        """The client counts of ``-ne``, as integers."""
+        return [int(x) for x in args.num_query_executors.split(",") if len(x) > 0]
+
+    def _describe_limits(self, mode: str) -> None:
+        """Describe the limits of the experiment and what stays running in ``workload['info']``.
+
+        :param mode: ``run``, ``load`` or ``start``.
+        """
         if self.max_sut is not None:
-            self.workload['info'] = self.workload['info']+f"\nMaximum DBMS per experiment is {self.max_sut}."
+            self._info(f"\nMaximum DBMS per experiment is {self.max_sut}.")
         if self.cluster.max_sut is not None:
-            self.workload['info'] = self.workload['info']+f"\nMaximum DBMS across the whole cluster is {self.cluster.max_sut}."
+            self._info(f"\nMaximum DBMS across the whole cluster is {self.cluster.max_sut}.")
         if self.max_experiment_minutes is not None:
-            self.workload['info'] = self.workload['info']+f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes."
+            self._info(f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes.")
         if self.max_loading_minutes is not None:
-            self.workload['info'] = self.workload['info']+f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; diagnostics are captured before teardown."
+            self._info(f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; "
+                       "diagnostics are captured before teardown.")
+        if self.max_loading_idle_minutes > 0 and self.monitoring_active:
+            self._info(f"\nLoading of a configuration is aborted when its SUT and loading pods stay idle "
+                       f"(below {LOADING_IDLE_CPU_CORES} CPUs) for {self.max_loading_idle_minutes} minutes.")
+        elif self.max_loading_idle_minutes > 0:
+            self._info("\nLoading is not checked for idleness: that needs monitoring (-m or -mc).")
         if self.keep_sut:
-            self.workload['info'] = self.workload['info']+"\nThe SUT of each configuration's last repetition is kept running after the experiment finishes, unless another configuration waits for its slot."
+            self._info("\nThe SUT of each configuration's last repetition is kept running after the experiment "
+                       "finishes, unless another configuration waits for its slot.")
         elif mode == 'load':
-            self.workload['info'] = self.workload['info']+"\nSUT pods are stopped after loading."
+            self._info("\nSUT pods are stopped after loading.")
+
+    def _describe_sut(self, args: SimpleNamespace) -> None:
+        """Describe deployment overrides, workers and the SUT's resources in ``workload['info']``.
+
+        :param args: The CLI arguments.
+        """
         if len(self.dbms_args) > 0:
-            self.workload['info'] = self.workload['info']+f"\nDeployment parameter overrides: {self.dbms_args}."
+            self._info(f"\nDeployment parameter overrides: {self.dbms_args}.")
+        num_worker = int(args.num_worker)
         if num_worker > 0:
-            self.workload['info'] = self.workload['info']+f"\nDistributed DBMS uses {num_worker} worker nodes, {num_worker_replicas} replicas and {num_worker_shards} shards per node."
-        self.workload['info'] = self.workload['info']+f"\nSUT requests {cpu} CPU and {memory} RAM."
-        if cpu_limit != '0':
-            self.workload['info'] = self.workload['info']+f" CPU limit is {cpu_limit}."
-        if memory_limit != '0':
-            self.workload['info'] = self.workload['info']+f" RAM limit is {memory_limit}."
-        if cpu_type:
-            self.workload['info'] = self.workload['info']+f"\nSUT node must carry label cpu={cpu_type}."
-        if gpu_type:
-            self.workload['info'] = self.workload['info']+f"\nSUT requests {gpus} GPU(s) on a node labeled gpu={gpu_type}."
-        self.workload['benchmarking_active'] = self.benchmarking_is_active()
-        self.workload['loading_active'] = self.loading_is_active()
+            self._info(f"\nDistributed DBMS uses {num_worker} worker nodes, {int(args.num_worker_replicas)} replicas "
+                       f"and {int(args.num_worker_shards)} shards per node.")
+        cell = self.resource_cells[0]
+        self._info(f"\nSUT requests {cell['cpu']} CPU and {cell['memory']} RAM.")
+        if cell['cpu_limit'] != '0':
+            self._info(f" CPU limit is {cell['cpu_limit']}.")
+        if cell['memory_limit'] != '0':
+            self._info(f" RAM limit is {cell['memory_limit']}.")
+        if str(args.request_cpu_type):
+            self._info(f"\nSUT node must carry label cpu={args.request_cpu_type}.")
+        if str(args.request_gpu_type):
+            self._info(f"\nSUT requests {args.request_gpu} GPU(s) on a node labeled gpu={args.request_gpu_type}.")
     def generate_port_forward(self, service: str) -> str:
         """
         Generate a ``kubectl port-forward`` command string for a given service.
@@ -1811,7 +1918,7 @@ class ExperimentBase():
         self.stop_loading()
         self.stop_monitoring()
         self.stop_sut()
-        self.cluster.kubectl('delete all -l experiment='+self.code)
+        self.cluster.kubectl_checked('delete all -l experiment='+self.code, missing_ok=True)
         # "all" does not include Secrets (TLS material of the SUTs, see bexhoma.tls)
         self.cluster.delete_secrets('experiment='+self.code+',component='+TLS_COMPONENT)
     def start_monitoring(self):
@@ -2419,6 +2526,7 @@ class ExperimentBase():
             return f"Loading of {config.configuration} failed: {fatal}"
         if not config.loading_started or config.loading_finished:
             config.loading_started_at = None
+            config.loading_idle_watch = None
             return None
 
         jobs = self.cluster.get_jobs(
@@ -2434,6 +2542,9 @@ class ExperimentBase():
         reason = self._unschedulable_loading_pod(config, now)
         if reason:
             return reason
+        reason = self._loading_idle_reason(config, now)
+        if reason:
+            return reason
 
         if config.loading_started_at is None:
             config.loading_started_at = now
@@ -2446,6 +2557,58 @@ class ExperimentBase():
                 f"{self.max_loading_minutes} minute timeout"
             )
         return None
+
+    def _loading_idle_reason(self, config: "SutConfiguration", now: datetime) -> Optional[str]:
+        """Return why the load must abort because it makes no progress, or ``None``.
+
+        A load whose SUT and loading pods together stay below
+        :data:`~bexhoma.loading_idle.LOADING_IDLE_CPU_CORES` for
+        :attr:`max_loading_idle_minutes` is taken as stuck (a lock wait, a
+        deadlock, a hung connection): it would never end by itself. Labels and
+        pod states can't tell this apart from a long, healthy step, CPU can (see
+        :mod:`bexhoma.loading_idle`). The CPU is sampled once per
+        :data:`~bexhoma.loading_idle.LOADING_IDLE_SAMPLE_SECONDS`; without
+        monitoring (``-m``/``-mc``) or with ``-lit 0`` nothing is checked.
+
+        :param config: Configuration whose load is checked.
+        :param now: Current time (UTC, naive, as the experiment loop passes it).
+        :return: The abort reason, or ``None``.
+        """
+        if self.max_loading_idle_minutes <= 0 or not self.monitoring_active:
+            return None
+        watch = getattr(config, 'loading_idle_watch', None)
+        if watch is None:
+            watch = IdleWatch(minutes=self.max_loading_idle_minutes)
+            config.loading_idle_watch = watch
+        if not watch.due(now):
+            return None
+        if watch.update(now, self._loading_cpu_cores(config)):
+            return (
+                f"Loading of {config.configuration} made no progress: its SUT and loading pods used less than "
+                f"{watch.cpu_cores} CPUs for {self.max_loading_idle_minutes} minutes (-lit)"
+            )
+        if watch.unknown == LOADING_IDLE_UNKNOWN_WARN:
+            error = getattr(config, 'loading_idle_error', '') or 'no samples of its pods in Prometheus'
+            print(f"{config.configuration:30s}: WARNING - idle check of the load could not read the CPU of its pods "
+                  f"{watch.unknown} times in a row ({error})")
+        return None
+
+    def _loading_cpu_cores(self, config: "SutConfiguration") -> Optional[float]:
+        """CPUs the SUT and loading pods of a configuration use together, or ``None`` when unknown."""
+        from bexhoma import environment
+        pods = []
+        for component in ('sut', 'loading'):
+            pods += self.cluster.get_pods(
+                app=config.appname, component=component, experiment=config.code,
+                configuration=config.configuration) or []
+        if not pods:
+            return None
+        try:
+            result = environment.query_prometheus(self.cluster, loading_cpu_query(pods, self.cluster.namespace))
+        except Exception as exc:
+            config.loading_idle_error = f"{type(exc).__name__}: {exc}"
+            return None
+        return cpu_cores_from_result(result)
 
     def _unschedulable_loading_pod(self, config: "SutConfiguration", now: datetime) -> Optional[str]:
         """Return why the load must abort because a loading pod cannot be placed, or ``None``.
@@ -3120,6 +3283,10 @@ class ExperimentBase():
         4) run benchmarker jobs corresponding to list given via add_benchmark_list()
         5) remove everything when done
 
+        Every pass looks at each configuration once and hands it to the step of
+        its phase (:meth:`_work_on_configuration`), then submits the rounds of
+        the pass and ends the finished benchmarker jobs.
+
         If ``self.max_experiment_minutes`` is set (via ``--experiment-timeout``),
         the elapsed wall-clock time is checked at every iteration; once it is
         reached, the experiment is aborted via :meth:`remove_experiment` and this
@@ -3130,492 +3297,644 @@ class ExperimentBase():
         :param stop_after_loading: stops after phase 3)
         :param stop_after_benchmarking: stops after phase 4) This tells if SUT should not be removed when all benchmarking has finished. Set to True if we want to have loaded SUTs for inspection.
         """
-        # test if there is a Pometheus server running in the cluster
+        self._note_cluster_monitoring()
+        self._store_experiment_dicts()
+        intervals_wait = 0
+        do = True
+        experiment_start_time = datetime.now(timezone.utc).replace(tzinfo=None)
+        self._follow_up_waits_in_a_row = 0
+        while do:
+            self.wait(intervals_wait)
+            if 0 < intervals and intervals_wait < intervals:
+                self._follow_up_waits_in_a_row += 1
+            else:
+                self._follow_up_waits_in_a_row = 0
+            pass_started = time.monotonic()
+            pass_calls_started = CALL_STATS.snapshot()
+            if self._experiment_timed_out(experiment_start_time):
+                return
+            # a step of this pass may shorten the next wait (see _follow_up_wait())
+            loop_pass = LoopPass(intervals, self._sut_pod_counts())
+            for config in self.configurations:
+                if not self._work_on_configuration(config, loop_pass, stop_after_starting, stop_after_benchmarking):
+                    return
+            # queued after the loop, so that no tenant is looked at again in this pass
+            # while the jobs of its released round are not submitted yet
+            for config in self._release_tenant_rounds(loop_pass.tenants_ready):
+                loop_pass.submissions.append(self._queue_round(config, self.cluster.appname, loop_pass.submit_batch))
+                loop_pass.benchmark_submitted = True
+            self._run_parallel_steps(loop_pass.submissions, "submitted {} benchmark rounds")
+            loop_pass.submit_batch.run(self.max_parallel_fetches)
+            running, incomplete = self._end_jobs_of_pass(loop_pass)
+            intervals_wait = loop_pass.intervals_wait
+            print("{:30s}: took {:.1f}s ({})".format(
+                "Loop pass", time.monotonic() - pass_started, CALL_STATS.since(pass_calls_started)))
+            do = self._loop_goes_on(running, incomplete, loop_pass.benchmark_submitted, stop_after_starting)
+
+    def _note_cluster_monitoring(self) -> None:
+        """Note whether a Prometheus server runs in the cluster (``cluster.monitor_cluster_exists``)."""
         if self.cluster.is_monitoring_healthy():
             self.cluster.monitor_cluster_exists = True
             print("{:30s}: is running".format("Cluster monitoring"))
         else:
             self.cluster.monitor_cluster_exists = False
+
+    def _store_experiment_dicts(self) -> None:
+        """Write the experiment dict of every configuration with jobs to the result folder."""
         for config in self.configurations:
             if config.experiment_dict["loader"] or config.experiment_dict["benchmarker"]:
                 filename = f"bexhoma-experiment-dict-{config.configuration}-{self.code}.json".lower()
                 filepath = self.result_filename_local(filename)
                 with open(filepath, 'w') as _f:
                     json.dump(config.experiment_dict, _f, indent=2)
-        intervals_wait = 0
-        do = True
-        experiment_start_time = datetime.now(timezone.utc).replace(tzinfo=None)
-        self._follow_up_waits_in_a_row = 0
-        while do:
-            #time.sleep(intervals)
-            self.wait(intervals_wait)
-            if 0 < intervals and intervals_wait < intervals:
-                self._follow_up_waits_in_a_row += 1
+
+    def _experiment_timed_out(self, experiment_start_time: datetime) -> bool:
+        """Abort the experiment once ``--experiment-timeout`` is reached.
+
+        :param experiment_start_time: Start of the main loop (naive UTC).
+        :return: True if the experiment was aborted and removed.
+        """
+        if self.max_experiment_minutes is None:
+            return False
+        elapsed_minutes = (datetime.now(timezone.utc).replace(tzinfo=None) - experiment_start_time).total_seconds() / SECONDS_PER_MINUTE
+        if elapsed_minutes < self.max_experiment_minutes:
+            return False
+        print("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing all components".format("Experiment", self.max_experiment_minutes, elapsed_minutes))
+        self._record_runtime_failure(
+            f"Experiment ended by --experiment-timeout after {self.max_experiment_minutes} minutes")
+        self.remove_experiment()
+        return True
+
+    def _sut_pod_counts(self) -> dict:
+        """Count the running and pending SUT pods of this experiment and of the cluster.
+
+        :return: Counts by ``experiment_running``, ``experiment_pending``, ``cluster_running``, ``cluster_pending``.
+        :rtype: dict
+        """
+        return {
+            'experiment_running': len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Running')),
+            'experiment_pending': len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Pending')),
+            'cluster_running': len(self.cluster.get_pods(app=self.appname, component='sut', status='Running')),
+            'cluster_pending': len(self.cluster.get_pods(app=self.appname, component='sut', status='Pending')),
+        }
+
+    @staticmethod
+    def _has_rounds_left(config) -> bool:
+        """Whether a configuration still has a benchmark round to run in this repetition.
+
+        :param config: The configuration.
+        """
+        return bool(
+            (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
+            or len(config.benchmark_list) > 0
+        )
+
+    def _work_on_configuration(self, config, loop_pass: LoopPass, stop_after_starting: bool, stop_after_benchmarking: bool) -> bool:
+        """Do the next step of one configuration in a pass of the main loop.
+
+        By phase: a SUT being removed between repetitions, a SUT not running
+        yet (:meth:`_work_on_sut_not_running`), loading not started yet
+        (:meth:`_start_loading_when_ready`), loading (:meth:`_print_loading_progress`),
+        loaded (:meth:`_work_on_loaded`).
+
+        :param config: The configuration.
+        :param loop_pass: State of this pass.
+        :param stop_after_starting: As in :meth:`work_benchmark_list`.
+        :param stop_after_benchmarking: As in :meth:`work_benchmark_list`.
+        :return: False if the experiment was aborted, True otherwise.
+        """
+        # a SUT stopped between repetitions: wait until it is gone
+        if getattr(config, 'sut_removing', False):
+            if not self._sut_still_removing(config):
+                # gone: start it in the next pass, with fresh pod counts for the caps
+                loop_pass.intervals_wait = self._follow_up_wait(loop_pass.intervals_wait, f"{config.configuration} SUT removed")
+            return True
+        if not config.status.sut_running():
+            return self._work_on_sut_not_running(config, loop_pass)
+        # check if loading is done
+        config.loader.check()
+        if self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
+            return False
+        self._note_image_pull_waits(config)
+        if not config.loading_started and not self._start_loading_when_ready(config):
+            return True
+        # a load that ended before it ran (start_exec: refused -xld, failed upload) counts
+        # as finished, so abort here, before a benchmark starts against an empty database
+        if config.loading_failed_fatal and self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
+            return False
+        if config.loading_finished and self._has_rounds_left(config) and self._waits_for_monitoring(config):
+            return True
+        self._store_init_job_pods(config)
+        if self.tenant_per == 'container' and not config.loading_finished:
+            self._start_tenant_phase(config)
+        if config.loading_finished:
+            self._work_on_loaded(config, loop_pass, stop_after_starting, stop_after_benchmarking)
+        else:
+            self._print_loading_progress(config)
+        return True
+
+    def _work_on_sut_not_running(self, config, loop_pass: LoopPass) -> bool:
+        """Start the SUT of a configuration, if no cap holds it back.
+
+        :param config: The configuration, whose SUT does not run.
+        :param loop_pass: State of this pass; counts the started SUT.
+        :return: False if the experiment was aborted, True otherwise.
+        """
+        if self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
+            return False
+        if config.experiment_done:
+            return True
+        if config.status.sut_pending():
+            print(f"{config.configuration:30s}: is pending")
+            return True
+        if self._sut_slot_free(config, loop_pass):
+            print(f"{config.configuration:30s}: will start now")
+            if not self._start_sut_or_abort(config):
+                return False
+            loop_pass.count_started_sut(config)
+        return True
+
+    def _sut_slot_free(self, config, loop_pass: LoopPass) -> bool:
+        """Whether a configuration may start its SUT now: ``-mse``, ``-ms`` and ``max_sut_dbms`` are checked.
+
+        Every cap that holds it back is printed.
+
+        :param config: The configuration.
+        :param loop_pass: State of this pass, with the SUT pods counted at its start and started in it.
+        """
+        pods = loop_pass.pods
+        free = True
+        if self.max_sut is not None:
+            if pods['experiment_running'] + pods['experiment_pending'] >= self.max_sut:
+                print(f"{config.configuration:30s}: has to wait - {pods['experiment_running']} running and {pods['experiment_pending']} pending pods: max is {self.max_sut} pods per experiment")
+                free = False
+        if self.cluster.max_sut is not None:
+            if pods['cluster_running'] + pods['cluster_pending'] >= self.cluster.max_sut:
+                print(f"{config.configuration:30s}: has to wait - {pods['cluster_running']} running and {pods['cluster_pending']} pending pods: max is {self.cluster.max_sut} pods per cluster")
+                free = False
+        if config.max_sut_dbms is not None:
+            dbms_type = config.docker
+            num_running_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Running'))
+            num_pending_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Pending'))
+            if num_running_dbms + num_pending_dbms + loop_pass.pending_dbms.get(dbms_type, 0) >= config.max_sut_dbms:
+                print(f"{config.configuration:30s}: has to wait - {num_running_dbms} running and {num_pending_dbms} pending pods of dbms {dbms_type}: max is {config.max_sut_dbms} pods per dbms")
+                free = False
+        return free
+
+    def _waits_for_monitoring(self, config) -> bool:
+        """Start the monitoring of a configuration that needs it and does not have it yet.
+
+        :param config: The configuration.
+        :return: True while the configuration waits for its monitoring.
+        """
+        if not config.monitoring_active or config.status.monitoring_running():
+            return False
+        print(f"{config.configuration:30s}: waits for monitoring")
+        if not config.status.monitoring_pending():
+            config.lifecycle.start_monitoring()
+        return True
+
+    def _waits_for_health(self, config, ready: str = '') -> bool:
+        """Whether a running SUT, or one of its workers, has not passed its health check yet.
+
+        :param config: The configuration.
+        :param ready: Printed for a healthy running SUT, if given.
+        :return: True while the configuration waits for a health check.
+        """
+        if config.status.sut_running():
+            if not config.status.sut_healthy():
+                print(f"{config.configuration:30s}: waits for health check to succeed")
+                return True
+            if not config.status.workers_healthy():
+                print(f"{config.configuration:30s}: waits for health check of workers to succeed")
+                return True
+            if ready:
+                print(f"{config.configuration:30s}: {ready}")
+        return False
+
+    @staticmethod
+    def _delay_prepare(config) -> int:
+        """Seconds a started SUT gets before it is loaded or benchmarked (``delay_prepare`` of the DBMS, default 60).
+
+        :param config: The configuration.
+        """
+        delay = 60
+        if 'delay_prepare' in config.dockertemplate:
+            # config demands other delay
+            delay = config.dockertemplate['delay_prepare']
+        return delay
+
+    def _start_loading_when_ready(self, config) -> bool:
+        """Start loading a configuration once its monitoring, health checks and delay allow it.
+
+        :param config: The configuration, not loading yet.
+        :return: True if loading started (or the tenant is ready for it), False while it waits.
+        """
+        if self._has_rounds_left(config) and self._waits_for_monitoring(config):
+            return False
+        if self._waits_for_health(config, ready="is not loaded yet"):
+            return False
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if config.loading_after_time is not None:
+            if now < config.loading_after_time:
+                print("{:30s}: will start loading but not before {}".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
+                return False
+        else:
+            delay = self._delay_prepare(config)
+            if delay > 0:
+                config.loading_after_time = now + timedelta(seconds=delay)
+                print("{:30s}: will start loading but not before {} (that is in {} secs)".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
+                return False
+        if self.tenant_per == 'container':
+            # this container has to wait for others
+            config.tenant_ready_to_load = True
+        else:
+            self._start_loader(config)
+        return True
+
+    @staticmethod
+    def _start_loader(config) -> None:
+        """Run the loading scripts of a configuration and, if it has them, start its loader pods.
+
+        :param config: The configuration.
+        """
+        if config.loading_active:
+            config.loader.start_exec()
+            config.loader.start_pod(parallelism=config.num_loading, num_pods=config.num_loading_pods)
+        else:
+            config.loader.start_exec()
+
+    def _store_init_job_pods(self, config) -> None:
+        """Store logs and description of the init job pods of a configuration that succeeded.
+
+        :param config: The configuration.
+        """
+        pods = self.cluster.get_job_pods(app=self.cluster.appname, component='init', experiment=self.code, configuration=config.configuration)
+        for pod in pods:
+            status = self.cluster.get_pod_status(pod)
+            self.cluster.logger.debug(f"Pod {pod} has status {status}")
+            if status == "Succeeded":
+                self.cluster.logger.debug(f"Store logs of starter job pod {pod}")
+                self.cluster.store_pod_log(pod_name=pod)
+                if not self.cluster.pod_description_exists(pod_name=pod):
+                    self.cluster.logger.debug(f"Store description of pod {pod}")
+                    self.cluster.store_pod_description(pod_name=pod)
+
+    def _start_tenant_phase(self, config) -> None:
+        """Container tenancy: start loading, or indexing, of all tenants once every tenant is ready for it.
+
+        :param config: A tenant whose loading has not finished: loading starts
+            unless it has started, otherwise indexing, unless it has started.
+        """
+        if not config.tenant_started_to_load:
+            if all(config_tmp.tenant_ready_to_load for config_tmp in self.configurations):
+                self._start_tenants_loading()
+        elif not config.tenant_started_to_index:
+            if all(config_tmp.tenant_ready_to_index for config_tmp in self.configurations):
+                self._start_tenants_indexing()
+
+    def _start_tenants_loading(self) -> None:
+        """Container tenancy: set the experiment-wide loader counters and start loading all tenants."""
+        print("#### Starting to load")
+        # Initialize experiment-level loader counter to total loading pods
+        # across all configurations (count-down to zero). A configuration
+        # with several parallel loader entries (experiment_dict['loader'])
+        # contributes the sum of all its entries' pod counts, not just the
+        # primary entry's num_loading_pods.
+        total_loading_pods = sum(
+            (sum(
+                entry.get('num_pods', entry.get('parallelism', 1))
+                for entry in config_tmp.experiment_dict['loader']
+            ) if config_tmp.experiment_dict['loader'] else config_tmp.num_loading_pods)
+            for config_tmp in self.configurations
+            if config_tmp.loading_active
+        )
+        app_name = self.cluster.appname
+        exp_loader_key = f'{app_name}-loader-podcount-exp-{self.code}'
+        self.cluster.set_pod_counter(queue=exp_loader_key, value=total_loading_pods)
+        exp_gen_key = f'{app_name}-generator-podcount-exp-{self.code}'
+        self.cluster.set_pod_counter(queue=exp_gen_key, value=total_loading_pods)
+        for config_tmp in self.configurations:
+            config_tmp.tenant_started_to_load = True
+            self._start_loader(config_tmp)
+
+    def _start_tenants_indexing(self) -> None:
+        """Container tenancy: run the index scripts of all tenants."""
+        print("#### Starting to index")
+        for config_tmp in self.configurations:
+            config_tmp.tenant_started_to_index = True
+            try:
+                config_tmp.loader.load_data(scripts=config_tmp.indexscript, time_offset=config_tmp.time_loading, time_start_int=config_tmp.time_loading_start, script_type='index')
+            except RuntimeError as exc:
+                print(f"{config_tmp.configuration:30s}: index script upload failed: {exc}")
+                config_tmp.loading_finished = True
+                config_tmp.loading_active = False
+
+    def _print_loading_progress(self, config) -> None:
+        """Print that a configuration is loading, with the parallel loading jobs done if it has several.
+
+        :param config: The configuration.
+        """
+        progress = ""
+        if len(config.experiment_dict['loader']) > 1:
+            sut_labels = self.cluster.get_pods_labels(
+                app=self.cluster.appname, component='sut',
+                experiment=self.code, configuration=config.configuration)
+            if len(sut_labels) > 0:
+                labels = next(iter(sut_labels.values()))
+                num_data_jobs = labels.get('num_data_jobs')
+                num_data_jobs_ready = labels.get('num_data_jobs_ready', '0')
+                if num_data_jobs:
+                    progress = f" ({num_data_jobs_ready}/{num_data_jobs} parallel loading jobs done)"
+        print(f"{config.configuration:30s}: is loading{progress}")
+
+    def _waits_before_benchmarking(self, config) -> bool:
+        """Whether a loaded configuration waits before its first round: a SUT started from a PVC gets ``delay_prepare``.
+
+        :param config: The configuration, loaded.
+        :return: True while it waits.
+        """
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if config.loading_after_time is None:
+            # we have started from PVC
+            delay = self._delay_prepare(config)
+            if delay > 0:
+                config.loading_after_time = now + timedelta(seconds=delay)
+                print("{:30s}: will start benchmarking but not before {} (that is in {} secs)".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
+                return True
+        elif not now >= config.loading_after_time:
+            # system might not be ready yet
+            print("{:30s}: will start benchmarking but not before {}".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
+            return True
+        return False
+
+    def _work_on_loaded(self, config, loop_pass: LoopPass, stop_after_starting: bool, stop_after_benchmarking: bool) -> None:
+        """Start the next benchmark round of a loaded configuration, or end its repetition after the last one.
+
+        :param config: The configuration, loaded.
+        :param loop_pass: State of this pass; collects the round submissions.
+        :param stop_after_starting: As in :meth:`work_benchmark_list`.
+        :param stop_after_benchmarking: As in :meth:`work_benchmark_list`.
+        """
+        if self._waits_for_health(config):
+            return
+        if self._waits_before_benchmarking(config):
+            return
+        if self._has_rounds_left(config) and self._waits_for_monitoring(config):
+            return
+        app = self.cluster.appname
+        if self._has_active_jobs(config, loop_pass):
+            return
+        if config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]):
+            if self.tenant_per == 'container':
+                # a container tenant starts a round, and its reset, only together
+                # with the other tenants: released after this loop
+                loop_pass.tenants_ready[config.configuration] = self._next_round_position(config)
+                return
+            # experiment dict path: submit all parallel entries in this client round
+            loop_pass.submissions.append(self._queue_round(config, app, loop_pass.submit_batch))
+            loop_pass.benchmark_submitted = True
+        elif not config.experiment_dict["benchmarker"] and len(config.benchmark_list) > 0:
+            loop_pass.submissions.append(self._queue_legacy_round(config, app, loop_pass.submit_batch))
+            loop_pass.benchmark_submitted = True
+        elif not self._leaves_sut_running(config, stop_after_starting, stop_after_benchmarking):
+            self._stop_repetition(config)
+        else:
+            self._keep_sut(config)
+
+    def _has_active_jobs(self, config, loop_pass: LoopPass) -> bool:
+        """Whether benchmarker jobs of a configuration are still listed; a round that did not start is skipped.
+
+        Defers benchmark submission and stop_sut() while any jobs exist,
+        whether still running or succeeded-but-not-yet-cleaned-up.
+        end_benchmarking() runs after the pass (:meth:`_end_jobs_of_pass`);
+        stop_sut() must not fire until it has processed all completed jobs
+        and deleted them.
+
+        :param config: The configuration.
+        :param loop_pass: State of this pass; a skipped round shortens its wait.
+        """
+        # jobs already ended and deleted by this process may still be listed
+        active_jobs = [
+            job for job in (self.cluster.get_jobs(self.cluster.appname, 'benchmarker', self.code, configuration=config.configuration) or [])
+            if job not in self._ended_jobs()]
+        if not active_jobs:
+            return False
+        if any(not self.cluster.get_job_status(j) for j in active_jobs):
+            if self._skip_benchmark_round_if_not_started(config, active_jobs, datetime.now(timezone.utc).replace(tzinfo=None)):
+                loop_pass.intervals_wait = self._follow_up_wait(loop_pass.intervals_wait, f"{config.configuration} round skipped")
+                return True
+            print(f"{config.configuration:30s}: has running benchmarks")
+        return True
+
+    def _queue_legacy_round(self, config, app: str, submit_batch: MetricFetchBatch) -> functools.partial:
+        """Set the pod counters of a configuration's next round and return its submission (legacy ``benchmark_list`` path).
+
+        :param config: The configuration; its ``benchmark_list`` holds the parallelism of the next round.
+        :param app: App name of the cluster, part of the counter keys.
+        :param submit_batch: Batch for the loading-metric fetches.
+        :return: The submission step.
+        :rtype: functools.partial
+        """
+        parallelism = config.benchmark_list.pop(0)
+        client = str(config.client)
+        experiment_run = str(config.num_experiment_to_apply_done + 1)
+        config.client = config.client+1
+        is_first_in_round = config.client > self.client
+        if is_first_in_round:
+            # this is the first instance of the next benchmark run
+            print("{:30s}: Reset experiment counter. This is first run of client number {}.".format("Experiment", config.client-1))
+            self.client = config.client
+        # Initialize round counter for this config (always, per-config key).
+        round_counter_key = f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-{config.configuration}-{self.code}'
+        self.cluster.set_pod_counter(queue=round_counter_key, value=parallelism)
+        if is_first_in_round and self.tenant_per == 'container':
+            # Container tenancy uses experiment_dict; this legacy path
+            # falls back to the current config's parallelism only.
+            exp_bm_key = f'{app}-benchmarker-podcount-exp-{self.code}'
+            self.cluster.set_pod_counter(queue=exp_bm_key, value=parallelism)
+            print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format("Experiment", exp_bm_key, parallelism))
+        print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of {config.num_experiment_to_apply}. This will be client {client}")
+        benchmarking_parameters = None
+        if len(config.benchmarking_parameters_list) > 0:
+            benchmarking_parameters = config.benchmarking_parameters_list.pop(0)
+        return functools.partial(
+            self._submit_legacy_round, config, parallelism, benchmarking_parameters,
+            experiment_run, client, round_counter_key, submit_batch)
+
+    def _sut_pods_with_containers(self, config) -> list:
+        """The pods of a configuration's SUT, each with the containers of its manifest.
+
+        The pods of the SUT's Deployments, StatefulSets and Jobs, each with
+        the containers and init containers of its manifest (``deployment_infos``).
+
+        :param config: The configuration.
+        :return: ``(pod, info)`` pairs.
+        :rtype: list
+        """
+        app = self.cluster.appname
+        infos = config.deployment_infos
+        pods_with_containers = []
+        for deployment, info in infos.get('deployment', {}).items():
+            for pod in self.cluster.get_pods(app, deployment, self.code, config.configuration):
+                pods_with_containers.append((pod, info))
+        # a Job's pods carry the component label of a StatefulSet (e.g. CockroachDB's
+        # cluster-init job, component=worker): found by the Job's name, they are kept
+        # out of the StatefulSet's pods
+        job_pods = []
+        for info in infos.get('job', {}).values():
+            for pod in self.cluster.get_job_pods(app=app, experiment=self.code, configuration=config.configuration, jobname=info['name']) or []:
+                job_pods.append((pod, info))
+        job_pod_names = {pod for pod, _ in job_pods}
+        for statefulset, info in infos.get('statefulset', {}).items():
+            for pod in config.get_worker_pods(component=statefulset):
+                if pod not in job_pod_names:
+                    pods_with_containers.append((pod, info))
+        pods_with_containers.extend(job_pods)
+        return pods_with_containers
+
+    def _store_sut_logs(self, config) -> None:
+        """Store logs, previous logs, descriptions and restarts of the SUT pods at the end of a repetition.
+
+        :param config: The configuration.
+        """
+        number = config.num_experiment_to_apply_done+1
+        pod_restarts: dict[str, dict] = {}
+        for pod, info in self._sut_pods_with_containers(config):
+            for container in info.get('containers', []) + info.get('init_containers', []):
+                self.cluster.store_pod_log(pod, container, number=number)
+            # one read of the restart counts for the previous logs, the summary and the snapshot
+            # None (unknown) is kept as unknown: "" and {} in the summary and snapshot
+            per_container = self.cluster.get_pod_restart_counts(pod) or {}
+            self.cluster.store_previous_pod_logs(pod, number=number, counts=per_container)
+            if not self.cluster.pod_description_exists(pod_name=pod):
+                self.cluster.logger.debug(f"Store description of pod {pod}")
+                self.cluster.store_pod_description(pod_name=pod, number=number)
+            restarts = config.host.get_host_restarts(pod, counts=per_container)
+            pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
+                restarts, per_container, uid=self.cluster.get_pod_uid(pod))
+            summary = sut_restarts.format_restart_summary(restarts, per_container)
+            print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
+        restarts_filename = self.result_filename_local(
+            f"bexhoma-sut-{config.configuration}-{self.code}-{number}-restarts.json".lower())
+        with open(restarts_filename, 'w') as _f:
+            json.dump(pod_restarts, _f, indent=2)
+
+    def _stop_repetition(self, config) -> None:
+        """End a repetition of a configuration: store the SUT's logs, stop it, and prepare the next repetition.
+
+        :param config: The configuration, with all rounds of the repetition done.
+        """
+        if getattr(getattr(self, 'args', None), 'mode', None) == 'load':
+            # load-only: no benchmarker job ever runs, so register the connection,
+            # create /results/{code}, upload configs and fetch loading metrics here
+            connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-1').lower()
+            config.runner.run_pod(connection=connection, configuration=config.configuration, client='1', parallelism=1, only_prepare=True)
+        print(f"{config.configuration:30s}: can be stopped")
+        self._store_sut_logs(config)
+        config.lifecycle.stop_sut()
+        config.num_experiment_to_apply_done = config.num_experiment_to_apply_done + 1
+        if config.num_experiment_to_apply_done < config.num_experiment_to_apply:
+            # the loop waits for the removal and serves the others meanwhile
+            self._prepare_next_repetition(config)
+        else:
+            config.experiment_done = True
+
+    def _keep_sut(self, config) -> None:
+        """End the last repetition of a configuration with its SUT left running, and note how to reach it.
+
+        :param config: The configuration, with all rounds done.
+        """
+        print(f"{config.configuration:30s}: can be stopped, but we leave it running")
+        command = config.lifecycle.generate_port_forward()
+        if 'sut_service' not in self.workload:
+            self.workload['sut_service'] = dict()
+        self.workload['sut_service'][config.configuration] = config.get_service_sut(config.configuration)
+        print(f"{config.configuration:30s}: Ready: {command}")
+        if config.client == 1 and config.num_experiment_to_apply_done < config.num_experiment_to_apply:
+            client = str(config.client)
+            config.client = config.client+1
+            if config.num_experiment_to_apply > 1:
+                connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-'+client).lower()
             else:
-                self._follow_up_waits_in_a_row = 0
-            # a step of this pass may shorten the next wait (see _follow_up_wait())
-            intervals_wait = intervals
-            pass_started = time.monotonic()
-            pass_calls_started = CALL_STATS.snapshot()
-            if self.max_experiment_minutes is not None:
-                elapsed_minutes = (datetime.now(timezone.utc).replace(tzinfo=None) - experiment_start_time).total_seconds() / SECONDS_PER_MINUTE
-                if elapsed_minutes >= self.max_experiment_minutes:
-                    print("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing all components".format("Experiment", self.max_experiment_minutes, elapsed_minutes))
-                    self._record_runtime_failure(
-                        f"Experiment ended by --experiment-timeout after {self.max_experiment_minutes} minutes")
-                    self.remove_experiment()
-                    return
-            _benchmark_just_submitted = False
-            # count number of running and pending pods
-            num_pods_running_experiment = len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Running'))
-            num_pods_pending_experiment = len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Pending'))
-            num_pods_running_cluster = len(self.cluster.get_pods(app=self.appname, component='sut', status='Running'))
-            num_pods_pending_cluster = len(self.cluster.get_pods(app=self.appname, component='sut', status='Pending'))
-            # track optimistic in-pass pending counts per DBMS type (reset each loop iteration)
-            num_pods_pending_dbms: dict[str, int] = {}
-            # metric fetches of all configurations of this pass run together, in parallel
-            submit_batch = MetricFetchBatch()
-            # job submissions of this pass, run side by side after the loop (_submit_round())
-            submissions: list = []
-            # container tenants ready in this pass for their next round: name -> (run, client)
-            tenants_ready: dict[str, tuple[int, int]] = {}
-            for config in self.configurations:
-                # a SUT stopped between repetitions: wait until it is gone
-                if getattr(config, 'sut_removing', False):
-                    if not self._sut_still_removing(config):
-                        # gone: start it in the next pass, with fresh pod counts for the caps
-                        intervals_wait = self._follow_up_wait(intervals_wait, f"{config.configuration} SUT removed")
-                    continue
-                # check if sut is running
-                if not config.status.sut_running():
-                    if self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
-                        return
-                    if not config.experiment_done:
-                        if not config.status.sut_pending():
-                            we_can_start_new_sut = True
-                            if self.max_sut is not None:
-                                if num_pods_running_experiment + num_pods_pending_experiment >= self.max_sut:
-                                    print(f"{config.configuration:30s}: has to wait - {num_pods_running_experiment} running and {num_pods_pending_experiment} pending pods: max is {self.max_sut} pods per experiment")
-                                    we_can_start_new_sut = False
-                            if self.cluster.max_sut is not None:
-                                if num_pods_running_cluster + num_pods_pending_cluster >= self.cluster.max_sut:
-                                    print(f"{config.configuration:30s}: has to wait - {num_pods_running_cluster} running and {num_pods_pending_cluster} pending pods: max is {self.cluster.max_sut} pods per cluster")
-                                    we_can_start_new_sut = False
-                            if config.max_sut_dbms is not None:
-                                dbms_type = config.docker
-                                num_running_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Running'))
-                                num_pending_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Pending'))
-                                num_pending_dbms_this_pass = num_pods_pending_dbms.get(dbms_type, 0)
-                                if num_running_dbms + num_pending_dbms + num_pending_dbms_this_pass >= config.max_sut_dbms:
-                                    print(f"{config.configuration:30s}: has to wait - {num_running_dbms} running and {num_pending_dbms} pending pods of dbms {dbms_type}: max is {config.max_sut_dbms} pods per dbms")
-                                    we_can_start_new_sut = False
-                            if we_can_start_new_sut:
-                                print(f"{config.configuration:30s}: will start now")
-                                if not self._start_sut_or_abort(config):
-                                    return
-                                num_pods_pending_experiment += 1
-                                num_pods_pending_cluster += 1
-                                if config.max_sut_dbms is not None:
-                                    dbms_type = config.docker
-                                    num_pods_pending_dbms[dbms_type] = num_pods_pending_dbms.get(dbms_type, 0) + 1
-                        else:
-                            print(f"{config.configuration:30s}: is pending")
-                    continue
-                # check if loading is done
-                config.loader.check()
-                if self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
-                    return
-                self._note_image_pull_waits(config)
-                # start loading
-                if not config.loading_started:
-                    # check if monitoring has started
-                    _has_benchmarks = (
-                        (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-                        or len(config.benchmark_list) > 0
-                    )
-                    if _has_benchmarks:
-                        if config.monitoring_active and not config.status.monitoring_running():
-                            print(f"{config.configuration:30s}: waits for monitoring")
-                            if not config.status.monitoring_pending():
-                                config.lifecycle.start_monitoring()
-                            continue
-                    # check if SUT is healthy
-                    if config.status.sut_running():
-                        if not config.status.sut_healthy():
-                            # we wait for health check
-                            print(f"{config.configuration:30s}: waits for health check to succeed")
-                            continue
-                        if not config.status.workers_healthy():
-                            # we wait for health check
-                            print(f"{config.configuration:30s}: waits for health check of workers to succeed")
-                            continue
-                        print(f"{config.configuration:30s}: is not loaded yet")
-                    now = datetime.now(timezone.utc).replace(tzinfo=None)
-                    if config.loading_after_time is not None:
-                        if now >= config.loading_after_time:
-                            if self.tenant_per == 'container':
-                                # this container has to wait for others
-                                config.tenant_ready_to_load = True
-                            else:
-                                if config.loading_active:
-                                    config.loader.start_exec()
-                                    config.loader.start_pod(parallelism=config.num_loading, num_pods=config.num_loading_pods)
-                                else:
-                                    config.loader.start_exec()
-                        else:
-                            print("{:30s}: will start loading but not before {}".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
-                            continue
-                    else:
-                        delay = 60
-                        if 'delay_prepare' in config.dockertemplate:
-                            # config demands other delay
-                            delay = config.dockertemplate['delay_prepare']
-                        if delay > 0:
-                            config.loading_after_time = now + timedelta(seconds=delay)
-                            print("{:30s}: will start loading but not before {} (that is in {} secs)".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
-                            continue
-                        else:
-                            # start loading now
-                            if self.tenant_per == 'container':
-                                # this container has to wait for others
-                                config.tenant_ready_to_load = True
-                            else:
-                                if config.loading_active:
-                                    config.loader.start_exec()
-                                    config.loader.start_pod(parallelism=config.num_loading, num_pods=config.num_loading_pods)
-                                else:
-                                    config.loader.start_exec()
-                # a load that ended before it ran (start_exec: refused -xld, failed upload) counts
-                # as finished, so abort here, before a benchmark starts against an empty database
-                if config.loading_failed_fatal and self._abort_loading_if_needed(config, datetime.now(timezone.utc).replace(tzinfo=None)):
-                    return
-                _has_benchmarks = (
-                    (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-                    or len(config.benchmark_list) > 0
-                )
-                if config.loading_finished and _has_benchmarks:
-                    if config.monitoring_active and not config.status.monitoring_running():
-                        print(f"{config.configuration:30s}: waits for monitoring")
-                        if not config.status.monitoring_pending():
-                            config.lifecycle.start_monitoring()
-                        continue
-                # store logs of successful init job pods
-                #print("{:30s}: looking for completed startup pods".format(config.configuration))
-                app = self.cluster.appname
-                component = 'init'
-                pods = self.cluster.get_job_pods(app=app, component=component, experiment=self.code, configuration=config.configuration)
-                for pod in pods:
-                    status = self.cluster.get_pod_status(pod)
-                    self.cluster.logger.debug(f"Pod {pod} has status {status}")
-                    if status == "Succeeded":
-                        self.cluster.logger.debug(f"Store logs of starter job pod {pod}")
-                        self.cluster.store_pod_log(pod_name=pod)
-                        if not self.cluster.pod_description_exists(pod_name=pod):
-                            self.cluster.logger.debug(f"Store description of pod {pod}")
-                            self.cluster.store_pod_description(pod_name=pod)
-                if self.tenant_per == 'container' and not config.loading_finished:
-                    # can we start loading (all tenants/containers are ready)?
-                    if not config.tenant_started_to_load:
-                        ready = True
-                        for config_tmp in self.configurations:
-                            ready = ready and config_tmp.tenant_ready_to_load
-                        if ready:
-                            print("#### Starting to load")
-                            # Initialize experiment-level loader counter to total loading pods
-                            # across all configurations (count-down to zero). A configuration
-                            # with several parallel loader entries (experiment_dict['loader'])
-                            # contributes the sum of all its entries' pod counts, not just the
-                            # primary entry's num_loading_pods.
-                            total_loading_pods = sum(
-                                (sum(
-                                    entry.get('num_pods', entry.get('parallelism', 1))
-                                    for entry in config_tmp.experiment_dict['loader']
-                                ) if config_tmp.experiment_dict['loader'] else config_tmp.num_loading_pods)
-                                for config_tmp in self.configurations
-                                if config_tmp.loading_active
-                            )
-                            app_name = self.cluster.appname
-                            exp_loader_key = f'{app_name}-loader-podcount-exp-{self.code}'
-                            self.cluster.set_pod_counter(queue=exp_loader_key, value=total_loading_pods)
-                            exp_gen_key = f'{app_name}-generator-podcount-exp-{self.code}'
-                            self.cluster.set_pod_counter(queue=exp_gen_key, value=total_loading_pods)
-                            for config_tmp in self.configurations:
-                                config_tmp.tenant_started_to_load = True
-                                if config_tmp.loading_active:
-                                    config_tmp.loader.start_exec()
-                                    config_tmp.loader.start_pod(parallelism=config_tmp.num_loading, num_pods=config_tmp.num_loading_pods)
-                                else:
-                                    config_tmp.loader.start_exec()
-                    elif not config.tenant_started_to_index:
-                        ready = True
-                        for config_tmp in self.configurations:
-                            ready = ready and config_tmp.tenant_ready_to_index
-                        if ready:
-                            print("#### Starting to index")
-                            for config_tmp in self.configurations:
-                                config_tmp.tenant_started_to_index = True
-                                try:
-                                    config_tmp.loader.load_data(scripts=config_tmp.indexscript, time_offset=config_tmp.time_loading, time_start_int=config_tmp.time_loading_start, script_type='index')
-                                except RuntimeError as exc:
-                                    print(f"{config_tmp.configuration:30s}: index script upload failed: {exc}")
-                                    config_tmp.loading_finished = True
-                                    config_tmp.loading_active = False
-                # start benchmarking, if loading is done and monitoring is ready
-                if config.loading_finished:
-                    now = datetime.now(timezone.utc).replace(tzinfo=None)
-                    # check if SUT is healthy
-                    if config.status.sut_running():
-                        if not config.status.sut_healthy():
-                            # we wait for health check
-                            print(f"{config.configuration:30s}: waits for health check to succeed")
-                            continue
-                        if not config.status.workers_healthy():
-                            # we wait for health check
-                            print(f"{config.configuration:30s}: waits for health check of workers to succeed")
-                            continue
-                    # when loaded from PVC, system may not be ready yet
-                    if config.loading_after_time is None:
-                        # we have started from PVC
-                        delay = 60
-                        if 'delay_prepare' in config.dockertemplate:
-                            # config demands other delay
-                            delay = config.dockertemplate['delay_prepare']
-                        if delay > 0:
-                            config.loading_after_time = now + timedelta(seconds=delay)
-                            print("{:30s}: will start benchmarking but not before {} (that is in {} secs)".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S'), delay))
-                            continue
-                    elif not now >= config.loading_after_time:
-                        # system might not be ready yet
-                        print("{:30s}: will start benchmarking but not before {}".format(config.configuration, config.loading_after_time.strftime('%Y-%m-%d %H:%M:%S')))
-                        continue
-                    # still benchmarks: check loading
-                    _use_experiment_dict = bool(config.experiment_dict["benchmarker"])
-                    _has_more_rounds = (
-                        (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-                        or len(config.benchmark_list) > 0
-                    )
-                    if _has_more_rounds:
-                        if config.monitoring_active and not config.status.monitoring_running():
-                            print(f"{config.configuration:30s}: waits for monitoring")
-                            if not config.status.monitoring_pending():
-                                config.lifecycle.start_monitoring()
-                            continue
-                    app = self.cluster.appname
-                    component = 'benchmarker'
-                    # Defer benchmark submission and stop_sut() while any jobs exist,
-                    # whether still running or succeeded-but-not-yet-cleaned-up.
-                    # end_benchmarking() runs in the second loop below; stop_sut() must
-                    # not fire until that loop has processed all completed jobs and
-                    # deleted them, so we continue here for any non-empty job list.
-                    # jobs already ended and deleted by this process may still be listed
-                    _active_jobs = [
-                        job for job in (self.cluster.get_jobs(app, component, self.code, configuration=config.configuration) or [])
-                        if job not in self._ended_jobs()]
-                    if _active_jobs:
-                        if any(not self.cluster.get_job_status(j) for j in _active_jobs):
-                            if self._skip_benchmark_round_if_not_started(config, _active_jobs, datetime.now(timezone.utc).replace(tzinfo=None)):
-                                intervals_wait = self._follow_up_wait(intervals_wait, f"{config.configuration} round skipped")
-                                continue
-                            print(f"{config.configuration:30s}: has running benchmarks")
-                        continue
-                    if _use_experiment_dict and config.client <= len(config.experiment_dict["benchmarker"]):
-                        if self.tenant_per == 'container':
-                            # a container tenant starts a round, and its reset, only together
-                            # with the other tenants: released after this loop
-                            tenants_ready[config.configuration] = self._next_round_position(config)
-                            continue
-                        # experiment dict path: submit all parallel entries in this client round
-                        submissions.append(self._queue_round(config, app, submit_batch))
-                        _benchmark_just_submitted = True
-                    elif not _use_experiment_dict and len(config.benchmark_list) > 0:
-                        # legacy benchmark_list path
-                        parallelism = config.benchmark_list.pop(0)
-                        client = str(config.client)
-                        experiment_run = str(config.num_experiment_to_apply_done + 1)
-                        config.client = config.client+1
-                        is_first_in_round = config.client > self.client
-                        if is_first_in_round:
-                            # this is the first instance of the next benchmark run
-                            print("{:30s}: Reset experiment counter. This is first run of client number {}.".format("Experiment", config.client-1))
-                            self.client = config.client
-                        # Initialize round counter for this config (always, per-config key).
-                        round_counter_key = f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-{config.configuration}-{self.code}'
-                        self.cluster.set_pod_counter(queue=round_counter_key, value=parallelism)
-                        if is_first_in_round and self.tenant_per == 'container':
-                            # Container tenancy uses experiment_dict; this legacy path
-                            # falls back to the current config's parallelism only.
-                            exp_bm_key = f'{app}-benchmarker-podcount-exp-{self.code}'
-                            self.cluster.set_pod_counter(queue=exp_bm_key, value=parallelism)
-                            print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format("Experiment", exp_bm_key, parallelism))
-                        print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of {config.num_experiment_to_apply}. This will be client {client}")
-                        benchmarking_parameters = None
-                        if len(config.benchmarking_parameters_list) > 0:
-                            benchmarking_parameters = config.benchmarking_parameters_list.pop(0)
-                        submissions.append(functools.partial(
-                            self._submit_legacy_round, config, parallelism, benchmarking_parameters,
-                            experiment_run, client, round_counter_key, submit_batch))
-                        _benchmark_just_submitted = True
-                    else:
-                        # no list element left
-                        if not self._leaves_sut_running(config, stop_after_starting, stop_after_benchmarking):
-                            if getattr(getattr(self, 'args', None), 'mode', None) == 'load':
-                                # load-only: no benchmarker job ever runs, so register the connection,
-                                # create /results/{code}, upload configs and fetch loading metrics here
-                                connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-1').lower()
-                                config.runner.run_pod(connection=connection, configuration=config.configuration, client='1', parallelism=1, only_prepare=True)
-                            print(f"{config.configuration:30s}: can be stopped")
-                            app = self.cluster.appname
-                            pod_restarts: dict[str, dict] = {}
-                            # the pods of the SUT's Deployments, StatefulSets and Jobs, each with the containers
-                            # and init containers of its manifest (deployment_infos)
-                            infos = config.deployment_infos
-                            pods_with_containers = []
-                            for deployment, info in infos.get('deployment', {}).items():
-                                for pod in self.cluster.get_pods(app, deployment, self.code, config.configuration):
-                                    pods_with_containers.append((pod, info))
-                            # a Job's pods carry the component label of a StatefulSet (e.g. CockroachDB's
-                            # cluster-init job, component=worker): found by the Job's name, they are kept
-                            # out of the StatefulSet's pods
-                            job_pods = []
-                            for info in infos.get('job', {}).values():
-                                for pod in self.cluster.get_job_pods(app=app, experiment=self.code, configuration=config.configuration, jobname=info['name']) or []:
-                                    job_pods.append((pod, info))
-                            job_pod_names = {pod for pod, _ in job_pods}
-                            for statefulset, info in infos.get('statefulset', {}).items():
-                                for pod in config.get_worker_pods(component=statefulset):
-                                    if pod not in job_pod_names:
-                                        pods_with_containers.append((pod, info))
-                            pods_with_containers.extend(job_pods)
-                            for pod, info in pods_with_containers:
-                                for container in info.get('containers', []) + info.get('init_containers', []):
-                                    self.cluster.store_pod_log(pod, container, number=config.num_experiment_to_apply_done+1)
-                                # one read of the restart counts for the previous logs, the summary and the snapshot
-                                per_container = self.cluster.get_pod_restart_counts(pod)
-                                self.cluster.store_previous_pod_logs(pod, number=config.num_experiment_to_apply_done+1, counts=per_container)
-                                if not self.cluster.pod_description_exists(pod_name=pod):
-                                    self.cluster.logger.debug(f"Store description of pod {pod}")
-                                    self.cluster.store_pod_description(pod_name=pod, number=config.num_experiment_to_apply_done+1)
-                                restarts = config.host.get_host_restarts(pod, counts=per_container)
-                                pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
-                                    restarts, per_container, uid=self.cluster.get_pod_uid(pod))
-                                summary = sut_restarts.format_restart_summary(restarts, per_container)
-                                print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
-                            experiment_run = str(config.num_experiment_to_apply_done + 1)
-                            restarts_filename = self.result_filename_local(
-                                f"bexhoma-sut-{config.configuration}-{self.code}-{experiment_run}-restarts.json".lower())
-                            with open(restarts_filename, 'w') as _f:
-                                json.dump(pod_restarts, _f, indent=2)
-                            config.lifecycle.stop_sut()
-                            config.num_experiment_to_apply_done = config.num_experiment_to_apply_done + 1
-                            if config.num_experiment_to_apply_done < config.num_experiment_to_apply:
-                                # the loop waits for the removal and serves the others meanwhile
-                                self._prepare_next_repetition(config)
-                            else:
-                                config.experiment_done = True
-                        else:
-                            print(f"{config.configuration:30s}: can be stopped, but we leave it running")
-                            command = config.lifecycle.generate_port_forward()
-                            if 'sut_service' not in self.workload:
-                                self.workload['sut_service'] = dict()
-                            self.workload['sut_service'][config.configuration] = config.get_service_sut(config.configuration)
-                            print(f"{config.configuration:30s}: Ready: {command}")
-                            if config.client == 1 and config.num_experiment_to_apply_done < config.num_experiment_to_apply:
-                                client = str(config.client)
-                                config.client = config.client+1
-                                if config.num_experiment_to_apply > 1:
-                                    connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-'+client).lower()
-                                else:
-                                    connection = (config.configuration+'-'+client).lower()
-                                config.runner.run_pod(connection=connection, configuration=config.configuration, client=client, parallelism=1, only_prepare=True)
-                                config.num_experiment_to_apply_done = config.num_experiment_to_apply
-                            config.experiment_done = True
-                else:
-                    progress = ""
-                    if len(config.experiment_dict['loader']) > 1:
-                        sut_labels = self.cluster.get_pods_labels(
-                            app=self.cluster.appname, component='sut',
-                            experiment=self.code, configuration=config.configuration)
-                        if len(sut_labels) > 0:
-                            labels = next(iter(sut_labels.values()))
-                            num_data_jobs = labels.get('num_data_jobs')
-                            num_data_jobs_ready = labels.get('num_data_jobs_ready', '0')
-                            if num_data_jobs:
-                                progress = f" ({num_data_jobs_ready}/{num_data_jobs} parallel loading jobs done)"
-                    print(f"{config.configuration:30s}: is loading{progress}")
-            # queued after the loop, so that no tenant is looked at again in this pass
-            # while the jobs of its released round are not submitted yet
-            for config in self._release_tenant_rounds(tenants_ready):
-                submissions.append(self._queue_round(config, self.cluster.appname, submit_batch))
-                _benchmark_just_submitted = True
-            self._run_parallel_steps(submissions, "submitted {} benchmark rounds")
-            submit_batch.run(self.max_parallel_fetches)
-            _we_have_running_benchmarks = False
-            _we_have_incomplete_jobs = False
-            end_batch = MetricFetchBatch()
-            # files of the jobs ended in this pass, uploaded together before end_batch runs
-            end_uploads: list = []
-            # the job ends of all configurations run side by side (_end_finished_jobs())
-            for running, incomplete, ended in self._run_parallel_steps(
-                    [functools.partial(self._end_finished_jobs, config, end_batch, end_uploads)
-                     for config in self.configurations],
-                    "ended {} benchmarker jobs", count=lambda results: sum(len(ended) for _, _, ended in results)):
-                _we_have_running_benchmarks = _we_have_running_benchmarks or running
-                _we_have_incomplete_jobs = _we_have_incomplete_jobs or incomplete
-                for job in ended:
-                    # the next round needs nothing from the cluster
-                    intervals_wait = self._follow_up_wait(intervals_wait, f"{job} job ended")
-            self._upload_ended_job_files(end_uploads)
-            end_batch.run(self.max_parallel_fetches)
-            print("{:30s}: took {:.1f}s ({})".format(
-                "Loop pass", time.monotonic() - pass_started, CALL_STATS.since(pass_calls_started)))
-            if _we_have_running_benchmarks: #len(pods) == 0 and len(jobs) == 0:
-                do = False
-                # A job was submitted this iteration: the Kubernetes API may not yet
-                # return it from get_jobs(), so _we_have_incomplete_jobs would be
-                # False even though the job is actually running.  Force another pass
-                # so the new job can be observed before the termination check fires.
-                if _benchmark_just_submitted:
+                connection = (config.configuration+'-'+client).lower()
+            config.runner.run_pod(connection=connection, configuration=config.configuration, client=client, parallelism=1, only_prepare=True)
+            config.num_experiment_to_apply_done = config.num_experiment_to_apply
+        config.experiment_done = True
+
+    def _end_jobs_of_pass(self, loop_pass: LoopPass) -> tuple:
+        """End the finished benchmarker jobs of all configurations, side by side (:meth:`_end_finished_jobs`).
+
+        :param loop_pass: State of this pass; an ended job shortens its wait.
+        :return: ``(running, incomplete)``: a benchmarker job is listed, a job has not succeeded yet.
+        :rtype: tuple
+        """
+        running = False
+        incomplete = False
+        end_batch = MetricFetchBatch()
+        # files of the jobs ended in this pass, uploaded together before end_batch runs
+        end_uploads: list = []
+        for job_running, job_incomplete, ended in self._run_parallel_steps(
+                [functools.partial(self._end_finished_jobs, config, end_batch, end_uploads)
+                 for config in self.configurations],
+                "ended {} benchmarker jobs", count=lambda results: sum(len(ended) for _, _, ended in results)):
+            running = running or job_running
+            incomplete = incomplete or job_incomplete
+            for job in ended:
+                # the next round needs nothing from the cluster
+                loop_pass.intervals_wait = self._follow_up_wait(loop_pass.intervals_wait, f"{job} job ended")
+        self._upload_ended_job_files(end_uploads)
+        end_batch.run(self.max_parallel_fetches)
+        return running, incomplete
+
+    def _loop_goes_on(self, running: bool, incomplete: bool, benchmark_submitted: bool, stop_after_starting: bool) -> bool:
+        """Whether the main loop needs another pass.
+
+        :param running: A benchmarker job is listed.
+        :param incomplete: A benchmarker job has not succeeded yet.
+        :param benchmark_submitted: A round was submitted in this pass.
+        :param stop_after_starting: As in :meth:`work_benchmark_list`.
+        """
+        if not running:
+            # No benchmarker jobs exist: stop the loop once every configuration
+            # has finished all its experiment repetitions.
+            return not all(config.experiment_done for config in self.configurations)
+        # A job was submitted this iteration: the Kubernetes API may not yet
+        # return it from get_jobs(), so incomplete would be False even though
+        # the job is actually running. Force another pass so the new job can be
+        # observed before the termination check fires.
+        do = benchmark_submitted
+        for config in self.configurations:
+            if config.status.sut_pending():
+                self.cluster.logger.debug(f"{config.configuration} pending")
+                do = True
+            if not config.loading_started or not config.loading_finished:
+                self.cluster.logger.debug(f"{config.configuration} not loaded")
+                do = True
+            still_has_benchmarks = (
+                (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
+                or (not bool(config.experiment_dict["benchmarker"]) and len(config.benchmark_list) > 0)
+            )
+            if still_has_benchmarks:
+                self.cluster.logger.debug(f"{config.configuration} still benchmarks to run")
+                do = True
+            # The stop of a repetition (stop_sut, then the next start) is deferred to
+            # the next pass while active jobs exist. When the last job of a
+            # repetition was just processed, still_has_benchmarks is False
+            # (client counter not yet reset) but another repetition is pending.
+            # Keep the loop running so the stop can fire next pass.
+            if not stop_after_starting and config.num_experiment_to_apply_done < config.num_experiment_to_apply:
+                self.cluster.logger.debug(f"{config.configuration} more repetitions pending: {config.num_experiment_to_apply_done}/{config.num_experiment_to_apply}")
+                do = True
+            if stop_after_starting:
+                if config.num_experiment_to_apply_done < config.num_experiment_to_apply:
+                    self.cluster.logger.debug(f"{config.configuration} still not done: {config.num_experiment_to_apply_done}/{config.num_experiment_to_apply}")
                     do = True
-                for config in self.configurations:
-                    #if config.status.sut_pending() or config.loading_started or len(config.benchmark_list) > 0:
-                    if config.status.sut_pending():
-                        #print("{} pending".format(config.configuration))
-                        self.cluster.logger.debug(f"{config.configuration} pending")
-                        do = True
-                    if not config.loading_started or not config.loading_finished:
-                        #print("{} not loaded".format(config.configuration))
-                        self.cluster.logger.debug(f"{config.configuration} not loaded")
-                        do = True
-                    #print(config.client, len(config.experiment_dict["benchmarker"]))
-                    _still_has_benchmarks = (
-                        (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-                        or (not bool(config.experiment_dict["benchmarker"]) and len(config.benchmark_list) > 0)
-                    )
-                    if _still_has_benchmarks:
-                        #print("{} still benchmarks to run".format(config.configuration))
-                        self.cluster.logger.debug(f"{config.configuration} still benchmarks to run")
-                        do = True
-                    # The else block (stop_sut + reset_sut + start_sut) is deferred to
-                    # the next iteration while active jobs exist.  When the last job of a
-                    # repetition was just processed, _still_has_benchmarks is False
-                    # (client counter not yet reset) but another repetition is pending.
-                    # Keep the loop running so the else block can fire next iteration.
-                    if not stop_after_starting and config.num_experiment_to_apply_done < config.num_experiment_to_apply:
-                        self.cluster.logger.debug(f"{config.configuration} more repetitions pending: {config.num_experiment_to_apply_done}/{config.num_experiment_to_apply}")
-                        do = True
-                    if stop_after_starting:
-                        if config.num_experiment_to_apply_done < config.num_experiment_to_apply:
-                            #print("{} still not done: {}/{}".format(config.configuration, config.num_experiment_to_apply_done, config.num_experiment_to_apply))
-                            self.cluster.logger.debug(f"{config.configuration} still not done: {config.num_experiment_to_apply_done}/{config.num_experiment_to_apply}")
-                            do = True
-                if _we_have_incomplete_jobs:
-                    self.cluster.logger.debug("there are still running benchmark jobs")
-                    do = True
-            else:
-                # No benchmarker jobs exist: stop the loop once every configuration
-                # has finished all its experiment repetitions.
-                if all(config.experiment_done for config in self.configurations):
-                    do = False
+        if incomplete:
+            self.cluster.logger.debug("there are still running benchmark jobs")
+            do = True
+        return do
+
     def get_job_timing_benchmarking(self,
                                     jobname: str) -> list:
         """
@@ -3707,7 +4026,7 @@ class ExperimentBase():
             """
         #print(timing)
         return timing
-    def end_benchmarking(self,
+    def end_benchmarking(self,  # noqa: C901 - existing, not split yet (#1014)
                          jobname: str,
                          config: Optional[object] = None,
                          fetch_batch: Optional[MetricFetchBatch] = None,
@@ -4016,7 +4335,7 @@ class ExperimentBase():
         else:
             evaluator = self.evaluator
         evaluator.end_loading(jobname)
-    def show_summary_header(self) -> tuple:
+    def show_summary_header(self) -> tuple:  # noqa: C901 - existing, not split yet (#1014)
         """
         Print workload metadata and per-connection details, then return sorted connection list and monitoring data.
 
@@ -4099,13 +4418,13 @@ class ExperimentBase():
                     # currently: only first component, only benchmarking
                     # TODO: make dynamical
                     #break
-            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
+            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             for info in infos:
                 print(info)
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
                     print(f"  * sut {i}")
-                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
+                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
                     for info in infos:
                         print(info)
             if 'worker' in c and len(c['worker']) > 0:
@@ -4163,14 +4482,22 @@ class ExperimentBase():
         return connections_sorted, monitoring_applications
     #: Host information every SUT pod must report; a failed probe leaves '' or 0.
     HOST_INFO_REQUIRED = ('RAM', 'CPU', 'Cores', 'node')
+    #: Host information that may be empty or 0 (no volume, no hugepages), but whose
+    #: probe must not fail (``None``, see :class:`bexhoma.configurations.host.HostProbe`).
+    HOST_INFO_PROBED = ('host', 'disk', 'datadisk', 'volume_size', 'volume_used',
+                        'hugepages_total', 'hugepages_free', 'cpu_list')
     def _test_host_info_complete(self, connections_sorted: list) -> None:
         """
         Record whether the SUT host information of every connection is complete.
 
-        The probes (:class:`bexhoma.configurations.host.HostProbe`) return ``''``
-        or ``0`` when a command in the pod fails, e.g. a missing tool in the
-        image; the summary then prints nothing for that value. A warning, as
-        the results themselves are not affected.
+        The probes (:class:`bexhoma.configurations.host.HostProbe`) return
+        ``None`` when a command in the pod fails, e.g. a missing tool in the
+        image; the summary then prints nothing for that value. The values of
+        :attr:`HOST_INFO_REQUIRED` must not be empty either, those of
+        :attr:`HOST_INFO_PROBED` may be (no volume, no hugepages). A failed
+        probe is named as such. A warning, as the results themselves are not
+        affected. Results written before probes returned ``None`` had ``''``
+        or ``0`` for a failed probe; for them only the required values count.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
         """
@@ -4179,7 +4506,9 @@ class ExperimentBase():
             host = c.get('hostsystem') or {}
             if not host:
                 continue
-            missing = [key for key in self.HOST_INFO_REQUIRED if str(host.get(key, '')).strip() in ('', '0', 'None')]
+            missing = [f"{key} (probe failed)" if key in host and host[key] is None else key
+                       for key in self.HOST_INFO_REQUIRED if str(host.get(key, '')).strip() in ('', '0', 'None')]
+            missing += [f"{key} (probe failed)" for key in self.HOST_INFO_PROBED if key in host and host[key] is None]
             if missing:
                 incomplete.add(f"{c.get('configuration', c['name'])}: {', '.join(missing)}")
         if not any(c.get('hostsystem') for c in connections_sorted):

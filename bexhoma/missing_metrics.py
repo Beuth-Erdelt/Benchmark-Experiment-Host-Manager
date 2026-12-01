@@ -3,7 +3,8 @@ Detection of monitoring metrics that Prometheus did not return.
 
 DBMSBenchmarker's ``monitor.metrics.getMetrics()`` does not fail when a
 Prometheus query comes back empty: it logs
-``ERROR:root:Metrics missing for <title> (<query>)[ for connection <c>]: <url>``
+``ERROR:dbmsbenchmarker.monitor:Metrics missing for <title> (<query>)[ for connection <c>]: <url>``
+(before 0.19.0 with the prefix ``ERROR:root:``; the messages are searched in the line, so both match)
 and stores NaN for every step of the window (DBMSBenchmarker before 0.18.0
 stored a series of zeros, which then reads like a measured idle component).
 A failed request is logged as ``Caught an error fetching`` and writes no file

@@ -157,6 +157,7 @@ REQUIRED_HARDWARE_METRICS = frozenset({
 _SERIES_SELECTOR = re.compile(r"([A-Za-z_:][A-Za-z0-9_:]*)\s*\{")
 
 __all__ = [
+    "query_prometheus",
     "ENVIRONMENT_CONTRACT_VERSION",
     "EnvironmentError",
     "NodeInfo",
@@ -696,6 +697,25 @@ def _query_prometheus(cluster: Any, pod: str, url: str, query: str) -> list[dict
     if response.get("status") != "success":
         raise EnvironmentError(f"Prometheus query failed: {response.get('error', response)}")
     return response["data"]["result"]
+
+
+def query_prometheus(cluster: Any, query: str) -> list[dict[str, Any]]:
+    """Run an instant PromQL query against the cluster's Prometheus, from the dashboard pod.
+
+    :param cluster: A ``bexhoma.clusters.Kubernetes`` instance (already connected).
+    :param query: PromQL expression.
+    :return: ``data.result`` of the response.
+    :rtype: list[dict[str, Any]]
+    :raises EnvironmentError: When no Prometheus is configured, no dashboard pod
+        runs, or the response is not a successful Prometheus answer.
+    """
+    url = _prometheus_url(cluster)
+    if not url:
+        raise EnvironmentError("no Prometheus in cluster.config")
+    pod = cluster.get_dashboard_pod_name()
+    if not pod:
+        raise EnvironmentError("no dashboard pod to reach Prometheus from")
+    return _query_prometheus(cluster, pod, url, query)
 
 
 def collect_node_usage_prometheus(cluster: Any, nodes: list[NodeInfo]) -> bool:

@@ -1,0 +1,1035 @@
+cluster.is_monitoring_healthy()
+print: Cluster monitoring            : is running
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:00:00')
+pg-1.status.sut_pending()
+print: pg-1                          : will start now
+_start_sut_or_abort('pg-1')
+pg-2.status.sut_running()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:00:00')
+pg-2.status.sut_pending()
+print: pg-2                          : will start now
+_start_sut_or_abort('pg-2')
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:00:30')
+pg-1.status.sut_pending()
+print: pg-1                          : is pending
+pg-2.status.sut_running()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:00:30')
+pg-2.status.sut_pending()
+print: pg-2                          : is pending
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:01:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+print: pg-1                          : waits for monitoring
+pg-1.status.monitoring_pending()
+pg-1.lifecycle.start_monitoring()
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:01:00')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+print: pg-2                          : waits for monitoring
+pg-2.status.monitoring_pending()
+pg-2.lifecycle.start_monitoring()
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:01:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+print: pg-1                          : will start loading but not before 2026-11-30 12:02:30 (that is in 60 secs)
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:01:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+print: pg-2                          : is not loaded yet
+print: pg-2                          : will start loading but not before 2026-11-30 12:02:30 (that is in 60 secs)
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:02:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+print: pg-1                          : will start loading but not before 2026-11-30 12:02:30
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:02:00')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+print: pg-2                          : is not loaded yet
+print: pg-2                          : will start loading but not before 2026-11-30 12:02:30
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:02:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+print: pg-1                          : is not loaded yet
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+debug: Store description of pod pg-1-init
+cluster.store_pod_description('pg-1-init', number=None)
+print: pg-1                          : is loading
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:02:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+print: pg-2                          : is not loaded yet
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+debug: Store description of pod pg-2-init
+cluster.store_pod_description('pg-2-init', number=None)
+print: #### Starting to load
+cluster.set_pod_counter('bexhoma-loader-podcount-exp-42', 2)
+cluster.set_pod_counter('bexhoma-generator-podcount-exp-42', 2)
+pg-1.loader.start_exec()
+pg-1.loader.start_pod(parallelism=2, num_pods=1)
+pg-2.loader.start_exec()
+pg-2.loader.start_pod(parallelism=2, num_pods=1)
+print: pg-2                          : is loading
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:03:00')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+print: pg-1                          : is loading
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:03:00')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+print: pg-2                          : is loading
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:03:30')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+print: pg-1                          : is loading
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:03:30')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+print: pg-2                          : is loading
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:04:00')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+print: pg-1                          : is loading
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:04:00')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+print: #### Starting to index
+pg-1.loader.load_data(scripts=['index.sql'], time_offset=0, time_start_int=0, script_type='index')
+pg-2.loader.load_data(scripts=['index.sql'], time_offset=0, time_start_int=0, script_type='index')
+print: pg-2                          : is loading
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:04:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:04:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+print: #### Starting round 1 of repetition 1
+_queue_round('pg-1', 'bexhoma', 1)
+_queue_round('pg-2', 'bexhoma', 1)
+submit('pg-1-1-1', 1)
+submit('pg-2-1-1', 1)
+print: Experiment                    : submitted 2 benchmark rounds in 0.0s (1 at once; calls)
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:05:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.get_job_status('pg-1-1-1')
+_skip_benchmark_round_if_not_started('pg-1', ['pg-1-1-1'])
+print: pg-1                          : has running benchmarks
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:05:00')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-1')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-1'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:05:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.get_job_status('pg-1-1-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:05:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-1')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-1'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+debug: next loop pass without waiting: pg-1-1-1 job ended
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:05:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:05:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-1')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-1'])
+print: pg-2                          : has running benchmarks
+print: pg-1                          : waits for tenants pg-2 to be ready for round 2
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:06:00')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:06:00')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-1')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-1'])
+print: pg-2                          : has running benchmarks
+print: pg-1                          : waits for tenants pg-2 to be ready for round 2
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:06:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:06:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-1')
+print: pg-1                          : waits for tenants pg-2 to be ready for round 2
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+debug: next loop pass without waiting: pg-2-1-1 job ended
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 still benchmarks to run
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 still benchmarks to run
+debug: pg-2 more repetitions pending: 0/1
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:06:30')
+_note_image_pull_waits('pg-1')
+pg-1.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+pg-1.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:06:30')
+_note_image_pull_waits('pg-2')
+pg-2.status.monitoring_running()
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+pg-2.status.monitoring_running()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+print: #### Starting round 2 of repetition 1
+_queue_round('pg-1', 'bexhoma', 2)
+_queue_round('pg-2', 'bexhoma', 2)
+submit('pg-1-1-2', 2)
+submit('pg-2-1-2', 2)
+print: Experiment                    : submitted 2 benchmark rounds in 0.0s (1 at once; calls)
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:07:00')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.get_job_status('pg-1-1-2')
+_skip_benchmark_round_if_not_started('pg-1', ['pg-1-1-2'])
+print: pg-1                          : has running benchmarks
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:07:00')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-2')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-2'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:07:30')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.get_job_status('pg-1-1-2')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:07:30')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-2')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-2'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+debug: next loop pass without waiting: pg-1-1-2 job ended
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+debug: pg-1 more repetitions pending: 0/1
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+pg-1.loader.check()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:07:30')
+_note_image_pull_waits('pg-1')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.get_pod_status('pg-1-init')
+debug: Pod pg-1-init has status Succeeded
+debug: Store logs of starter job pod pg-1-init
+cluster.store_pod_log('pg-1-init', '', number=None)
+cluster.pod_description_exists('pg-1-init')
+pg-1.status.sut_running()
+pg-1.status.sut_healthy()
+pg-1.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+print: pg-1                          : can be stopped
+cluster.get_pods('bexhoma', 'sut', '42', 'pg-1', dbms='', status='')
+cluster.get_job_pods(app='bexhoma', component='', configuration='pg-1', jobname='pg-1-init-job')
+pg-1.get_worker_pods(component='worker')
+cluster.store_pod_log('pg-1-sut', 'dbms', number=1)
+cluster.get_pod_restart_counts('pg-1-sut')
+cluster.store_previous_pod_logs('pg-1-sut', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-1-sut')
+debug: Store description of pod pg-1-sut
+cluster.store_pod_description('pg-1-sut', number=1)
+pg-1.host.get_host_restarts('pg-1-sut', counts={'dbms': 0})
+cluster.get_pod_uid('pg-1-sut')
+print: pg-1                          : had 0 restarts at worker pg-1-sut
+cluster.store_pod_log('pg-1-worker-0', 'dbms', number=1)
+cluster.get_pod_restart_counts('pg-1-worker-0')
+cluster.store_previous_pod_logs('pg-1-worker-0', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-1-worker-0')
+debug: Store description of pod pg-1-worker-0
+cluster.store_pod_description('pg-1-worker-0', number=1)
+pg-1.host.get_host_restarts('pg-1-worker-0', counts={'dbms': 0})
+cluster.get_pod_uid('pg-1-worker-0')
+print: pg-1                          : had 0 restarts at worker pg-1-worker-0
+cluster.store_pod_log('pg-1-init-job-pod', 'init', number=1)
+cluster.get_pod_restart_counts('pg-1-init-job-pod')
+cluster.store_previous_pod_logs('pg-1-init-job-pod', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-1-init-job-pod')
+debug: Store description of pod pg-1-init-job-pod
+cluster.store_pod_description('pg-1-init-job-pod', number=1)
+pg-1.host.get_host_restarts('pg-1-init-job-pod', counts={'dbms': 0})
+cluster.get_pod_uid('pg-1-init-job-pod')
+print: pg-1                          : had 0 restarts at worker pg-1-init-job-pod
+pg-1.lifecycle.stop_sut()
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:07:30')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-2')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-2'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:08:00')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:08:00')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-2')
+_skip_benchmark_round_if_not_started('pg-2', ['pg-2-1-2'])
+print: pg-2                          : has running benchmarks
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+debug: there are still running benchmark jobs
+cluster.wait(30)
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:08:30')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:08:30')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+cluster.get_job_status('pg-2-1-2')
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+debug: next loop pass without waiting: pg-2-1-2 job ended
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+pg-1.status.sut_pending()
+pg-2.status.sut_pending()
+debug: pg-2 more repetitions pending: 0/1
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Running')
+cluster.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
+pg-1.status.sut_running()
+_abort_loading_if_needed('pg-1', '2026-11-30T12:08:30')
+pg-2.status.sut_running()
+pg-2.loader.check()
+_abort_loading_if_needed('pg-2', '2026-11-30T12:08:30')
+_note_image_pull_waits('pg-2')
+cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobname='')
+cluster.get_pod_status('pg-2-init')
+debug: Pod pg-2-init has status Succeeded
+debug: Store logs of starter job pod pg-2-init
+cluster.store_pod_log('pg-2-init', '', number=None)
+cluster.pod_description_exists('pg-2-init')
+pg-2.status.sut_running()
+pg-2.status.sut_healthy()
+pg-2.status.workers_healthy()
+cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-2')
+print: pg-2                          : can be stopped
+cluster.get_pods('bexhoma', 'sut', '42', 'pg-2', dbms='', status='')
+cluster.get_job_pods(app='bexhoma', component='', configuration='pg-2', jobname='pg-2-init-job')
+pg-2.get_worker_pods(component='worker')
+cluster.store_pod_log('pg-2-sut', 'dbms', number=1)
+cluster.get_pod_restart_counts('pg-2-sut')
+cluster.store_previous_pod_logs('pg-2-sut', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-2-sut')
+debug: Store description of pod pg-2-sut
+cluster.store_pod_description('pg-2-sut', number=1)
+pg-2.host.get_host_restarts('pg-2-sut', counts={'dbms': 0})
+cluster.get_pod_uid('pg-2-sut')
+print: pg-2                          : had 0 restarts at worker pg-2-sut
+cluster.store_pod_log('pg-2-worker-0', 'dbms', number=1)
+cluster.get_pod_restart_counts('pg-2-worker-0')
+cluster.store_previous_pod_logs('pg-2-worker-0', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-2-worker-0')
+debug: Store description of pod pg-2-worker-0
+cluster.store_pod_description('pg-2-worker-0', number=1)
+pg-2.host.get_host_restarts('pg-2-worker-0', counts={'dbms': 0})
+cluster.get_pod_uid('pg-2-worker-0')
+print: pg-2                          : had 0 restarts at worker pg-2-worker-0
+cluster.store_pod_log('pg-2-init-job-pod', 'init', number=1)
+cluster.get_pod_restart_counts('pg-2-init-job-pod')
+cluster.store_previous_pod_logs('pg-2-init-job-pod', number=1, counts={'dbms': 0})
+cluster.pod_description_exists('pg-2-init-job-pod')
+debug: Store description of pod pg-2-init-job-pod
+cluster.store_pod_description('pg-2-init-job-pod', number=1)
+pg-2.host.get_host_restarts('pg-2-init-job-pod', counts={'dbms': 0})
+cluster.get_pod_uid('pg-2-init-job-pod')
+print: pg-2                          : had 0 restarts at worker pg-2-init-job-pod
+pg-2.lifecycle.stop_sut()
+_end_finished_jobs('pg-1')
+_end_finished_jobs('pg-2')
+_upload_ended_job_files(0)
+print: Loop pass                     : took 0.0s (calls)
+--- end
+pg-1: client=3 done=1 experiment_done=True loading_started=True loading_finished=True benchmark_list=[] sut=absent
+pg-2: client=3 done=1 experiment_done=True loading_started=True loading_finished=True benchmark_list=[] sut=terminating
+experiment: client=0 workload={} monitor_cluster_exists=True waits=17
+--- file bexhoma-experiment-dict-pg-1-42.json
+{
+  "loader": [
+    {
+      "name": "load0",
+      "num_pods": 1
+    }
+  ],
+  "benchmarker": [
+    [
+      {
+        "name": "bench",
+        "benchmarker": "b",
+        "template": "t",
+        "parallelism": 1,
+        "num_pods": 1,
+        "parameters": {}
+      }
+    ],
+    [
+      {
+        "name": "bench",
+        "benchmarker": "b",
+        "template": "t",
+        "parallelism": 2,
+        "num_pods": 2,
+        "parameters": {}
+      }
+    ]
+  ]
+}
+--- file bexhoma-experiment-dict-pg-2-42.json
+{
+  "loader": [
+    {
+      "name": "load0",
+      "num_pods": 1
+    }
+  ],
+  "benchmarker": [
+    [
+      {
+        "name": "bench",
+        "benchmarker": "b",
+        "template": "t",
+        "parallelism": 1,
+        "num_pods": 1,
+        "parameters": {}
+      }
+    ],
+    [
+      {
+        "name": "bench",
+        "benchmarker": "b",
+        "template": "t",
+        "parallelism": 2,
+        "num_pods": 2,
+        "parameters": {}
+      }
+    ]
+  ]
+}
+--- file bexhoma-sut-pg-1-42-1-restarts.json
+{
+  "pg-1-sut": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-1-sut"
+  },
+  "pg-1-worker-0": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-1-worker-0"
+  },
+  "pg-1-init-job-pod": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-1-init-job-pod"
+  }
+}
+--- file bexhoma-sut-pg-2-42-1-restarts.json
+{
+  "pg-2-sut": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-2-sut"
+  },
+  "pg-2-worker-0": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-2-worker-0"
+  },
+  "pg-2-init-job-pod": {
+    "counts": "0",
+    "containers": {
+      "dbms": 0
+    },
+    "uid": "uid-pg-2-init-job-pod"
+  }
+}

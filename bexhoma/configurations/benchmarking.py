@@ -32,7 +32,7 @@ class BenchmarkRunner:
         """
         self._config = config
 
-    def run_pod(
+    def run_pod(  # noqa: C901 - existing, not split yet (#1014)
         self,
         connection: Optional[str] = None,
         alias: str = '',
@@ -103,7 +103,6 @@ class BenchmarkRunner:
         if len(dialect) == 0 and len(cfg.dialect) > 0:
             dialect = cfg.dialect
         experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-        tools.query.template = cfg.experiment.query_management
         cfg.current_benchmark_connection = connection
         cfg.logger.debug(
             f'BenchmarkRunner.run_pod(current_benchmark_connection = {cfg.current_benchmark_connection})')
@@ -179,6 +178,8 @@ class BenchmarkRunner:
                 batch=True,
                 working='connection',
                 code=code,
+                # numRun, timer settings etc. of the experiment, merged into queries.config
+                query_template=cfg.experiment.query_management,
             )
             cfg.code = cfg.benchmark.code
             print(f"{configuration:30s}: benchmarking results in folder {cfg.benchmark.path}")

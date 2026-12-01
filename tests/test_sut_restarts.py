@@ -18,7 +18,7 @@ from unittest import mock
 import pandas as pd
 
 from bexhoma import report_writer, sut_restarts
-from bexhoma.clusters import Kubernetes
+from bexhoma.clusters import Kubernetes, KubectlResult
 
 _POD = "bexhoma-sut-postgresql-1-123-6b87f4bbb5-l9sr2"
 
@@ -231,6 +231,7 @@ class PreviousPodLogTest(unittest.TestCase):
     def _cluster(self) -> Kubernetes:
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.kubectl = mock.Mock()
+        cluster.kubectl_result = mock.Mock()
         return cluster
 
     def test_pod_log_previous_flag(self) -> None:
@@ -240,13 +241,24 @@ class PreviousPodLogTest(unittest.TestCase):
 
     def test_restart_counts_per_container(self) -> None:
         cluster = self._cluster()
-        cluster.kubectl.side_effect = ["dbms monitor-application", "1 0"]
+        cluster.kubectl_result.side_effect = [KubectlResult(True, "dbms monitor-application", "", 0),
+                                              KubectlResult(True, "1 0", "", 0)]
         self.assertEqual(cluster.get_pod_restart_counts("sut-pod"), {"dbms": 1, "monitor-application": 0})
 
     def test_restart_counts_of_vanished_pod(self) -> None:
         cluster = self._cluster()
-        cluster.kubectl.return_value = None
+        cluster.kubectl_result.return_value = KubectlResult(
+            False, "", 'Error from server (NotFound): pods "sut-pod" not found', 1)
         self.assertEqual(cluster.get_pod_restart_counts("sut-pod"), {})
+
+    def test_unreadable_restart_counts_are_unknown(self) -> None:
+        """A failed read is not "no restarts" (#1003)."""
+        cluster = self._cluster()
+        cluster.kubectl_result.return_value = KubectlResult(False, "", "Unable to connect to the server", 1)
+        self.assertIsNone(cluster.get_pod_restart_counts("sut-pod"))
+        cluster.store_pod_log = mock.Mock()
+        cluster.store_previous_pod_logs("sut-pod", number=1)
+        cluster.store_pod_log.assert_not_called()
 
     def test_stores_only_restarted_containers(self) -> None:
         cluster = self._cluster()

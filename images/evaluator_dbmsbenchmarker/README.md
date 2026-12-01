@@ -18,8 +18,9 @@ images/evaluator_dbmsbenchmarker/
 
 `Dockerfile_template` is the canonical source. Do not edit generated `Dockerfile` files
 directly. It contains the placeholder `{version}` which `create_Dockerfiles.py` replaces
-with the target DBMSBenchmarker Git tag (e.g. `v0.14.6`). The placeholder appears in the
-pip install step and both `git clone` steps.
+with the target DBMSBenchmarker Git tag (e.g. `v0.19.1`). The placeholder appears in the
+pip install steps and both `git clone` steps. DBMSBenchmarker is installed with its extra
+`dashboard` (Dash and Plotly), which it needs for the dashboard since 0.19.0.
 
 ## Services
 
@@ -31,11 +32,12 @@ pip install step and both `git clone` steps.
 The image runs a single command at startup:
 
 ```
-python ./dashboard.py -r /results
+python ./dashboard.py -r /results --host 0.0.0.0
 ```
 
 This starts the DBMSBenchmarker dashboard server on port `8050`, reading all experiment
-results from the `/results` volume mount. The Jupyter Notebook server must be started
+results from the `/results` volume mount. `--host 0.0.0.0` makes it reachable from outside
+the container; since DBMSBenchmarker 0.19.0 it listens on 127.0.0.1 otherwise. The Jupyter Notebook server must be started
 separately (e.g. via `docker exec` or a sidecar pod command).
 
 ## Environment variables

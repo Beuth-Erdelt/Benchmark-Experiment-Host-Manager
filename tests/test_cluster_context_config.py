@@ -111,12 +111,12 @@ class PortForwardTest(unittest.TestCase):
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.port = 9191
         cluster.get_services = mock.Mock(return_value=['bexhoma-sut-pg-1'])
-        cluster.kubectl = mock.Mock()
+        cluster._port_forward = mock.Mock(return_value=True)
         with mock.patch.object(Kubernetes, 'find_free_local_port', return_value=9192) as free, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             cluster.forward_sut_port(experiment='1', configuration='pg')
         free.assert_called_once_with(9191)
-        cluster.kubectl.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
+        cluster._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
         self.assertIn('localhost:9192', out.getvalue())
 
     def test_summary_command(self) -> None:

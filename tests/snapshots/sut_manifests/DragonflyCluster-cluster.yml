@@ -1,0 +1,423 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - sh
+        - -c
+        - 'exec dragonfly --logtostderr --admin_port=8080
+
+          '
+        env:
+        - name: DFLY_maxmemory
+          value: 64GiB
+        - name: DFLY_proactor_threads
+          value: '16'
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: docker.dragonflydb.io/dragonflydb/dragonfly:v2.0.2
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+          name: server
+        readinessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: null
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  clusterIP: None
+  ports:
+  - name: port-dbms
+    port: 6379
+    protocol: TCP
+    targetPort: 6379
+  - name: port-bus
+    port: 16379
+    protocol: TCP
+    targetPort: 16379
+  publishNotReadyAddresses: true
+  selector:
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: worker
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
+  serviceName: bx-w-<configuration>-nvme-tpch-1
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - sh
+        - -c
+        - "ORDINAL=${POD_NAME##*-}\n\nif [ \"$ORDINAL\" -eq 0 ]; then\n  echo \"Starting as MASTER ($POD_NAME)\"\n  exec dragonfly --logtostderr --cluster_mode=yes --admin_port=8080\nelse\n  MASTER=\"${STATEFULSET_NAME}-0.${BEXHOMA_WORKER_SERVICE}:6379\"\n  echo \"Starting as REPLICA of $MASTER\"\n  exec dragonfly --logtostderr --cluster_mode=yes --admin_port=8080\n  # --replicaof=$MASTER\nfi\n"
+        env:
+        - name: DFLY_maxmemory
+          value: 128GiB
+        - name: DFLY_proactor_threads
+          value: '16'
+        - name: DFLY_dbfilename
+          value: dump
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: docker.dragonflydb.io/dragonflydb/dragonfly:v2.0.2
+        livenessProbe:
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          tcpSocket:
+            port: 6379
+        name: dbms
+        ports:
+        - containerPort: 6379
+          name: server
+        - containerPort: 8080
+          name: admin
+        readinessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          tcpSocket:
+            port: 6379
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /data
+          name: bxw
+      nodeSelector: null
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - name: bxw
+        persistentVolumeClaim:
+          claimName: bxw
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: worker
+        configuration: <configuration>-nvme
+        dbms: PostgreSQL
+        experiment: tpch-1
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+      name: bxw
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: nvme
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: init
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
+spec:
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: init
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      containers:
+      - command:
+        - bash
+        - -c
+        - "set -e\n\napt-get update && \\\n  apt-get install -y --no-install-recommends redis-tools jq ca-certificates && \\\n  rm -rf /var/lib/apt/lists/*\n\necho \"Installing dependencies...\"\npip install --no-cache-dir redis requests\n\necho \"Parsing BEXHOMA_WORKER_LIST...\"\n# Convert comma to space if needed\nNODES_RAW=$(echo \"$BEXHOMA_WORKER_LIST\" | tr ',' ' ')\nNODES=($NODES_RAW)\n\necho \"Waiting for Dragonfly pods...\"\npython3 - <<PY\nimport socket\nimport time\nnodes = '${NODES_RAW}'\nfor node in nodes.split():\n    host = node.split(\":\")[0] if \":\" in node else node\n    port = 6379\n    print(f\"Waiting for {host}:{port} ...\")\n    while True:\n        try:\n            with socket.create_connection((host, port), timeout=2):\n                break\n        except Exception:\n            time.sleep(2)\nprint(\"All nodes reachable\")\nPY\n\nPORT=6379\n\n# Read the actual node IDs from each node\ndeclare -A NODE_IDS\nfor NODE in \"${NODES[@]}\"; do\n  #ID=$(redis-cli -h \"$NODE\" -p \"$PORT\" CLUSTER MYID | awk '$2 ~ /myself/ {print $1}')\n  ID=$(redis-cli -h \"$NODE\" -p \"$PORT\" CLUSTER MYID)\n  if [[ -z \"$ID\" ]]; then\n    echo \"Failed to read node ID from $NODE\"\n    exit 1\n  fi\n  NODE_IDS[$NODE]=$ID\n  echo \"Node $NODE has ID ${NODE_IDS[$NODE]}\"\ndone\n\nFIRST_NODE=${NODES[0]}\nTOTAL_SLOTS=16384\nNUM_MASTERS=${#NODES[@]}\nSLOTS_PER_MASTER=$((TOTAL_SLOTS / NUM_MASTERS))\nEXTRA_SLOTS=$((TOTAL_SLOTS % NUM_MASTERS))\n\necho \"Building cluster config...\"\n\nCONFIG_FILE=/tmp/cluster_config.json\necho \"[\" > $CONFIG_FILE\n\nSTART=0\nfor i in \"${!NODES[@]}\"; do\n  NODE=${NODES[$i]}\n\n  END=$((START + SLOTS_PER_MASTER - 1))\n  if [ $i -lt $EXTRA_SLOTS ]; then\n    END=$((END + 1))\n  fi\n\n  cat >> $CONFIG_FILE <<EOF\n{\n  \"master\": { \"id\": \"${NODE_IDS[$NODE]}\", \"ip\": \"$NODE\", \"port\": $PORT },\n  \"slot_ranges\": [ { \"start\": $START, \"end\": $END } ],\n  \"replicas\": []\n}\nEOF\n\n  if [ $i -lt $((NUM_MASTERS-1)) ]; then\n    echo \",\" >> $CONFIG_FILE\n  fi\n\n  START=$((END + 1))\ndone\n\necho \"]\" >> $CONFIG_FILE\n\necho \"Config:\"\ncat $CONFIG_FILE\n\necho \"Submitting cluster config...\"\nCONFIG_JSON=$(jq -c . /tmp/cluster_config.json)  # compact JSON using jq\n\nfor node in \"${NODES[@]}\"; do\n    host=${node%%:*}\n    port=${node##*:}\n    [ \"$host\" = \"$port\" ] && port=6379\n\n    echo \"[INFO] Pushing cluster config to $host:$port\"\n    redis-cli -h \"$host\" -p \"$port\" DFLYCLUSTER CONFIG \"$CONFIG_JSON\"\ndone\n\necho \"Verify:\"\necho \"redis-cli -h ${NODES[0]} -p $PORT CLUSTER SLOTS\"\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER SLOTS\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER INFO\nredis-cli -h ${NODES[0]} -p $PORT CLUSTER NODES\n\necho \"Dragonfly cluster formation complete!\"\n"
+        env:
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: NUM_MASTERS
+          value: '3'
+        - name: REPLICAS_PER_MASTER
+          value: '0'
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '3'
+        image: python:3.11-slim
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - redis-cli
+              - SAVE
+        name: dbms
+      restartPolicy: OnFailure
+      terminationGracePeriodSeconds: 180
+  ttlSecondsAfterFinished: 300

@@ -189,6 +189,135 @@ def sum_requested_resources(docs: list) -> dict:
     return total
 
 
+def component_labels_of_manifest(file_path: str) -> tuple:
+    """Return the ``component`` labels of the Deployments, StatefulSets and PVCs of a manifest file.
+
+    :param file_path: The SUT template.
+    :return: ``(deployments, statefulsets, pvcs)``, lists of component labels in the order of the file.
+    :rtype: tuple
+    """
+    deployments = []
+    statefulsets = []
+    pvcs = []
+    with open(file_path, 'r') as yaml_file:
+        docs = yaml.safe_load_all(yaml_file)
+        for doc in docs:
+            if not isinstance(doc, dict):
+                continue
+            kind = doc.get('kind')
+            metadata = doc.get('metadata', {})
+            labels = metadata.get('labels', {})
+            label_component = labels.get('component')
+            if label_component:
+                if kind == 'Deployment':
+                    deployments.append(label_component)
+                elif kind == 'StatefulSet':
+                    statefulsets.append(label_component)
+                elif kind == 'PersistentVolumeClaim':
+                    pvcs.append(label_component)
+    return deployments, statefulsets, pvcs
+
+
+def merge_env(env_list: list, env: dict) -> None:
+    """Set environment variables in a container's ``env`` list, replacing a value of the same name.
+
+    :param env_list: The ``env`` list of a container, changed in place.
+    :param env: Name -> value; values are written as strings.
+    """
+    for i_env, e in env.items():
+        index_of_env = next((i for i, d in enumerate(env_list) if d.get('name') == i_env), -1)
+        if index_of_env >= 0:
+            env_list[index_of_env]['value'] = str(e)
+        else:
+            env_list.append({'name': i_env, 'value': str(e)})
+
+
+def worker_addresses(name: str, count: int, port: str = '') -> list:
+    """Addresses of the pods of a StatefulSet behind its headless service of the same name.
+
+    :param name: Name of the StatefulSet and its headless service.
+    :param count: Number of pods.
+    :param port: Suffix appended to each address, e.g. ``':2379'``.
+    :rtype: list
+    """
+    return [f"{name}-{worker}.{name}{port}" for worker in range(count)]
+
+
+def requested_resource(resources: dict, kind: str, name: str):
+    """Return a value of a resources dict, e.g. ``resources['requests']['cpu']``, or 0 if it is not set.
+
+    :param resources: A dict like ``cfg.resources``.
+    :param kind: ``'requests'`` or ``'limits'``.
+    :param name: ``'cpu'`` or ``'memory'``.
+    """
+    if kind in resources and name in resources[kind]:
+        return resources[kind][name]
+    return 0
+
+
+def set_container_resources(container_resources: dict, resources: dict) -> None:
+    """Set CPU and memory requests and limits of a container; a value of ``"0"`` leaves it out.
+
+    :param container_resources: The container's ``resources``, with ``requests`` and ``limits``; changed in place.
+    :param resources: The requested values, like ``cfg.resources``; missing values are 0.
+    """
+    req_cpu = requested_resource(resources, 'requests', 'cpu')
+    req_mem = requested_resource(resources, 'requests', 'memory')
+    limit_cpu = requested_resource(resources, 'limits', 'cpu')
+    limit_mem = requested_resource(resources, 'limits', 'memory')
+    container_resources['requests']['cpu'] = req_cpu
+    container_resources['limits']['cpu'] = limit_cpu
+    container_resources['requests']['memory'] = req_mem
+    container_resources['limits']['memory'] = limit_mem
+    if limit_cpu == "0":
+        del container_resources['limits']['cpu']
+    if limit_mem == "0":
+        del container_resources['limits']['memory']
+    if req_cpu == "0":
+        del container_resources['requests']['cpu']
+    if req_mem == "0":
+        del container_resources['requests']['memory']
+
+
+#: Labels of a loaded volume that a SUT started on it takes over.
+LOADED_PVC_LABELS_COPIED = (
+    'loaded', 'schema', 'data', 'index',
+    'time_loading', 'time_loading_start', 'time_loading_end',
+    'time_schema', 'time_data', 'time_index',
+    'time_generated', 'time_ingested',
+    'time_initconstraints', 'time_initindexes', 'time_initschema',
+    'time_initstatistics',
+)
+
+
+class SutStart:
+    """The values one :meth:`LifecycleManager.start_sut` works with, shared by its steps."""
+
+    def __init__(self, app: str, component: str, experiment: str, configuration: str) -> None:
+        #: labels and names
+        self.app = app
+        self.component = component
+        self.experiment = experiment
+        self.configuration = configuration
+        #: storage
+        self.storage_configuration = ''
+        self.use_storage = False
+        self.use_ramdisk = False
+        self.use_data = False
+        #: names of the SUT's objects
+        self.name = ''
+        self.name_pvc = ''
+        self.name_pool = ''
+        self.name_worker = ''
+        #: name of a Job of the SUT: the last StatefulSet whose environment was set
+        self.name_job = ''
+        #: environment of all containers
+        self.env: dict = {}
+        self.store_args = True
+        #: labels copied from a loaded volume, [] if there is none
+        self.labels_on_existing_pvc = []
+
+
 class LifecycleManager:
     """Manages SUT, monitoring, loading start/stop and port forwarding.
 
@@ -243,7 +372,7 @@ class LifecycleManager:
                 return name
         return ""
 
-    def start_monitoring(
+    def start_monitoring(  # noqa: C901 - existing, not split yet (#1014)
         self,
         app: str = '',
         component: str = 'monitoring',
@@ -595,6 +724,12 @@ scrape_configs:"""
         Controls optional worker and storage resources.  Resources are set
         according to the configuration's ``resources`` dict.
 
+        Reads the SUT template, notes its components (:meth:`_describe_components`),
+        looks for a loaded volume, sets the environment of the containers
+        (:meth:`_sut_environment`), patches every document of the template by its
+        kind (:meth:`_patch_document`), archives the manifest of this run and
+        deploys it, unless the SUT already runs.
+
         :param app: App label.
         :param component: Component label (default ``'sut'``).
         :param experiment: Experiment code.
@@ -603,130 +738,17 @@ scrape_configs:"""
         :rtype: bool or None
         """
         cfg = self._config
-        use_storage = cfg.use_storage()
-        use_data = cfg.use_distributed_datasource
-        if len(app) == 0:
-            app = cfg.appname
-        if len(configuration) == 0:
-            configuration = cfg.configuration
-        if len(experiment) == 0:
-            experiment = cfg.code
+        start = SutStart(app or cfg.appname, component, experiment or cfg.code, configuration or cfg.configuration)
+        start.use_storage = cfg.use_storage()
+        start.use_data = cfg.use_distributed_datasource
         # names the volumes, including their storage class (see get_storage_configuration)
-        storageConfiguration = cfg.get_storage_configuration()
-        use_ramdisk = cfg.use_ramdisk()
+        start.storage_configuration = cfg.get_storage_configuration()
+        start.use_ramdisk = cfg.use_ramdisk()
         cfg.volume_per_tenant = cfg.experiment.multi_tenant_volume
-
-        def extract_component_labels(file_path):
-            deployments = []
-            statefulsets = []
-            pvcs = []
-            with open(file_path, 'r') as yaml_file:
-                docs = yaml.safe_load_all(yaml_file)
-                for doc in docs:
-                    if not isinstance(doc, dict):
-                        continue
-                    kind = doc.get('kind')
-                    metadata = doc.get('metadata', {})
-                    labels = metadata.get('labels', {})
-                    label_component = labels.get('component')
-                    if label_component:
-                        if kind == 'Deployment':
-                            deployments.append(label_component)
-                        elif kind == 'StatefulSet':
-                            statefulsets.append(label_component)
-                        elif kind == 'PersistentVolumeClaim':
-                            pvcs.append(label_component)
-            return deployments, statefulsets, pvcs
-
-        def set_component_labels(dep):
-            dep['metadata']['labels']['app'] = app
-            dep['metadata']['labels']['component'] = 'storage'
-            dep['metadata']['labels']['configuration'] = storageConfiguration
-            dep['metadata']['labels']['experiment'] = cfg.storage_label
-            dep['metadata']['labels']['dbms'] = cfg.docker
-            dep['metadata']['labels']['volume'] = cfg.volume
-            for label_key, label_value in cfg.additional_labels.items():
-                dep['metadata']['labels'][label_key] = str(label_value)
-            return dep
-
-        def reset_and_remove_pvc(pvc):
-            if cfg.removes_storage_now():
-                print(f"{configuration:30s}: storage {pvc} should be removed")
-                cfg.experiment.cluster.delete_pvc(pvc)
-                cfg.wait(10)
-                pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
-                while len(pvcs_remaining) > 0:
-                    print(f"{configuration:30s}: storage {pvc} still exists")
-                    cfg.wait(10)
-                    pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
-                print(f"{configuration:30s}: storage {pvc} is gone")
-
-        def check_storage_class_of_existing_pvc(volume):
-            # The class is part of the volume name (get_storage_configuration),
-            # so a mismatch means a volume named by hand or by an older
-            # bexhoma: reusing it would load into, or measure, another backend.
-            # The cluster's default class ('') cannot be compared.
-            requested = cfg.storage.get('storageClassName')
-            if not requested:
-                return
-            found = cfg.experiment.cluster.get_pvc_storage_class(volume)
-            if found is not None and found != requested:
-                raise ValueError(
-                    f"{configuration}: existing storage {volume} is on storage class {found!r}, "
-                    f"but {requested!r} is requested; remove it (-rsr) or request {found!r}")
-
-        def get_labels_from_loaded_pvc():
-            if use_storage and not use_ramdisk and not cfg.removes_storage_now():
-                list_of_pvc = cfg.get_list_of_pvc()
-                print(f"{cfg.configuration:30s}: list of pvcs {list_of_pvc}")
-                volume = list_of_pvc[0]
-                pvcs_labels = cfg.experiment.cluster.get_pvc_labels(pvc=volume)
-                cfg.logger.debug(pvcs_labels)
-                if len(pvcs_labels) > 0:
-                    print(f"{configuration:30s}: storage {volume} exists")
-                    check_storage_class_of_existing_pvc(volume)
-                    pvc_labels = pvcs_labels[0]
-                    cfg.check_volume_shape(volume, pvc_labels)
-                    cfg.check_volume_loaded(volume, pvc_labels)
-                    # all labels: DDL and loading values for apply_volume_parameters()
-                    cfg.volume_labels = dict(pvc_labels)
-                    copy_labels = [
-                        'loaded', 'schema', 'data', 'index',
-                        'time_loading', 'time_loading_start', 'time_loading_end',
-                        'time_schema', 'time_data', 'time_index',
-                        'time_generated', 'time_ingested',
-                        'time_initconstraints', 'time_initindexes', 'time_initschema',
-                        'time_initstatistics',
-                    ]
-                    return {label: value for label, value in pvc_labels.items()
-                            if label in copy_labels}
-            return []
-
-        def set_labels_from_loaded_pvc():
-            if len(labels_on_existing_pvc) > 0:
-                # Found before this experiment loaded anything: the volume and its
-                # loading times come from an earlier experiment. A later run of
-                # this experiment finding its own volume is not a reuse.
-                if cfg.num_experiment_to_apply_done == 0 and not cfg.loading_finished:
-                    cfg.storage_reused = True
-                # Either way this repetition does not load: its loading times
-                # are copied, not measured.
-                cfg.loading_inherited = True
-                # the data is the volume's: its DDL values win, differences are reported
-                cfg.apply_volume_parameters(getattr(cfg, 'volume_labels', {}))
-                dep['spec']['template']['metadata']['labels']['storage_exists'] = "True"
-                for label in labels_on_existing_pvc:
-                    print(f"{configuration:30s}: copied label {label} = {labels_on_existing_pvc[label]}")
-                    dep['spec']['template']['metadata']['labels'][label] = (
-                        labels_on_existing_pvc[label])
-                print(f"{configuration:30s}: loading is set to finished")
-                cfg.loading_active = False
-                cfg.monitor_loading = False
-
-        name = cfg.generate_component_name(
+        app, configuration = start.app, start.configuration
+        start.name = cfg.generate_component_name(
             app=app, component=component,
             experiment=cfg.get_experiment_name(), configuration=configuration)
-        template = cfg.sut_template
         # The live Deployment object itself keeps this stable, run-independent
         # name across every -nc repeat (restarted in place, not recreated) --
         # see get_deployments() below. Only the archived manifest file gets
@@ -734,68 +756,21 @@ scrape_configs:"""
         # (even when identical) instead of the SUT being the one component
         # whose manifest never reflects which run it belongs to.
         experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-        deployment_experiment = cfg.experiment.path + f'/{name}-{experiment_run}.yml'
-        sut_manifest_file = cfg.experiment.cluster.yamlfolder + template
-        deploys, ssets, pvcs = extract_component_labels(sut_manifest_file)
-        print(f"{configuration:30s}: deployments {deploys}")
-        print(f"{configuration:30s}: stateful sets {ssets}")
-        print(f"{configuration:30s}: pvcs {pvcs}")
-        if 'deployment' not in cfg.deployment_infos:
-            cfg.deployment_infos['deployment'] = {}
-        for deployment in deploys:
-            cfg.deployment_infos['deployment'][deployment] = {}
-            cfg.deployment_infos['deployment'][deployment]['name'] = cfg.generate_component_name(
-                app=app, component=deployment,
-                experiment=cfg.get_experiment_name(), configuration=configuration)
-            cfg.deployment_infos['deployment'][deployment]['name_service'] = (
-                cfg.generate_component_name(
-                    app=app, component=deployment,
-                    experiment=cfg.get_experiment_name(), configuration=configuration))
-            cfg.deployment_infos['deployment'][deployment]['pods'] = []
-            cfg.deployment_infos['deployment'][deployment]['containers'] = []
-            if len(pvcs):
-                if use_storage and not use_ramdisk:
-                    cfg.deployment_infos['deployment'][deployment]['name_pvc'] = (
-                        cfg.generate_component_name(
-                            app=app, component='storage',
-                            experiment=cfg.storage_label, configuration=storageConfiguration))
-                    cfg.deployment_infos['deployment'][deployment]['pvc'] = [
-                        cfg.generate_component_name(
-                            app=app, component='storage',
-                            experiment=cfg.storage_label, configuration=storageConfiguration)]
-        if 'statefulset' not in cfg.deployment_infos:
-            cfg.deployment_infos['statefulset'] = {}
-        for stateful_set in ssets:
-            cfg.deployment_infos['statefulset'][stateful_set] = {}
-            worker_name = cfg.get_worker_name(component=stateful_set)
-            num_worker_component = cfg.get_num_worker(component=stateful_set)
-            cfg.deployment_infos['statefulset'][stateful_set]['name'] = worker_name
-            cfg.deployment_infos['statefulset'][stateful_set]['name_service'] = (
-                cfg.get_worker_name(component=stateful_set))
-            cfg.deployment_infos['statefulset'][stateful_set]['pods'] = [
-                f"{worker_name}-{i}" for i in range(num_worker_component)]
-            cfg.deployment_infos['statefulset'][stateful_set]['containers'] = []
-            if use_storage and not use_ramdisk:
-                list_of_workers_pvcs = []
-                for worker in range(num_worker_component):
-                    worker_full_name = f"bxw-{worker_name}-{worker}"
-                    list_of_workers_pvcs.append(worker_full_name)
-                cfg.deployment_infos['statefulset'][stateful_set]['pvc'] = list_of_workers_pvcs
-        cfg.logger.debug(cfg.deployment_infos)
-        labels_on_existing_pvc = get_labels_from_loaded_pvc()
-        if use_storage and not use_ramdisk:
-            print(f"{configuration:30s}: found labels on pvc = {labels_on_existing_pvc}")
-        cfg.service = name
-        name_worker = cfg.get_worker_name(component='worker')
-        name_service_headless = name_worker
-        name_pvc = cfg.generate_component_name(
+        deployment_experiment = cfg.experiment.path + f'/{start.name}-{experiment_run}.yml'
+        sut_manifest_file = cfg.experiment.cluster.yamlfolder + cfg.sut_template
+        self._describe_components(start, sut_manifest_file)
+        start.labels_on_existing_pvc = self._labels_of_loaded_pvc(start)
+        if start.use_storage and not start.use_ramdisk:
+            print(f"{configuration:30s}: found labels on pvc = {start.labels_on_existing_pvc}")
+        cfg.service = start.name
+        start.name_worker = cfg.get_worker_name(component='worker')
+        start.name_pvc = cfg.generate_component_name(
             app=app, component='storage',
-            experiment=cfg.storage_label, configuration=storageConfiguration)
-        name_pool = cfg.generate_component_name(
+            experiment=cfg.storage_label, configuration=start.storage_configuration)
+        start.name_pool = cfg.generate_component_name(
             app=app, component='pool',
             experiment=cfg.get_experiment_name(), configuration=configuration)
-        name_store = cfg.get_worker_name(component='store')
-        cfg.logger.debug(f'LifecycleManager.start_sut(name={name})')
+        cfg.logger.debug(f'LifecycleManager.start_sut(name={start.name})')
         deployments = cfg.experiment.cluster.get_deployments(
             app=app, component=component,
             experiment=cfg.get_experiment_name(), configuration=configuration)
@@ -804,87 +779,9 @@ scrape_configs:"""
         # archive this run's own manifest copy below -- only the final
         # create_object_from_file() submission is skipped when already running.
         already_deployed = len(deployments) > 0
-        if getattr(cfg, 'uses_tls_secret', lambda: False)():
-            # One Secret per SUT, created before the SUT so its pods can mount it;
-            # a running SUT keeps the Secret it was started with.
-            cfg.tls_secret = cfg.generate_component_name(
-                app=app, component=TLS_COMPONENT,
-                experiment=cfg.get_experiment_name(), configuration=configuration)
-            if not already_deployed:
-                labels = {'app': app, 'component': TLS_COMPONENT,
-                          'configuration': configuration, 'experiment': experiment}
-                secret = build_tls_secret(
-                    name=cfg.tls_secret, service=name,
-                    namespace=cfg.experiment.cluster.namespace, labels=labels)
-                cfg.experiment.cluster.apply_secret(secret)
-                print(f"{configuration:30s}: TLS secret = {cfg.tls_secret}")
-        else:
-            cfg.tls_secret = ''
-        print(f"{configuration:30s}: name of SUT pods = {name}")
-        print(f"{configuration:30s}: name of SUT service = {name}")
-        if use_storage:
-            if use_ramdisk:
-                print(f"{configuration:30s}: uses RAM disk")
-            else:
-                print(f"{configuration:30s}: name of SUT PVC name = {name_pvc}")
-        if cfg.num_worker > 0:
-            print(f"{configuration:30s}: name of worker pods = {name_worker}")
-            print(f"{configuration:30s}: name of worker service headless = {name_worker}")
-        env = cfg.sut_parameters
-        store_args = cfg.dockertemplate['store_args'] if 'store_args' in cfg.dockertemplate else True
-        worker_port = (":" + str(cfg.dockertemplate['worker_port'])
-                       if 'worker_port' in cfg.dockertemplate else "")
-        list_of_workers = []
-        for worker in range(cfg.num_worker):
-            worker_full_name = f"{name_worker}-{worker}.{name_service_headless}{worker_port}"
-            list_of_workers.append(worker_full_name)
-        list_of_workers_as_string = ",".join(list_of_workers)
-        env['BEXHOMA_WORKER_LIST'] = list_of_workers_as_string
-        list_of_workers_as_string_space = " ".join(list_of_workers)
-        env['BEXHOMA_WORKER_LIST_SPACE'] = list_of_workers_as_string_space
-        env['BEXHOMA_WORKER_NAME'] = f"{name_worker}"
-        env['BEXHOMA_WORKER_SERVICE'] = f"{name_service_headless}"
-        env['BEXHOMA_SUT_NAME'] = name
-        if cfg.num_worker > 0:
-            worker_full_name = f"{name_worker}-{0}.{name_service_headless}"
-            env['BEXHOMA_WORKER_FIRST'] = worker_full_name
-            env['STATEFULSET_NAME'] = name_worker
-            env['BEXHOMA_STORE_NAME'] = name_store
-            env['BEXHOMA_STORE_SERVICE'] = name_store
-            list_of_stores = []
-            for worker in range(cfg.num_worker):
-                store_full_name = f"{name_store}-{worker}.{name_store}{worker_port}"
-                list_of_stores.append(store_full_name)
-            list_of_stores_as_string = ",".join(list_of_stores)
-            if cfg.num_worker > 0:
-                store_full_name = f"{name_store}-{0}.{name_store}"
-                env['BEXHOMA_STORE_FIRST'] = store_full_name
-            env['BEXHOMA_STORE_LIST'] = list_of_stores_as_string
-            initial_cluster = cfg.dockertemplate.get('initial_cluster')
-            if initial_cluster:
-                name_worker = cfg.get_worker_name(component=initial_cluster['component'])
-                name_service_headless = name_worker
-                num_members = cfg.get_num_worker(component=initial_cluster['component'])
-                env[initial_cluster['env']] = initial_cluster_members(
-                    name_worker, num_members, initial_cluster['port'], initial_cluster.get('scheme', 'http'))
-        for statefulset_name, statefulset in cfg.deployment_infos['statefulset'].items():
-            name_worker = statefulset['name']
-            name_service_headless = name_worker
-            num_worker_component = cfg.get_num_worker(component=statefulset_name)
-            list_of_workers = []
-            for worker in range(num_worker_component):
-                worker_full_name = f"{name_worker}-{worker}.{name_service_headless}{worker_port}"
-                list_of_workers.append(worker_full_name)
-            list_of_workers_as_string = ",".join(list_of_workers)
-            env[f'BEXHOMA_{statefulset_name.upper()}_LIST'] = list_of_workers_as_string
-            list_of_workers_as_string_space = " ".join(list_of_workers)
-            env[f'BEXHOMA_{statefulset_name.upper()}_LIST_SPACE'] = (
-                list_of_workers_as_string_space)
-            env[f'BEXHOMA_{statefulset_name.upper()}_NAME'] = (
-                f"{name_worker}")
-            env[f'BEXHOMA_{statefulset_name.upper()}_REPLICAS'] = str(num_worker_component)
-            env[f'BEXHOMA_{statefulset_name.upper()}_SERVICE'] = (
-                f"{name_service_headless}")
+        self._set_tls_secret(start, already_deployed)
+        self._print_sut_names(start)
+        self._sut_environment(start)
         with open(sut_manifest_file) as stream:
             try:
                 result = yaml.safe_load_all(stream)
@@ -892,595 +789,9 @@ scrape_configs:"""
                 result = cfg.manifest.patch_dbms_args(result, cfg.experiment.dbms_args)
             except yaml.YAMLError as exc:
                 print(exc)
+        # in reverse: a document may be removed; copies appended for tenants are not patched again
         for key in reversed(range(len(result))):
-            dep = result[key]
-            ########################################
-            # Kind=PersistentVolumeClaim
-            ########################################
-            if dep['kind'] == 'PersistentVolumeClaim':
-                pvc = dep['metadata']['name']
-                if not use_storage:
-                    del result[key]
-                elif use_ramdisk:
-                    del result[key]
-                else:
-                    cfg.logger.debug(f'LifecycleManager.start_sut(PVC={pvc},{name_pvc})')
-                    dep['metadata']['name'] = name_pvc
-                    dep['metadata']['labels']['loaded'] = "False"
-                    dep['metadata']['labels']['app'] = app
-                    dep['metadata']['labels']['component'] = 'storage'
-                    dep['metadata']['labels']['configuration'] = storageConfiguration
-                    dep['metadata']['labels']['experiment'] = cfg.storage_label
-                    dep['metadata']['labels']['dbms'] = cfg.docker
-                    dep['metadata']['labels']['volume'] = cfg.volume
-                    for label_key, label_value in cfg.additional_labels.items():
-                        dep['metadata']['labels'][label_key] = str(label_value)
-                    if (cfg.storage['storageClassName'] is not None
-                            and len(cfg.storage['storageClassName']) > 0):
-                        dep['spec']['storageClassName'] = cfg.storage['storageClassName']
-                    else:
-                        del result[key]['spec']['storageClassName']
-                    if len(cfg.storage['storageSize']) > 0:
-                        dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
-                    pvcs = cfg.experiment.cluster.get_pvc(
-                        app=app, component='storage',
-                        experiment=cfg.storage_label, configuration=storageConfiguration)
-                    if len(pvcs) > 0:
-                        if cfg.removes_storage_now():
-                            reset_and_remove_pvc(name_pvc)
-                        else:
-                            del result[key]
-                if cfg.volume_per_tenant:
-                    print(f"I need {cfg.num_tenants} copies of PVC")
-                    for i in range(cfg.num_tenants):
-                        dep_tenant = copy.deepcopy(dep)
-                        dep_tenant['metadata']['name'] = (
-                            dep_tenant['metadata']['name'] + "-" + str(i))
-                        result.append(dep_tenant)
-                        tenant_pvc_name = dep_tenant['metadata']['name']
-                        if cfg.removes_storage_now():
-                            reset_and_remove_pvc(tenant_pvc_name)
-            ########################################
-            # Kind=StatefulSet
-            ########################################
-            if dep['kind'] == 'StatefulSet':
-                if dep['metadata']['labels']['component'] in cfg.deployment_infos['statefulset']:
-                    statefulset = cfg.deployment_infos['statefulset'][
-                        dep['metadata']['labels']['component']]
-                else:
-                    continue
-                if cfg.num_worker == 0:
-                    del result[key]
-                    continue
-                statefulset_type = dep['metadata']['labels']['component']
-                dep['metadata']['name'] = statefulset['name']
-                dep['metadata']['labels']['app'] = app
-                dep['spec']['serviceName'] = statefulset['name']
-                # dnsConfig search domains may name the headless service, so that
-                # pods reach each other by bare pod name (Redis Cluster keeps its
-                # announced address in a 45-character field)
-                dns_config = dep['spec']['template']['spec'].get('dnsConfig') or {}
-                if dns_config.get('searches'):
-                    dns_config['searches'] = [
-                        search.format(statefulset=statefulset['name'],
-                                      namespace=cfg.experiment.cluster.namespace)
-                        for search in dns_config['searches']]
-                # container arguments may name the headless service, too, e.g. a
-                # cluster announcing its pods by DNS name instead of by IP (an IP
-                # is stale after a restart); other braces are left alone
-                for container in dep['spec']['template']['spec'].get('containers', []):
-                    if container.get('args'):
-                        container['args'] = [
-                            arg.replace('{statefulset}', statefulset['name']).replace(
-                                '{namespace}', cfg.experiment.cluster.namespace)
-                            for arg in container['args']]
-                dep['metadata']['labels']['configuration'] = configuration
-                dep['metadata']['labels']['experiment'] = experiment
-                dep['metadata']['labels']['dbms'] = cfg.docker
-                dep['metadata']['labels']['volume'] = cfg.volume
-                for label_key, label_value in cfg.additional_labels.items():
-                    dep['metadata']['labels'][label_key] = str(label_value)
-                dep['spec']['replicas'] = cfg.get_num_worker(component=statefulset_type)
-                dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
-                dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
-                if cfg.resources.get('nodes_worker'):
-                    # -rnw: every StatefulSet of the SUT on these nodes, one pod per node
-                    # as far as the replicas allow
-                    pin_pods_to_nodes(
-                        dep['spec']['template']['spec'], cfg.resources['nodes_worker'],
-                        {key: dep['metadata']['labels'][key]
-                         for key in ('app', 'component', 'configuration', 'experiment')
-                         if key in dep['metadata']['labels']})
-                if 'initContainers' in dep['spec']['template']['spec']:
-                    for i_container, container in enumerate(
-                            dep['spec']['template']['spec']['initContainers']):
-                        cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({env}))')
-                        if ('env' not in dep['spec']['template']['spec']['initContainers'][i_container]
-                                or dep['spec']['template']['spec']['containers'][i_container]['env'] is None):
-                            dep['spec']['template']['spec']['initContainers'][i_container]['env'] = []
-                        for i_env, e in env.items():
-                            index_of_env = next(
-                                (i for i, d in enumerate(
-                                    dep['spec']['template']['spec']['initContainers'][i_container]['env'])
-                                 if d.get('name') == i_env), -1)
-                            if index_of_env >= 0:
-                                dep['spec']['template']['spec']['initContainers'][i_container]['env'][index_of_env]['value'] = str(e)
-                            else:
-                                dep['spec']['template']['spec']['initContainers'][i_container]['env'].append(
-                                    {'name': i_env, 'value': str(e)})
-                for i_container, container in enumerate(
-                        dep['spec']['template']['spec']['containers']):
-                    cfg.deployment_infos['statefulset'][statefulset_type]['containers'].append(
-                        container['name'])
-                    cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({env}))')
-                    if ('env' not in dep['spec']['template']['spec']['containers'][i_container]
-                            or dep['spec']['template']['spec']['containers'][i_container]['env'] is None):
-                        dep['spec']['template']['spec']['containers'][i_container]['env'] = []
-                    for i_env, e in env.items():
-                        index_of_env = next(
-                            (i for i, d in enumerate(
-                                dep['spec']['template']['spec']['containers'][i_container]['env'])
-                             if d.get('name') == i_env), -1)
-                        if index_of_env >= 0:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'][index_of_env]['value'] = str(e)
-                        else:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'].append(
-                                {'name': i_env, 'value': str(e)})
-                    if container['name'] == 'dbms':
-                        if 'args' in container and store_args:
-                            cfg.deployment_infos['statefulset'][statefulset_type]['args'] = (
-                                container['args'])
-                            cfg.worker_startup_args = container['args']
-                            cfg.logger.debug("{:30s}: worker args = {}".format(
-                                configuration, container['args']))
-                        else:
-                            cfg.deployment_infos['statefulset'][statefulset_type]['args'] = []
-                        if 'volumeMounts' in container:
-                            for j, vol in enumerate(container['volumeMounts']):
-                                if vol['name'] == 'bxw':
-                                    # where the worker keeps its data, with or without
-                                    # a pvc: HostProbe measures it there (datadisk)
-                                    cfg.deployment_infos['statefulset'][statefulset_type]['data_path'] = vol['mountPath']
-                                    if not use_storage:
-                                        del result[key]['spec']['template']['spec']['containers'][i_container]['volumeMounts'][j]
-                                    elif not use_ramdisk:
-                                        # where the worker pvc sits, for HostProbe.check_volumes()
-                                        cfg.deployment_infos['statefulset'][statefulset_type]['mount_path'] = vol['mountPath']
-                        if cfg.use_ephemeral_storage():
-                            ephemeral_size = cfg.storage['storageSize']
-                            c = dep['spec']['template']['spec']['containers'][i_container]
-                            c.setdefault('resources', {})
-                            c['resources'].setdefault('requests', {})
-                            c['resources'].setdefault('limits', {})
-                            c['resources']['requests']['ephemeral-storage'] = ephemeral_size
-                            c['resources']['limits']['ephemeral-storage'] = ephemeral_size
-                        c = dep['spec']['template']['spec']['containers'][i_container]
-                        c.setdefault('resources', {})
-                        c['resources'].setdefault('requests', {})
-                        c['resources'].setdefault('limits', {})
-                        if c['resources']['requests'] is None:
-                            c['resources']['requests'] = {}
-                        if c['resources']['limits'] is None:
-                            c['resources']['limits'] = {}
-                        if cfg.receives_experiment_resources(statefulset_type):
-                            # a data component: the experiment's -rc/-rr/-lc/-lr
-                            req_cpu_w = 0
-                            limit_cpu_w = 0
-                            req_mem_w = 0
-                            limit_mem_w = 0
-                            if 'requests' in cfg.resources and 'cpu' in cfg.resources['requests']:
-                                req_cpu_w = cfg.resources['requests']['cpu']
-                            if 'requests' in cfg.resources and 'memory' in cfg.resources['requests']:
-                                req_mem_w = cfg.resources['requests']['memory']
-                            if 'limits' in cfg.resources and 'cpu' in cfg.resources['limits']:
-                                limit_cpu_w = cfg.resources['limits']['cpu']
-                            if 'limits' in cfg.resources and 'memory' in cfg.resources['limits']:
-                                limit_mem_w = cfg.resources['limits']['memory']
-                            c['resources']['requests']['cpu'] = req_cpu_w
-                            c['resources']['limits']['cpu'] = limit_cpu_w
-                            c['resources']['requests']['memory'] = req_mem_w
-                            c['resources']['limits']['memory'] = limit_mem_w
-                            if limit_cpu_w == "0":
-                                del c['resources']['limits']['cpu']
-                            if limit_mem_w == "0":
-                                del c['resources']['limits']['memory']
-                            if req_cpu_w == "0":
-                                del c['resources']['requests']['cpu']
-                            if req_mem_w == "0":
-                                del c['resources']['requests']['memory']
-                        # else: not a data component (see set_data_components), keeps the template's resources
-                        # per-component overrides win in both cases (set_resources(requests_<component>=...))
-                        for kind in ('requests', 'limits'):
-                            override = cfg.resources.get(f'{kind}_{statefulset_type}') or {}
-                            for resource_name, resource_value in override.items():
-                                c['resources'][kind][resource_name] = resource_value
-                if 'volumes' in dep['spec']['template']['spec']:
-                    for j, vol in enumerate(dep['spec']['template']['spec']['volumes']):
-                        if vol['name'] == 'bxw':
-                            if not use_storage:
-                                del result[key]['spec']['template']['spec']['volumes'][j]
-                            elif use_ramdisk:
-                                del result[key]['spec']['template']['spec']['volumes'][j]['persistentVolumeClaim']
-                                result[key]['spec']['template']['spec']['volumes'][j]['emptyDir'] = {
-                                    'sizeLimit': cfg.storage['storageSize'], 'medium': 'Memory'}
-                if 'volumeClaimTemplates' in result[key]['spec']:
-                    name_worker_stateful_set = cfg.get_worker_name(component=statefulset_type)
-                    if not use_storage or use_ramdisk:
-                        del result[key]['spec']['volumeClaimTemplates']
-                    else:
-                        list_of_workers_pvcs = []
-                        for worker in range(cfg.get_num_worker(component=statefulset_type)):
-                            worker_full_name = f"bxw-{name_worker_stateful_set}-{worker}"
-                            list_of_workers_pvcs.append(worker_full_name)
-                        cfg.deployment_infos['statefulset'][statefulset_type]['pvc'] = (
-                            list_of_workers_pvcs)
-                        remove_old_pvcs = cfg.removes_storage_now()
-                        old_pvc_exist = False
-                        for statefulset_name_pvc in list_of_workers_pvcs:
-                            pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
-                            if pvc_exists > 0:
-                                print(f"{configuration:30s}: storage {statefulset_name_pvc} exists")
-                                old_pvc_exist = True
-                                if remove_old_pvcs:
-                                    print(f"{configuration:30s}: storage {statefulset_name_pvc} should be removed")
-                                    cfg.experiment.cluster.delete_pvc(statefulset_name_pvc)
-                        if old_pvc_exist and remove_old_pvcs:
-                            cfg.wait(10)
-                            for statefulset_name_pvc in list_of_workers_pvcs:
-                                pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
-                                while pvc_exists:
-                                    print(f"{configuration:30s}: storage {statefulset_name_pvc} still exists")
-                                    cfg.wait(10)
-                                    pvc_exists = cfg.experiment.cluster.pvc_exists(
-                                        statefulset_name_pvc)
-                                print(f"{configuration:30s}: storage {statefulset_name_pvc} is gone")
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['app'] = app
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['component'] = statefulset_type
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['configuration'] = storageConfiguration
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['experiment'] = cfg.storage_label
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['dbms'] = cfg.docker
-                        result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels']['volume'] = cfg.volume
-                        for label_key, label_value in cfg.additional_labels.items():
-                            result[key]['spec']['volumeClaimTemplates'][0]['metadata']['labels'][label_key] = str(label_value)
-                        if (cfg.storage['storageClassName'] is not None
-                                and len(cfg.storage['storageClassName']) > 0):
-                            dep['spec']['volumeClaimTemplates'][0]['spec']['storageClassName'] = (
-                                cfg.storage['storageClassName'])
-                        else:
-                            del result[key]['spec']['storageClassName']
-                        # the storage class is the same for all volumes of a configuration; the size
-                        # only for data components, others keep the template's size
-                        if (len(cfg.storage['storageSize']) > 0
-                                and cfg.receives_experiment_resources(statefulset_type)):
-                            dep['spec']['volumeClaimTemplates'][0]['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
-                        storage_override = cfg.resources.get(f'storage_{statefulset_type}')
-                        if storage_override:
-                            dep['spec']['volumeClaimTemplates'][0]['spec']['resources']['requests']['storage'] = storage_override
-            ########################################
-            # Kind=Job
-            ########################################
-            if dep['kind'] == 'Job':
-                dep['metadata']['name'] = name_worker
-                dep['metadata']['labels']['app'] = app
-                dep['metadata']['labels']['configuration'] = configuration
-                dep['metadata']['labels']['experiment'] = experiment
-                dep['metadata']['labels']['dbms'] = cfg.docker
-                dep['metadata']['labels']['volume'] = cfg.volume
-                for label_key, label_value in cfg.additional_labels.items():
-                    dep['metadata']['labels'][label_key] = str(label_value)
-                dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
-                for i_container, container in enumerate(
-                        dep['spec']['template']['spec']['containers']):
-                    cfg.logger.debug(f'LifecycleManager.start_sut(add_env({env}))')
-                    if ('env' not in dep['spec']['template']['spec']['containers'][i_container]
-                            or dep['spec']['template']['spec']['containers'][i_container]['env'] is None):
-                        dep['spec']['template']['spec']['containers'][i_container]['env'] = list()
-                    for i_env, e in env.items():
-                        index_of_env = next(
-                            (i for i, d in enumerate(
-                                dep['spec']['template']['spec']['containers'][i_container]['env'])
-                             if d.get('name') == i_env), -1)
-                        if index_of_env >= 0:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'][index_of_env]['value'] = str(e)
-                        else:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'].append(
-                                {'name': i_env, 'value': str(e)})
-            ########################################
-            # Kind=Service
-            ########################################
-            if dep['kind'] == 'Service':
-                if dep['metadata']['labels']['component'] in cfg.deployment_infos['statefulset']:
-                    statefulset = cfg.deployment_infos['statefulset'][
-                        dep['metadata']['labels']['component']]
-                    data = statefulset
-                    if cfg.num_worker == 0:
-                        del result[key]
-                        continue
-                else:
-                    if dep['metadata']['labels']['component'] in cfg.deployment_infos['deployment']:
-                        deployment = cfg.deployment_infos['deployment'][
-                            dep['metadata']['labels']['component']]
-                        data = deployment
-                    else:
-                        continue
-                dep['metadata']['name'] = data['name_service']
-                dep['metadata']['labels']['app'] = app
-                dep['metadata']['labels']['configuration'] = configuration
-                dep['metadata']['labels']['experiment'] = experiment
-                dep['metadata']['labels']['dbms'] = cfg.docker
-                dep['metadata']['labels']['volume'] = cfg.volume
-                for label_key, label_value in cfg.additional_labels.items():
-                    dep['metadata']['labels'][label_key] = str(label_value)
-                if 'statefulset.kubernetes.io/pod-name' in dep['spec']['selector']:
-                    dep['spec']['selector']['statefulset.kubernetes.io/pod-name'] = (
-                        env['BEXHOMA_WORKER_NAME'] + '-0')
-                else:
-                    dep['spec']['selector']['configuration'] = configuration
-                    dep['spec']['selector']['experiment'] = experiment
-                    dep['spec']['selector']['dbms'] = cfg.docker
-                    dep['spec']['selector']['volume'] = cfg.volume
-                if not (cfg.monitoring_active and cfg.monitor_app_active):
-                    # port-dbms/port-bus/port-web and port-sut-* are functional
-                    # (SUT connectivity / Hardware benchmark traffic), not
-                    # application monitoring, so they survive this monitoring-only
-                    # port cleanup - unlike e.g. port-monitoring-application.
-                    for i, ports in reversed(list(enumerate(dep['spec']['ports']))):
-                        if ('name' in ports
-                                and ports['name'] not in SERVICE_PORT_NAMES_ALWAYS_KEPT
-                                and not ports['name'].startswith('port-sut-')):
-                            del result[key]['spec']['ports'][i]
-            ########################################
-            # Kind=Deployment
-            ########################################
-            if dep['kind'] == 'Deployment':
-                if dep['metadata']['labels']['component'] in cfg.deployment_infos['deployment']:
-                    deployment = cfg.deployment_infos['deployment'][
-                        dep['metadata']['labels']['component']]
-                else:
-                    continue
-                deployment_type = dep['metadata']['labels']['component']
-                dep['metadata']['name'] = deployment['name']
-                dep['metadata']['labels']['app'] = app
-                dep['metadata']['labels']['configuration'] = configuration
-                dep['metadata']['labels']['experiment'] = experiment
-                dep['metadata']['labels']['dbms'] = cfg.docker
-                dep['metadata']['labels']['volume'] = cfg.volume
-                dep['metadata']['labels']['sut'] = name
-                dep['metadata']['labels']['pool'] = name_pool
-                for label_key, label_value in cfg.additional_labels.items():
-                    dep['metadata']['labels'][label_key] = str(label_value)
-                dep['metadata']['labels']['experiment_run'] = str(
-                    cfg.num_experiment_to_apply_done + 1)
-                dep['metadata']['labels']['num_experiment_runs_planned'] = str(
-                    cfg.num_experiment_to_apply)
-                dep['metadata']['labels']['num_rounds_planned'] = str(
-                    len(cfg.experiment_dict['benchmarker']))
-                dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
-                dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
-                set_labels_from_loaded_pvc()
-                for i_container, container in reversed(list(enumerate(
-                        dep['spec']['template']['spec']['containers']))):
-                    cfg.deployment_infos['deployment'][deployment_type]['containers'].append(
-                        container['name'])
-                    cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_deployment({env}))')
-                    if ('env' not in dep['spec']['template']['spec']['containers'][i_container]
-                            or dep['spec']['template']['spec']['containers'][i_container]['env'] is None):
-                        dep['spec']['template']['spec']['containers'][i_container]['env'] = []
-                    for i_env, e in env.items():
-                        index_of_env = next(
-                            (i for i, d in enumerate(
-                                dep['spec']['template']['spec']['containers'][i_container]['env'])
-                             if d.get('name') == i_env), -1)
-                        if index_of_env >= 0:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'][index_of_env]['value'] = str(e)
-                        else:
-                            dep['spec']['template']['spec']['containers'][i_container]['env'].append(
-                                {'name': i_env, 'value': str(e)})
-                    if container['name'] == 'dbms':
-                        if 'args' in container and store_args:
-                            cfg.sut_startup_args = container['args']
-                            cfg.logger.debug("{:30s}: server args = {}".format(
-                                configuration, container['args']))
-                        if 'volumeMounts' in container and len(container['volumeMounts']) > 0:
-                            for j, vol in reversed(list(enumerate(container['volumeMounts']))):
-                                if vol['name'] == 'benchmark-storage-volume':
-                                    if not cfg.volume_per_tenant:
-                                        # where the SUT keeps its data, with or without a
-                                        # pvc: HostProbe measures it there (datadisk)
-                                        cfg.deployment_infos['deployment'][deployment_type]['data_path'] = vol['mountPath']
-                                    if not use_storage:
-                                        del result[key]['spec']['template']['spec']['containers'][i_container]['volumeMounts'][j]
-                                        continue
-                                    if not use_ramdisk:
-                                        # where the pvc sits, for HostProbe.check_volumes()
-                                        cfg.deployment_infos['deployment'][deployment_type]['mount_path'] = vol['mountPath']
-                                    if cfg.volume_per_tenant:
-                                        print(f"I need {cfg.num_tenants} copies of volumeMounts")
-                                        for i in range(cfg.num_tenants):
-                                            vol_tenant = copy.deepcopy(vol)
-                                            vol_tenant['mountPath'] = f"/tenant_{i}"
-                                            vol_tenant['name'] = vol_tenant['name'] + "-" + str(i)
-                                            dep['spec']['template']['spec']['containers'][i_container]['volumeMounts'].append(vol_tenant)
-                                if vol['name'] == 'benchmark-data-volume':
-                                    if not use_data:
-                                        del result[key]['spec']['template']['spec']['containers'][i_container]['volumeMounts'][j]
-                        if deployment_type == 'sut':
-                            if cfg.dockerimage:
-                                result[key]['spec']['template']['spec']['containers'][i_container]['image'] = cfg.dockerimage
-                            else:
-                                # substitute here already; create_object_from_file() only
-                                # replaces this placeholder in the YAML text written to disk,
-                                # not in this in-memory dict, so cfg.dockerimage would otherwise
-                                # keep the unresolved placeholder for connections.config/summary display
-                                cfg.dockerimage = result[key]['spec']['template']['spec']['containers'][i_container]['image'].replace(
-                                    "BEXHOMA_PACKAGE_VERSION", __version__)
-                if ('volumes' in dep['spec']['template']['spec']
-                        and dep['spec']['template']['spec']['volumes'] is not None):
-                    for i, vol in reversed(list(enumerate(
-                            dep['spec']['template']['spec']['volumes']))):
-                        if vol['name'] == 'benchmark-storage-volume':
-                            if not use_storage:
-                                del result[key]['spec']['template']['spec']['volumes'][i]
-                            elif use_ramdisk:
-                                del result[key]['spec']['template']['spec']['volumes'][i]['persistentVolumeClaim']
-                                result[key]['spec']['template']['spec']['volumes'][i]['emptyDir'] = {
-                                    'sizeLimit': cfg.storage['storageSize'], 'medium': 'Memory'}
-                            else:
-                                vol['persistentVolumeClaim']['claimName'] = name_pvc
-                                if cfg.volume_per_tenant:
-                                    print(f"I need {cfg.num_tenants} copies of volumes")
-                                    for i in range(cfg.num_tenants):
-                                        vol_tenant = copy.deepcopy(vol)
-                                        vol_tenant['name'] = vol_tenant['name'] + "-" + str(i)
-                                        vol_tenant['persistentVolumeClaim']['claimName'] = (
-                                            vol_tenant['persistentVolumeClaim']['claimName']
-                                            + "-" + str(i))
-                                        dep['spec']['template']['spec']['volumes'].append(vol_tenant)
-                                cfg.deployment_infos['deployment'][deployment_type]['pvc'] = [name_pvc]
-                        if vol['name'] == 'benchmark-data-volume':
-                            if not use_data:
-                                del result[key]['spec']['template']['spec']['volumes'][i]
-                if 'initContainers' in result[key]['spec']['template']['spec']:
-                    if not use_storage:
-                        kept = init_containers_without_storage(
-                            result[key]['spec']['template']['spec']['initContainers'])
-                        if kept:
-                            result[key]['spec']['template']['spec']['initContainers'] = kept
-                        else:
-                            del result[key]['spec']['template']['spec']['initContainers']
-                    else:
-                        for i_container, container in reversed(list(enumerate(
-                                dep['spec']['template']['spec']['initContainers']))):
-                            if ('volumeMounts' in container
-                                    and len(container['volumeMounts']) > 0):
-                                for j, vol in reversed(list(enumerate(
-                                        container['volumeMounts']))):
-                                    if vol['name'] == 'benchmark-storage-volume':
-                                        if not use_storage:
-                                            del result[key]['spec']['template']['spec']['initContainers'][i_container]['volumeMounts'][j]
-                                        elif cfg.volume_per_tenant:
-                                            print(f"I need {cfg.num_tenants} copies of volumeMounts")
-                                            for i in range(cfg.num_tenants):
-                                                vol_tenant = copy.deepcopy(vol)
-                                                vol_tenant['mountPath'] = f"/tenant_{i}"
-                                                vol_tenant['name'] = (
-                                                    vol_tenant['name'] + "-" + str(i))
-                                                dep['spec']['template']['spec']['initContainers'][i_container]['volumeMounts'].append(vol_tenant)
-                if deployment_type == 'pool':
-                    if 'replicas_pooling' in cfg.resources:
-                        num_replicas_pooling = cfg.resources['replicas_pooling']
-                        result[key]['spec']['replicas'] = num_replicas_pooling
-                    if 'nodeSelector_pool' in cfg.resources:
-                        if dep['spec']['template']['spec'].get('nodeSelector') is None:
-                            dep['spec']['template']['spec']['nodeSelector'] = {}
-                        for node_selector_key, node_selector_value in cfg.resources['nodeSelector_pool'].items():
-                            dep['spec']['template']['spec']['nodeSelector'][node_selector_key] = node_selector_value
-                if deployment_type == 'sut':
-                    if 'replicas_sut' in cfg.resources:
-                        num_replicas_sut = cfg.resources['replicas_sut']
-                        result[key]['spec']['replicas'] = num_replicas_sut
-                    for i_container, container in reversed(list(enumerate(
-                            dep['spec']['template']['spec']['containers']))):
-                        if container['name'] == 'dbms':
-                            break
-                    req_cpu = 0
-                    limit_cpu = 0
-                    req_mem = 0
-                    limit_mem = 0
-                    req_gpu = 0
-                    node_cpu = ''
-                    node_gpu = ''
-                    if 'requests' in cfg.resources and 'cpu' in cfg.resources['requests']:
-                        req_cpu = cfg.resources['requests']['cpu']
-                    if 'requests' in cfg.resources and 'memory' in cfg.resources['requests']:
-                        req_mem = cfg.resources['requests']['memory']
-                    if 'limits' in cfg.resources and 'cpu' in cfg.resources['limits']:
-                        limit_cpu = cfg.resources['limits']['cpu']
-                    if 'limits' in cfg.resources and 'memory' in cfg.resources['limits']:
-                        limit_mem = cfg.resources['limits']['memory']
-                    if 'nodeSelector' in cfg.resources and 'cpu' in cfg.resources['nodeSelector']:
-                        node_cpu = cfg.resources['nodeSelector']['cpu']
-                    if 'nodeSelector' in cfg.resources and 'gpu' in cfg.resources['nodeSelector']:
-                        node_gpu = cfg.resources['nodeSelector']['gpu']
-                    if 'nodeSelector' in cfg.resources:
-                        nodeSelectors = cfg.resources['nodeSelector'].copy()
-                    else:
-                        nodeSelectors = {}
-                    # Per-component replica overrides (e.g. replicas_pd, replicas_pooling)
-                    # must survive this reset: StatefulSet documents earlier in the
-                    # template (patched later because this loop runs in reverse) still
-                    # need cfg.get_num_worker() to see them.
-                    # The same holds for per-component resources and volume sizes
-                    # (requests_<component>, limits_<component>, storage_<component>)
-                    # and the worker node list (nodes_worker, see -rnw).
-                    replicas_overrides = {
-                        resource_key: resource_value
-                        for resource_key, resource_value in cfg.resources.items()
-                        if resource_key.startswith(('replicas_', 'requests_', 'limits_', 'storage_'))
-                        or resource_key == 'nodes_worker'
-                    }
-                    node_selector_pool = cfg.resources.get('nodeSelector_pool')
-                    cfg.resources = {}
-                    cfg.resources['requests'] = {}
-                    cfg.resources['requests']['cpu'] = req_cpu
-                    cfg.resources['requests']['memory'] = req_mem
-                    cfg.resources['requests']['gpu'] = req_gpu
-                    cfg.resources['limits'] = {}
-                    cfg.resources['limits']['cpu'] = limit_cpu
-                    cfg.resources['limits']['memory'] = limit_mem
-                    cfg.resources['nodeSelector'] = {}
-                    cfg.resources['nodeSelector']['cpu'] = node_cpu
-                    cfg.resources['nodeSelector']['gpu'] = node_gpu
-                    cfg.resources.update(replicas_overrides)
-                    if node_selector_pool is not None:
-                        cfg.resources['nodeSelector_pool'] = node_selector_pool
-                    if getattr(cfg, 'sut_role', 'data') != 'placeholder':
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['requests']['cpu'] = req_cpu
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['cpu'] = limit_cpu
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['requests']['memory'] = req_mem
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['memory'] = limit_mem
-                        if limit_cpu == "0":
-                            del dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['cpu']
-                        if limit_mem == "0":
-                            del dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['memory']
-                        if req_cpu == "0":
-                            del dep['spec']['template']['spec']['containers'][i_container]['resources']['requests']['cpu']
-                        if req_mem == "0":
-                            del dep['spec']['template']['spec']['containers'][i_container]['resources']['requests']['memory']
-                    # else: a placeholder SUT (entry point, client or helper pod; see set_sut_role)
-                    # keeps the template's resources; node pinning below still applies
-                    if cfg.use_ephemeral_storage():
-                        ephemeral_size = cfg.storage['storageSize']
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['requests']['ephemeral-storage'] = ephemeral_size
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['ephemeral-storage'] = ephemeral_size
-                    if node_gpu:
-                        if 'nodeSelector' not in dep['spec']['template']['spec']:
-                            dep['spec']['template']['spec']['nodeSelector'] = {}
-                        if dep['spec']['template']['spec']['nodeSelector'] is None:
-                            dep['spec']['template']['spec']['nodeSelector'] = {}
-                        dep['spec']['template']['spec']['nodeSelector']['gpu'] = node_gpu
-                        dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['nvidia.com/gpu'] = int(req_gpu)
-                    else:
-                        if 'nvidia.com/gpu' in dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']:
-                            del dep['spec']['template']['spec']['containers'][i_container]['resources']['limits']['nvidia.com/gpu']
-                    if 'nodeSelector' not in dep['spec']['template']['spec']:
-                        dep['spec']['template']['spec']['nodeSelector'] = {}
-                    if dep['spec']['template']['spec']['nodeSelector'] is None:
-                        dep['spec']['template']['spec']['nodeSelector'] = {}
-                    dep['spec']['template']['spec']['nodeSelector']['cpu'] = node_cpu
-                    if node_cpu == '':
-                        del dep['spec']['template']['spec']['nodeSelector']['cpu']
-                    for nodeSelector, value in nodeSelectors.items():
-                        if nodeSelector == 'cpu' or nodeSelector == 'gpu':
-                            continue
-                        dep['spec']['template']['spec']['nodeSelector'][nodeSelector] = value
-                        cfg.resources['nodeSelector'][nodeSelector] = value
-                    if 'sut' in cfg.nodes:
-                        if 'nodeSelector' not in dep['spec']['template']['spec']:
-                            dep['spec']['template']['spec']['nodeSelector'] = dict()
-                        if dep['spec']['template']['spec']['nodeSelector'] is None:
-                            dep['spec']['template']['spec']['nodeSelector'] = dict()
-                        dep['spec']['template']['spec']['nodeSelector']['type'] = cfg.nodes['sut']
+            self._patch_document(start, result, key)
         for dep in result:
             if isinstance(dep, dict) and dep.get('kind') in ('Deployment', 'StatefulSet'):
                 apply_tls_volume(dep['spec']['template']['spec'], getattr(cfg, 'tls_secret', ''))
@@ -1500,6 +811,891 @@ scrape_configs:"""
         cfg.logger.debug("Deploy " + deployment_experiment)
         cfg.experiment.cluster.create_object_from_file(deployment_experiment)
         return True
+
+    def _describe_components(self, start: SutStart, sut_manifest_file: str) -> None:
+        """Note the Deployments and StatefulSets of the SUT template in ``deployment_infos``: names, pods, PVCs.
+
+        :param start: The values of this start.
+        :param sut_manifest_file: The SUT template.
+        """
+        cfg = self._config
+        app, configuration = start.app, start.configuration
+        deploys, ssets, pvcs = component_labels_of_manifest(sut_manifest_file)
+        print(f"{configuration:30s}: deployments {deploys}")
+        print(f"{configuration:30s}: stateful sets {ssets}")
+        print(f"{configuration:30s}: pvcs {pvcs}")
+        with_volumes = start.use_storage and not start.use_ramdisk
+        if 'deployment' not in cfg.deployment_infos:
+            cfg.deployment_infos['deployment'] = {}
+        for deployment in deploys:
+            name = cfg.generate_component_name(
+                app=app, component=deployment,
+                experiment=cfg.get_experiment_name(), configuration=configuration)
+            info = {'name': name, 'name_service': name, 'pods': [], 'containers': []}
+            if len(pvcs) and with_volumes:
+                name_pvc = cfg.generate_component_name(
+                    app=app, component='storage',
+                    experiment=cfg.storage_label, configuration=start.storage_configuration)
+                info['name_pvc'] = name_pvc
+                info['pvc'] = [name_pvc]
+            cfg.deployment_infos['deployment'][deployment] = info
+        if 'statefulset' not in cfg.deployment_infos:
+            cfg.deployment_infos['statefulset'] = {}
+        for stateful_set in ssets:
+            worker_name = cfg.get_worker_name(component=stateful_set)
+            num_worker_component = cfg.get_num_worker(component=stateful_set)
+            info = {'name': worker_name, 'name_service': worker_name,
+                    'pods': [f"{worker_name}-{i}" for i in range(num_worker_component)], 'containers': []}
+            if with_volumes:
+                info['pvc'] = [f"bxw-{worker_name}-{worker}" for worker in range(num_worker_component)]
+            cfg.deployment_infos['statefulset'][stateful_set] = info
+        cfg.logger.debug(cfg.deployment_infos)
+
+    def _remove_pvc(self, configuration: str, pvc: str) -> None:
+        """Remove a PVC of the SUT and wait until it is gone, if storage is to be removed now (``-rsr``).
+
+        :param configuration: Name of the configuration, for the messages.
+        :param pvc: Name of the PVC.
+        """
+        cfg = self._config
+        if cfg.removes_storage_now():
+            print(f"{configuration:30s}: storage {pvc} should be removed")
+            cfg.experiment.cluster.delete_pvc(pvc)
+            cfg.wait(10)
+            pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
+            while len(pvcs_remaining) > 0:
+                print(f"{configuration:30s}: storage {pvc} still exists")
+                cfg.wait(10)
+                pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
+            print(f"{configuration:30s}: storage {pvc} is gone")
+
+    def _check_storage_class_of_existing_pvc(self, configuration: str, volume: str) -> None:
+        """Refuse an existing volume on another storage class than requested.
+
+        The class is part of the volume name (get_storage_configuration),
+        so a mismatch means a volume named by hand or by an older
+        bexhoma: reusing it would load into, or measure, another backend.
+        The cluster's default class ('') cannot be compared.
+
+        :param configuration: Name of the configuration, for the message.
+        :param volume: Name of the existing volume.
+        :raises ValueError: The classes differ.
+        """
+        cfg = self._config
+        requested = cfg.storage.get('storageClassName')
+        if not requested:
+            return
+        found = cfg.experiment.cluster.get_pvc_storage_class(volume)
+        if found is not None and found != requested:
+            raise ValueError(
+                f"{configuration}: existing storage {volume} is on storage class {found!r}, "
+                f"but {requested!r} is requested; remove it (-rsr) or request {found!r}")
+
+    def _labels_of_loaded_pvc(self, start: SutStart):
+        """Read the labels of the SUT's volume, if it exists and is not removed now.
+
+        Checks the volume's storage class, shape and load, and keeps all its
+        labels in ``volume_labels`` (DDL and loading values for apply_volume_parameters()).
+
+        :param start: The values of this start.
+        :return: The loading labels to copy to the SUT, or ``[]`` if there is no such volume.
+        :rtype: dict or list
+        """
+        cfg = self._config
+        configuration = start.configuration
+        if start.use_storage and not start.use_ramdisk and not cfg.removes_storage_now():
+            list_of_pvc = cfg.get_list_of_pvc()
+            print(f"{cfg.configuration:30s}: list of pvcs {list_of_pvc}")
+            if not list_of_pvc:
+                # the template has no volume (e.g. a DBMS outside of Kubernetes): nothing loaded to find
+                print(f"{configuration:30s}: template has no volume, runs without storage")
+                return []
+            volume = list_of_pvc[0]
+            pvcs_labels = cfg.experiment.cluster.get_pvc_labels(pvc=volume)
+            cfg.logger.debug(pvcs_labels)
+            if len(pvcs_labels) > 0:
+                print(f"{configuration:30s}: storage {volume} exists")
+                self._check_storage_class_of_existing_pvc(configuration, volume)
+                pvc_labels = pvcs_labels[0]
+                cfg.check_volume_shape(volume, pvc_labels)
+                cfg.check_volume_loaded(volume, pvc_labels)
+                # all labels: DDL and loading values for apply_volume_parameters()
+                cfg.volume_labels = dict(pvc_labels)
+                return {label: value for label, value in pvc_labels.items()
+                        if label in LOADED_PVC_LABELS_COPIED}
+        return []
+
+    def _set_labels_from_loaded_pvc(self, start: SutStart, dep: dict) -> None:
+        """Mark a SUT started on a loaded volume as loaded, with the volume's loading labels.
+
+        :param start: The values of this start.
+        :param dep: The SUT's Deployment.
+        """
+        cfg = self._config
+        configuration = start.configuration
+        labels_on_existing_pvc = start.labels_on_existing_pvc
+        if len(labels_on_existing_pvc) > 0:
+            # Found before this experiment loaded anything: the volume and its
+            # loading times come from an earlier experiment. A later run of
+            # this experiment finding its own volume is not a reuse.
+            if cfg.num_experiment_to_apply_done == 0 and not cfg.loading_finished:
+                cfg.storage_reused = True
+            # Either way this repetition does not load: its loading times
+            # are copied, not measured.
+            cfg.loading_inherited = True
+            # the data is the volume's: its DDL values win, differences are reported
+            cfg.apply_volume_parameters(getattr(cfg, 'volume_labels', {}))
+            dep['spec']['template']['metadata']['labels']['storage_exists'] = "True"
+            for label in labels_on_existing_pvc:
+                print(f"{configuration:30s}: copied label {label} = {labels_on_existing_pvc[label]}")
+                dep['spec']['template']['metadata']['labels'][label] = (
+                    labels_on_existing_pvc[label])
+            print(f"{configuration:30s}: loading is set to finished")
+            cfg.loading_active = False
+            cfg.monitor_loading = False
+
+    def _set_tls_secret(self, start: SutStart, already_deployed: bool) -> None:
+        """Create the TLS secret of the SUT, if its DBMS uses one (``cfg.tls_secret``, else ``''``).
+
+        One Secret per SUT, created before the SUT so its pods can mount it;
+        a running SUT keeps the Secret it was started with.
+
+        :param start: The values of this start.
+        :param already_deployed: The SUT runs already.
+        """
+        cfg = self._config
+        app, configuration = start.app, start.configuration
+        if getattr(cfg, 'uses_tls_secret', lambda: False)():
+            cfg.tls_secret = cfg.generate_component_name(
+                app=app, component=TLS_COMPONENT,
+                experiment=cfg.get_experiment_name(), configuration=configuration)
+            if not already_deployed:
+                labels = {'app': app, 'component': TLS_COMPONENT,
+                          'configuration': configuration, 'experiment': start.experiment}
+                secret = build_tls_secret(
+                    name=cfg.tls_secret, service=start.name,
+                    namespace=cfg.experiment.cluster.namespace, labels=labels)
+                cfg.experiment.cluster.apply_secret(secret)
+                print(f"{configuration:30s}: TLS secret = {cfg.tls_secret}")
+        else:
+            cfg.tls_secret = ''
+
+    def _print_sut_names(self, start: SutStart) -> None:
+        """Print the names of the SUT's pods, service, PVC and workers.
+
+        :param start: The values of this start.
+        """
+        cfg = self._config
+        configuration = start.configuration
+        print(f"{configuration:30s}: name of SUT pods = {start.name}")
+        print(f"{configuration:30s}: name of SUT service = {start.name}")
+        if start.use_storage:
+            if start.use_ramdisk:
+                print(f"{configuration:30s}: uses RAM disk")
+            else:
+                print(f"{configuration:30s}: name of SUT PVC name = {start.name_pvc}")
+        if cfg.num_worker > 0:
+            print(f"{configuration:30s}: name of worker pods = {start.name_worker}")
+            print(f"{configuration:30s}: name of worker service headless = {start.name_worker}")
+
+    def _sut_environment(self, start: SutStart) -> None:
+        """Set the environment of the SUT's containers (``cfg.sut_parameters``): names and addresses of its pods.
+
+        Sets ``start.env``, ``start.store_args`` and ``start.name_job``.
+
+        :param start: The values of this start.
+        """
+        cfg = self._config
+        env = cfg.sut_parameters
+        start.env = env
+        start.store_args = cfg.dockertemplate['store_args'] if 'store_args' in cfg.dockertemplate else True
+        worker_port = (":" + str(cfg.dockertemplate['worker_port'])
+                       if 'worker_port' in cfg.dockertemplate else "")
+        name_worker = start.name_worker
+        list_of_workers = worker_addresses(name_worker, cfg.num_worker, worker_port)
+        env['BEXHOMA_WORKER_LIST'] = ",".join(list_of_workers)
+        env['BEXHOMA_WORKER_LIST_SPACE'] = " ".join(list_of_workers)
+        env['BEXHOMA_WORKER_NAME'] = f"{name_worker}"
+        env['BEXHOMA_WORKER_SERVICE'] = f"{name_worker}"
+        env['BEXHOMA_SUT_NAME'] = start.name
+        if cfg.num_worker > 0:
+            name_store = cfg.get_worker_name(component='store')
+            env['BEXHOMA_WORKER_FIRST'] = f"{name_worker}-{0}.{name_worker}"
+            env['STATEFULSET_NAME'] = name_worker
+            env['BEXHOMA_STORE_NAME'] = name_store
+            env['BEXHOMA_STORE_SERVICE'] = name_store
+            env['BEXHOMA_STORE_FIRST'] = f"{name_store}-{0}.{name_store}"
+            env['BEXHOMA_STORE_LIST'] = ",".join(worker_addresses(name_store, cfg.num_worker, worker_port))
+            initial_cluster = cfg.dockertemplate.get('initial_cluster')
+            if initial_cluster:
+                name_worker = cfg.get_worker_name(component=initial_cluster['component'])
+                num_members = cfg.get_num_worker(component=initial_cluster['component'])
+                env[initial_cluster['env']] = initial_cluster_members(
+                    name_worker, num_members, initial_cluster['port'], initial_cluster.get('scheme', 'http'))
+        for statefulset_name, statefulset in cfg.deployment_infos['statefulset'].items():
+            name_worker = statefulset['name']
+            num_worker_component = cfg.get_num_worker(component=statefulset_name)
+            list_of_workers = worker_addresses(name_worker, num_worker_component, worker_port)
+            prefix = f'BEXHOMA_{statefulset_name.upper()}'
+            env[f'{prefix}_LIST'] = ",".join(list_of_workers)
+            env[f'{prefix}_LIST_SPACE'] = " ".join(list_of_workers)
+            env[f'{prefix}_NAME'] = f"{name_worker}"
+            env[f'{prefix}_REPLICAS'] = str(num_worker_component)
+            env[f'{prefix}_SERVICE'] = f"{name_worker}"
+        start.name_job = name_worker
+
+    def _patch_document(self, start: SutStart, result: list, key: int) -> None:
+        """Patch one document of the SUT template by its kind.
+
+        :param start: The values of this start.
+        :param result: All documents of the template; a document may be removed or copied.
+        :param key: Index of the document.
+        """
+        kind = result[key]['kind']
+        if kind == 'PersistentVolumeClaim':
+            self._patch_pvc(start, result, key)
+        elif kind == 'StatefulSet':
+            self._patch_statefulset(start, result, key)
+        elif kind == 'Job':
+            self._patch_job(start, result[key])
+        elif kind == 'Service':
+            self._patch_service(start, result, key)
+        elif kind == 'Deployment':
+            self._patch_deployment(start, result, key)
+
+    def _set_labels(self, start: SutStart, metadata: dict, configuration: str, experiment: str,
+                    component: str = None) -> None:
+        """Set the bexhoma labels of an object, and the additional labels of the configuration.
+
+        :param start: The values of this start.
+        :param metadata: The object's ``metadata``.
+        :param configuration: Value of the ``configuration`` label.
+        :param experiment: Value of the ``experiment`` label.
+        :param component: Value of the ``component`` label, if it is set.
+        """
+        cfg = self._config
+        labels = metadata['labels']
+        labels['app'] = start.app
+        if component is not None:
+            labels['component'] = component
+        labels['configuration'] = configuration
+        labels['experiment'] = experiment
+        labels['dbms'] = cfg.docker
+        labels['volume'] = cfg.volume
+
+    def _set_additional_labels(self, labels: dict) -> None:
+        """Set the additional labels of the configuration, as strings.
+
+        :param labels: Labels of an object.
+        """
+        for label_key, label_value in self._config.additional_labels.items():
+            labels[label_key] = str(label_value)
+
+    # ------------------------------------------------------------------
+    # PersistentVolumeClaim
+    # ------------------------------------------------------------------
+
+    def _patch_pvc(self, start: SutStart, result: list, key: int) -> None:
+        """Name and label the SUT's PVC; drop it without storage, on a RAM disk or if it exists already.
+
+        With a volume per tenant, one copy per tenant is appended.
+
+        :param start: The values of this start.
+        :param result: All documents of the template.
+        :param key: Index of the PVC.
+        """
+        cfg = self._config
+        dep = result[key]
+        pvc = dep['metadata']['name']
+        if not start.use_storage:
+            del result[key]
+        elif start.use_ramdisk:
+            del result[key]
+        else:
+            cfg.logger.debug(f'LifecycleManager.start_sut(PVC={pvc},{start.name_pvc})')
+            dep['metadata']['name'] = start.name_pvc
+            dep['metadata']['labels']['loaded'] = "False"
+            self._set_labels(start, dep['metadata'], start.storage_configuration, cfg.storage_label,
+                             component='storage')
+            self._set_additional_labels(dep['metadata']['labels'])
+            if (cfg.storage['storageClassName'] is not None
+                    and len(cfg.storage['storageClassName']) > 0):
+                dep['spec']['storageClassName'] = cfg.storage['storageClassName']
+            else:
+                del result[key]['spec']['storageClassName']
+            if len(cfg.storage['storageSize']) > 0:
+                dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
+            pvcs = cfg.experiment.cluster.get_pvc(
+                app=start.app, component='storage',
+                experiment=cfg.storage_label, configuration=start.storage_configuration)
+            if len(pvcs) > 0:
+                if cfg.removes_storage_now():
+                    self._remove_pvc(start.configuration, start.name_pvc)
+                else:
+                    del result[key]
+        if cfg.volume_per_tenant:
+            print(f"I need {cfg.num_tenants} copies of PVC")
+            for i in range(cfg.num_tenants):
+                dep_tenant = copy.deepcopy(dep)
+                dep_tenant['metadata']['name'] = (
+                    dep_tenant['metadata']['name'] + "-" + str(i))
+                result.append(dep_tenant)
+                tenant_pvc_name = dep_tenant['metadata']['name']
+                if cfg.removes_storage_now():
+                    self._remove_pvc(start.configuration, tenant_pvc_name)
+
+    # ------------------------------------------------------------------
+    # StatefulSet
+    # ------------------------------------------------------------------
+
+    def _patch_statefulset(self, start: SutStart, result: list, key: int) -> None:
+        """Patch a StatefulSet of the SUT (workers); drop it without workers.
+
+        :param start: The values of this start.
+        :param result: All documents of the template.
+        :param key: Index of the StatefulSet.
+        """
+        cfg = self._config
+        dep = result[key]
+        if dep['metadata']['labels']['component'] not in cfg.deployment_infos['statefulset']:
+            return
+        statefulset = cfg.deployment_infos['statefulset'][dep['metadata']['labels']['component']]
+        if cfg.num_worker == 0:
+            del result[key]
+            return
+        statefulset_type = dep['metadata']['labels']['component']
+        self._name_statefulset(start, dep, statefulset, statefulset_type)
+        pod_spec = dep['spec']['template']['spec']
+        if 'initContainers' in pod_spec:
+            for i_container, container in enumerate(pod_spec['initContainers']):
+                cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({start.env}))')
+                # the condition looks at containers[i_container], not at the init container
+                if ('env' not in pod_spec['initContainers'][i_container]
+                        or pod_spec['containers'][i_container]['env'] is None):
+                    pod_spec['initContainers'][i_container]['env'] = []
+                merge_env(pod_spec['initContainers'][i_container]['env'], start.env)
+        for i_container, container in enumerate(pod_spec['containers']):
+            cfg.deployment_infos['statefulset'][statefulset_type]['containers'].append(container['name'])
+            cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_statefulset({start.env}))')
+            if 'env' not in container or container['env'] is None:
+                container['env'] = []
+            merge_env(container['env'], start.env)
+            if container['name'] == 'dbms':
+                self._patch_worker_dbms_container(start, container, statefulset_type)
+        if 'volumes' in pod_spec:
+            for j, vol in enumerate(pod_spec['volumes']):
+                if vol['name'] == 'bxw':
+                    if not start.use_storage:
+                        del pod_spec['volumes'][j]
+                    elif start.use_ramdisk:
+                        del pod_spec['volumes'][j]['persistentVolumeClaim']
+                        pod_spec['volumes'][j]['emptyDir'] = {
+                            'sizeLimit': cfg.storage['storageSize'], 'medium': 'Memory'}
+        if 'volumeClaimTemplates' in dep['spec']:
+            if not start.use_storage or start.use_ramdisk:
+                del dep['spec']['volumeClaimTemplates']
+            else:
+                self._patch_worker_volume_claims(start, dep, statefulset_type)
+
+    def _name_statefulset(self, start: SutStart, dep: dict, statefulset: dict, statefulset_type: str) -> None:
+        """Name and label a StatefulSet, set its replicas, node placement and the names in DNS and arguments.
+
+        :param start: The values of this start.
+        :param dep: The StatefulSet.
+        :param statefulset: Its entry of ``deployment_infos``.
+        :param statefulset_type: Its ``component`` label.
+        """
+        cfg = self._config
+        namespace = cfg.experiment.cluster.namespace
+        dep['metadata']['name'] = statefulset['name']
+        dep['metadata']['labels']['app'] = start.app
+        dep['spec']['serviceName'] = statefulset['name']
+        pod_spec = dep['spec']['template']['spec']
+        # dnsConfig search domains may name the headless service, so that
+        # pods reach each other by bare pod name (Redis Cluster keeps its
+        # announced address in a 45-character field)
+        dns_config = pod_spec.get('dnsConfig') or {}
+        if dns_config.get('searches'):
+            dns_config['searches'] = [
+                search.format(statefulset=statefulset['name'], namespace=namespace)
+                for search in dns_config['searches']]
+        # container arguments may name the headless service, too, e.g. a
+        # cluster announcing its pods by DNS name instead of by IP (an IP
+        # is stale after a restart); other braces are left alone
+        for container in pod_spec.get('containers', []):
+            if container.get('args'):
+                container['args'] = [
+                    arg.replace('{statefulset}', statefulset['name']).replace('{namespace}', namespace)
+                    for arg in container['args']]
+        self._set_labels(start, dep['metadata'], start.configuration, start.experiment)
+        self._set_additional_labels(dep['metadata']['labels'])
+        dep['spec']['replicas'] = cfg.get_num_worker(component=statefulset_type)
+        dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
+        dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
+        if cfg.resources.get('nodes_worker'):
+            # -rnw: every StatefulSet of the SUT on these nodes, one pod per node
+            # as far as the replicas allow
+            pin_pods_to_nodes(
+                pod_spec, cfg.resources['nodes_worker'],
+                {key: dep['metadata']['labels'][key]
+                 for key in ('app', 'component', 'configuration', 'experiment')
+                 if key in dep['metadata']['labels']})
+
+    def _patch_worker_dbms_container(self, start: SutStart, container: dict, statefulset_type: str) -> None:
+        """Note args and data path of a worker's ``dbms`` container and set its resources.
+
+        :param start: The values of this start.
+        :param container: The container, changed in place.
+        :param statefulset_type: ``component`` label of the StatefulSet.
+        """
+        cfg = self._config
+        info = cfg.deployment_infos['statefulset'][statefulset_type]
+        if 'args' in container and start.store_args:
+            info['args'] = container['args']
+            cfg.worker_startup_args = container['args']
+            cfg.logger.debug("{:30s}: worker args = {}".format(start.configuration, container['args']))
+        else:
+            info['args'] = []
+        if 'volumeMounts' in container:
+            for j, vol in enumerate(container['volumeMounts']):
+                if vol['name'] == 'bxw':
+                    # where the worker keeps its data, with or without
+                    # a pvc: HostProbe measures it there (datadisk)
+                    info['data_path'] = vol['mountPath']
+                    if not start.use_storage:
+                        del container['volumeMounts'][j]
+                    elif not start.use_ramdisk:
+                        # where the worker pvc sits, for HostProbe.check_volumes()
+                        info['mount_path'] = vol['mountPath']
+        if cfg.use_ephemeral_storage():
+            ephemeral_size = cfg.storage['storageSize']
+            container.setdefault('resources', {})
+            container['resources'].setdefault('requests', {})
+            container['resources'].setdefault('limits', {})
+            container['resources']['requests']['ephemeral-storage'] = ephemeral_size
+            container['resources']['limits']['ephemeral-storage'] = ephemeral_size
+        self._set_worker_resources(container, statefulset_type)
+
+    def _set_worker_resources(self, container: dict, statefulset_type: str) -> None:
+        """Set the resources of a worker's ``dbms`` container.
+
+        A data component gets the experiment's -rc/-rr/-lc/-lr; another one (see
+        set_data_components) keeps the template's resources. Per-component
+        overrides win in both cases (set_resources(requests_<component>=...)).
+
+        :param container: The container, changed in place.
+        :param statefulset_type: ``component`` label of the StatefulSet.
+        """
+        cfg = self._config
+        container.setdefault('resources', {})
+        container['resources'].setdefault('requests', {})
+        container['resources'].setdefault('limits', {})
+        if container['resources']['requests'] is None:
+            container['resources']['requests'] = {}
+        if container['resources']['limits'] is None:
+            container['resources']['limits'] = {}
+        if cfg.receives_experiment_resources(statefulset_type):
+            set_container_resources(container['resources'], cfg.resources)
+        for kind in ('requests', 'limits'):
+            override = cfg.resources.get(f'{kind}_{statefulset_type}') or {}
+            for resource_name, resource_value in override.items():
+                container['resources'][kind][resource_name] = resource_value
+
+    def _patch_worker_volume_claims(self, start: SutStart, dep: dict, statefulset_type: str) -> None:
+        """Note the workers' PVCs, remove existing ones if asked to, and label and size the claim template.
+
+        :param start: The values of this start.
+        :param dep: The StatefulSet.
+        :param statefulset_type: Its ``component`` label.
+        """
+        cfg = self._config
+        name_worker_stateful_set = cfg.get_worker_name(component=statefulset_type)
+        list_of_workers_pvcs = [f"bxw-{name_worker_stateful_set}-{worker}"
+                                for worker in range(cfg.get_num_worker(component=statefulset_type))]
+        cfg.deployment_infos['statefulset'][statefulset_type]['pvc'] = list_of_workers_pvcs
+        self._remove_worker_pvcs(start.configuration, list_of_workers_pvcs)
+        claim = dep['spec']['volumeClaimTemplates'][0]
+        self._set_labels(start, claim['metadata'], start.storage_configuration, cfg.storage_label,
+                         component=statefulset_type)
+        self._set_additional_labels(claim['metadata']['labels'])
+        if (cfg.storage['storageClassName'] is not None
+                and len(cfg.storage['storageClassName']) > 0):
+            claim['spec']['storageClassName'] = cfg.storage['storageClassName']
+        else:
+            # the cluster's default class: the claim template names none
+            claim['spec'].pop('storageClassName', None)
+        # the storage class is the same for all volumes of a configuration; the size
+        # only for data components, others keep the template's size
+        if (len(cfg.storage['storageSize']) > 0
+                and cfg.receives_experiment_resources(statefulset_type)):
+            claim['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
+        storage_override = cfg.resources.get(f'storage_{statefulset_type}')
+        if storage_override:
+            claim['spec']['resources']['requests']['storage'] = storage_override
+
+    def _remove_worker_pvcs(self, configuration: str, pvcs: list) -> None:
+        """Report the existing PVCs of workers; remove them and wait until they are gone, if asked to (``-rsr``).
+
+        :param configuration: Name of the configuration, for the messages.
+        :param pvcs: Names of the workers' PVCs.
+        """
+        cfg = self._config
+        remove_old_pvcs = cfg.removes_storage_now()
+        old_pvc_exist = False
+        for statefulset_name_pvc in pvcs:
+            pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+            if pvc_exists > 0:
+                print(f"{configuration:30s}: storage {statefulset_name_pvc} exists")
+                old_pvc_exist = True
+                if remove_old_pvcs:
+                    print(f"{configuration:30s}: storage {statefulset_name_pvc} should be removed")
+                    cfg.experiment.cluster.delete_pvc(statefulset_name_pvc)
+        if old_pvc_exist and remove_old_pvcs:
+            cfg.wait(10)
+            for statefulset_name_pvc in pvcs:
+                pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+                while pvc_exists:
+                    print(f"{configuration:30s}: storage {statefulset_name_pvc} still exists")
+                    cfg.wait(10)
+                    pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+                print(f"{configuration:30s}: storage {statefulset_name_pvc} is gone")
+
+    # ------------------------------------------------------------------
+    # Job and Service
+    # ------------------------------------------------------------------
+
+    def _patch_job(self, start: SutStart, dep: dict) -> None:
+        """Name and label a Job of the SUT (e.g. a cluster's init job) and set the environment of its containers.
+
+        :param start: The values of this start.
+        :param dep: The Job.
+        """
+        cfg = self._config
+        dep['metadata']['name'] = start.name_job
+        self._set_labels(start, dep['metadata'], start.configuration, start.experiment)
+        self._set_additional_labels(dep['metadata']['labels'])
+        dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
+        for container in dep['spec']['template']['spec']['containers']:
+            cfg.logger.debug(f'LifecycleManager.start_sut(add_env({start.env}))')
+            if 'env' not in container or container['env'] is None:
+                container['env'] = list()
+            merge_env(container['env'], start.env)
+
+    def _patch_service(self, start: SutStart, result: list, key: int) -> None:
+        """Name, label and select a Service of the SUT; drop the ports of application monitoring if it is off.
+
+        A Service of the workers is dropped without workers.
+
+        :param start: The values of this start.
+        :param result: All documents of the template.
+        :param key: Index of the Service.
+        """
+        cfg = self._config
+        dep = result[key]
+        component = dep['metadata']['labels']['component']
+        if component in cfg.deployment_infos['statefulset']:
+            data = cfg.deployment_infos['statefulset'][component]
+            if cfg.num_worker == 0:
+                del result[key]
+                return
+        elif component in cfg.deployment_infos['deployment']:
+            data = cfg.deployment_infos['deployment'][component]
+        else:
+            return
+        dep['metadata']['name'] = data['name_service']
+        self._set_labels(start, dep['metadata'], start.configuration, start.experiment)
+        self._set_additional_labels(dep['metadata']['labels'])
+        selector = dep['spec']['selector']
+        if 'statefulset.kubernetes.io/pod-name' in selector:
+            selector['statefulset.kubernetes.io/pod-name'] = start.env['BEXHOMA_WORKER_NAME'] + '-0'
+        else:
+            selector['configuration'] = start.configuration
+            selector['experiment'] = start.experiment
+            selector['dbms'] = cfg.docker
+            selector['volume'] = cfg.volume
+        if not (cfg.monitoring_active and cfg.monitor_app_active):
+            # port-dbms/port-bus/port-web and port-sut-* are functional
+            # (SUT connectivity / Hardware benchmark traffic), not
+            # application monitoring, so they survive this monitoring-only
+            # port cleanup - unlike e.g. port-monitoring-application.
+            for i, ports in reversed(list(enumerate(dep['spec']['ports']))):
+                if ('name' in ports
+                        and ports['name'] not in SERVICE_PORT_NAMES_ALWAYS_KEPT
+                        and not ports['name'].startswith('port-sut-')):
+                    del dep['spec']['ports'][i]
+
+    # ------------------------------------------------------------------
+    # Deployment
+    # ------------------------------------------------------------------
+
+    def _patch_deployment(self, start: SutStart, result: list, key: int) -> None:
+        """Patch a Deployment of the SUT: labels, containers, volumes, and the settings of the pool or the SUT.
+
+        :param start: The values of this start.
+        :param result: All documents of the template.
+        :param key: Index of the Deployment.
+        """
+        cfg = self._config
+        dep = result[key]
+        if dep['metadata']['labels']['component'] not in cfg.deployment_infos['deployment']:
+            return
+        deployment = cfg.deployment_infos['deployment'][dep['metadata']['labels']['component']]
+        deployment_type = dep['metadata']['labels']['component']
+        dep['metadata']['name'] = deployment['name']
+        self._set_labels(start, dep['metadata'], start.configuration, start.experiment)
+        labels = dep['metadata']['labels']
+        labels['sut'] = start.name
+        labels['pool'] = start.name_pool
+        self._set_additional_labels(labels)
+        labels['experiment_run'] = str(cfg.num_experiment_to_apply_done + 1)
+        labels['num_experiment_runs_planned'] = str(cfg.num_experiment_to_apply)
+        labels['num_rounds_planned'] = str(len(cfg.experiment_dict['benchmarker']))
+        dep['spec']['selector']['matchLabels'] = labels.copy()
+        dep['spec']['template']['metadata']['labels'] = labels.copy()
+        self._set_labels_from_loaded_pvc(start, dep)
+        pod_spec = dep['spec']['template']['spec']
+        for container in reversed(pod_spec['containers']):
+            self._patch_deployment_container(start, container, deployment_type)
+        if 'volumes' in pod_spec and pod_spec['volumes'] is not None:
+            self._patch_deployment_volumes(start, pod_spec, deployment_type)
+        if 'initContainers' in pod_spec:
+            self._patch_deployment_init_containers(start, pod_spec)
+        if deployment_type == 'pool':
+            self._set_pool(pod_spec, dep)
+        if deployment_type == 'sut':
+            self._set_sut_resources(dep)
+
+    def _patch_deployment_container(self, start: SutStart, container: dict, deployment_type: str) -> None:
+        """Set the environment of a container of a Deployment and patch its ``dbms`` container.
+
+        For the ``dbms`` container: its args, its data and storage mounts, and
+        for the SUT its image.
+
+        :param start: The values of this start.
+        :param container: The container, changed in place.
+        :param deployment_type: ``component`` label of the Deployment.
+        """
+        cfg = self._config
+        info = cfg.deployment_infos['deployment'][deployment_type]
+        info['containers'].append(container['name'])
+        cfg.logger.debug(f'LifecycleManager.start_sut(create_manifest_deployment({start.env}))')
+        if 'env' not in container or container['env'] is None:
+            container['env'] = []
+        merge_env(container['env'], start.env)
+        if container['name'] != 'dbms':
+            return
+        if 'args' in container and start.store_args:
+            cfg.sut_startup_args = container['args']
+            cfg.logger.debug("{:30s}: server args = {}".format(start.configuration, container['args']))
+        if 'volumeMounts' in container and len(container['volumeMounts']) > 0:
+            for j, vol in reversed(list(enumerate(container['volumeMounts']))):
+                if vol['name'] == 'benchmark-storage-volume':
+                    if not cfg.volume_per_tenant:
+                        # where the SUT keeps its data, with or without a
+                        # pvc: HostProbe measures it there (datadisk)
+                        info['data_path'] = vol['mountPath']
+                    if not start.use_storage:
+                        del container['volumeMounts'][j]
+                        continue
+                    if not start.use_ramdisk:
+                        # where the pvc sits, for HostProbe.check_volumes()
+                        info['mount_path'] = vol['mountPath']
+                    if cfg.volume_per_tenant:
+                        print(f"I need {cfg.num_tenants} copies of volumeMounts")
+                        container['volumeMounts'].extend(self._tenant_mounts(vol))
+                if vol['name'] == 'benchmark-data-volume':
+                    if not start.use_data:
+                        del container['volumeMounts'][j]
+        if deployment_type == 'sut':
+            if cfg.dockerimage:
+                container['image'] = cfg.dockerimage
+            else:
+                # substitute here already; create_object_from_file() only
+                # replaces this placeholder in the YAML text written to disk,
+                # not in this in-memory dict, so cfg.dockerimage would otherwise
+                # keep the unresolved placeholder for connections.config/summary display
+                cfg.dockerimage = container['image'].replace("BEXHOMA_PACKAGE_VERSION", __version__)
+
+    def _tenant_mounts(self, vol: dict) -> list:
+        """One copy of a storage mount per tenant, at ``/tenant_<i>``.
+
+        :param vol: The mount of the storage volume.
+        :rtype: list
+        """
+        mounts = []
+        for i in range(self._config.num_tenants):
+            vol_tenant = copy.deepcopy(vol)
+            vol_tenant['mountPath'] = f"/tenant_{i}"
+            vol_tenant['name'] = vol_tenant['name'] + "-" + str(i)
+            mounts.append(vol_tenant)
+        return mounts
+
+    def _patch_deployment_volumes(self, start: SutStart, pod_spec: dict, deployment_type: str) -> None:
+        """Point the storage volume of a Deployment at its PVC, a RAM disk or nothing; drop an unused data volume.
+
+        :param start: The values of this start.
+        :param pod_spec: The pod spec of the Deployment.
+        :param deployment_type: ``component`` label of the Deployment.
+        """
+        cfg = self._config
+        volumes = pod_spec['volumes']
+        for i, vol in reversed(list(enumerate(volumes))):
+            if vol['name'] == 'benchmark-storage-volume':
+                if not start.use_storage:
+                    del volumes[i]
+                elif start.use_ramdisk:
+                    del volumes[i]['persistentVolumeClaim']
+                    volumes[i]['emptyDir'] = {'sizeLimit': cfg.storage['storageSize'], 'medium': 'Memory'}
+                else:
+                    vol['persistentVolumeClaim']['claimName'] = start.name_pvc
+                    if cfg.volume_per_tenant:
+                        print(f"I need {cfg.num_tenants} copies of volumes")
+                        for i in range(cfg.num_tenants):
+                            vol_tenant = copy.deepcopy(vol)
+                            vol_tenant['name'] = vol_tenant['name'] + "-" + str(i)
+                            vol_tenant['persistentVolumeClaim']['claimName'] = (
+                                vol_tenant['persistentVolumeClaim']['claimName'] + "-" + str(i))
+                            volumes.append(vol_tenant)
+                    cfg.deployment_infos['deployment'][deployment_type]['pvc'] = [start.name_pvc]
+            if vol['name'] == 'benchmark-data-volume':
+                if not start.use_data:
+                    del volumes[i]
+
+    def _patch_deployment_init_containers(self, start: SutStart, pod_spec: dict) -> None:
+        """Without storage, keep only the init containers that need none; with a volume per tenant, mount each.
+
+        :param start: The values of this start.
+        :param pod_spec: The pod spec of the Deployment.
+        """
+        cfg = self._config
+        if not start.use_storage:
+            kept = init_containers_without_storage(pod_spec['initContainers'])
+            if kept:
+                pod_spec['initContainers'] = kept
+            else:
+                del pod_spec['initContainers']
+            return
+        for container in reversed(pod_spec['initContainers']):
+            if 'volumeMounts' in container and len(container['volumeMounts']) > 0:
+                for vol in reversed(list(container['volumeMounts'])):
+                    if vol['name'] == 'benchmark-storage-volume' and cfg.volume_per_tenant:
+                        print(f"I need {cfg.num_tenants} copies of volumeMounts")
+                        container['volumeMounts'].extend(self._tenant_mounts(vol))
+
+    def _set_pool(self, pod_spec: dict, dep: dict) -> None:
+        """Set replicas and node selector of the connection pool (``replicas_pooling``, ``nodeSelector_pool``).
+
+        :param pod_spec: The pod spec of the pool's Deployment.
+        :param dep: The pool's Deployment.
+        """
+        cfg = self._config
+        if 'replicas_pooling' in cfg.resources:
+            dep['spec']['replicas'] = cfg.resources['replicas_pooling']
+        if 'nodeSelector_pool' in cfg.resources:
+            if pod_spec.get('nodeSelector') is None:
+                pod_spec['nodeSelector'] = {}
+            for node_selector_key, node_selector_value in cfg.resources['nodeSelector_pool'].items():
+                pod_spec['nodeSelector'][node_selector_key] = node_selector_value
+
+    def _set_sut_resources(self, dep: dict) -> None:
+        """Set replicas, resources and node selectors of the SUT's Deployment; reset ``cfg.resources`` to what it requests.
+
+        :param dep: The SUT's Deployment.
+        """
+        cfg = self._config
+        if 'replicas_sut' in cfg.resources:
+            dep['spec']['replicas'] = cfg.resources['replicas_sut']
+        pod_spec = dep['spec']['template']['spec']
+        # the dbms container, else the first one
+        for i_container, container in reversed(list(enumerate(pod_spec['containers']))):
+            if container['name'] == 'dbms':
+                break
+        container = pod_spec['containers'][i_container]
+        requested = self._reset_sut_resources()
+        if getattr(cfg, 'sut_role', 'data') != 'placeholder':
+            set_container_resources(container['resources'], {
+                'requests': {'cpu': requested['req_cpu'], 'memory': requested['req_mem']},
+                'limits': {'cpu': requested['limit_cpu'], 'memory': requested['limit_mem']}})
+        # else: a placeholder SUT (entry point, client or helper pod; see set_sut_role)
+        # keeps the template's resources; node pinning below still applies
+        if cfg.use_ephemeral_storage():
+            ephemeral_size = cfg.storage['storageSize']
+            container['resources']['requests']['ephemeral-storage'] = ephemeral_size
+            container['resources']['limits']['ephemeral-storage'] = ephemeral_size
+        node_gpu = requested['node_gpu']
+        node_cpu = requested['node_cpu']
+        if node_gpu:
+            if 'nodeSelector' not in pod_spec:
+                pod_spec['nodeSelector'] = {}
+            if pod_spec['nodeSelector'] is None:
+                pod_spec['nodeSelector'] = {}
+            pod_spec['nodeSelector']['gpu'] = node_gpu
+            container['resources']['limits']['nvidia.com/gpu'] = int(requested['req_gpu'])
+        else:
+            if 'nvidia.com/gpu' in container['resources']['limits']:
+                del container['resources']['limits']['nvidia.com/gpu']
+        if 'nodeSelector' not in pod_spec:
+            pod_spec['nodeSelector'] = {}
+        if pod_spec['nodeSelector'] is None:
+            pod_spec['nodeSelector'] = {}
+        pod_spec['nodeSelector']['cpu'] = node_cpu
+        if node_cpu == '':
+            del pod_spec['nodeSelector']['cpu']
+        for nodeSelector, value in requested['node_selectors'].items():
+            if nodeSelector == 'cpu' or nodeSelector == 'gpu':
+                continue
+            pod_spec['nodeSelector'][nodeSelector] = value
+            cfg.resources['nodeSelector'][nodeSelector] = value
+        if 'sut' in cfg.nodes:
+            if 'nodeSelector' not in pod_spec:
+                pod_spec['nodeSelector'] = dict()
+            if pod_spec['nodeSelector'] is None:
+                pod_spec['nodeSelector'] = dict()
+            pod_spec['nodeSelector']['type'] = cfg.nodes['sut']
+
+    def _reset_sut_resources(self) -> dict:
+        """Reset ``cfg.resources`` to what the SUT requests, keeping the per-component settings.
+
+        Per-component replica overrides (e.g. replicas_pd, replicas_pooling)
+        must survive this reset: StatefulSet documents earlier in the
+        template (patched later because the documents are patched in reverse) still
+        need cfg.get_num_worker() to see them.
+        The same holds for per-component resources and volume sizes
+        (requests_<component>, limits_<component>, storage_<component>)
+        and the worker node list (nodes_worker, see -rnw).
+
+        :return: The requested values: ``req_cpu``, ``limit_cpu``, ``req_mem``, ``limit_mem``,
+            ``req_gpu``, ``node_cpu``, ``node_gpu`` and the ``node_selectors``.
+        :rtype: dict
+        """
+        cfg = self._config
+        resources = cfg.resources
+        requested = {
+            'req_cpu': requested_resource(resources, 'requests', 'cpu'),
+            'req_mem': requested_resource(resources, 'requests', 'memory'),
+            'limit_cpu': requested_resource(resources, 'limits', 'cpu'),
+            'limit_mem': requested_resource(resources, 'limits', 'memory'),
+            'req_gpu': 0,
+            'node_cpu': resources['nodeSelector'].get('cpu', '') if 'nodeSelector' in resources else '',
+            'node_gpu': resources['nodeSelector'].get('gpu', '') if 'nodeSelector' in resources else '',
+            'node_selectors': resources['nodeSelector'].copy() if 'nodeSelector' in resources else {},
+        }
+        replicas_overrides = {
+            resource_key: resource_value
+            for resource_key, resource_value in resources.items()
+            if resource_key.startswith(('replicas_', 'requests_', 'limits_', 'storage_'))
+            or resource_key == 'nodes_worker'
+        }
+        node_selector_pool = resources.get('nodeSelector_pool')
+        cfg.resources = {
+            'requests': {'cpu': requested['req_cpu'], 'memory': requested['req_mem'], 'gpu': requested['req_gpu']},
+            'limits': {'cpu': requested['limit_cpu'], 'memory': requested['limit_mem']},
+            'nodeSelector': {'cpu': requested['node_cpu'], 'gpu': requested['node_gpu']},
+        }
+        cfg.resources.update(replicas_overrides)
+        if node_selector_pool is not None:
+            cfg.resources['nodeSelector_pool'] = node_selector_pool
+        return requested
 
     def stop_sut(
         self,
