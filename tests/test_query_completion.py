@@ -96,6 +96,8 @@ def _benchmark(pooled: list[str]) -> TPCH:
         columns=["Title 1", "Title 18"] if query_titles else ["Q1", "Q18"])
     evaluator.get_summary_benchmark_per_phase_complete.return_value = pd.DataFrame(
         {"phase": ["c-1-1"], "Geo Times [s]": [1.0]}, index=["c-1-1"])
+    evaluator.get_reconnects.return_value = pd.DataFrame(
+        columns=["connection", "phase", "query", "waited [s]", "error"])
     benchmark.evaluator = evaluator
     return benchmark
 
