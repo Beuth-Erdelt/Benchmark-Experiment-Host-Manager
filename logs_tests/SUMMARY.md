@@ -4,10 +4,11 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**422 passed, 0 failed, 1 warn, 0 unchecked** (423 runs)
+**421 passed, 0 failed, 2 warn, 0 unchecked** (423 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
+| warn | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-01 | 0.13.1 | 153s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_ycsb_dragonfly_cluster.log | Example-Dragonfly.md | 2026-11-07 | 0.11.13 | 416s | Monitoring metrics missing (Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped; Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped) |
 | passed | docs_benchbase_citus.log | Example-Citus.md | 2026-10-31 | 0.11.11 | 1301s |  |
 | passed | docs_benchbase_citus_keytime.log | Example-Citus.md | 2026-11-04 | 0.11.12 | 12705s |  |
@@ -33,7 +34,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_pgbouncer_newconn.log | Example-PGBouncer.md | 2026-11-16 | 0.11.18 | 1555s |  |
 | passed | docs_benchbase_pgbouncer_newconn_pool.log | Example-PGBouncer.md | 2026-11-16 | 0.11.18 | 1531s |  |
 | passed | docs_benchbase_pgbouncer_pool_sweep.log | Example-PGBouncer.md | 2026-11-22 | 0.12.2 | 665s |  |
-| passed | docs_benchbase_postgresql_appmetrics.log | Example-Metrics.md | 2026-11-30 | 0.13.1 | 991s |  |
+| passed | docs_benchbase_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-01 | 0.13.1 | 963s |  |
 | passed | docs_benchbase_postgresql_auctionmark_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 406s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_scale.log | Example-Benchbase-Others.md | 2026-11-25 | 0.12.4 | 7197s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_simple.log | Example-Benchbase-Others.md | 2026-11-25 | 0.12.4 | 2455s |  |
@@ -53,7 +54,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_otmetrics_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 401s |  |
 | passed | docs_benchbase_postgresql_reset.log | Example-Benchbase.md | 2026-11-25 | 0.12.4 | 876s |  |
 | passed | docs_benchbase_postgresql_resourcestresser_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 413s |  |
-| passed | docs_benchbase_postgresql_run.log | Prepare-Testbeds.md | 2026-11-30 | 0.13.1 | 570s |  |
+| passed | docs_benchbase_postgresql_run.log | Prepare-Testbeds.md | 2026-12-01 | 0.13.1 | 570s |  |
 | passed | docs_benchbase_postgresql_scale.log | Example-Benchbase.md | 2026-11-25 | 0.12.4 | 1002s |  |
 | passed | docs_benchbase_postgresql_seats_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 404s |  |
 | passed | docs_benchbase_postgresql_sibench_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 409s |  |
@@ -133,7 +134,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hammerdb_postgresql_keytime.log | Example-HammerDB.md | 2026-11-26 | 0.12.4 | 7407s |  |
 | passed | docs_hammerdb_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 278s |  |
 | passed | docs_hammerdb_postgresql_monitoring.log | Example-HammerDB.md | 2026-11-25 | 0.12.4 | 1408s |  |
-| passed | docs_hammerdb_postgresql_run.log | Prepare-Testbeds.md | 2026-11-30 | 0.13.1 | 691s |  |
+| passed | docs_hammerdb_postgresql_run.log | Prepare-Testbeds.md | 2026-12-01 | 0.13.1 | 720s |  |
 | passed | docs_hammerdb_postgresql_scale.log | Example-HammerDB.md | 2026-11-25 | 0.12.4 | 1196s |  |
 | passed | docs_hammerdb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 141s |  |
 | passed | docs_hammerdb_postgresql_storage.log | Example-HammerDB.md | 2026-11-25 | 0.12.4 | 1435s |  |
@@ -149,7 +150,6 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-11-17 | 0.11.18 | 256s |  |
 | passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-11-17 | 0.11.18 | 867s |  |
 | passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-11-17 | 0.11.18 | 570s |  |
-| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-11-30 | 0.13.1 | 154s |  |
 | passed | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-11-17 | 0.11.18 | 157s |  |
 | passed | docs_hardware_netperf_collector.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 219s |  |
 | passed | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-11-17 | 0.11.18 | 563s |  |
@@ -215,7 +215,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_monitoring.log | Example-SSB.md | 2026-10-25 | 0.11.9 | 400s |  |
 | passed | docs_ssb_mysql.log | Example-SSB.md | 2026-11-13 | 0.11.17 | 598s |  |
 | passed | docs_ssb_pgduckdb.log | Example-SSB.md | 2026-11-13 | 0.11.17 | 426s |  |
-| passed | docs_ssb_postgresql.log | Example-SSB.md | 2026-11-30 | 0.13.1 | 321s |  |
+| passed | docs_ssb_postgresql.log | Example-SSB.md | 2026-11-30 | 0.13.1 | 384s |  |
 | passed | docs_ssb_postgresql_collector_1.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 705s |  |
 | passed | docs_ssb_postgresql_collector_2.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 856s |  |
 | passed | docs_ssb_postgresql_collector_3.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 540s |  |
@@ -243,7 +243,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_mysql_appmetrics.log | Example-Metrics.md | 2026-11-25 | 0.12.4 | 2573s |  |
 | passed | docs_tpcds_mysql_monitoring.log | Example-MySQL.md | 2026-11-26 | 0.12.4 | 2429s |  |
 | passed | docs_tpcds_mysql_storage.log | Example-MySQL.md | 2026-11-26 | 0.12.4 | 4392s |  |
-| passed | docs_tpcds_postgresql.log | Example-TPC-DS.md | 2026-11-30 | 0.13.1 | 646s |  |
+| passed | docs_tpcds_postgresql.log | Example-TPC-DS.md | 2026-11-30 | 0.13.1 | 640s |  |
 | passed | docs_tpcds_postgresql_appmetrics.log | Example-Metrics.md | 2026-11-25 | 0.12.4 | 1489s |  |
 | passed | docs_tpcds_postgresql_collector_1.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 914s |  |
 | passed | docs_tpcds_postgresql_collector_2.log | Example-Collectors.md | 2026-11-21 | 0.12.2 | 1050s |  |
@@ -313,12 +313,12 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_postgresql_collector_tenants_schema.log | Example-Collectors.md | 2026-11-02 | 0.11.12 | 1515s |  |
 | passed | docs_tpch_postgresql_fractional.log | Example-TPC-H.md | 2026-11-25 | 0.12.4 | 604s |  |
 | passed | docs_tpch_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 326s |  |
-| passed | docs_tpch_postgresql_monitoring.log | Example-PostgreSQL.md | 2026-11-30 | 0.13.1 | 810s |  |
+| passed | docs_tpch_postgresql_monitoring.log | Example-PostgreSQL.md | 2026-11-30 | 0.13.1 | 838s |  |
 | passed | docs_tpch_postgresql_ramdisk.log | Example-PostgreSQL.md | 2026-11-25 | 0.12.4 | 437s |  |
 | passed | docs_tpch_postgresql_refresh.log | Example-TPC-H.md | 2026-11-30 | 0.13.1 | 457s |  |
 | passed | docs_tpch_postgresql_run.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 361s |  |
 | passed | docs_tpch_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 174s |  |
-| passed | docs_tpch_postgresql_storage.log | Example-PostgreSQL.md | 2026-11-30 | 0.13.1 | 696s |  |
+| passed | docs_tpch_postgresql_storage.log | Example-PostgreSQL.md | 2026-11-30 | 0.13.1 | 720s |  |
 | passed | docs_tpch_postgresql_subset.log | Example-TPC-H.md | 2026-11-25 | 0.12.4 | 737s |  |
 | passed | docs_tpch_postgresql_tenants_container.log | Example-Multi-Tenant.md | 2026-11-26 | 0.12.4 | 421s |  |
 | passed | docs_tpch_postgresql_tenants_database.log | Example-Multi-Tenant.md | 2026-11-26 | 0.12.4 | 386s |  |
@@ -395,7 +395,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ycsb_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 358s |  |
 | passed | docs_ycsb_postgresql_loading.log | Example-YCSB.md | 2026-11-25 | 0.12.4 | 414s |  |
 | passed | docs_ycsb_postgresql_loading_patch.log | Example-YCSB.md | 2026-11-25 | 0.12.4 | 375s |  |
-| passed | docs_ycsb_postgresql_monitoring.log | Example-YCSB.md | 2026-11-30 | 0.13.1 | 779s |  |
+| passed | docs_ycsb_postgresql_monitoring.log | Example-YCSB.md | 2026-12-01 | 0.13.1 | 813s |  |
 | passed | docs_ycsb_postgresql_reset.log | Example-YCSB.md | 2026-11-25 | 0.12.4 | 2724s |  |
 | passed | docs_ycsb_postgresql_run.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 501s |  |
 | passed | docs_ycsb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 170s |  |
