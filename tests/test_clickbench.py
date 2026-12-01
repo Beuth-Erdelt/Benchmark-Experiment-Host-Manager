@@ -1,0 +1,290 @@
+"""
+Tests for ClickBench (#838, #904-#906, #908-#913).
+
+- The query files are what ``experiments/clickbench/make_queries.py`` writes, parse,
+  hold 43 queries with three runs each, and the dialect variants exist for the
+  dialects of the DBMS that run ClickBench.
+- The script lists in ``k8s-cluster.config`` (``volumes.clickbench``) cover every key
+  ``ClickBench.configure_workload`` can select, and every script they name exists in
+  the folder of each DBMS that declares ``clickbench``.
+- ``clickbench.py`` selects post-load list, query file, volume label and loader ENV,
+  and refuses ``-sf`` and multi-tenancy.
+- Run 1 and the hot run follow upstream: hot = the smaller of runs 2 and 3, missing
+  unless both succeeded.
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+import ast
+import contextlib
+import io
+import math
+import os
+import re
+import runpy
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import pandas as pd
+
+from bexhoma.benchmarks import registry
+from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, first_and_hot_runs,
+                                                     resolve_indexing_key, resolve_queryfile, runs_totals,
+                                                     storage_label)
+from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
+from bexhoma.experiments.base import ExperimentBase
+from bexhoma.system_descriptors import base_system, compatible_dockers, dialect, load_dockers
+
+from .test_resource_sweep import _AnyDockers, _SweepStubCluster
+
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_EXP = os.path.join(_REPO, 'experiments', 'clickbench')
+_IMAGES = os.path.join(_REPO, 'images', 'clickbench')
+_DOCKERS = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+#: Placeholders the loading code replaces by the durability scripts the folder has.
+_PLACEHOLDERS = {'durability.sql', 'restoredurability.sql'}
+
+
+def _load_config(name: str) -> dict:
+    with open(os.path.join(_EXP, name), encoding='utf-8') as f:
+        return ast.literal_eval(f.read())
+
+
+def _volume() -> dict:
+    with open(os.path.join(_REPO, 'k8s-cluster.config'), encoding='utf-8') as f:
+        return ast.literal_eval(f.read())['volumes']['clickbench']
+
+
+def _folder(docker: str) -> str:
+    return base_system(_DOCKERS, docker) or docker
+
+
+class QueryFilesTest(unittest.TestCase):
+    """The query files of ``experiments/clickbench``."""
+
+    def test_files_are_generated(self):
+        """The committed query files are what make_queries.py writes."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with mock.patch.object(sys, 'argv', ['make_queries.py', tmp_dir]):
+                runpy.run_path(os.path.join(_EXP, 'make_queries.py'), run_name='__main__')
+            for name in sorted(os.listdir(tmp_dir)):
+                with self.subTest(name=name):
+                    with open(os.path.join(tmp_dir, name), encoding='utf-8') as generated, \
+                            open(os.path.join(_EXP, name), encoding='utf-8') as committed:
+                        self.assertEqual(committed.read(), generated.read())
+
+    def test_queries(self):
+        config = _load_config('queries-clickbench.config')
+        self.assertEqual(len(config['queries']), NUM_QUERIES)
+        for number, query in enumerate(config['queries'], start=1):
+            with self.subTest(query=number):
+                self.assertTrue(query['title'].startswith(f"Q{number} (ClickBench Q{number - 1})"))
+                self.assertEqual(query['numRun'], NUM_RUNS)
+                self.assertEqual(query['numWarmup'], 0)
+                self.assertNotIn(';', query['query'][-1:])
+                # fixed constants: nothing for DBMSBenchmarker to fill in
+                self.assertNotRegex(query['query'], r'[{}]')
+
+    def test_regex_escapes_survive(self):
+        """Q29 keeps its backslashes (the file is a Python literal)."""
+        query = _load_config('queries-clickbench.config')['queries'][28]['query']
+        self.assertIn(r"'^https?://(?:www\.)?([^/]+)/.*$', '\1'", query)
+
+    def test_variants_are_known_dialects(self):
+        dialects = {dialect(_DOCKERS, docker) for docker in compatible_dockers(_DOCKERS, 'clickbench')}
+        for query in _load_config('queries-clickbench.config')['queries']:
+            for key in query.get('DBMS', {}):
+                self.assertIn(key, dialects, query['title'])
+
+    def test_empty_file(self):
+        config = _load_config('queries-clickbench-empty.config')
+        self.assertEqual([q['query'] for q in config['queries']], ['select 1'])
+
+
+class ScriptListsTest(unittest.TestCase):
+    """``volumes.clickbench.initscripts`` and the DBMS folders."""
+
+    def test_every_selectable_key_exists(self):
+        volume = _volume()
+        self.assertIn('Schema', volume['initscripts'])
+        for indexes in (False, True):
+            for statistics in (False, True):
+                self.assertIn(resolve_indexing_key(indexes, statistics), volume['initscripts'])
+
+    def test_post_load_lists_end_with_check(self):
+        for key, scripts in _volume()['initscripts'].items():
+            if key != 'Schema':
+                self.assertEqual(scripts[-1], 'checkschema-clickbench.sql', key)
+
+    def test_scripts_exist(self):
+        scripts = {s for lst in _volume()['initscripts'].values() for s in lst} - _PLACEHOLDERS
+        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
+            folder = _folder(docker)
+            entry = _DOCKERS[docker]['benchmarks']['clickbench']
+            for name in sorted(scripts | set(entry.get('reset_scripts', []))):
+                with self.subTest(docker=docker, script=name):
+                    self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
+
+    def test_no_braces_in_scripts(self):
+        """No folder declares DDL parameters, so no braces."""
+        for folder in os.listdir(_EXP):
+            if not os.path.isdir(os.path.join(_EXP, folder)):
+                continue
+            for name in os.listdir(os.path.join(_EXP, folder)):
+                with self.subTest(folder=folder, name=name):
+                    with open(os.path.join(_EXP, folder, name), encoding='utf-8') as f:
+                        self.assertNotRegex(f.read(), r'[{}]')
+
+
+class ImagesTest(unittest.TestCase):
+    """Loading templates name images that are built from ``images/clickbench``."""
+
+    def test_templates_and_images(self):
+        for docker in compatible_dockers(_DOCKERS, 'clickbench'):
+            template = _DOCKERS[docker]['benchmarks']['clickbench']['loading_template']
+            with self.subTest(docker=docker):
+                with open(os.path.join(_REPO, 'k8s', template), encoding='utf-8') as f:
+                    images = re.findall(r'image: bexhoma/(\w+):BEXHOMA_PACKAGE_VERSION', f.read())
+                self.assertEqual(images[0], 'generator_clickbench')
+                self.assertTrue(images[1].startswith('loader_clickbench_'))
+                loader = images[1][len('loader_clickbench_'):]
+                self.assertTrue(os.path.isfile(os.path.join(_IMAGES, f'loader_{loader}', 'Dockerfile')))
+                self.assertTrue(os.path.isfile(os.path.join(_IMAGES, f'loader_{loader}', 'loader.sh')))
+
+    def test_build_scripts_name_every_image(self):
+        images = ['generator_clickbench'] + [f'loader_clickbench_{d[len("loader_"):]}' for d in os.listdir(_IMAGES)
+                                              if d.startswith('loader_')]
+        with open(os.path.join(_REPO, 'scripts', 'build.ps1'), encoding='utf-8') as f:
+            ps1 = f.read()
+        with open(os.path.join(_REPO, 'scripts', 'build.sh'), encoding='utf-8') as f:
+            sh = f.read()
+        loop = re.search(r'for loader in ([a-z ]+); do', sh)
+        self.assertIsNotNone(loop)
+        self.assertIn('bexhoma/generator_clickbench:', sh)
+        for image in images:
+            with self.subTest(image=image):
+                self.assertIn(f'bexhoma/{image}:', ps1)
+                if image.startswith('loader_'):
+                    self.assertIn(image[len('loader_clickbench_'):], loop.group(1).split())
+
+    def test_pinned_url(self):
+        """The generator pins the URL that the README of the query folder names."""
+        with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
+            url = re.search(r'^ENV CLICKBENCH_URL=(\S+)$', f.read(), re.M).group(1)
+        with open(os.path.join(_EXP, 'README.md'), encoding='utf-8') as f:
+            self.assertIn(f'<{url}>', f.read())
+
+
+class RunsTest(unittest.TestCase):
+    """Run 1 and hot run as upstream."""
+
+    def test_first_and_hot(self):
+        times = pd.DataFrame({0: [1000.0, 2000.0, 500.0], 1: [400.0, 0.0, 300.0], 2: [600.0, 800.0, float('nan')]},
+                             index=['a', 'b', 'c'])
+        first, hot = first_and_hot_runs(times)
+        self.assertEqual(list(first), [1.0, 2.0, 0.5])
+        self.assertEqual(hot['a'], 0.4)
+        # a failed run 2 or 3 leaves no hot run
+        self.assertTrue(math.isnan(hot['b']))
+        self.assertTrue(math.isnan(hot['c']))
+
+    def test_fewer_runs(self):
+        first, hot = first_and_hot_runs(pd.DataFrame({0: [1000.0]}, index=['a']))
+        self.assertEqual(first['a'], 1.0)
+        self.assertTrue(math.isnan(hot['a']))
+
+    def test_totals(self):
+        first = pd.DataFrame({'a': [1.0, 4.0]}, index=['Q1', 'Q2'])
+        hot = pd.DataFrame({'a': [1.0, float('nan')]}, index=['Q1', 'Q2'])
+        totals = runs_totals(first, hot).loc['a']
+        self.assertEqual(totals['queries run 1'], 2)
+        self.assertEqual(totals['run 1 sum [s]'], 5.0)
+        self.assertAlmostEqual(totals['run 1 geo [s]'], 2.0)
+        self.assertEqual(totals['queries hot'], 1)
+        self.assertEqual(totals['hot sum [s]'], 1.0)
+
+
+class EntryScriptTest(unittest.TestCase):
+    """``clickbench.py`` up to ``process()`` against a stub cluster with the real ``volumes.clickbench``."""
+
+    def run_script(self, *argv: str):
+        tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_dir.cleanup)
+        cluster = _SweepStubCluster(resultfolder=tmp_dir.name)
+        cluster.volumes['clickbench'] = _volume()
+        cluster.dockers = _AnyDockers(cluster.dockers)
+        captured = []
+        with (
+            mock.patch('bexhoma.clusters.Kubernetes', return_value=cluster),
+            mock.patch.object(ExperimentBase, 'process', lambda self: captured.append(self)),
+            mock.patch.object(sys, 'argv', ['clickbench.py', *argv]),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            try:
+                runpy.run_path(os.path.join(_REPO, 'clickbench.py'), run_name='__main__')
+            except SystemExit as exit_:
+                if exit_.code not in (None, 0):
+                    return exit_.code
+        self.assertEqual(len(captured), 1)
+        return captured[0]
+
+    def test_defaults(self):
+        experiment = self.run_script('run')
+        self.assertEqual(experiment.script, 'Schema')
+        self.assertEqual(experiment.indexing, 'Checks')
+        self.assertEqual(experiment.queryfile, resolve_queryfile('fixed'))
+        self.assertEqual({c.docker for c in experiment.configurations}, {'ClickHouse', 'MonetDB'})
+        self.assertEqual(experiment.workload['num_run'], NUM_RUNS)
+        for config in experiment.configurations:
+            self.assertEqual(config.storage_label, 'clickbench-all')
+            self.assertEqual(config.loading_parameters['CLICKBENCH_ROWS'], '0')
+            self.assertEqual(config.jobtemplate_loading, f'jobtemplate-loading-clickbench-{config.docker}.yml')
+
+    def test_subset_and_post_load(self):
+        experiment = self.run_script('load', '-dbms', 'PostgreSQL', '-xrows', '1000000', '-xii', '-xis')
+        self.assertEqual(experiment.indexing, 'Index_and_Statistics')
+        config = experiment.configurations[0]
+        self.assertEqual(config.storage_label, storage_label(1000000))
+        self.assertEqual(config.loading_parameters['CLICKBENCH_ROWS'], '1000000')
+        self.assertIn('first 1,000,000 rows', experiment.workload['info'])
+
+    def test_pgduckdb_reuses_postgresql(self):
+        experiment = self.run_script('run', '-dbms', 'PgDuckDB')
+        config = experiment.configurations[0]
+        self.assertEqual(config.path_experiment_docker, 'PostgreSQL')
+        self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-PostgreSQL.yml')
+        # DuckDB execution is a server setting (--set), not an option of the entry script
+        self.assertEqual(self.run_script('run', '-dbms', 'PgDuckDB', '-xdfe'), 2)
+
+    def test_mariadbcs_one_loading_pod(self):
+        experiment = self.run_script('run', '-dbms', 'MariaDBCS', '-nlp', '4')
+        config = experiment.configurations[0]
+        self.assertEqual(config.sut_parameters['MARIADB_DATABASE'], 'clickbench')
+        self.assertEqual(config.loading_parameters['PODS_TOTAL'], '1')
+
+    def test_cedardb_without_freeze(self):
+        config = self.run_script('run', '-dbms', 'CedarDB').configurations[0]
+        self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_FREEZE'], '0')
+
+    def test_refused(self):
+        self.assertEqual(self.run_script('run', '-sf', '10'), 2)
+        self.assertEqual(self.run_script('run', '-mtn', '2', '-mtb', 'schema'), 2)
+        self.assertEqual(self.run_script('run', '-xrows', '-1'), 2)
+
+
+class RegistryTest(unittest.TestCase):
+
+    def test_registered(self):
+        descriptor = registry.descriptor_for_type('clickbench')
+        self.assertIs(descriptor.experiment, ClickBenchExperiment)
+        self.assertEqual(descriptor.entry_script, 'clickbench.py')
+        self.assertTrue(os.path.isfile(os.path.join(_REPO, descriptor.entry_script)))
+
+
+if __name__ == '__main__':
+    unittest.main()

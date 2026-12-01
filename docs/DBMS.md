@@ -13,17 +13,17 @@ Each supported DBMS has a short section below; configuration, deployment, script
 
 | Group | DBMS | `-dbms` | Benchmarks | Example |
 |---|---|---|---|---|
-| Relational / SQL | [PostgreSQL](#postgresql) | `PostgreSQL` | TPC-H, TPC-DS, SSB, YCSB, Benchbase, HammerDB | [Example-PostgreSQL](Example-PostgreSQL.md) |
+| Relational / SQL | [PostgreSQL](#postgresql) | `PostgreSQL` | TPC-H, TPC-DS, SSB, ClickBench, YCSB, Benchbase, HammerDB | [Example-PostgreSQL](Example-PostgreSQL.md) |
 | Relational / SQL | [PostgreSQL + PGBouncer](#pgbouncer) | `PGBouncer` | YCSB, Benchbase | [Example-PGBouncer](Example-PGBouncer.md) |
-| Relational / SQL | [PgDuckDB](#pgduckdb) | `PgDuckDB` | TPC-H, SSB | [Example-PgDuckDB](Example-PgDuckDB.md) |
+| Relational / SQL | [PgDuckDB](#pgduckdb) | `PgDuckDB` | TPC-H, SSB, ClickBench | [Example-PgDuckDB](Example-PgDuckDB.md) |
 | Relational / SQL | [OrioleDB](#orioledb) | `OrioleDB` | YCSB, Benchbase, HammerDB | [Example-OrioleDB](Example-OrioleDB.md) |
 | Relational / SQL | [MySQL](#mysql) | `MySQL` | TPC-H, TPC-DS, SSB, YCSB, Benchbase, HammerDB | [Example-MySQL](Example-MySQL.md) |
 | Relational / SQL | [MariaDB](#mariadb) | `MariaDB` | TPC-H, TPC-DS, SSB, YCSB, Benchbase, HammerDB | [Example-MariaDB](Example-MariaDB.md) |
-| Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB | [Example-MariaDBCS](Example-MariaDBCS.md) |
-| Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB | [Example-MonetDB](Example-MonetDB.md) |
-| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB | [Example-ClickHouse](Example-ClickHouse.md) |
+| Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
+| Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
+| Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`) | [Example-ClickHouse](Example-ClickHouse.md) |
 | Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB | [Example-StarRocks](Example-StarRocks.md) |
-| Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
+| Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
 | Relational / SQL | [IBM Db2 Community Edition](#ibm-db2-community-edition) | `DB2` | TPC-H, TPC-DS, YCSB, Benchbase (TPC-C) | [Example-Other-DBMS](Example-Other-DBMS.md#ibm-db2-community-edition) (no results) |
@@ -118,7 +118,7 @@ The keys of an entry of `benchmarks`:
 | Key | Description |
 |---|---|
 | `default` | `True`: the DBMS runs if `-dbms` is not given. Without it the DBMS has to be named. |
-| `loading_template` | Job template in `k8s/` that loads the data (TPC-H, TPC-DS, SSB). A DBMS that loads needs one: there is no default job. HammerDB, Benchbase and YCSB bring a loading job of their own. |
+| `loading_template` | Job template in `k8s/` that loads the data (TPC-H, TPC-DS, SSB, ClickBench). A DBMS that loads needs one: there is no default job. HammerDB, Benchbase and YCSB bring a loading job of their own. |
 | `refresh_template` | Job template of the TPC-H refresh stream (`-xrs`), see [TPC-H](Example-TPC-H.md#refresh-stream). Each DBMS of a run gets its own refresh job from its own template. |
 | `reset_scripts` | Scripts run before each benchmarking round with `-ar`, see [Reset scripts](#reset-scripts--ar) |
 | `loading_parameters`, `benchmarking_parameters` | Environment of the loading and benchmarking jobs |
