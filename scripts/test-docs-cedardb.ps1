@@ -96,6 +96,27 @@ bexhoma ssb `
 Write-ExperimentResult $LASTEXITCODE "SSB CedarDB flat  sf=1"
 
 
+#### ClickBench
+bexhoma clickbench `
+  -dbms CedarDB                 <# DBMS under test #> `
+  -xis                          <# run statistics after data load #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rss 150Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\doc_clickbench_testcase_cedardb.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench CedarDB"
+
+
 #### YCSB workload c
 # Read-only: the run to judge YCSB by, no write conflicts.
 bexhoma ycsb `
