@@ -59,6 +59,19 @@ Upstream empties the page cache of the operating system (and restarts the DBMS) 
 run of each query. Bexhoma does not: run 1 follows the load and the runs of the previous queries
 directly, so it is a first run, not a cold run in the sense of upstream.
 
+## Result comparison
+
+DBMSBenchmarker compares the result sets of the DBMS, including the column names. The upstream
+queries have no aliases for their aggregates, so the column names differ between DBMS (e.g.
+`count()`, `COUNT`, `COUNT(*)`), and such a query is reported as a result mismatch although the
+rows are equal. Rows can differ, too, without an error of the DBMS:
+
+* `LIMIT` after `ORDER BY` with ties at the limit, and Q18 (`LIMIT` without `ORDER BY`), whose
+  results are not compared;
+* integer aggregates: ClickHouse sums `Int64` with wrap-around, e.g. Q4 `AVG(UserID)`;
+* Q29: the regular expression keeps the backslashes of upstream (`'\1'`); MonetDB reads them as
+  escapes in string literals.
+
 ## Differences to upstream
 
 | Upstream | Here | Reason |

@@ -283,7 +283,9 @@ class ClickBench(DBMSBenchmarkerBenchmark):
             return sections, context, explain
         df_first, df_hot = runs
         totals = Section(
-            heading="ClickBench Runs [s]", level=3, dataframe=runs_totals(df_first, df_hot), floatfmt=".3f",
+            heading="ClickBench Runs [s]", level=3, dataframe=runs_totals(df_first, df_hot),
+            # tabulate formats row-wise, so the query counts need a format of their own
+            floatfmt=("", "g", ".3f", ".3f", "g", ".3f", ".3f"),
             lines=["", "Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both "
                        "succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and "
                        "geometric mean over the queries with a value; `queries` counts them."],
