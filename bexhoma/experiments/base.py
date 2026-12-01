@@ -313,7 +313,6 @@ class ExperimentBase():
         self.num_tenants = 0                                            # number of tenants for multi-tenant experiments
         self.tenant_per = ""                                            # granularity of tenancy: 'container', 'schema', etc.
         self.multi_tenant_volume = False                                # True if each tenant gets a dedicated persistent volume
-        self.cluster.add_experiment(self)
         self.appname = self.cluster.appname                             # app name for namespacing cluster - default is bexhoma
         self.resources = {}                                             # dict of resources infos that will be attached to SUT (like requested CPUs)
         self.ddl_parameters = {}                                        # DDL schema parameter for init scripts (like index type or sharding strategy)
@@ -365,7 +364,7 @@ class ExperimentBase():
         self.storage_types = [None]                                     # storage class per resource cell, None = ephemeral (set from -rst)
         self.resource_cells = []                                        # one dict per swept resource cell (set from -rc/-lc/-rr/-lr/-rst)
         self.storage_label = ''                                         # label to mark persistent storage with (so that they can be matched to experiment)
-        self.experiments_configfolder = ''                              # relative path to config folder of experiment ('experiments/<benchmark>')
+        self.experiments_configfolder = 'experiments/'                  # relative path to config folder of experiment ('experiments/<benchmark>')
         self.evaluator = evaluators.LogEvaluator(                               # set evaluator for experiment - default uses base
             code=self.code, path=self.cluster.resultfolder, include_loading=True, include_benchmarking=True)
         self.benchmarks: list = []                                        # ordered Benchmark objects; index+1 = benchmark_index
@@ -1522,7 +1521,7 @@ class ExperimentBase():
         declared = set()
         for config in self.configurations:
             declarations = ddl_parameters.load_declarations(
-                self.cluster.experiments_configfolder, config.path_experiment_docker)
+                self.experiments_configfolder, config.path_experiment_docker)
             config.ddl_declarations = declarations
             given = ddl_parameters.validate(
                 declarations,
@@ -2955,7 +2954,7 @@ class ExperimentBase():
                 print(f"{config.configuration:30s}: WARNING - -ar is set, but there is no reset script for this DBMS and benchmark")
                 warned.append(config.configuration)
                 continue
-            folder = self.cluster.experiments_configfolder + '/' + config.path_experiment_docker
+            folder = self.experiments_configfolder + '/' + config.path_experiment_docker
             missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
             if missing:
                 print(f"{config.configuration:30s}: WARNING - reset scripts {missing} not found in {folder}, they will be skipped")
@@ -2983,7 +2982,7 @@ class ExperimentBase():
         for config in self.configurations:
             if getattr(config, 'loading_deactivated', False):
                 continue
-            folder = self.cluster.experiments_configfolder + '/' + config.path_experiment_docker
+            folder = self.experiments_configfolder + '/' + config.path_experiment_docker
             for script in config.indexscript or []:
                 step = next((name for prefix, name in self.POST_LOAD_STEPS.items() if script.startswith(prefix)), None)
                 if step and not os.path.isfile(folder + '/' + script):
@@ -4855,7 +4854,7 @@ class ExampleExperiment(ExperimentBase):
             script = 'empty'
         self.set_experiment(volume='example')
         self.set_experiment(script=script)
-        self.cluster.set_experiments_configfolder('experiments/example')
+        self.set_experiments_configfolder('experiments/example')
         self.set_queryfile(queryfile)
         self.set_workload(
             name = 'Custom Example Queries',

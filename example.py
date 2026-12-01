@@ -109,16 +109,13 @@ if __name__ == '__main__':
     cluster_name = cluster.contextdata['clustername']
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    # set experiment
-    if code is None:
-        code = cluster.code
     ##############
     ### prepare and configure experiment
     ##############
     experiment = experiments.example(cluster=cluster, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply, queryfile='queries.config')
     if args.max_sut_experiment is not None:
         experiment.max_sut = int(args.max_sut_experiment)
-    #cluster.set_experiments_configfolder('experiments/example')
+    #experiment.set_experiments_configfolder('experiments/example')
     experiment.prometheus_interval = "10s"
     experiment.prometheus_timeout = "10s"
     # remove running dbms

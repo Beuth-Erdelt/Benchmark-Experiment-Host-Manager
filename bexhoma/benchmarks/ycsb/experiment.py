@@ -55,7 +55,7 @@ class YcsbExperiment(MixedExperiment):
         self.set_experiment(volume='ycsb')
         self.set_experiment(script='Schema')
         self.set_experiment(indexing='Checks')
-        self.cluster.set_experiments_configfolder('experiments/ycsb')
+        self.set_experiments_configfolder('experiments/ycsb')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile('queries.config')
         self.set_workload(

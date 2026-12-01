@@ -796,7 +796,7 @@ class LoadingCoordinator:
         """
         cfg = self._config
         declarations = ddl_parameters.load_declarations(
-            cfg.experiment.cluster.experiments_configfolder, cfg.path_experiment_docker)
+            cfg.experiment.experiments_configfolder, cfg.path_experiment_docker)
         if not declarations:
             return {}
         return ddl_parameters.fill_values(
@@ -814,7 +814,7 @@ class LoadingCoordinator:
         :rtype: bool
         """
         cfg = self._config
-        filename_source = (cfg.experiment.cluster.experiments_configfolder
+        filename_source = (cfg.experiment.experiments_configfolder
                            + '/' + cfg.path_experiment_docker + '/' + script)
         if not os.path.isfile(filename_source):
             return False
@@ -1413,7 +1413,7 @@ class LoadingCoordinator:
         self.workers_failed = []
         sources = []
         for script in scripts:
-            source = (cfg.experiment.cluster.experiments_configfolder
+            source = (cfg.experiment.experiments_configfolder
                       + '/' + cfg.path_experiment_docker + '/' + script)
             if os.path.isfile(source):
                 sources.append((script, source))
@@ -1518,7 +1518,7 @@ class LoadingCoordinator:
         if 'loadData' not in cfg.dockertemplate:
             print(f"{cfg.configuration:30s}: no loadData command found, skipping reset")
             return 0
-        folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
+        folder = cfg.experiment.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
             # as in loading: only scripts of the folder run; one the folder does not
@@ -1623,7 +1623,7 @@ class LoadingCoordinator:
         # only for Redis/Dragonfly). It is recorded (loading_skipped), not reported.
         # The scripts of the folder must run: they are recorded (loading_expected),
         # and the summary fails a test for one that left no log (#982).
-        folder = cfg.experiment.cluster.experiments_configfolder + '/' + cfg.path_experiment_docker
+        folder = cfg.experiment.experiments_configfolder + '/' + cfg.path_experiment_docker
         missing = [s for s in scripts if not os.path.isfile(folder + '/' + s)]
         if missing:
             scripts = [s for s in scripts if s not in missing]

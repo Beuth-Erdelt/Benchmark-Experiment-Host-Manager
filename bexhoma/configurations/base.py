@@ -116,7 +116,7 @@ class SutConfiguration:
             self.num_experiment_to_apply = self.experiment.num_experiment_to_apply  #: Number of benchmarking runs to perform.
         self.num_experiment_to_apply_done = 0                                   #: Number of benchmarking runs completed so far.
         self.appname = self.experiment.cluster.appname                          #: Kubernetes app label used to identify bexhoma resources.
-        self.code = self.experiment.cluster.code                                 #: Unique experiment run code shared across all configurations in this run.
+        self.code = self.experiment.code                                 #: Unique experiment run code shared across all configurations in this run.
         self.path = self.experiment.path                                         #: Filesystem path to the experiment's working directory.
         self.resources = {}                                                      #: Dict of Kubernetes resource requests/limits for the SUT pod.
         self.ddl_parameters = {}                                                 #: DDL schema parameters for init scripts.
@@ -731,7 +731,7 @@ class SutConfiguration:
         """
         if self.load_durability_scripts is not None:
             return self.load_durability_scripts
-        folder = os.path.join(self.experiment.cluster.experiments_configfolder, self.path_experiment_docker)
+        folder = os.path.join(self.experiment.experiments_configfolder, self.path_experiment_docker)
         before = set(self.initscript) | set(self.indexscript)
         self.initscript = expand_durability_placeholders(self.initscript, self.load_durability, folder)
         self.indexscript = expand_durability_placeholders(self.indexscript, self.load_durability, folder)
@@ -1568,7 +1568,7 @@ class SutConfiguration:
         :return: One message per conflicting ``--set`` operation; empty if none.
         :rtype: list[str]
         """
-        folder = os.path.join(self.experiment.cluster.experiments_configfolder, self.path_experiment_docker)
+        folder = os.path.join(self.experiment.experiments_configfolder, self.path_experiment_docker)
         required = server_wide_settings(self.load_durability_scripts or [], folder)
         if not required:
             return []

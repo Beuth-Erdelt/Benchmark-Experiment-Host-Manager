@@ -518,8 +518,10 @@ class Kubernetes():
 
     Provides Kubernetes API wrappers (pod/job/service/PVC queries and deletions),
     cluster component lifecycle methods (dashboard, message queue, monitoring, SUT),
-    experiment bookkeeping (code, result folder, experiment list), and pod/job log
-    persistence.
+    and pod/job log persistence. The state of an experiment (workload, query file,
+    folder of its configuration files, resources, DDL parameters) belongs to the
+    experiment (:class:`bexhoma.experiments.base.ExperimentBase`); the cluster only
+    knows the code of the experiment whose files it archives (:meth:`set_code`).
 
     Subclass: :class:`AWS` (K8s on AWS with EKS nodegroup scaling).
     """
@@ -527,30 +529,16 @@ class Kubernetes():
     def __init__(
         self,
         clusterconfig='cluster.config',
-        experiments_configfolder='experiments/',
         yamlfolder='k8s/',
         context=None,
-        code=None,
-        instance=None,
-        volume=None,
-        docker=None,
-        script=None,
-        queryfile=None,
         connect=True,
     ):
         """
         Initialise the Kubernetes cluster manager.
 
         :param clusterconfig: Path to the cluster configuration file.
-        :param experiments_configfolder: Folder containing experiment sub-folders.
         :param yamlfolder: Folder containing Kubernetes manifest templates.
         :param context: kubectl context name.  ``None`` means use the current context.
-        :param code: Unique identifier of an existing experiment to resume.
-        :param instance: Instance key in ``config['instances']`` (legacy IaaS).
-        :param volume: Volume key in ``config['volumes']``.
-        :param docker: Docker image key in ``config['dockers']``.
-        :param script: Init-script key within the chosen volume.
-        :param queryfile: Path to the DBMSBenchmarker query config file.
         :param connect: Whether to establish Kubernetes API access via :meth:`cluster_access`.
             Set to ``False`` for purely local operations (e.g. reading stored results)
             that do not need a live cluster connection.
@@ -593,22 +581,9 @@ class Kubernetes():
 
         self.context = context
         self.calls_failed: list[str] = []                               # kubectl commands that had to work and did not (kubectl_checked)
-        self.experiments = []
-        self.benchmark = None
-        self.experiments_configfolder = experiments_configfolder
         self.resultfolder = self.config['benchmarker']['resultfolder'].replace("\\", "/").replace("C:", "")
-        self.queryfile = queryfile
-        self.time_loading = 0
-        self.resources = {}
-        self.ddl_parameters = {}
-        self.connection_management = {
-            'numProcesses': None,
-            'runsPerConnection': None,
-            'timeout': None,
-            'singleConnection': False,
-        }
-        self.query_management = {}
-        self.workload = {}
+        # code of the experiment whose files the log archive writes, see set_code()
+        self.code = None
         self.monitoring_active = True
         self.monitor_app_active = True
         # True with -mc: fetch system metrics of all components, not only of the SUT
@@ -618,22 +593,11 @@ class Kubernetes():
 
         self.max_sut = None
 
-        # Experiment selection keys — populated by set_experiment()
-        self.change_instance = False
-        self.instance_key = None
-        self.volume_key = None
-        self.volume = None
-        self.docker_key = None
-        self.docker = None
-        self.script_key = None
-        self.initscript = None
-
-        self.set_experiments(self.config['instances'], self.config['volumes'], self.config['dockers'])
-        self.set_experiment(instance, volume, docker, script)
-        self.set_code(code)
+        # catalog of the cluster configuration: datasets (init scripts per volume) and DBMS
+        self.volumes = self.config['volumes']
+        self.dockers = self.config['dockers']
         if connect:
             self.cluster_access()
-        self.experiments = []
 
     def _read_context_config(self, context):
         """
@@ -756,151 +720,16 @@ class Kubernetes():
 
     def set_code(self, code):
         """
-        Set the unique identifier of the current experiment.
+        Set the code of the experiment whose files the cluster archives.
 
-        If ``code`` is not ``None`` and an ``experiments.config`` file exists in
-        the result folder, the stored experiment list is loaded from it.
+        Pod and job descriptions, logs and copied manifests are stored in the
+        result folder of this experiment (``<resultfolder>/<code>``). The
+        experiment owns its code (:class:`bexhoma.experiments.base.ExperimentBase`
+        reserves it) and tells the cluster.
 
         :param code: Unique experiment identifier string.
         """
         self.code = code
-        if self.code is not None:
-            resultfolder = self.config['benchmarker']['resultfolder']
-            resultfolder += '/' + str(self.code)
-            filename = resultfolder + '/experiments.config'
-            if os.path.isfile(filename):
-                print("experiments found")
-                with open(filename, 'r') as f:
-                    self.experiments = ast.literal_eval(f.read())
-
-    def set_queryfile(self, queryfile):
-        """
-        Set the query config file for the DBMSBenchmarker benchmarker component.
-
-        :param queryfile: Path to the DBMSBenchmarker query configuration file.
-        """
-        self.queryfile = queryfile
-
-    def set_experiments_configfolder(self, experiments_configfolder):
-        """
-        Set the folder that contains experiment configuration sub-folders.
-
-        Bexhoma expects sub-folders named by experiment type (``<benchmark>``),
-        each containing a ``queries.config`` file and per-DBMS DDL schema folders.
-
-        :param experiments_configfolder: Relative path to the experiments folder.
-        """
-        self.experiments_configfolder = experiments_configfolder
-
-    def set_workload(self, **kwargs):
-        """
-        Set workload metadata for the experiment (e.g. ``name``, ``description``).
-
-        :param kwargs: Arbitrary key/value pairs stored in ``self.workload``.
-        """
-        self.workload = kwargs
-
-    def set_query_management(self, **kwargs):
-        """
-        Set DBMSBenchmarker query-management parameters.
-
-        :param kwargs: Key/value pairs forwarded to DBMSBenchmarker (e.g. ``numRun=3``).
-        """
-        self.query_management = kwargs
-
-    def set_connection_management(self, **kwargs):
-        """
-        Set DBMSBenchmarker connection-management parameters.
-
-        Can be overridden per experiment or per DBMS configuration.
-
-        :param kwargs: Key/value pairs (e.g. ``timeout=60``, ``numProcesses=4``).
-        """
-        self.connection_management = kwargs
-
-    def set_resources(self, **kwargs):
-        """
-        Set Kubernetes resource requests/limits for the SUT component.
-
-        Can be overridden per experiment or per DBMS configuration.
-
-        :param kwargs: Key/value pairs (e.g. ``requests={'cpu': 4, 'memory': '16Gi'}``).
-        """
-        self.resources = kwargs
-
-    def set_ddl_parameters(self, **kwargs):
-        """
-        Set DDL template substitution parameters.
-
-        Values replace placeholders in DDL scripts executed during loading.
-        Can be overridden per experiment or per DBMS configuration.
-
-        :param kwargs: Key/value pairs (e.g. ``index='btree'``).
-        """
-        self.ddl_parameters = kwargs
-
-    def log_experiment(self, experiment):
-        """
-        Append a step record to the experiment log and persist it to disk.
-
-        The record is enriched with cluster-level metadata and appended to
-        ``self.experiments``.  The list is written to ``experiments.config`` in
-        the benchmark result folder.
-
-        .. note::
-            This method should be updated to produce YAML output and to handle
-            detached parallel-loader workflows.
-
-        :param experiment: Dict describing the current experiment step.
-        """
-        self.logger.debug('Kubernetes.log_experiment()')
-        experiment['clusterconfig'] = self.clusterconfig
-        experiment['experiments_configfolder'] = self.experiments_configfolder
-        experiment['yamlfolder'] = self.yamlfolder
-        experiment['queryfile'] = self.queryfile
-        experiment['clustertype'] = "K8s"
-        self.experiments.append(experiment)
-        if self.benchmark is not None and self.benchmark.path is not None:
-            filename = self.benchmark.path + '/experiments.config'
-            with open(filename, 'w') as f:
-                f.write(str(self.experiments))
-
-    def set_experiments(self, instances=None, volumes=None, dockers=None):
-        """
-        Store the top-level experiment catalog from the cluster configuration.
-
-        :param instances: Dict of IaaS instance specs (legacy, was for IaaS scaling).
-        :param volumes: Dict of volume definitions carrying dataset metadata.
-        :param dockers: Dict of Docker image descriptors and usage metadata.
-        """
-        self.logger.debug('Kubernetes.set_experiments()')
-        self.instance = None
-        self.instances = instances
-        self.volumes = volumes
-        self.dockers = dockers
-
-    def set_experiment(self, instance=None, volume=None, docker=None, script=None):
-        """
-        Select a specific instance/volume/docker/script combination for the experiment.
-
-        :param instance: Instance key within ``self.instances`` (legacy IaaS).
-        :param volume: Volume key within ``self.volumes``.
-        :param docker: Docker image key within ``self.dockers``.
-        :param script: Init-script key within the selected volume's ``initscripts``.
-        """
-        self.logger.debug('Kubernetes.set_experiment()')
-        self.change_instance = True
-        if instance is not None:
-            self.instance_key = instance
-        if volume is not None:
-            self.volume_key = volume
-            self.volume = self.volumes[self.volume_key]['id']
-        if docker is not None:
-            self.docker_key = docker
-            self.docker = self.dockers[self.docker_key]
-        if script is not None:
-            self.script_key = script
-            self.initscript = self.volumes[self.volume_key]['initscripts'][self.script_key]
 
     def wait(self, sec, silent=False):
         """
@@ -3883,14 +3712,6 @@ class Kubernetes():
         return []
 
 
-    def add_experiment(self, experiment):
-        """
-        Append an experiment object to this cluster's experiment list.
-
-        :param experiment: Experiment object to add.
-        """
-        self.experiments.append(experiment)
-
     def _pod_label(self, pod_name, number=None):
         """
         Build the filename base for a pod's stored log/description files.
@@ -4098,44 +3919,22 @@ class AWS(Kubernetes):
     def __init__(
         self,
         clusterconfig='cluster.config',
-        experiments_configfolder='experiments/',
         yamlfolder='k8s/',
         context=None,
-        code=None,
-        instance=None,
-        volume=None,
-        docker=None,
-        script=None,
-        queryfile=None,
         connect=True,
     ):
         """
         Construct a new :class:`AWS` cluster manager.
 
         :param clusterconfig: Path to the cluster configuration file.
-        :param experiments_configfolder: Folder containing experiment sub-folders.
         :param yamlfolder: Folder containing Kubernetes manifest templates.
         :param context: kubectl context name (also used as the EKS cluster name).
-        :param code: Unique experiment identifier to resume.
-        :param instance: Instance key (legacy IaaS).
-        :param volume: Volume key in ``config['volumes']``.
-        :param docker: Docker image key in ``config['dockers']``.
-        :param script: Init-script key within the chosen volume.
-        :param queryfile: Path to the DBMSBenchmarker query config file.
         :param connect: Whether to establish Kubernetes API access via :meth:`cluster_access`.
         """
-        self.code = code
         super().__init__(
             clusterconfig=clusterconfig,
-            experiments_configfolder=experiments_configfolder,
             context=context,
             yamlfolder=yamlfolder,
-            code=self.code,
-            instance=instance,
-            volume=volume,
-            docker=docker,
-            script=script,
-            queryfile=queryfile,
             connect=connect,
         )
         # context doubles as the EKS cluster name for eksctl commands

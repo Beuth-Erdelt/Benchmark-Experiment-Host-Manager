@@ -599,10 +599,11 @@ class UploadTest(unittest.TestCase):
             f.write("{'num_worker_shards': {'default': 32, 'type': 'int'}}")
 
     def coordinator(self, dbms, ddl):
-        cluster = types.SimpleNamespace(experiments_configfolder=self.experiments, upload_file=mock.Mock())
+        cluster = types.SimpleNamespace(upload_file=mock.Mock())
         cfg = types.SimpleNamespace(
             path_experiment_docker=dbms, ddl_parameters=ddl, pod_sut='pod',
-            experiment=types.SimpleNamespace(cluster=cluster), execute_command_in_pod_sut=mock.Mock())
+            experiment=types.SimpleNamespace(cluster=cluster, experiments_configfolder=self.experiments),
+            execute_command_in_pod_sut=mock.Mock())
         return LoadingCoordinator(cfg), cluster
 
     def upload(self, dbms, ddl):

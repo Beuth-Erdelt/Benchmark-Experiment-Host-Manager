@@ -249,7 +249,7 @@ def main() -> None:
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
     # start with old experiment?
-    code = args.experiment if args.experiment is not None else cluster.code
+    code = args.experiment
     experiment = HardwareExperiment(cluster=cluster, timeout=timeout, code=code,
                                     num_experiment_to_apply=num_experiment_to_apply)
     if args.max_sut_experiment is not None:
