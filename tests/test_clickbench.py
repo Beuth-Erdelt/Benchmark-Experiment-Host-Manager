@@ -270,12 +270,35 @@ class EntryScriptTest(unittest.TestCase):
     def test_cedardb_without_freeze(self):
         config = self.run_script('run', '-dbms', 'CedarDB').configurations[0]
         self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_FREEZE'], '0')
-        self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_BATCH'], '10000000')
+
+    def test_batch_same_for_all_dbms(self):
+        dbms = ['PostgreSQL', 'PgDuckDB', 'CedarDB', 'ClickHouse', 'MonetDB', 'MariaDBCS']
+        experiment = self.run_script('run', '-dbms', *dbms, '-xbatch', '10000000')
+        self.assertEqual(len(experiment.configurations), len(dbms))
+        for config in experiment.configurations:
+            self.assertEqual(config.loading_parameters['CLICKBENCH_BATCH'], '10000000')
+        self.assertIn('load commands of 10,000,000 rows', experiment.workload['info'])
+        for config in self.run_script('run', '-dbms', *dbms).configurations:
+            self.assertEqual(config.loading_parameters['CLICKBENCH_BATCH'], '0')
+
+    def test_loaders_share_batching(self):
+        # every loader sends its rows through the shared clickbench_load, so -xbatch means the same everywhere
+        with open(os.path.join(_IMAGES, 'loader-common.sh'), encoding='utf-8') as f:
+            self.assertIn('clickbench_load()', f.read())
+        loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_')]
+        self.assertEqual(len(loaders), 4)
+        for loader in loaders:
+            with self.subTest(loader=loader):
+                with open(os.path.join(_IMAGES, loader, 'loader.sh'), encoding='utf-8') as f:
+                    self.assertIn('time clickbench_load clickbench_load_part', f.read())
+                with open(os.path.join(_IMAGES, loader, 'Dockerfile'), encoding='utf-8') as f:
+                    self.assertRegex(f.read(), r'\sCLICKBENCH_BATCH=0\n')
 
     def test_refused(self):
         self.assertEqual(self.run_script('run', '-sf', '10'), 2)
         self.assertEqual(self.run_script('run', '-mtn', '2', '-mtb', 'schema'), 2)
         self.assertEqual(self.run_script('run', '-xrows', '-1'), 2)
+        self.assertEqual(self.run_script('run', '-xbatch', '-1'), 2)
 
 
 class RegistryTest(unittest.TestCase):

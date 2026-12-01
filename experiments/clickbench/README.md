@@ -32,6 +32,10 @@ separate from the licences of the DBMS and of this repository.
 
 `-xrows N` loads only the first N rows (for tests); such a subset gets a database volume of its own.
 
+`-xbatch N` makes every loader send its rows in load commands of N rows, each committed on its own
+(default 0: one load command per loading pod, as upstream). It is the same for all DBMS; some DBMS
+cannot hold one load command of all rows at 32 GiB RAM (CedarDB runs out of work memory).
+
 ## Files
 
 | File | Purpose |
@@ -79,5 +83,5 @@ rows are equal. Rows can differ, too, without an error of the DBMS:
 | ClickHouse loads the partitioned Parquet files | all DBMS load `hits.tsv` | one download for all DBMS; ClickHouse writes the TSV itself |
 | CedarDB loads `hits.parquet` | `hits.tsv` via `\copy` | as PostgreSQL |
 | MariaDB ColumnStore loads with `cpimport` | `LOAD DATA LOCAL INFILE` | the loader runs in its own pod, not in the SUT container |
-| PostgreSQL: `TRUNCATE` + `\copy ... FREEZE` in one transaction | the same with one loading pod; plain `\copy` with several pods (`-nlp`); for CedarDB one `\copy` per 10M rows (`CLICKBENCH_COPY_BATCH`), as one `COPY` of all rows exhausts its work memory at 32 GiB | |
+| PostgreSQL: `TRUNCATE` + `\copy ... FREEZE` in one transaction | the same with one loading pod; plain `\copy` with several pods (`-nlp`); no `FREEZE` with `-xbatch` | |
 | PgDuckDB sets `duckdb.force_execution` for the database | off by default; `--set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on` sets it for the server | a server setting of the DBMS, not an option of the benchmark |

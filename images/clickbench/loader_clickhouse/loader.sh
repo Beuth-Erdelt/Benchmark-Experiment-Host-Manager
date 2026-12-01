@@ -22,6 +22,7 @@ echo "BEXHOMA_EXPERIMENT_RUN:$BEXHOMA_EXPERIMENT_RUN"
 echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
 echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
 echo "CLICKBENCH_ROWS:$CLICKBENCH_ROWS"
+echo "CLICKBENCH_BATCH:$CLICKBENCH_BATCH"
 BEXHOMA_CHILD=$(cat /tmp/clickbench/BEXHOMA_CHILD )
 echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
 echo "BEXHOMA_NUM_PODS:$BEXHOMA_NUM_PODS"
@@ -41,10 +42,12 @@ echo "Start $SECONDS_START seconds"
 
 ######################## Execute loading ###################
 FAILED=0
+clickbench_load_part() {
+    clickhouse-client --host $BEXHOMA_HOST --port $CLICKHOUSE_PORT --database $BEXHOMA_DATABASE --query "INSERT INTO hits FORMAT TSV"
+}
 echo "============================"
 echo "INSERT INTO hits FORMAT TSV ($lines lines of $source_file, part $BEXHOMA_CHILD of $BEXHOMA_NUM_PODS)"
-time clickbench_part | clickhouse-client --host $BEXHOMA_HOST --port $CLICKHOUSE_PORT --database $BEXHOMA_DATABASE \
-    --query "INSERT INTO hits FORMAT TSV" &> /tmp/OUTPUT.txt
+time clickbench_load clickbench_load_part
 EXITCODE=$?
 cat /tmp/OUTPUT.txt
 if test $EXITCODE -eq 0
@@ -53,7 +56,7 @@ then
     echo "BEXHOMA_INGEST:$part_name:$lines::ok"
 else
     # no retry: a failed INSERT may have written some blocks already
-    echo "Import failed (exit code $EXITCODE)"
+    echo "Import failed"
     echo "BEXHOMA_INGEST:$part_name:$lines::failed"
     FAILED=1
 fi

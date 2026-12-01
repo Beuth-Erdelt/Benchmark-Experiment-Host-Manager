@@ -201,6 +201,9 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         experiment.workload['info'] += "\nData is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log)."
         if rows > 0:
             experiment.workload['info'] += f"\nImport is limited to the first {rows:,} rows (-xrows)."
+        batch = int(getattr(args, 'batch', 0) or 0)
+        if batch > 0:
+            experiment.workload['info'] += f"\nEach loading pod sends its rows in load commands of {batch:,} rows, each committed on its own (-xbatch)."
         if experiment.loading_is_active():
             if experiment.benchmarking_is_active():
                 experiment.workload['info'] += "\nClickBench data is loaded and benchmark is executed."

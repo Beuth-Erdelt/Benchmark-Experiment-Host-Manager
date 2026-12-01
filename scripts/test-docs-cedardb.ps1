@@ -101,6 +101,7 @@ bexhoma clickbench `
   -dbms CedarDB                 <# DBMS under test #> `
   -xis                          <# run statistics after data load #> `
   -xdt                          <# also measure data transfer volume per query #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `

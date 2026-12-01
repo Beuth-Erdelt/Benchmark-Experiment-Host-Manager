@@ -52,6 +52,28 @@ clickbench_part() {
     fi
 }
 
+clickbench_load() {
+    # clickbench_load <function>: sends this pod's lines to <function>, which reads them
+    # from stdin and finds their number in $BATCH_LINES; all output goes to /tmp/OUTPUT.txt.
+    # CLICKBENCH_BATCH=N > 0 calls <function> once per N lines, each load committed on its
+    # own; otherwise once for all lines. After a failed call the remaining batches are
+    # skipped. Returns non-zero if a call failed.
+    CLICKBENCH_BATCH="${CLICKBENCH_BATCH:-0}"
+    rm -f /tmp/batch_failed
+    if test "$CLICKBENCH_BATCH" -gt 0
+    then
+        echo "(batches of $CLICKBENCH_BATCH lines)"
+        export -f "$1"
+        export lines CLICKBENCH_BATCH
+        # split names the batches x000000, x000001, ...; the last batch holds the rest
+        clickbench_part | SHELL=/bin/bash split -d -a 6 -l "$CLICKBENCH_BATCH" --filter='test -e /tmp/batch_failed && exec cat > /dev/null; i=$((10#${FILE#x})); BATCH_LINES=$((lines - i * CLICKBENCH_BATCH)); test $BATCH_LINES -gt $CLICKBENCH_BATCH && BATCH_LINES=$CLICKBENCH_BATCH; export BATCH_LINES; '"$1"' || touch /tmp/batch_failed' &> /tmp/OUTPUT.txt
+    else
+        export BATCH_LINES=$lines
+        clickbench_part | "$1" &> /tmp/OUTPUT.txt || touch /tmp/batch_failed
+    fi
+    ! test -e /tmp/batch_failed
+}
+
 clickbench_wait_counter() {
     # clickbench_wait_counter <key> <what>
     echo "Decrementing $2 counter $1"

@@ -20,6 +20,7 @@ echo "BEXHOMA_EXPERIMENT_RUN:$BEXHOMA_EXPERIMENT_RUN"
 echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
 echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
 echo "CLICKBENCH_ROWS:$CLICKBENCH_ROWS"
+echo "CLICKBENCH_BATCH:$CLICKBENCH_BATCH"
 BEXHOMA_CHILD=$(cat /tmp/clickbench/BEXHOMA_CHILD )
 echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
 echo "BEXHOMA_NUM_PODS:$BEXHOMA_NUM_PODS"
@@ -42,19 +43,23 @@ FAILED=0
 # mclient reads the credentials from a .monetdb file; without it, it prompts
 printf 'user=%s\npassword=%s\n' "$BEXHOMA_USER" "$BEXHOMA_PASSWORD" > /tmp/clickbench/.monetdb
 export DOTMONETDBFILE=/tmp/clickbench/.monetdb
-COMMAND="COPY $lines RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'"
+clickbench_load_part() {
+    mclient --host $BEXHOMA_HOST --database $BEXHOMA_DATABASE --port $BEXHOMA_PORT -E UTF-8 -s "COPY $BATCH_LINES RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'" -
+}
 echo "============================"
-echo "$COMMAND (part $BEXHOMA_CHILD of $BEXHOMA_NUM_PODS of $source_file)"
-time clickbench_part | mclient --host $BEXHOMA_HOST --database $BEXHOMA_DATABASE --port $BEXHOMA_PORT -E UTF-8 -s "$COMMAND" - &> /tmp/OUTPUT.txt
+echo "COPY <lines> RECORDS INTO hits FROM STDIN USING DELIMITERS '\t' ($lines lines of $source_file, part $BEXHOMA_CHILD of $BEXHOMA_NUM_PODS)"
+time clickbench_load clickbench_load_part
+EXITCODE=$?
 cat /tmp/OUTPUT.txt
-# any other answer than "<lines> affected rows" fails the pod
-if grep -q "^$lines affected row" /tmp/OUTPUT.txt
+# mclient answers "<n> affected rows" per load; an error or fewer rows in total fails the pod
+copied=$(grep -oE '^[0-9]+ affected rows?' /tmp/OUTPUT.txt | awk '{ s += $1 } END { print s + 0 }')
+if test $EXITCODE -eq 0 && test "$copied" -eq "$lines"
 then
     echo "Import ok"
     echo "BEXHOMA_INGEST:$part_name:$lines:$lines:ok"
 else
-    echo "Import failed (expected $lines affected rows)"
-    echo "BEXHOMA_INGEST:$part_name:$lines:$(grep -oE '[0-9]+ affected rows?' /tmp/OUTPUT.txt | head -1 | cut -d' ' -f1):failed"
+    echo "Import failed (expected $lines affected rows, got $copied)"
+    echo "BEXHOMA_INGEST:$part_name:$lines:$copied:failed"
     FAILED=1
 fi
 

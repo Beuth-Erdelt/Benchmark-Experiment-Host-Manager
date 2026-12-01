@@ -46,6 +46,7 @@ def main() -> None:
     parser.add_argument('-dbms', '--dbms', help='one or more DBMS engines to test (default: the DBMS marked default for ClickBench in cluster.config)', choices=dbms_choices('clickbench'), default=[], nargs='*')
     parser.add_argument('-xqv',   '--xquery-variant', help='fixed: the 43 queries with the constants of upstream ClickBench', choices=QUERY_VARIANTS, default='fixed', dest='query_variant')
     parser.add_argument('-xrows', '--xrows', help=f'load only the first N rows of hits, e.g. for tests (0 = all {DATASET_ROWS:,} rows); a subset gets a database volume of its own', default=0, type=int, dest='rows')
+    parser.add_argument('-xbatch', '--xbatch', help='rows per load command of a loading pod, each committed on its own, the same for all DBMS (0 = one load command for all rows, as upstream)', default=0, type=int, dest='batch')
     parser.add_argument('-xdt',   '--xdata-transfer', help='also measure data transfer volume per query', action='store_true', default=False, dest='datatransfer')
     parser.add_argument('-xqr',   '--xnum-query-runs', help=f'number of times to run each query (upstream: {NUM_RUNS}; run 1 and the hot run need 3)', default=NUM_RUNS, dest='num_run')
     parser.add_argument('-xii',   '--xinit-indexes', help='create indexes after loading (DBMS that have an index script)', action='store_true', default=False, dest='init_indexes')
@@ -64,6 +65,8 @@ def main() -> None:
         parser.error('ClickBench does not support multi-tenancy (-mtn) yet')
     if args.rows < 0:
         parser.error('-xrows must be 0 (all rows) or positive')
+    if args.batch < 0:
+        parser.error('-xbatch must be 0 (one load command) or positive')
     command_args = vars(args)
     code = args.experiment
     timeout = int(args.timeout)
@@ -111,6 +114,7 @@ def main() -> None:
         BEXHOMA_SYNCH_LOAD=1,
         BEXHOMA_SYNCH_GENERATE=1,
         CLICKBENCH_ROWS=str(args.rows),
+        CLICKBENCH_BATCH=str(args.batch),
     )
     experiment.set_default_benchmarking_parameters(
         SF='1',

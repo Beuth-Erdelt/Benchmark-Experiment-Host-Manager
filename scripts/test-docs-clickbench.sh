@@ -27,6 +27,7 @@ source ./scripts/testfunctions.sh
 #### ClickBench ClickHouse (Example-ClickBench.md)
 # -dbms ClickHouse              DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
@@ -41,6 +42,7 @@ source ./scripts/testfunctions.sh
 bexhoma clickbench \
   -dbms ClickHouse \
   -xdt \
+  -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
   -rc 16 \
@@ -58,6 +60,7 @@ report_result $? "ClickBench ClickHouse"
 #### ClickBench MonetDB (Example-ClickBench.md)
 # -dbms MonetDB                 DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
@@ -72,6 +75,7 @@ report_result $? "ClickBench ClickHouse"
 bexhoma clickbench \
   -dbms MonetDB \
   -xdt \
+  -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
   -rc 16 \
@@ -89,6 +93,7 @@ report_result $? "ClickBench MonetDB"
 #### ClickBench MariaDB ColumnStore (Example-ClickBench.md)
 # -dbms MariaDBCS               DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
@@ -103,6 +108,7 @@ report_result $? "ClickBench MonetDB"
 bexhoma clickbench \
   -dbms MariaDBCS \
   -xdt \
+  -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
   -rc 16 \
@@ -121,6 +127,7 @@ report_result $? "ClickBench MariaDBCS"
 # -dbms PgDuckDB                DBMS under test
 # -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xdt                          also measure data transfer volume per query
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
@@ -145,6 +152,7 @@ bexhoma clickbench \
   -dbms PgDuckDB \
   -xis \
   -xdt \
+  -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
   -rc 16 \
@@ -172,6 +180,7 @@ report_result $? "ClickBench PgDuckDB"
 # -dbms PostgreSQL              DBMS under test
 # -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xdt                          also measure data transfer volume per query
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
@@ -194,6 +203,7 @@ bexhoma clickbench \
   -dbms PostgreSQL \
   -xis \
   -xdt \
+  -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
   -rc 16 \

@@ -3,8 +3,8 @@
 # FROM STDIN of the unpacked hits.tsv (text format, as upstream). With several pods,
 # each loads its part of the lines (split -n l/<child>/<pods>). With one pod and
 # CLICKBENCH_COPY_FREEZE=1, the table is truncated and loaded with FREEZE in one
-# transaction, as upstream. CLICKBENCH_COPY_BATCH=N > 0 commits every N lines in a
-# \copy of its own (no FREEZE), for DBMS that cannot hold one COPY of all lines.
+# transaction, as upstream. CLICKBENCH_BATCH=N > 0 loads one \copy per N lines, each
+# committed on its own (no FREEZE), the same in all ClickBench loaders.
 #
 # Authors: Patrick K. Erdelt
 # Copyright (C) 2026 Patrick K. Erdelt
@@ -25,7 +25,7 @@ echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
 echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
 echo "CLICKBENCH_ROWS:$CLICKBENCH_ROWS"
 echo "CLICKBENCH_COPY_FREEZE:$CLICKBENCH_COPY_FREEZE"
-echo "CLICKBENCH_COPY_BATCH:$CLICKBENCH_COPY_BATCH"
+echo "CLICKBENCH_BATCH:$CLICKBENCH_BATCH"
 BEXHOMA_CHILD=$(cat /tmp/clickbench/BEXHOMA_CHILD )
 echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
 echo "BEXHOMA_NUM_PODS:$BEXHOMA_NUM_PODS"
@@ -44,35 +44,27 @@ SECONDS_START=$SECONDS
 echo "Start $SECONDS_START seconds"
 
 ######################## Execute loading ###################
-CLICKBENCH_COPY_BATCH="${CLICKBENCH_COPY_BATCH:-0}"
-if test "$CLICKBENCH_COPY_BATCH" -gt 0
+# with one pod, no batches and CLICKBENCH_COPY_FREEZE=1: TRUNCATE + COPY FREEZE in one transaction, as upstream
+if test "${CLICKBENCH_BATCH:-0}" -le 0 && test $BEXHOMA_NUM_PODS -eq 1 && test "${CLICKBENCH_COPY_FREEZE:-1}" -gt 0
 then
-    printf '\\copy hits FROM pstdin\n' > /tmp/load.sql
-elif test $BEXHOMA_NUM_PODS -eq 1 && test "${CLICKBENCH_COPY_FREEZE:-1}" -gt 0
-then
-    printf 'BEGIN;\nTRUNCATE TABLE hits;\n\\copy hits FROM pstdin WITH (FREEZE)\nCOMMIT;\n' > /tmp/load.sql
+    printf 'BEGIN;\nTRUNCATE TABLE hits;\n\copy hits FROM pstdin WITH (FREEZE)\nCOMMIT;\n' > /tmp/load.sql
 else
-    printf '\\copy hits FROM pstdin\n' > /tmp/load.sql
+    printf '\copy hits FROM pstdin\n' > /tmp/load.sql
 fi
 export PGOPTIONS="--search_path=$BEXHOMA_SCHEMA"
-PSQL="psql -v ON_ERROR_STOP=1 -U $BEXHOMA_USER -d $BEXHOMA_DATABASE -h $BEXHOMA_HOST -p $BEXHOMA_PORT -f /tmp/load.sql"
+clickbench_load_part() {
+    psql -v ON_ERROR_STOP=1 -U $BEXHOMA_USER -d $BEXHOMA_DATABASE -h $BEXHOMA_HOST -p $BEXHOMA_PORT -f /tmp/load.sql
+}
 echo "============================"
 cat /tmp/load.sql
 echo "($lines lines of $source_file, part $BEXHOMA_CHILD of $BEXHOMA_NUM_PODS)"
-if test "$CLICKBENCH_COPY_BATCH" -gt 0
-then
-    # one psql per batch of lines, each COPY committed on its own; after a failed batch the rest is skipped
-    echo "(batches of $CLICKBENCH_COPY_BATCH lines)"
-    rm -f /tmp/batch_failed
-    time clickbench_part | split -l $CLICKBENCH_COPY_BATCH --filter="test -e /tmp/batch_failed && exec cat > /dev/null; $PSQL || touch /tmp/batch_failed" &> /tmp/OUTPUT.txt
-else
-    time clickbench_part | $PSQL &> /tmp/OUTPUT.txt
-fi
+time clickbench_load clickbench_load_part
+EXITCODE=$?
 cat /tmp/OUTPUT.txt
-# psql answers "COPY <rows>" per \copy; an error or fewer rows in total fails the pod
+# psql answers "COPY <rows>" per load; an error or fewer rows in total fails the pod
 FAILED=0
 copied=$(grep -oxE 'COPY [0-9]+' /tmp/OUTPUT.txt | awk '{ s += $2 } END { print s + 0 }')
-if test "$copied" -eq "$lines" && ! grep -q "ERROR" /tmp/OUTPUT.txt
+if test $EXITCODE -eq 0 && test "$copied" -eq "$lines"
 then
     echo "Import ok"
     echo "BEXHOMA_INGEST:$part_name:$lines:$lines:ok"
