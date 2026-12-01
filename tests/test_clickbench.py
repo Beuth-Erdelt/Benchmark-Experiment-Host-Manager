@@ -270,6 +270,7 @@ class EntryScriptTest(unittest.TestCase):
     def test_cedardb_without_freeze(self):
         config = self.run_script('run', '-dbms', 'CedarDB').configurations[0]
         self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_FREEZE'], '0')
+        self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_BATCH'], '10000000')
 
     def test_refused(self):
         self.assertEqual(self.run_script('run', '-sf', '10'), 2)

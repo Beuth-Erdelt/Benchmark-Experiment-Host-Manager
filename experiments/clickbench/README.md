@@ -79,5 +79,5 @@ rows are equal. Rows can differ, too, without an error of the DBMS:
 | ClickHouse loads the partitioned Parquet files | all DBMS load `hits.tsv` | one download for all DBMS; ClickHouse writes the TSV itself |
 | CedarDB loads `hits.parquet` | `hits.tsv` via `\copy` | as PostgreSQL |
 | MariaDB ColumnStore loads with `cpimport` | `LOAD DATA LOCAL INFILE` | the loader runs in its own pod, not in the SUT container |
-| PostgreSQL: `TRUNCATE` + `\copy ... FREEZE` in one transaction | the same with one loading pod; plain `\copy` with several pods (`-nlp`) and for CedarDB | |
+| PostgreSQL: `TRUNCATE` + `\copy ... FREEZE` in one transaction | the same with one loading pod; plain `\copy` with several pods (`-nlp`); for CedarDB one `\copy` per 10M rows (`CLICKBENCH_COPY_BATCH`), as one `COPY` of all rows exhausts its work memory at 32 GiB | |
 | PgDuckDB sets `duckdb.force_execution` for the database | off by default; `--set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on` sets it for the server | a server setting of the DBMS, not an option of the benchmark |
