@@ -15,10 +15,10 @@ authors:
     orcid: "https://orcid.org/0000-0002-3359-2386"
     affiliation: "Berliner Hochschule für Technik (BHT)"
 version: "0.13.3"
-license:
-  - AGPL-3.0-or-later
-  - CC-BY-4.0
-  - CC-BY-NC-SA-4.0
+# One licence only: Zenodo reads this field as a single string and rejects a list, which stops the
+# archiving of a release. The parts under CC BY 4.0 and CC BY-NC-SA 4.0 are listed in codemeta.json
+# and in the licence section of README.md.
+license: AGPL-3.0-or-later
 repository-code: "https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager"
 url: "https://bexhoma.readthedocs.io"
 keywords:
