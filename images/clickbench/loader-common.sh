@@ -52,24 +52,41 @@ clickbench_part() {
     fi
 }
 
+clickbench_batch() {
+    # clickbench_batch <function> <batch number from 0>: one call of <function> with the lines
+    # of stdin, framed by timestamped lines on fd 3 (the pod log; the output of <function> goes
+    # to /tmp/OUTPUT.txt), and /tmp/batch_failed on failure
+    local _cb_batch=$(( $2 + 1 ))
+    echo "$(date '+%d.%m.%Y %H:%M:%S') batch $_cb_batch of $BATCH_COUNT: $BATCH_LINES lines, started" >&3
+    local _cb_start=$SECONDS
+    "$1"
+    local _cb_code=$?
+    echo "$(date '+%d.%m.%Y %H:%M:%S') batch $_cb_batch of $BATCH_COUNT: exit code $_cb_code after $((SECONDS - _cb_start)) s" >&3
+    test $_cb_code -eq 0 || touch /tmp/batch_failed
+}
+
 clickbench_load() {
     # clickbench_load <function>: sends this pod's lines to <function>, which reads them
-    # from stdin and finds their number in $BATCH_LINES; all output goes to /tmp/OUTPUT.txt.
+    # from stdin and finds their number in $BATCH_LINES; its output goes to /tmp/OUTPUT.txt.
     # CLICKBENCH_BATCH=N > 0 calls <function> once per N lines, each load committed on its
-    # own; otherwise once for all lines. After a failed call the remaining batches are
-    # skipped. Returns non-zero if a call failed.
+    # own; otherwise once for all lines (one batch). Start and end of every batch are
+    # printed with a timestamp. After a failed call the remaining batches are skipped.
+    # Returns non-zero if a call failed.
     CLICKBENCH_BATCH="${CLICKBENCH_BATCH:-0}"
     rm -f /tmp/batch_failed
     if test "$CLICKBENCH_BATCH" -gt 0
     then
+        BATCH_COUNT=$(( (lines + CLICKBENCH_BATCH - 1) / CLICKBENCH_BATCH ))
         echo "(batches of $CLICKBENCH_BATCH lines)"
-        export -f "$1"
-        export lines CLICKBENCH_BATCH
+        export -f "$1" clickbench_batch
+        export lines CLICKBENCH_BATCH BATCH_COUNT
         # split names the batches x000000, x000001, ...; the last batch holds the rest
-        clickbench_part | SHELL=/bin/bash split -d -a 6 -l "$CLICKBENCH_BATCH" --filter='test -e /tmp/batch_failed && exec cat > /dev/null; i=$((10#${FILE#x})); BATCH_LINES=$((lines - i * CLICKBENCH_BATCH)); test $BATCH_LINES -gt $CLICKBENCH_BATCH && BATCH_LINES=$CLICKBENCH_BATCH; export BATCH_LINES; '"$1"' || touch /tmp/batch_failed' &> /tmp/OUTPUT.txt
+        clickbench_part | SHELL=/bin/bash split -d -a 6 -l "$CLICKBENCH_BATCH" --filter='test -e /tmp/batch_failed && exec cat > /dev/null; i=$((10#${FILE#x})); BATCH_LINES=$((lines - i * CLICKBENCH_BATCH)); test $BATCH_LINES -gt $CLICKBENCH_BATCH && BATCH_LINES=$CLICKBENCH_BATCH; export BATCH_LINES; clickbench_batch '"$1"' $i' 3>&1 &> /tmp/OUTPUT.txt
     else
-        export BATCH_LINES=$lines
-        clickbench_part | "$1" &> /tmp/OUTPUT.txt || touch /tmp/batch_failed
+        BATCH_COUNT=1
+        BATCH_LINES=$lines
+        export BATCH_LINES
+        clickbench_part | clickbench_batch "$1" 0 3>&1 &> /tmp/OUTPUT.txt
     fi
     ! test -e /tmp/batch_failed
 }

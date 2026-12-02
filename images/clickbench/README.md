@@ -9,7 +9,7 @@ the same pod sends it to the target DBMS.
 ```
 images/clickbench/
 ├── generator/            — downloads hits.tsv.gz once, checks its SHA-256, unpacks it
-├── loader-common.sh      — shared part of the loaders (source file, part per pod, batches, barriers, timing)
+├── loader-common.sh      — shared part of the loaders (source file, part per pod, batches with timestamped progress in the pod log, barriers, timing)
 ├── loader_postgresql/    — psql \copy FROM STDIN (PostgreSQL, PgDuckDB, CedarDB)
 ├── loader_clickhouse/    — clickhouse-client INSERT INTO hits FORMAT TSV
 ├── loader_monetdb/       — mclient COPY <n> RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'
