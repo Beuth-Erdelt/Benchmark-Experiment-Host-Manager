@@ -92,7 +92,7 @@ pg-1.status.workers_healthy()
 print: pg-1                          : is not loaded yet
 pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init

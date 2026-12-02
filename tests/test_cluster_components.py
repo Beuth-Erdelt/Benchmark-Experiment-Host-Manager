@@ -9,10 +9,14 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import contextlib
+import io
 import os
 import unittest
+from unittest import mock
 
 from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import AWS, Kubernetes
 
@@ -27,6 +31,9 @@ COMPONENTS = {
     'queue': (ClusterQueue, (
         '_messagequeue_pod', 'refill_messagequeue', 'fill_messagequeue', 'set_messagequeue_values',
         'set_pod_counter', 'get_pod_counter')),
+    'jobs': (ClusterJobs, (
+        'get_jobs', 'get_jobs_labels', 'get_job_status', 'get_job_failed', 'delete_job', 'delete_job_pods',
+        'get_job_pods')),
 }
 
 #: Methods removed without a successor (no caller in the repository).
@@ -50,6 +57,25 @@ class ComponentsTest(unittest.TestCase):
                 for component, _ in COMPONENTS.values():
                     self.assertFalse(hasattr(component, name))
 
+    def test_stopping_jobs_goes_through_the_jobs(self):
+        """stop_loading()/stop_benchmarker() stay on Kubernetes and use cluster.jobs."""
+        for method, component in (('stop_loading', 'loading'), ('stop_benchmarker', 'benchmarker')):
+            with self.subTest(method=method):
+                cluster = Kubernetes.__new__(Kubernetes)
+                cluster.appname = 'bexhoma'
+                cluster.jobs = mock.Mock()
+                cluster.jobs.get_jobs.return_value = ['job-1']
+                cluster.jobs.get_job_status.return_value = True
+                cluster.jobs.get_job_pods.return_value = ['pod-1']
+                cluster.get_pod_status = mock.Mock(return_value='Succeeded')
+                cluster.delete_pod = mock.Mock()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    getattr(cluster, method)(experiment='42', configuration='pg-1')
+                cluster.jobs.get_jobs.assert_called_once_with('bexhoma', component, '42', 'pg-1')
+                cluster.jobs.delete_job.assert_called_once_with('job-1')
+                cluster.jobs.get_job_pods.assert_called_once_with('bexhoma', component, '42', 'pg-1')
+                cluster.delete_pod.assert_called_once_with('pod-1')
+
     def test_cluster_object_has_its_components(self):
         cluster = Kubernetes(os.path.join(_REPO, 'k8s-cluster.config'), context='none', connect=False)
         for attribute, (component, _) in COMPONENTS.items():
@@ -57,6 +83,7 @@ class ComponentsTest(unittest.TestCase):
                 self.assertIsInstance(getattr(cluster, attribute), component)
         self.assertIs(cluster.archive._cluster, cluster)
         self.assertIs(cluster.queue._cluster, cluster)
+        self.assertIs(cluster.jobs._cluster, cluster)
         self.assertFalse(hasattr(cluster, 'code'))
         self.assertIsNone(cluster.archive.code)
         self.assertEqual(cluster.archive.logs_not_stored, [])

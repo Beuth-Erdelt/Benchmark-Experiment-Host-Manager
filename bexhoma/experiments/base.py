@@ -1856,12 +1856,12 @@ class ExperimentBase():
             app = self.cluster.appname
             component = 'loading'
             configuration = ''
-            jobs = self.cluster.get_jobs(app=app, component=component, experiment=self.code, configuration=configuration)
+            jobs = self.cluster.jobs.get_jobs(app=app, component=component, experiment=self.code, configuration=configuration)
             for job in jobs:
-                self.cluster.delete_job(job)
+                self.cluster.jobs.delete_job(job)
             # all pods to these jobs
-            #self.cluster.get_job_pods(app, component, self.code, configuration)
-            pods = self.cluster.get_job_pods(app, component, self.code, configuration)
+            #self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
+            pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
             for p in pods:
                 status = self.cluster.get_pod_status(p)
                 print(p, status)
@@ -1893,15 +1893,15 @@ class ExperimentBase():
         self.cluster.logger.debug(f"experiment.stop_benchmarker({configuration})")
         app = self.appname
         component = 'benchmarker'
-        jobs = self.cluster.get_jobs(app, component, self.code, configuration)
+        jobs = self.cluster.jobs.get_jobs(app, component, self.code, configuration)
         # status per job
         for job in jobs:
-            success = self.cluster.get_job_status(job)
+            success = self.cluster.jobs.get_job_status(job)
             print(job, success)
-            self.cluster.delete_job(job)
+            self.cluster.jobs.delete_job(job)
         # all pods to these jobs
-        #self.cluster.get_job_pods(app, component, self.code, configuration)
-        pods = self.cluster.get_job_pods(app, component, self.code, configuration)
+        #self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
+        pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
         for p in pods:
             status = self.cluster.get_pod_status(p)
             print(p, status)
@@ -2529,12 +2529,12 @@ class ExperimentBase():
             config.loading_idle_watch = None
             return None
 
-        jobs = self.cluster.get_jobs(
+        jobs = self.cluster.jobs.get_jobs(
             app=config.appname, component='loading', experiment=config.code,
             configuration=config.configuration,
         ) or []
         for job in jobs:
-            if self.cluster.get_job_failed(job):
+            if self.cluster.jobs.get_job_failed(job):
                 return (
                     f"Loading job {job} for {config.configuration} reached "
                     "Kubernetes' terminal Failed condition"
@@ -2696,7 +2696,7 @@ class ExperimentBase():
         """
         if not config.loading_started or config.loading_finished:
             return
-        pods = self.cluster.get_job_pods(
+        pods = self.cluster.jobs.get_job_pods(
             app=config.appname, component='loading', experiment=config.code,
             configuration=config.configuration) or []
         for pod in pods:
@@ -2761,7 +2761,7 @@ class ExperimentBase():
             return False
         print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
         self._record_runtime_failure(reason)
-        pods = self.cluster.get_job_pods(
+        pods = self.cluster.jobs.get_job_pods(
             app=self.cluster.appname, component='benchmarker',
             experiment=self.code, configuration=config.configuration)
         # Descriptions of pending pods name the scheduler's reason, and the
@@ -2776,10 +2776,10 @@ class ExperimentBase():
                         self.cluster.archive.store_pod_log(pod, container)
         # The job goes first so that it cannot replace the pods deleted next.
         for job in jobs:
-            self.cluster.delete_job(job)
+            self.cluster.jobs.delete_job(job)
             self._ended_jobs().add(job)
         for pod in pods:
-            self.cluster.delete_job_pods(jobname=pod)
+            self.cluster.jobs.delete_job_pods(jobname=pod)
         del self._benchmark_rounds_starting[config.configuration]
         return True
 
@@ -3189,10 +3189,10 @@ class ExperimentBase():
         component = 'benchmarker'
         configuration = config.configuration
         # jobs already ended and deleted by this process may still be listed
-        jobs = [job for job in (self.cluster.get_jobs(app, component, self.code, configuration) or [])
+        jobs = [job for job in (self.cluster.jobs.get_jobs(app, component, self.code, configuration) or [])
                 if job not in self._ended_jobs()]
         # all pods to these jobs
-        pods = self.cluster.get_job_pods(app, component, self.code, configuration) or []
+        pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration) or []
         # status per job
         for job in jobs:
             running = True
@@ -3203,12 +3203,12 @@ class ExperimentBase():
                     self.cluster.logger.debug(f'job-pod {p} has status {status}')
                     if status == 'Succeeded' or status == 'Failed':
                         self._store_finished_job_pod(job, p)
-            success = self.cluster.get_job_status(job)
+            success = self.cluster.jobs.get_job_status(job)
             self.cluster.logger.debug(f'job {job} has success status {success}')
             if not success:
                 # a job in Kubernetes' terminal Failed condition (e.g. backoffLimit 0) never succeeds:
                 # it is ended like a finished one, so the run goes on instead of waiting for it forever
-                if not self.cluster.get_job_failed(job):
+                if not self.cluster.jobs.get_job_failed(job):
                     incomplete = True
                     continue
                 reason = f"Benchmarking job {job} for {configuration} reached Kubernetes' terminal Failed condition"
@@ -3222,7 +3222,7 @@ class ExperimentBase():
                     self._store_finished_job_pod(job, p)
                     self.cluster.delete_pod(p)
             self.end_benchmarking(job, config, fetch_batch=end_batch, pending_uploads=end_uploads)
-            self.cluster.delete_job(job)
+            self.cluster.jobs.delete_job(job)
             self._ended_jobs().add(job)
             config.host.check_volumes()
             ended.append(job)
@@ -3568,7 +3568,7 @@ class ExperimentBase():
 
         :param config: The configuration.
         """
-        pods = self.cluster.get_job_pods(app=self.cluster.appname, component='init', experiment=self.code, configuration=config.configuration)
+        pods = self.cluster.jobs.get_job_pods(app=self.cluster.appname, component='init', experiment=self.code, configuration=config.configuration)
         for pod in pods:
             status = self.cluster.get_pod_status(pod)
             self.cluster.logger.debug(f"Pod {pod} has status {status}")
@@ -3715,11 +3715,11 @@ class ExperimentBase():
         """
         # jobs already ended and deleted by this process may still be listed
         active_jobs = [
-            job for job in (self.cluster.get_jobs(self.cluster.appname, 'benchmarker', self.code, configuration=config.configuration) or [])
+            job for job in (self.cluster.jobs.get_jobs(self.cluster.appname, 'benchmarker', self.code, configuration=config.configuration) or [])
             if job not in self._ended_jobs()]
         if not active_jobs:
             return False
-        if any(not self.cluster.get_job_status(j) for j in active_jobs):
+        if any(not self.cluster.jobs.get_job_status(j) for j in active_jobs):
             if self._skip_benchmark_round_if_not_started(config, active_jobs, datetime.now(timezone.utc).replace(tzinfo=None)):
                 loop_pass.intervals_wait = self._follow_up_wait(loop_pass.intervals_wait, f"{config.configuration} round skipped")
                 return True
@@ -3782,7 +3782,7 @@ class ExperimentBase():
         # out of the StatefulSet's pods
         job_pods = []
         for info in infos.get('job', {}).values():
-            for pod in self.cluster.get_job_pods(app=app, experiment=self.code, configuration=config.configuration, jobname=info['name']) or []:
+            for pod in self.cluster.jobs.get_job_pods(app=app, experiment=self.code, configuration=config.configuration, jobname=info['name']) or []:
                 job_pods.append((pod, info))
         job_pod_names = {pod for pod, _ in job_pods}
         for statefulset, info in infos.get('statefulset', {}).items():
@@ -4056,7 +4056,7 @@ class ExperimentBase():
                 fetch_batch.add_fetch(config, **kwargs)
         self.cluster.logger.debug(f'base.end_benchmarking({jobname})')
         # mark pod with new end time and duration
-        job_labels = self.cluster.get_jobs_labels(app=self.cluster.appname, component='benchmarker', experiment=self.code)
+        job_labels = self.cluster.jobs.get_jobs_labels(app=self.cluster.appname, component='benchmarker', experiment=self.code)
         if len(job_labels) > 0 and len(job_labels[jobname]) > 0:
             # get pairs (start,end) of benchmarking pods
             timing_benchmarker = self.get_job_timing_benchmarking(jobname)

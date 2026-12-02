@@ -1,7 +1,7 @@
 {
  "calls": [
   [
-   "get_job_status",
+   "jobs.get_job_status",
    [
     ""
    ],
@@ -13,7 +13,7 @@
    }
   ],
   [
-   "get_jobs",
+   "jobs.get_jobs",
    [
     "bexhoma",
     "loading",
@@ -23,14 +23,14 @@
    {}
   ],
   [
-   "get_job_status",
+   "jobs.get_job_status",
    [
     "bexhoma-loading-postgresql-1-42-1"
    ],
    {}
   ],
   [
-   "get_job_pods",
+   "jobs.get_job_pods",
    [],
    {
     "app": "bexhoma",
@@ -72,7 +72,7 @@
    {}
   ],
   [
-   "delete_job",
+   "jobs.delete_job",
    [
     "bexhoma-loading-postgresql-1-42-1"
    ],

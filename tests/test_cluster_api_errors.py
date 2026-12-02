@@ -13,6 +13,7 @@ from unittest import mock
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
 
 __all__ = []
@@ -27,6 +28,7 @@ def _bare_cluster() -> Kubernetes:
     cluster.logger = mock.Mock()
     cluster.cluster_access = mock.Mock()
     cluster.wait = mock.Mock()
+    cluster.jobs = ClusterJobs(cluster)
     return cluster
 
 
@@ -103,16 +105,18 @@ class BoundedRetryTest(unittest.TestCase):
         cluster.v1batches = mock.Mock()
         cluster.v1batches.read_namespaced_job_status.side_effect = (
             ApiException(status=404, reason='Not Found'))
-        result, printed = _printed(cluster.get_job_failed, 'job')
+        result, printed = _printed(cluster.jobs.get_job_failed, 'job')
         self.assertFalse(result)
         self.assertEqual(printed, '')
         cluster.cluster_access.assert_not_called()
 
     def test_every_retrying_handler_is_bounded(self) -> None:
         """A handler calling itself again after an error must be decorated."""
-        tree = ast.parse(Path(clusters.__file__).read_text(encoding='utf-8'))
         unbounded = []
-        for cls in (node for node in tree.body if isinstance(node, ast.ClassDef)):
+        sources = [Path(clusters.__file__)] + sorted(Path(clusters.__file__).with_name('cluster').glob('*.py'))
+        classes = [node for source in sources for node in ast.parse(source.read_text(encoding='utf-8')).body
+                   if isinstance(node, ast.ClassDef)]
+        for cls in classes:
             for function in (node for node in cls.body if isinstance(node, ast.FunctionDef)):
                 retries = any(
                     isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
@@ -144,11 +148,15 @@ class _FlakyClient:
         return call
 
 
+#: Where the handlers are: ``Kubernetes`` itself and its components (attribute of the cluster object).
+_HANDLER_OWNERS = {'': Kubernetes, 'jobs': ClusterJobs}
+
+
 def _bounded_handlers() -> list:
-    """Names of the ``Kubernetes`` methods decorated with :func:`clusters.bounded_api_retry`."""
+    """``(component, name)`` of the methods decorated with :func:`clusters.bounded_api_retry`."""
     wrapper_code = clusters.bounded_api_retry(lambda self: None).__code__
     return sorted(
-        name for name, member in vars(Kubernetes).items()
+        (owner, name) for owner, cls in _HANDLER_OWNERS.items() for name, member in vars(cls).items()
         if getattr(member, '__code__', None) is wrapper_code)
 
 
@@ -159,14 +167,14 @@ class HandlerRetryTest(unittest.TestCase):
         """One 500 leads to a new access token and a second call that is answered."""
         handlers = _bounded_handlers()
         self.assertGreater(len(handlers), 20)
-        for name in handlers:
-            with self.subTest(handler=name):
+        for owner, name in handlers:
+            with self.subTest(handler=f'{owner}.{name}' if owner else name):
                 cluster = _bare_cluster()
                 client = _FlakyClient()
                 for attribute in ('v1core', 'v1apps', 'v1batches', 'v1beta', 'v1storage'):
                     setattr(cluster, attribute, client)
                 cluster.kubectl = mock.Mock(return_value='')
-                method = getattr(cluster, name)
+                method = getattr(getattr(cluster, owner) if owner else cluster, name)
                 parameters = inspect.signature(method).parameters.values()
                 # required parameters, and names without which a handler returns early
                 kwargs = {parameter.name: 'x' for parameter in parameters

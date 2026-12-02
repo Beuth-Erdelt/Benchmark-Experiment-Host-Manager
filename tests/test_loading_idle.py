@@ -90,8 +90,7 @@ class ExperimentIdleCheckTest(unittest.TestCase):
         e.max_loading_minutes = None
         e.cluster = types.SimpleNamespace(
             namespace='ns',
-            get_jobs=lambda **kw: [],
-            get_job_failed=lambda job: False,
+            jobs=types.SimpleNamespace(get_jobs=lambda **kw: [], get_job_failed=lambda job: False),
             get_pods=lambda **kw: {'sut': ['sut-pod'], 'loading': ['loader-pod']}.get(kw['component'], [])
             if kw.get('status') is None else [])
         config = types.SimpleNamespace(

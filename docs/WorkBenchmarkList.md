@@ -245,7 +245,7 @@ collected before its first pod is scheduled.
 ### `benchmark_submitted` guard
 
 After submitting a job, the Kubernetes API may not yet return it from
-`get_jobs()`. The `benchmark_submitted` flag of the pass forces at least one more
+`cluster.jobs.get_jobs()`. The `benchmark_submitted` flag of the pass forces at least one more
 loop iteration before `_loop_goes_on()` can end the loop.
 
 ### SUT pod-count gating

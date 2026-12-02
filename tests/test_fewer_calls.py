@@ -687,7 +687,7 @@ class LoopTest(unittest.TestCase):
         experiment.benchmarks = []
         experiment.evaluator = mock.Mock()
         experiment.upload_experiment_file = mock.Mock()
-        experiment.cluster.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
+        experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
         experiment.cluster.get_pods.return_value = ['dashboard-pod']
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         pending = []
@@ -712,7 +712,7 @@ class LoopTest(unittest.TestCase):
         experiment.evaluator = mock.Mock()
         experiment.upload_experiment_file = mock.Mock()
         experiment._record_runtime_failure = mock.Mock()
-        experiment.cluster.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
+        experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         with mock.patch('builtins.print'):
             experiment.end_benchmarking(job, config, pending_uploads=[])
@@ -800,17 +800,17 @@ class ParallelStepsTest(unittest.TestCase):
         experiment.code = '42'
         experiment.end_benchmarking = mock.Mock()
         cluster = experiment.cluster
-        cluster.get_jobs.return_value = ['job-done', 'job-running', 'job-gone']
-        cluster.get_job_pods.return_value = []
-        cluster.get_job_status.side_effect = lambda job: job == 'job-done'
-        cluster.get_job_failed.return_value = False
+        cluster.jobs.get_jobs.return_value = ['job-done', 'job-running', 'job-gone']
+        cluster.jobs.get_job_pods.return_value = []
+        cluster.jobs.get_job_status.side_effect = lambda job: job == 'job-done'
+        cluster.jobs.get_job_failed.return_value = False
         experiment._ended_jobs().add('job-gone')
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         uploads = []
         running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', uploads)
         self.assertEqual((running, incomplete, ended), (True, True, ['job-done']))
         experiment.end_benchmarking.assert_called_once_with('job-done', config, fetch_batch='batch', pending_uploads=uploads)
-        cluster.delete_job.assert_called_once_with('job-done')
+        cluster.jobs.delete_job.assert_called_once_with('job-done')
         self.assertIn('job-done', experiment._ended_jobs())
 
     def test_a_failed_job_is_ended_and_recorded_instead_of_waited_for(self) -> None:
@@ -819,15 +819,15 @@ class ParallelStepsTest(unittest.TestCase):
         experiment.end_benchmarking = mock.Mock()
         experiment._runtime_test_results = []
         cluster = experiment.cluster
-        cluster.get_jobs.return_value = ['job-failed', 'job-running']
-        cluster.get_job_pods.return_value = []
-        cluster.get_job_status.return_value = False
-        cluster.get_job_failed.side_effect = lambda job: job == 'job-failed'
+        cluster.jobs.get_jobs.return_value = ['job-failed', 'job-running']
+        cluster.jobs.get_job_pods.return_value = []
+        cluster.jobs.get_job_status.return_value = False
+        cluster.jobs.get_job_failed.side_effect = lambda job: job == 'job-failed'
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         with mock.patch('builtins.print'):
             running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', [])
         self.assertEqual((running, incomplete, ended), (True, True, ['job-failed']))
-        cluster.delete_job.assert_called_once_with('job-failed')
+        cluster.jobs.delete_job.assert_called_once_with('job-failed')
         self.assertEqual(len(experiment._runtime_test_results), 1)
         self.assertFalse(experiment._runtime_test_results[0][0])
         self.assertIn('job-failed', experiment._runtime_test_results[0][1])

@@ -10,7 +10,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import contextlib
-import functools
 import time
 import threading
 import kubernetes.client as kubernetes_client
@@ -38,8 +37,9 @@ from urllib3.util.retry import Retry
 
 from . import ceph_storage
 from .cluster.archive import ClusterArchive
+from .cluster.jobs import ClusterJobs
 from .cluster.queue import ClusterQueue
-from .cluster_calls import CALL_STATS, ThrottledTokenRefresh
+from .cluster_calls import CALL_STATS, ThrottledTokenRefresh, _api_retry_deadlines, bounded_api_retry
 
 import platform
 
@@ -307,46 +307,6 @@ def script_end_line(command: str, stdout: str) -> str:
     return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
 
 
-#: Per thread: handler name -> deadline of its current run of failed API
-#: calls (``None`` while it has not failed). Set by :func:`bounded_api_retry`.
-_API_RETRY_STATE = threading.local()
-
-
-def _api_retry_deadlines() -> dict:
-    """Return this thread's handler deadlines (see :data:`_API_RETRY_STATE`)."""
-    deadlines = getattr(_API_RETRY_STATE, 'deadlines', None)
-    if deadlines is None:
-        deadlines = _API_RETRY_STATE.deadlines = {}
-    return deadlines
-
-
-def bounded_api_retry(method):
-    """
-    Bound the retries of a handler that calls itself again after an API error.
-
-    The handler's except block calls
-    :meth:`Kubernetes._retry_after_api_error` and then itself. This decorator
-    marks the outermost call, so all its retries share one deadline, which is
-    forgotten once that call returns or raises.
-
-    :param method: A ``Kubernetes`` method retrying through
-        :meth:`Kubernetes._retry_after_api_error` under its own name.
-    :return: The wrapped method.
-    """
-    @functools.wraps(method)
-    def wrapper(self, *args, **kwargs):
-        deadlines = _api_retry_deadlines()
-        outermost = method.__name__ not in deadlines
-        if outermost:
-            deadlines[method.__name__] = None
-        try:
-            return method(self, *args, **kwargs)
-        finally:
-            if outermost:
-                deadlines.pop(method.__name__, None)
-    return wrapper
-
-
 def _shorten(text: str, limit: int) -> str:
     """
     Cut a text for a status line.
@@ -589,6 +549,8 @@ class Kubernetes():
         self.archive = ClusterArchive(self)
         # Redis of the experiments: chunk queues and pod counters
         self.queue = ClusterQueue(self)
+        # Jobs of the experiments: status, pods, deletion
+        self.jobs = ClusterJobs(self)
         if connect:
             self.cluster_access()
 
@@ -2715,294 +2677,6 @@ class Kubernetes():
         self.logger.debug(f"Pod {pod} has container {containers + init_containers}")
         return containers + init_containers
 
-    @bounded_api_retry
-    def get_jobs(self, app='', component='', experiment='', configuration='', client=''):
-        """
-        Return names of Jobs matching the given label selectors.
-
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy, may be unused).
-        :return: List of Job names, or ``None`` on a 404 error.
-        """
-        if not app:
-            app = self.appname
-        label = 'app=' + app
-        if component:
-            label += ',component=' + component
-        if experiment:
-            label += ',experiment=' + experiment
-        if configuration:
-            label += ',configuration=' + configuration
-        if client:
-            label += ',client=' + client
-        self.logger.debug(f'getJobs({label})')
-        try:
-            api_response = self.v1batches.list_namespaced_job(self.namespace, label_selector=label)
-            if api_response.items:
-                return [p.metadata.name for p in api_response.items]
-            else:
-                return []
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("list_namespaced_job", e, 'get_jobs')
-                return self.get_jobs(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-
-    @bounded_api_retry
-    def get_jobs_labels(self, app='', component='', experiment='', configuration='', client=''):
-        """
-        Return a dict mapping Job name to label dict for Jobs matching the given selectors.
-
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy).
-        :return: Dict ``{job_name: labels_dict}``, or ``[]`` if no Jobs found.
-        """
-        if not app:
-            app = self.appname
-        label = 'app=' + app
-        if component:
-            label += ',component=' + component
-        if experiment:
-            label += ',experiment=' + experiment
-        if configuration:
-            label += ',configuration=' + configuration
-        if client:
-            label += ',client=' + client
-        self.logger.debug('get_jobs_labels ' + label)
-        job_labels = {}
-        try:
-            api_response = self.v1batches.list_namespaced_job(self.namespace, label_selector=label)
-            if api_response.items:
-                for item in api_response.items:
-                    job_labels[item.metadata.name] = item.metadata.labels
-                return job_labels
-            else:
-                return []
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("list_namespaced_job", e, 'get_jobs_labels')
-                return self.get_jobs_labels(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-
-    @bounded_api_retry
-    def get_job_status(self, jobname='', app='', component='', experiment='', configuration='', client=''):
-        """
-        Return the completion status of a Job.
-
-        If ``jobname`` is empty, the first Job matching the given selectors is used.
-        Returns ``True`` if the completion count has been reached, ``0`` if
-        in-progress or on error, ``"no job"`` if no matching Job was found.
-
-        :param jobname: Name of the Job (optional).
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy).
-        :return: ``True``, ``0``, or ``"no job"``.
-        """
-        if not app:
-            app = self.appname
-        label = 'app=' + app
-        if component:
-            label += ',component=' + component
-        if experiment:
-            label += ',experiment=' + experiment
-        if configuration:
-            label += ',configuration=' + configuration
-        if client:
-            label += ',client=' + client
-        self.logger.debug('getJobStatus ' + label)
-        try:
-            if not jobname:
-                jobs = self.get_jobs(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-                if not jobs:
-                    return "no job"
-                jobname = jobs[0]
-            api_response = self.v1batches.read_namespaced_job_status(jobname, self.namespace)
-            self.logger.debug(f"api_response.spec.completions {api_response.spec.completions}")
-            self.logger.debug(f"api_response.status.succeeded {api_response.status.succeeded}")
-            if (
-                api_response.status.succeeded is not None
-                and api_response.spec.completions <= api_response.status.succeeded
-            ):
-                self.logger.debug("Number of completions reached")
-                return True
-            if (
-                api_response.status.succeeded is not None
-                and api_response.status.succeeded > 0
-                and api_response.status.conditions is not None
-                and api_response.status.conditions
-            ):
-                self.logger.debug(api_response.status.conditions[0].type)
-                return api_response.status.conditions[0].type == 'Complete'
-            else:
-                return 0
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("read_namespaced_job_status", e, 'get_job_status')
-                return self.get_job_status(
-                    jobname=jobname, app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-            else:
-                return 0
-
-    @bounded_api_retry
-    def get_job_failed(self, jobname: str) -> bool:
-        """Return whether a Job has reached Kubernetes' terminal Failed condition.
-
-        :param jobname: Name of the Job to inspect.
-        :return: ``True`` only for a terminal ``Failed=True`` condition.
-        :rtype: bool
-        """
-        try:
-            response = self.v1batches.read_namespaced_job_status(
-                jobname, self.namespace
-            )
-            conditions = getattr(response.status, 'conditions', None) or []
-            return any(
-                condition.type == 'Failed'
-                and condition.status in (True, 'True')
-                for condition in conditions
-            )
-        except ApiException as error:
-            if error.status != 404:
-                self._retry_after_api_error("read_namespaced_job_status for get_job_failed", error, 'get_job_failed')
-                return self.get_job_failed(jobname)
-            return False
-
-    @bounded_api_retry
-    def delete_job(self, jobname='', app='', component='', experiment='', configuration='', client=''):
-        """
-        Delete a Job by name or by matching label selectors.
-
-        If ``jobname`` is empty, the first Job matching the given selectors is deleted.
-
-        :param jobname: Name of the Job to delete (optional).
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy).
-        :return: ``True`` on success, or ``None`` if the Job was not found.
-        """
-        self.logger.debug('Kubernetes.delete_job()')
-        try:
-            if not jobname:
-                jobs = self.get_jobs(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-                jobname = jobs[0]
-            self.logger.debug(f'Kubernetes.delete_job({jobname})')
-            # The API default for Jobs is to orphan their pods (kubectl cascades, the
-            # client does not): e.g. a completed cluster-init pod outlived its SUT.
-            self.v1batches.delete_namespaced_job(
-                jobname, self.namespace, propagation_policy='Background')
-            return True
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("delete_namespaced_job", e, 'delete_job')
-                return self.delete_job(
-                    jobname=jobname, app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-
-    @bounded_api_retry
-    def delete_job_pods(self, jobname='', app='', component='', experiment='', configuration='', client=''):
-        """
-        Delete all Pods of a Job identified by name or by matching label selectors.
-
-        If ``jobname`` is empty, all Pods matching the given selectors are deleted
-        individually by recursing with their names.
-
-        :param jobname: Pod or Job name (optional).
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy).
-        """
-        self.logger.debug('Kubernetes.delete_job_pods()')
-        body = kubernetes_client.V1DeleteOptions()
-        try:
-            if not jobname:
-                pods = self.get_job_pods(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-                if pods:
-                    for pod in pods:
-                        self.delete_job_pods(
-                            jobname=pod, app=app, component=component, experiment=experiment,
-                            configuration=configuration, client=client
-                        )
-                    return
-            self.logger.debug(f'Kubernetes.delete_job_pods({jobname})')
-            self.v1core.delete_namespaced_pod(jobname, self.namespace, body=body)
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("delete_namespaced_pod", e, 'delete_job_pods')
-                return self.delete_job_pods(
-                    jobname=jobname, app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client
-                )
-
-    @bounded_api_retry
-    def get_job_pods(self, app='', component='', experiment='', configuration='', client='', jobname=''):
-        """
-        Return names of Pods belonging to Jobs matching the given label selectors.
-
-        :param app: ``app`` label value.  Defaults to ``self.appname``.
-        :param component: ``component`` label value.
-        :param experiment: ``experiment`` label value.
-        :param configuration: ``configuration`` label value.
-        :param client: ``client`` label value (legacy).
-        :param jobname: Only the pods of this Job (``job-name`` label, set by Kubernetes).
-        :return: List of Pod names, or ``None`` on a 404 error.
-        """
-        if not app:
-            app = self.appname
-        label = 'app=' + app
-        if component:
-            label += ',component=' + component
-        if experiment:
-            label += ',experiment=' + experiment
-        if configuration:
-            label += ',configuration=' + configuration
-        if client:
-            label += ',client=' + client
-        if jobname:
-            label += ',job-name=' + jobname
-        self.logger.debug('getJobPods ' + label)
-        try:
-            api_response = self.v1core.list_namespaced_pod(self.namespace, label_selector=label)
-            if api_response.items:
-                return [p.metadata.name for p in api_response.items]
-            else:
-                return []
-        except ApiException as e:
-            if e.status != 404:
-                self._retry_after_api_error("list_namespaced_pod for getJobPods", e, 'get_job_pods')
-                return self.get_job_pods(
-                    app=app, component=component, experiment=experiment,
-                    configuration=configuration, client=client, jobname=jobname
-                )
-
     def get_dashboard_name(self, app='', component='dashboard'):
         """
         Build a canonical name string for the dashboard component.
@@ -3298,12 +2972,12 @@ class Kubernetes():
         """
         app = self.appname
         component = 'loading'
-        jobs = self.get_jobs(app, component, experiment, configuration)
+        jobs = self.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = self.get_job_status(job)
+            success = self.jobs.get_job_status(job)
             print(job, success)
-            self.delete_job(job)
-        pods = self.get_job_pods(app, component, experiment, configuration)
+            self.jobs.delete_job(job)
+        pods = self.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = self.get_pod_status(pod)
             print(pod, status)
@@ -3363,12 +3037,12 @@ class Kubernetes():
         """
         app = self.appname
         component = 'benchmarker'
-        jobs = self.get_jobs(app, component, experiment, configuration)
+        jobs = self.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = self.get_job_status(job)
+            success = self.jobs.get_job_status(job)
             print(job, success)
-            self.delete_job(job)
-        pods = self.get_job_pods(app, component, experiment, configuration)
+            self.jobs.delete_job(job)
+        pods = self.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = self.get_pod_status(pod)
             print(pod, status)

@@ -507,8 +507,8 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.max_loading_minutes = None
         e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
-        e.cluster.get_jobs.return_value = ['job-1']
-        e.cluster.get_job_failed.return_value = False
+        e.cluster.jobs.get_jobs.return_value = ['job-1']
+        e.cluster.jobs.get_job_failed.return_value = False
         e.cluster.get_pods.return_value = ['loader-pod-16'] if minutes_unschedulable is not None else []
         since = (self.NOW - timedelta(minutes=minutes_unschedulable or 0)).replace(tzinfo=timezone.utc)
         e.cluster.get_pod_unschedulable.return_value = (since, message)
@@ -536,7 +536,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.max_loading_minutes = None
         e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
-        e.cluster.get_jobs.return_value = []
+        e.cluster.jobs.get_jobs.return_value = []
         e.cluster.get_pods.return_value = ['loader-pod-1']   # e.g. pulling its image
         e.cluster.get_pod_unschedulable.return_value = None
         cfg = SimpleNamespace(configuration='DBMS-1', appname='bexhoma', code='42', loading_failed_fatal='',

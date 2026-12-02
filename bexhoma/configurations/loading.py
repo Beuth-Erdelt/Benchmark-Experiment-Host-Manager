@@ -950,17 +950,17 @@ class LoadingCoordinator:
         configuration = cfg.configuration
         loading_pods_active = True
         # the status of all loading jobs together; each job is asked below again
-        cluster.get_job_status(
+        cluster.jobs.get_job_status(
             app=app, component=component,
             experiment=experiment, configuration=configuration)
-        jobs = cluster.get_jobs(app, component, cfg.code, configuration)
+        jobs = cluster.jobs.get_jobs(app, component, cfg.code, configuration)
         for job in jobs:
             cluster.logger.debug(f"Found running job {job}")
-            success = cluster.get_job_status(job)
+            success = cluster.jobs.get_job_status(job)
             cluster.logger.debug(f'job {job} has success status {success}')
             # only this job's pods: a finished job deletes them below, while
             # parallel loading jobs of the same configuration may still run
-            pods = cluster.get_job_pods(
+            pods = cluster.jobs.get_job_pods(
                 app=app, component=component,
                 experiment=experiment, configuration=configuration, jobname=job) or []
             self._store_finished_job_pods(job, pods)
@@ -1122,7 +1122,7 @@ class LoadingCoordinator:
             # been garbage-collected and dropped out of `pods` above.
             cluster.archive.store_job_description(jobname=job)
         cfg.experiment.end_loading(job)
-        cluster.delete_job(job)
+        cluster.jobs.delete_job(job)
 
     @staticmethod
     def _timespan(pairs: list) -> int:

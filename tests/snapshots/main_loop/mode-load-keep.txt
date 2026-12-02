@@ -73,7 +73,7 @@ pg-1.status.workers_healthy()
 print: pg-1                          : is not loaded yet
 pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -94,7 +94,7 @@ pg-1.status.sut_running()
 pg-1.loader.check()
 _abort_loading_if_needed('pg-1', '2026-11-30T12:02:30')
 _note_image_pull_waits('pg-1')
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -113,7 +113,7 @@ pg-1.status.sut_running()
 pg-1.loader.check()
 _abort_loading_if_needed('pg-1', '2026-11-30T12:03:00')
 _note_image_pull_waits('pg-1')
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -122,11 +122,11 @@ cluster.archive.pod_description_exists('pg-1-init')
 pg-1.status.sut_running()
 pg-1.status.sut_healthy()
 pg-1.status.workers_healthy()
-cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.jobs.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
 pg-1.runner.run_pod(JobSpec(component='benchmarker', configuration='pg-1', connection='pg-1-1-1', client='1', parallelism=1, num_pods=1, benchmark_run='', template_override='', app='', experiment='', experiment_run=''), only_prepare=True)
 print: pg-1                          : can be stopped
 cluster.get_pods('bexhoma', 'sut', '42', 'pg-1', dbms='', status='')
-cluster.get_job_pods(app='bexhoma', component='', configuration='pg-1', jobname='pg-1-init-job')
+cluster.jobs.get_job_pods(app='bexhoma', component='', configuration='pg-1', jobname='pg-1-init-job')
 pg-1.get_worker_pods(component='worker')
 cluster.archive.store_pod_log('pg-1-sut', 'dbms', number=1)
 cluster.get_pod_restart_counts('pg-1-sut')
@@ -232,7 +232,7 @@ pg-1.status.workers_healthy()
 print: pg-1                          : is not loaded yet
 pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -251,7 +251,7 @@ pg-1.status.sut_running()
 pg-1.loader.check()
 _abort_loading_if_needed('pg-1', '2026-11-30T12:05:30')
 _note_image_pull_waits('pg-1')
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -270,7 +270,7 @@ pg-1.status.sut_running()
 pg-1.loader.check()
 _abort_loading_if_needed('pg-1', '2026-11-30T12:06:00')
 _note_image_pull_waits('pg-1')
-cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
+cluster.jobs.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobname='')
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
@@ -279,7 +279,7 @@ cluster.archive.pod_description_exists('pg-1-init')
 pg-1.status.sut_running()
 pg-1.status.sut_healthy()
 pg-1.status.workers_healthy()
-cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
+cluster.jobs.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
 print: pg-1                          : can be stopped, but we leave it running
 pg-1.lifecycle.generate_port_forward()
 pg-1.get_service_sut('pg-1')

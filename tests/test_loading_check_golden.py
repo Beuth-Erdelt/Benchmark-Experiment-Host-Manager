@@ -95,18 +95,15 @@ class RecordingArchive:
         self._record('store_job_description', **kwargs)
 
 
-class RecordingCluster:
-    """A stub cluster that answers from a state and records every call."""
+class RecordingJobs:
+    """The jobs of the stub cluster (``cluster.jobs``), recording into the cluster's calls."""
 
-    def __init__(self, state: dict) -> None:
-        self.state = state
-        self.calls: list = []
-        self.logger = logging.getLogger('stub-cluster')
-        self.appname = 'bexhoma'
-        self.archive = RecordingArchive(self)
+    def __init__(self, cluster) -> None:
+        self._cluster = cluster
+        self.state = cluster.state
 
     def _record(self, name, *args, **kwargs):
-        self.calls.append([name, list(args), kwargs])
+        self._cluster._record(f'jobs.{name}', *args, **kwargs)
 
     def get_job_status(self, jobname='', **kwargs):
         self._record('get_job_status', jobname, **kwargs)
@@ -120,6 +117,24 @@ class RecordingCluster:
         self._record('get_job_pods', jobname=jobname, **kwargs)
         return list(self.state.get('job_pods', {}).get(jobname, []))
 
+    def delete_job(self, job):
+        self._record('delete_job', job)
+
+
+class RecordingCluster:
+    """A stub cluster that answers from a state and records every call."""
+
+    def __init__(self, state: dict) -> None:
+        self.state = state
+        self.calls: list = []
+        self.logger = logging.getLogger('stub-cluster')
+        self.appname = 'bexhoma'
+        self.archive = RecordingArchive(self)
+        self.jobs = RecordingJobs(self)
+
+    def _record(self, name, *args, **kwargs):
+        self.calls.append([name, list(args), kwargs])
+
     def get_pod_status(self, pod):
         self._record('get_pod_status', pod)
         return self.state.get('pod_status', {}).get(pod, 'Running')
@@ -130,9 +145,6 @@ class RecordingCluster:
 
     def delete_pod(self, pod):
         self._record('delete_pod', pod)
-
-    def delete_job(self, job):
-        self._record('delete_job', job)
 
     def get_pods(self, *args, **kwargs):
         self._record('get_pods', *args, **kwargs)
