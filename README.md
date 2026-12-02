@@ -222,4 +222,5 @@ https://doi.org/10.48786/edbt.2026.46
 
 Bexhoma's code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
 The specifications of the catalog and result contracts (`contracts/`, and their documentation pages) and the experiment design handbook (`agent/handbook/`) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), so that other tools can adopt them; quotations of other works in the handbook remain under the rights of their authors.
+The ClickBench queries and table definitions in `experiments/clickbench/` (files marked `SPDX-License-Identifier: CC-BY-NC-SA-4.0`) are taken from [ClickBench](https://github.com/ClickHouse/ClickBench) and licensed, as upstream, under [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt) (non-commercial); see [experiments/clickbench/README.md](experiments/clickbench/README.md). They are not part of the PyPI package.
 The logo and other brand assets in [docs/logo](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/docs/logo) are licensed separately under [CC BY 4.0](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/logo/README.md).

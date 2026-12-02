@@ -1,8 +1,12 @@
 -- Benchmark-Experiment-Host-Manager | experiments/clickbench/MonetDB
--- Authors: Patrick K. Erdelt
--- Copyright (C) 2026 Patrick K. Erdelt
--- SPDX-License-Identifier: AGPL-3.0-or-later
--- See LICENSE for details.
+-- Source: ClickBench monetdb/create.sql (https://github.com/ClickHouse/ClickBench, commit
+--         44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43), by the ClickHouse team and the contributors
+--         of ClickBench. Changes: header comments only.
+-- SPDX-FileCopyrightText: ClickHouse team and ClickBench contributors (table definition)
+-- SPDX-FileCopyrightText: 2026 Patrick K. Erdelt (adaptation)
+-- SPDX-License-Identifier: CC-BY-NC-SA-4.0
+-- Unlike the rest of Bexhoma (AGPL-3.0-or-later), this file is licensed under CC BY-NC-SA 4.0,
+-- as upstream ClickBench. See LICENSES/CC-BY-NC-SA-4.0.txt for details.
 -- Purpose: Table hits as upstream ClickBench monetdb/create.sql
 --          (https://github.com/ClickHouse/ClickBench, commit 44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43, CC BY-NC-SA 4.0).
 

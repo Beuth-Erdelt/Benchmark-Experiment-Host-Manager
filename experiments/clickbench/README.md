@@ -19,10 +19,26 @@ Only the data is taken from the source as a download; the queries run through DB
 
 Upstream ClickBench (queries, table definitions) is licensed under the
 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-licence. The queries in `make_queries.py` and the generated query files, and the table definitions
-in `<DBMS>/initschema-clickbench.sql`, are taken from it; the files name the commit. The data set
-`hits` (anonymized web analytics data of Yandex.Metrica) is published by ClickHouse; its terms are
-separate from the licences of the DBMS and of this repository.
+licence (CC BY-NC-SA 4.0), by the ClickHouse team and the contributors of ClickBench. Unlike the rest
+of Bexhoma (AGPL-3.0-or-later), the files of this folder that contain that material are licensed under
+CC BY-NC-SA 4.0 as well ([licence text](../../LICENSES/CC-BY-NC-SA-4.0.txt)):
+
+| File | Taken from upstream | Changes |
+|---|---|---|
+| `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql` | Python strings; variants keyed by query number and dialect |
+| `queries-clickbench.config` (written by `make_queries.py`) | the same queries | numbered Q1-Q43 (upstream Q0-Q42), no trailing semicolons, dialect variants as DBMS-specific queries |
+| `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database |
+
+Each file names the upstream commit and carries `SPDX-License-Identifier: CC-BY-NC-SA-4.0`. The
+NonCommercial term applies to these files only: they may not be used primarily for commercial
+advantage, and adapted versions of them stay under CC BY-NC-SA 4.0. All other files of this folder
+(the generator `make_queries.py`, the check, index, statistics and reset scripts) and the loader
+images are AGPL-3.0-or-later like the rest of Bexhoma; the PyPI package of Bexhoma contains none of
+the CC BY-NC-SA files.
+
+The data set `hits` (anonymized web analytics data of Yandex.Metrica) is published by ClickHouse;
+upstream states no terms for it. Its terms are separate from the licences of the DBMS and of this
+repository.
 
 ## Schema and data
 
