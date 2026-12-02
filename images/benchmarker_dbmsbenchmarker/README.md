@@ -154,7 +154,7 @@ the wait loop).
 * `DBMSBENCHMARKER_DEV`: When non-zero, check out the `dev` branch of the cloned repository and pass `-db` to DBMSBenchmarker. Default: `0`.
 * `DBMSBENCHMARKER_SHUFFLE_QUERIES`: When `True`, randomise query order per stream (`-ssh 1`). Default: `False`.
 * `DBMSBENCHMARKER_VERBOSE_EXPLAIN`: When `True`, pass `-ve` so DBMSBenchmarker runs and prints any `explain` statements configured in the DBMS connection's JDBC config right after each benchmark query. Default: `False`.
-* `DBMSBENCHMARKER_RECONNECT_WAIT`: Seconds DBMSBenchmarker waits for the DBMS when a run found its connection broken (e.g. the SUT restarted), then reconnects before the next query (`-rw`). `0` does not reconnect: the following queries fail. Each reconnect is stored in the protocol and listed in the report (`benchmarking.md`'s Reconnects). Default: `300`.
+* `DBMSBENCHMARKER_RECONNECT_WAIT`: Seconds DBMSBenchmarker waits for the DBMS when a run found its connection broken (e.g. the SUT restarted), then reconnects before the next query (`-rw`). `0` does not reconnect: the following queries fail. Each reconnect is stored in the protocol and listed in the report (`benchmarking.md`'s Reconnects). Set by Bexhoma via `-xrw` (TPC-H, TPC-DS, SSB, ClickBench). Default: `300`.
 * `DBMSBENCHMARKER_TESTRUN`: When non-zero, run a quick self-test (TPC-DS against MonetDB at localhost) and exit immediately. Default: `0`.
 
 ## Bundled JDBC drivers

@@ -68,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('-xdfe',  '--xduckdb-force-execution', help='run queries on PostgreSQL tables in pg_duckdb\'s DuckDB engine (PgDuckDB only); off by default, so they run in PostgreSQL\'s own executor', action='store_true', default=False, dest='duckdb_force_execution')
     parser.add_argument('-xve',   '--xverbose-explain', help='run and print configured EXPLAIN statements after each benchmark query (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='verbose_explain')
     parser.add_argument('-xse',   '--xstore-explain', help='run configured EXPLAIN statements after the first run of each benchmark query and store the result in the protocol (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='store_explain')
+    parser.add_argument('-xrw',   '--xreconnect-wait', help='seconds the benchmarker waits for the DBMS after a broken connection before it connects again (0: no reconnect)', type=int, default=300, dest='reconnect_wait')
     return parser
 
 
@@ -258,6 +259,7 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
         DBMSBENCHMARKER_DEV = debugging,
         DBMSBENCHMARKER_VERBOSE_EXPLAIN = verbose_explain,
         DBMSBENCHMARKER_STORE_EXPLAIN = store_explain,
+        DBMSBENCHMARKER_RECONNECT_WAIT = str(args.reconnect_wait),
     )
     if num_refresh_streams > 0:
         experiment.set_default_benchmarking_parameters(
