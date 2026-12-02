@@ -681,7 +681,7 @@ class ExperimentBase():
         :return: Output of the upload command, or empty string when no dashboard pod is available.
         """
         if not len(self.pod_dashboard):
-            pods = self.cluster.get_pods(component='dashboard')
+            pods = self.cluster.api.get_pods(component='dashboard')
             if len(pods) > 0:
                 self.pod_dashboard = pods[0]
             else:
@@ -702,7 +702,7 @@ class ExperimentBase():
         if len(filenames) == 1:
             return self.upload_experiment_file(filenames[0])
         if not len(self.pod_dashboard):
-            pods = self.cluster.get_pods(component='dashboard')
+            pods = self.cluster.api.get_pods(component='dashboard')
             if len(pods) > 0:
                 self.pod_dashboard = pods[0]
             else:
@@ -777,7 +777,7 @@ class ExperimentBase():
         :return: Output of the download command, or empty string when no dashboard pod is available.
         """
         if not len(self.pod_dashboard):
-            pods = self.cluster.get_pods(component='dashboard')
+            pods = self.cluster.api.get_pods(component='dashboard')
             if len(pods) > 0:
                 self.pod_dashboard = pods[0]
             else:
@@ -1242,11 +1242,11 @@ class ExperimentBase():
             pod_dashboard = self.cluster.components.get_dashboard_pod_name(component='dashboard')
             if len(pod_dashboard) > 0:
                 #pod_dashboard = pods[0]
-                status = self.cluster.get_pod_status(pod_dashboard)
+                status = self.cluster.api.get_pod_status(pod_dashboard)
                 self.cluster.logger.debug(pod_dashboard+status)
                 while status != "Running":
                     self.wait(10)
-                    status = self.cluster.get_pod_status(pod_dashboard)
+                    status = self.cluster.api.get_pod_status(pod_dashboard)
                     self.cluster.logger.debug(pod_dashboard+status)
         return pod_dashboard
     def wait(self,
@@ -1761,11 +1761,11 @@ class ExperimentBase():
         pod_dashboard = self.cluster.components.get_dashboard_pod_name(component='dashboard')
         if len(pod_dashboard) > 0:
             #pod_dashboard = pods[0]
-            status = self.cluster.get_pod_status(pod_dashboard)
+            status = self.cluster.api.get_pod_status(pod_dashboard)
             print(pod_dashboard, status)
             while status != "Running":
                 self.wait(10)
-                status = self.cluster.get_pod_status(pod_dashboard)
+                status = self.cluster.api.get_pod_status(pod_dashboard)
                 print(pod_dashboard, status)
             cmd = {}
             # only zip first level
@@ -1863,7 +1863,7 @@ class ExperimentBase():
             #self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
             pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
             for p in pods:
-                status = self.cluster.get_pod_status(p)
+                status = self.cluster.api.get_pod_status(p)
                 print(p, status)
                 self.cluster.delete_pod(p)
     def stop_monitoring(self):
@@ -1879,7 +1879,7 @@ class ExperimentBase():
             app = self.cluster.appname
             component = 'monitoring'
             configuration = ''
-            deployments = self.cluster.get_deployments(app=app, component=component, experiment=self.code, configuration=configuration)
+            deployments = self.cluster.api.get_deployments(app=app, component=component, experiment=self.code, configuration=configuration)
             for deployment in deployments:
                 self.cluster.delete_deployment(deployment)
     def stop_benchmarker(self,
@@ -1903,7 +1903,7 @@ class ExperimentBase():
         #self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
         pods = self.cluster.jobs.get_job_pods(app, component, self.code, configuration)
         for p in pods:
-            status = self.cluster.get_pod_status(p)
+            status = self.cluster.api.get_pod_status(p)
             print(p, status)
             self.cluster.delete_pod(p)
     def remove_experiment(self) -> None:
@@ -1946,7 +1946,7 @@ class ExperimentBase():
             app = self.cluster.appname
             component = 'sut'
             configuration = ''
-            deployments = self.cluster.get_deployments(app=app, component=component, experiment=self.code, configuration=configuration)
+            deployments = self.cluster.api.get_deployments(app=app, component=component, experiment=self.code, configuration=configuration)
             for deployment in deployments:
                 self.cluster.delete_deployment(deployment)
     def start_loading(self):
@@ -2598,7 +2598,7 @@ class ExperimentBase():
         from bexhoma import environment
         pods = []
         for component in ('sut', 'loading'):
-            pods += self.cluster.get_pods(
+            pods += self.cluster.api.get_pods(
                 app=config.appname, component=component, experiment=config.code,
                 configuration=config.configuration) or []
         if not pods:
@@ -2623,11 +2623,11 @@ class ExperimentBase():
         :param now: Current time (UTC, naive, as the experiment loop passes it).
         :return: The abort reason, with the scheduler's message; ``None`` otherwise.
         """
-        pending = self.cluster.get_pods(
+        pending = self.cluster.api.get_pods(
             app=config.appname, component='loading', experiment=config.code,
             configuration=config.configuration, status='Pending') or []
         for pod in pending:
-            unschedulable = self.cluster.get_pod_unschedulable(pod)
+            unschedulable = self.cluster.api.get_pod_unschedulable(pod)
             if not unschedulable:
                 continue
             since, message = unschedulable
@@ -2702,7 +2702,7 @@ class ExperimentBase():
         for pod in pods:
             if pod in self._image_pull_waits_seen:
                 continue
-            reasons = [reason for reason in self.cluster.get_pod_waiting_reasons(pod)
+            reasons = [reason for reason in self.cluster.api.get_pod_waiting_reasons(pod)
                        if reason in IMAGE_PULL_WAITING_REASONS]
             if not reasons:
                 continue
@@ -2770,8 +2770,8 @@ class ExperimentBase():
             self.cluster.archive.store_job_description(job)
         for pod in pods:
             self.cluster.archive.store_pod_description(pod_name=pod)
-            if self.cluster.get_pod_status(pod) in ('Running', 'Succeeded', 'Failed'):
-                for container in self.cluster.get_pod_containers(pod):
+            if self.cluster.api.get_pod_status(pod) in ('Running', 'Succeeded', 'Failed'):
+                for container in self.cluster.api.get_pod_containers(pod):
                     if container:
                         self.cluster.archive.store_pod_log(pod, container)
         # The job goes first so that it cannot replace the pods deleted next.
@@ -2875,7 +2875,7 @@ class ExperimentBase():
         """
         if pod in stored_pods(self.cluster):
             return
-        containers = [container for container in self.cluster.get_pod_containers(pod) if len(container) > 0]
+        containers = [container for container in self.cluster.api.get_pod_containers(pod) if len(container) > 0]
         for container in containers:
             self.cluster.logger.debug(f"Store logs of job {job} pod {pod} container {container}")
             self.cluster.archive.store_pod_log(pod, container)
@@ -3199,7 +3199,7 @@ class ExperimentBase():
             # status per pod
             for p in pods:
                 if p not in stored_pods(self.cluster) and not self.cluster.archive.pod_log_exists(p):
-                    status = self.cluster.get_pod_status(p)
+                    status = self.cluster.api.get_pod_status(p)
                     self.cluster.logger.debug(f'job-pod {p} has status {status}')
                     if status == 'Succeeded' or status == 'Failed':
                         self._store_finished_job_pod(job, p)
@@ -3216,7 +3216,7 @@ class ExperimentBase():
                 self._record_runtime_failure(reason)
             # status per pod
             for p in pods:
-                status = self.cluster.get_pod_status(p)
+                status = self.cluster.api.get_pod_status(p)
                 self.cluster.logger.debug(f'job-pod {p} has status {status}')
                 if status == 'Succeeded' or status == 'Failed':
                     self._store_finished_job_pod(job, p)
@@ -3371,10 +3371,10 @@ class ExperimentBase():
         :rtype: dict
         """
         return {
-            'experiment_running': len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Running')),
-            'experiment_pending': len(self.cluster.get_pods(app=self.appname, component='sut', experiment=self.code, status='Pending')),
-            'cluster_running': len(self.cluster.get_pods(app=self.appname, component='sut', status='Running')),
-            'cluster_pending': len(self.cluster.get_pods(app=self.appname, component='sut', status='Pending')),
+            'experiment_running': len(self.cluster.api.get_pods(app=self.appname, component='sut', experiment=self.code, status='Running')),
+            'experiment_pending': len(self.cluster.api.get_pods(app=self.appname, component='sut', experiment=self.code, status='Pending')),
+            'cluster_running': len(self.cluster.api.get_pods(app=self.appname, component='sut', status='Running')),
+            'cluster_pending': len(self.cluster.api.get_pods(app=self.appname, component='sut', status='Pending')),
         }
 
     @staticmethod
@@ -3473,8 +3473,8 @@ class ExperimentBase():
                 free = False
         if config.max_sut_dbms is not None:
             dbms_type = config.docker
-            num_running_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Running'))
-            num_pending_dbms = len(self.cluster.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Pending'))
+            num_running_dbms = len(self.cluster.api.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Running'))
+            num_pending_dbms = len(self.cluster.api.get_pods(app=self.appname, component='sut', dbms=dbms_type, status='Pending'))
             if num_running_dbms + num_pending_dbms + loop_pass.pending_dbms.get(dbms_type, 0) >= config.max_sut_dbms:
                 print(f"{config.configuration:30s}: has to wait - {num_running_dbms} running and {num_pending_dbms} pending pods of dbms {dbms_type}: max is {config.max_sut_dbms} pods per dbms")
                 free = False
@@ -3570,7 +3570,7 @@ class ExperimentBase():
         """
         pods = self.cluster.jobs.get_job_pods(app=self.cluster.appname, component='init', experiment=self.code, configuration=config.configuration)
         for pod in pods:
-            status = self.cluster.get_pod_status(pod)
+            status = self.cluster.api.get_pod_status(pod)
             self.cluster.logger.debug(f"Pod {pod} has status {status}")
             if status == "Succeeded":
                 self.cluster.logger.debug(f"Store logs of starter job pod {pod}")
@@ -3636,7 +3636,7 @@ class ExperimentBase():
         """
         progress = ""
         if len(config.experiment_dict['loader']) > 1:
-            sut_labels = self.cluster.get_pods_labels(
+            sut_labels = self.cluster.api.get_pods_labels(
                 app=self.cluster.appname, component='sut',
                 experiment=self.code, configuration=config.configuration)
             if len(sut_labels) > 0:
@@ -3775,7 +3775,7 @@ class ExperimentBase():
         infos = config.deployment_infos
         pods_with_containers = []
         for deployment, info in infos.get('deployment', {}).items():
-            for pod in self.cluster.get_pods(app, deployment, self.code, config.configuration):
+            for pod in self.cluster.api.get_pods(app, deployment, self.code, config.configuration):
                 pods_with_containers.append((pod, info))
         # a Job's pods carry the component label of a StatefulSet (e.g. CockroachDB's
         # cluster-init job, component=worker): found by the Job's name, they are kept
@@ -3804,14 +3804,14 @@ class ExperimentBase():
                 self.cluster.archive.store_pod_log(pod, container, number=number)
             # one read of the restart counts for the previous logs, the summary and the snapshot
             # None (unknown) is kept as unknown: "" and {} in the summary and snapshot
-            per_container = self.cluster.get_pod_restart_counts(pod) or {}
+            per_container = self.cluster.api.get_pod_restart_counts(pod) or {}
             self.cluster.archive.store_previous_pod_logs(pod, number=number, counts=per_container)
             if not self.cluster.archive.pod_description_exists(pod_name=pod):
                 self.cluster.logger.debug(f"Store description of pod {pod}")
                 self.cluster.archive.store_pod_description(pod_name=pod, number=number)
             restarts = config.host.get_host_restarts(pod, counts=per_container)
             pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
-                restarts, per_container, uid=self.cluster.get_pod_uid(pod))
+                restarts, per_container, uid=self.cluster.api.get_pod_uid(pod))
             summary = sut_restarts.format_restart_summary(restarts, per_container)
             print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
         restarts_filename = self.result_filename_local(
@@ -4114,7 +4114,7 @@ class ExperimentBase():
             self.cluster.logger.debug("end_time: "+str(end_time))
             self.cluster.logger.debug("duration: "+str(end_time-start_time))
             # copy config to pod - dashboard
-            pods = self.cluster.get_pods(component='dashboard')
+            pods = self.cluster.api.get_pods(component='dashboard')
             if len(pods) > 0:
                 pod_dashboard = pods[0]
                 # store benchmarker times in config and upload it to cluster again

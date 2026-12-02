@@ -207,7 +207,7 @@ class ClusterArchive:
             attempt = 1
             while attempt < 10:
                 self._cluster.logger.debug(f"{'Bexhoma':30s}: (try #{attempt}) stores pod log into {filename_log}")
-                stdout = self._cluster.pod_log(pod_name, container, previous=previous)
+                stdout = self._cluster.api.pod_log(pod_name, container, previous=previous)
                 if stdout is None:
                     print(f"{'Bexhoma':30s}: no data error for log {filename_log}")
                     attempt += 1
@@ -232,24 +232,24 @@ class ClusterArchive:
         why the container died; ``kubectl logs --previous`` does, until the
         next restart replaces it. Containers that never restarted have no
         previous instance and are skipped. So are containers that have
-        terminated (:meth:`~bexhoma.clusters.Kubernetes.get_terminated_containers`): the kubelet has already
+        terminated (:meth:`~bexhoma.cluster.api.ClusterApi.get_terminated_containers`): the kubelet has already
         removed their previous instances, and their own log is the log of the
         last instance.
 
         :param pod_name: Name of the Pod.
         :param number: Optional experiment-run index, as for :meth:`store_pod_log`.
         :param counts: Restart counts per container if already read
-            (:meth:`~bexhoma.clusters.Kubernetes.get_pod_restart_counts`), else they are read here.
+            (:meth:`~bexhoma.cluster.api.ClusterApi.get_pod_restart_counts`), else they are read here.
         """
         if counts is None:
-            counts = self._cluster.get_pod_restart_counts(pod_name)
+            counts = self._cluster.api.get_pod_restart_counts(pod_name)
         if counts is None:
             # unknown: kubectl could not read them, so neither the logs
             return
         restarted = [container for container, restarts in counts.items() if restarts > 0]
         if not restarted:
             return
-        terminated = self._cluster.get_terminated_containers(pod_name)
+        terminated = self._cluster.api.get_terminated_containers(pod_name)
         for container in restarted:
             if container not in terminated:
                 self.store_pod_log(pod_name, container, number=number, previous=True)

@@ -26,8 +26,10 @@ import threading
 import time
 from typing import Any, Callable, Optional
 
+from kubernetes.client.rest import ApiException
+
 __all__ = [
-    'CALL_STATS', 'CallStats', 'ThrottledTokenRefresh', 'token_expiry', 'stored_pods',
+    'CALL_STATS', 'CallStats', 'ClusterUnreachable', 'ThrottledTokenRefresh', 'token_expiry', 'stored_pods',
     'TOKEN_REFRESH_SECONDS', 'TOKEN_EXPIRY_MARGIN_SECONDS',
 ]
 
@@ -224,3 +226,24 @@ def bounded_api_retry(method):
             if outermost:
                 deadlines.pop(method.__name__, None)
     return wrapper
+
+
+class ClusterUnreachable(ApiException):
+    """The Kubernetes API could not be reached, after the client's own retries.
+
+    urllib3 raises ``MaxRetryError`` once :data:`~bexhoma.clusters.CLUSTER_API_RETRIES` are spent
+    (an outage longer than about :data:`~bexhoma.cluster.process.CLUSTER_OUTAGE_BUDGET_SECONDS`). That
+    error is no ``ApiException``, so it went past every handler and ended the
+    experiment (#986). As an ``ApiException`` with status 0 it reaches them: they
+    get a new access token and ask again, so a run waits out a longer outage,
+    and status 0 never matches the 404 or 409 a handler takes as an answer.
+    Converted are ``MaxRetryError`` (urllib3 retries a request whose connection
+    broke after sending only for idempotent methods) and a ``ProtocolError``
+    while reading the answer of an idempotent method (GET, HEAD, PUT, DELETE,
+    OPTIONS, TRACE, as urllib3's ``Retry.DEFAULT_ALLOWED_METHODS``), e.g. a
+    connection reset in the middle of a pod list (1795897394). So asking again
+    never applies a request twice.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(status=0, reason=f"cluster unreachable: {reason}")

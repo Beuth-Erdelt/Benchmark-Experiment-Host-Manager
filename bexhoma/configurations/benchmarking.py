@@ -105,7 +105,7 @@ class BenchmarkRunner:
         service_namespace = cfg.experiment.cluster.contextdata['namespace']
         service_host = cfg.experiment.cluster.contextdata['service_sut'].format(
             service=service_name, namespace=service_namespace)
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         # {pods} of the job query sets: this connection's benchmarker job (named as
@@ -213,7 +213,7 @@ class BenchmarkRunner:
             cfg.benchmark.reporterStore.readProtocol()
             cfg.benchmark.generateAllParameters()
             cfg.benchmark.reporterStore.writeProtocol()
-        pods = cfg.experiment.cluster.get_pods(component='dashboard')
+        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
         if len(pods) > 0:
             # one copy and one exec for all four; the upload creates /results/{code};
             # merged with the uploads of configurations submitting at the same time
@@ -250,7 +250,7 @@ class BenchmarkRunner:
             # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.
             # Waiting per job made N tenants start one after another.
             print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({CALL_STATS.since(calls_started, own_thread=True)})")
-        pods = cfg.experiment.cluster.get_pods(component='dashboard')
+        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
         if len(pods) > 0 and cfg.monitoring_active and cfg.monitor_loading:
             self._loading_metrics(connection, c['name'] + '.config', pods[0], fetch_batch)
 

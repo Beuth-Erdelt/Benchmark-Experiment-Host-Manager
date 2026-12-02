@@ -927,8 +927,8 @@ class SutConfiguration:
         if self.statefulset_name:
             name = (self.deployment_infos.get('statefulset', {}).get(component, {}).get('name')
                     or self.statefulset_name)
-            return self.experiment.cluster.get_stateful_set_pods(name)
-        pods_worker = self.experiment.cluster.get_pods(
+            return self.experiment.cluster.api.get_stateful_set_pods(name)
+        pods_worker = self.experiment.cluster.api.get_pods(
             app=self.appname,
             component=component,
             experiment=self.code,
@@ -1267,7 +1267,7 @@ class SutConfiguration:
                 and 'attachWorker' in self.dockertemplate
                 and len(self.dockertemplate['attachWorker']) > 0):
             print(f"{self.configuration:30s}: try to attach workers to master")
-            pods = self.experiment.cluster.get_pods(
+            pods = self.experiment.cluster.api.get_pods(
                 component='sut', configuration=self.configuration, experiment=self.code)
             name_worker = self.get_worker_name()
             if len(pods) > 0:
@@ -1280,7 +1280,7 @@ class SutConfiguration:
                     num_worker = 0
                     pods_worker = self.get_worker_pods()
                     for pod in pods_worker:
-                        status = self.experiment.cluster.get_pod_status(pod)
+                        status = self.experiment.cluster.api.get_pod_status(pod)
                         if status == "Running":
                             num_worker += 1
                             print(f"{self.configuration:30s}: found running worker {num_worker}")
@@ -1313,7 +1313,7 @@ class SutConfiguration:
         :return: True if at least one SUT pod was found.
         :rtype: bool
         """
-        pods = self.experiment.cluster.get_pods(
+        pods = self.experiment.cluster.api.get_pods(
             app=self.appname,
             component='sut',
             configuration=self.configuration,
@@ -1383,13 +1383,13 @@ class SutConfiguration:
         pvc_selector = getattr(self, 'pvc_selector', '')
         if pvc_selector:
             # volumes bexhoma did not create (e.g. a Helm chart's tservers)
-            pvcs = pvcs + [pvc for pvc in cluster.get_pvc_by_selector(pvc_selector) if pvc not in pvcs]
+            pvcs = pvcs + [pvc for pvc in cluster.api.get_pvc_by_selector(pvc_selector) if pvc not in pvcs]
         storage_class = configured_class
         if pvcs:
-            storage_class = cluster.get_pvc_storage_class(pvcs[0]) or configured_class
+            storage_class = cluster.api.get_pvc_storage_class(pvcs[0]) or configured_class
         if not storage_class:
             return ceph_storage.storage_monitoring_record(reason='no PVC found to resolve the default storage class')
-        info = cluster.get_storage_class_info(storage_class)
+        info = cluster.api.get_storage_class_info(storage_class)
         provisioner, pool, kind = info.get('provisioner', ''), info.get('pool', ''), info.get('kind', '')
         if not info:
             return ceph_storage.storage_monitoring_record(
@@ -1400,8 +1400,8 @@ class SutConfiguration:
         images = ''
         if kind == 'rbd':
             images = ceph_storage.rbd_images_pattern(
-                [image for image in (cluster.get_pvc_rbd_image(pvc) for pvc in pvcs) if image])
-        support = cluster.get_ceph_metrics_support(pool)
+                [image for image in (cluster.api.get_pvc_rbd_image(pvc) for pvc in pvcs) if image])
+        support = cluster.api.get_ceph_metrics_support(pool)
         if support is None:
             return ceph_storage.storage_monitoring_record(
                 storage_class, provisioner, pool, kind, images,

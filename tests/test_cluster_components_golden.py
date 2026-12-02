@@ -41,9 +41,13 @@ UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
 
 #: Methods of the cluster object the components call, with their default answer.
 CLUSTER_CALLS = {
+    'delete_deployment': None, 'delete_service': None, 'delete_stateful_set': None, 'delete_pod': None,
+    'create_object_from_file': None, 'wait': None,
+}
+#: Reads of the cluster (``cluster.api``) the components call, with their default answer.
+API_CALLS = {
     'get_pods': [], 'get_pod_status': '', 'get_pvc': [], 'get_deployments': [], 'get_services': [],
-    'get_stateful_sets': [], 'delete_deployment': None, 'delete_service': None, 'delete_stateful_set': None,
-    'delete_pod': None, 'create_object_from_file': None, 'wait': None, 'get_service_endpoints': [],
+    'get_stateful_sets': [], 'get_service_endpoints': [],
 }
 #: Methods of the cluster's kubectl (``cluster.exec``) the components call, with their default answer.
 EXEC_CALLS = {'execute_command_in_pod': ('', '', ''), '_port_forward': True}
@@ -119,6 +123,8 @@ class ClusterComponentsGoldenTest(unittest.TestCase):
             name: recorder.method('jobs.', name, default) for name, default in JOBS_CALLS.items()})
         cluster.exec = types.SimpleNamespace(**{
             name: recorder.method('exec.', name, default) for name, default in EXEC_CALLS.items()})
+        cluster.api = types.SimpleNamespace(**{
+            name: recorder.method('api.', name, default) for name, default in API_CALLS.items()})
         if hasattr(Kubernetes, 'start_dashboard'):
             component = cluster
         else:

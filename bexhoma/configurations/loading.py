@@ -638,7 +638,7 @@ class LoadingCoordinator:
             if getattr(cfg, 'loading_failed_fatal', ''):
                 # e.g. the Schema thread could not write schema=True: no label will come
                 return False
-            pod_labels = cfg.experiment.cluster.get_pods_labels(
+            pod_labels = cfg.experiment.cluster.api.get_pods_labels(
                 app=app, component='sut', experiment=experiment, configuration=configuration)
             done = [labels for labels in pod_labels.values() if labels.get('schema') == 'True']
             if done:
@@ -679,10 +679,10 @@ class LoadingCoordinator:
         component = 'sut'
         configuration = cfg.configuration
         cfg.logger.debug(f"LoadingCoordinator.start_exec({configuration})")
-        pods = cfg.experiment.cluster.get_pods(app, component, cfg.experiment.code, configuration)
+        pods = cfg.experiment.cluster.api.get_pods(app, component, cfg.experiment.code, configuration)
         if len(pods) > 0:
             pod_sut = pods[0]
-            status = cfg.experiment.cluster.get_pod_status(pod_sut)
+            status = cfg.experiment.cluster.api.get_pod_status(pod_sut)
             if status != "Running":
                 return False
             cfg.logger.debug(f"check if {pod_sut} is running")
@@ -690,14 +690,14 @@ class LoadingCoordinator:
             if not cfg.loading_started:
                 # restarts during the load make it a failed load (see check())
                 # None when unknown: check_sut_restarts_during_loading() then checks nothing
-                counts = cfg.experiment.cluster.get_pod_restart_counts(pod_sut)
+                counts = cfg.experiment.cluster.api.get_pod_restart_counts(pod_sut)
                 cfg.sut_restarts_at_loading_start = sum(counts.values()) if counts is not None else None
                 # a pod replaced during the load has a new UID, but no restarts.
                 # Its labels are gone, so it looks "not loaded yet" and would be
                 # loaded again while the old loader jobs may still write through the
                 # service: abort instead. The first UID of the repetition is kept
                 # (reset_sut() clears it between repetitions).
-                uid = cfg.experiment.cluster.get_pod_uid(pod_sut)
+                uid = cfg.experiment.cluster.api.get_pod_uid(pod_sut)
                 first_uid = getattr(cfg, 'sut_pod_uid_at_loading_start', '')
                 if first_uid and uid and uid != first_uid:
                     # client is 1 until the first benchmark round of the repetition is submitted
@@ -775,7 +775,7 @@ class LoadingCoordinator:
         """Copy the DBMS log file from the SUT pod to the result folder."""
         cfg = self._config
         print("copyLog")
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         if len(cfg.dockertemplate['logfile']):
@@ -861,7 +861,7 @@ class LoadingCoordinator:
         """
         cfg = self._config
         cfg.logger.debug('LoadingCoordinator.prepare_init_dbms()')
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         scriptfolder = '/tmp/'
@@ -979,11 +979,11 @@ class LoadingCoordinator:
             # finished pods whose files are all stored are not inspected again
             if pod in stored_pods(cluster):
                 continue
-            status = cluster.get_pod_status(pod)
+            status = cluster.api.get_pod_status(pod)
             cluster.logger.debug(f"Pod {pod} has status {status}")
             if status not in ("Succeeded", "Failed"):
                 continue
-            containers = cluster.get_pod_containers(pod)
+            containers = cluster.api.get_pod_containers(pod)
             all_stored = len(containers) > 0
             for container in containers:
                 if len(container) > 0:
@@ -1015,7 +1015,7 @@ class LoadingCoordinator:
         cfg = self._config
         cluster = cfg.experiment.cluster
         cluster.logger.debug(f'job {job} will be suspended and parallel loading will be considered finished')
-        pod_labels = cluster.get_pods_labels(
+        pod_labels = cluster.api.get_pods_labels(
             app=cluster.appname, component='sut',
             experiment=cfg.code, configuration=cfg.configuration)
         num_data_jobs = len(cfg.experiment_dict['loader']) or 1
@@ -1028,7 +1028,7 @@ class LoadingCoordinator:
                 is_last_data_job = self._note_data_job_done(
                     job, pod, pod_labels[pod], num_data_jobs, data_job_idx, loader_name)
         self._remove_finished_job(job, pods)
-        pods_sut = cluster.get_pods(
+        pods_sut = cluster.api.get_pods(
             app=cluster.appname, component='sut',
             experiment=cfg.code, configuration=cfg.configuration)
         if len(pods_sut) > 0:
@@ -1102,10 +1102,10 @@ class LoadingCoordinator:
         cfg = self._config
         cluster = cfg.experiment.cluster
         for pod in pods:
-            status = cluster.get_pod_status(pod)
+            status = cluster.api.get_pod_status(pod)
             cluster.logger.debug(f"Pod {pod} has status {status}")
             cluster.logger.debug(f"Store logs of job {job} pod {pod}")
-            containers = cluster.get_pod_containers(pod)
+            containers = cluster.api.get_pod_containers(pod)
             for container in containers:
                 if len(container) > 0:
                     cluster.archive.store_pod_log(pod_name=pod, container=container)
@@ -1254,7 +1254,7 @@ class LoadingCoordinator:
         :param loading_pods_active: Whether loading pods still run.
         """
         cfg = self._config
-        pod_labels = cfg.experiment.cluster.get_pods_labels(
+        pod_labels = cfg.experiment.cluster.api.get_pods_labels(
             app=cfg.appname, component='sut',
             experiment=cfg.experiment.code, configuration=cfg.configuration)
         if len(pod_labels) == 0:
@@ -1337,7 +1337,7 @@ class LoadingCoordinator:
         cfg = self._config
         try:
             # unknown counts are stored as unknown ("" and {})
-            per_container = cfg.experiment.cluster.get_pod_restart_counts(pod) or {}
+            per_container = cfg.experiment.cluster.api.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
             filename = cfg.experiment.result_filename_local(
@@ -1386,7 +1386,7 @@ class LoadingCoordinator:
         before = getattr(cfg, 'sut_restarts_at_loading_start', None)
         if before is None:
             return
-        counts = cfg.experiment.cluster.get_pod_restart_counts(pod)
+        counts = cfg.experiment.cluster.api.get_pod_restart_counts(pod)
         if counts is None:
             print(f"{cfg.configuration:30s}: WARNING - restarts of the SUT during loading unknown, "
                   "its restart counts could not be read")
@@ -1552,13 +1552,13 @@ class LoadingCoordinator:
         self.last_reset_failed += getattr(self, 'workers_failed', [])
         if not scripts:
             self._report_reset(script_type, elapsed_workers)
-            cfg.pod_sut = cfg.experiment.cluster.get_pods(
+            cfg.pod_sut = cfg.experiment.cluster.api.get_pods(
                 component='sut', configuration=cfg.configuration, experiment=cfg.code)[0]
             cfg.experiment.cluster.label_pod(
                 cfg.pod_sut, {script_type: True, f'time_{script_type}': elapsed_workers})
             return elapsed_workers
         self.prepare_init_dbms(scripts)
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
@@ -1656,7 +1656,7 @@ class LoadingCoordinator:
         time_offset += self.run_scripts_on_workers(scripts_workers, script_type)
         self.prepare_init_dbms(scripts)
         service_name = cfg.get_service_sut(configuration=cfg.configuration)
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         print(f"{cfg.configuration:30s}: connect to pod {cfg.pod_sut} to load scripts")

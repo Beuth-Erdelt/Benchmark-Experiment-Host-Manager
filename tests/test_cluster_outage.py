@@ -12,6 +12,7 @@ import kubernetes.client as kubernetes_client
 
 from bexhoma import clusters
 from bexhoma.cluster import process
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.process import is_cluster_connection_error
 from bexhoma.clusters import Kubernetes
@@ -34,6 +35,7 @@ def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
     cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -120,7 +122,7 @@ class ClusterOutageTest(unittest.TestCase):
                                side_effect=point_at_local_server):
             cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
         with mock.patch('urllib3.util.retry.time.sleep', side_effect=pause_then_recover):
-            self.assertEqual(cluster.get_pods(component='sut'), [])
+            self.assertEqual(cluster.api.get_pods(component='sut'), [])
         self.assertEqual(backoffs, [2, 4])
 
     def test_api_query_waits_out_an_outage_longer_than_the_retries(self) -> None:
@@ -151,7 +153,7 @@ class ClusterOutageTest(unittest.TestCase):
                 mock.patch('urllib3.util.retry.time.sleep'), \
                 mock.patch('builtins.print') as printed:
             cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
-            self.assertEqual(cluster.get_pods(component='sut'), [])
+            self.assertEqual(cluster.api.get_pods(component='sut'), [])
         self.assertEqual(started, [2])
         self.assertTrue(any('retries spent' in str(call) for call in printed.call_args_list))
 
@@ -204,7 +206,7 @@ class ClusterOutageTest(unittest.TestCase):
         server, requests = self._server_cutting_first_answers(cut=1)
         cluster = self._cluster_at(server.server_port)
         with mock.patch('builtins.print') as printed:
-            self.assertEqual(cluster.get_pods(component='sut'), [])
+            self.assertEqual(cluster.api.get_pods(component='sut'), [])
         self.assertEqual(len(requests), 2)
         self.assertTrue(any('broken while reading the answer of GET' in str(call) for call in printed.call_args_list))
 
@@ -229,7 +231,7 @@ class ClusterOutageTest(unittest.TestCase):
         cluster.v1core = mock.Mock()
         call = mock.Mock(side_effect=clusters.ClusterUnreachable('refused'))
         with mock.patch('builtins.print'):
-            self.assertIs(cluster._call_api('x', call), clusters.API_NOT_CALLED)
+            self.assertIs(cluster.api._call_api('x', call), clusters.API_NOT_CALLED)
         self.assertEqual(call.call_count, 1)
 
     def test_api_query_retries_a_request_nobody_answers(self) -> None:
@@ -264,7 +266,7 @@ class ClusterOutageTest(unittest.TestCase):
                 mock.patch.object(clusters, 'CLUSTER_API_TIMEOUT_SECONDS', (1, 1)):
             cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
             with mock.patch('urllib3.util.retry.time.sleep'):
-                self.assertEqual(cluster.get_pods(component='sut'), [])
+                self.assertEqual(cluster.api.get_pods(component='sut'), [])
         self.assertEqual(len(requests), 2)
 
     def test_kubectl_retries_until_the_cluster_is_back(self) -> None:

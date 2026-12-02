@@ -10,41 +10,41 @@
   result: dash-1
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: get_dashboard_pod_name none
   result: ''
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: other
 - step: is_dashboard_running
   result: true
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_pod_status
+  - - api.get_pod_status
     - - dash-1
     - {}
 - step: is_dashboard_running pending
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_pod_status
+  - - api.get_pod_status
     - - dash-1
     - {}
 - step: is_dashboard_running none
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: start_dashboard running
@@ -52,7 +52,7 @@
   printed:
   - 'Dashboard                     : is running'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: start_dashboard starting
@@ -60,38 +60,38 @@
   printed:
   - 'Dashboard                     : is starting...done'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - create_object_from_file
     - - k8s/deploymenttemplate-bexhoma-dashboard.yml
     - {}
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_pod_status
+  - - api.get_pod_status
     - - dash-1
     - {}
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_pod_status
+  - - api.get_pod_status
     - - dash-1
     - {}
 - step: restart_dashboard
   result: null
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - delete_pod
@@ -101,7 +101,7 @@
   result: null
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: board
 - step: stop_dashboard not running
@@ -109,7 +109,7 @@
   printed:
   - 'Dashboard                     : is not running'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: stop_dashboard
@@ -117,17 +117,17 @@
   printed:
   - 'Dashboard                     : is stopping...done'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: dashboard
   - - delete_deployment
     - - bexhoma-dashboard
     - {}
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: dashboard
@@ -137,16 +137,16 @@
   - - delete_service
     - - x
     - {}
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
-  - - get_pod_status
+  - - api.get_pod_status
     - - dash-1
     - {}
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: forward_dashboard_ports
@@ -154,7 +154,7 @@
   printed:
   - forward_dashboard_ports
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec._port_forward
@@ -165,7 +165,7 @@
   printed:
   - forward_dashboard_ports
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
 - step: get_messagequeue_name
@@ -180,27 +180,27 @@
   result: true
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
-  - - get_pod_status
+  - - api.get_pod_status
     - - mq-1
     - {}
 - step: is_messagequeue_running pending
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: queue
-  - - get_pod_status
+  - - api.get_pod_status
     - - mq-1
     - {}
 - step: is_messagequeue_running none
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
 - step: start_messagequeue running
@@ -208,7 +208,7 @@
   printed:
   - 'Message Queue                 : is running'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
 - step: start_messagequeue starting
@@ -216,22 +216,22 @@
   printed:
   - 'Message Queue                 : is starting...done'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
   - - create_object_from_file
     - - k8s/deploymenttemplate-bexhoma-messagequeue.yml
     - {}
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
-  - - get_pod_status
+  - - api.get_pod_status
     - - mq-1
     - {}
 - step: stop_messagequeue not running
@@ -239,7 +239,7 @@
   printed:
   - 'Message Queue                 : is not running'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
 - step: stop_messagequeue
@@ -247,36 +247,36 @@
   printed:
   - 'Message Queue                 : is stopping...done'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
-  - - get_pod_status
+  - - api.get_pod_status
     - - mq-1
     - {}
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: messagequeue
   - - delete_deployment
     - - bexhoma-messagequeue
     - {}
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: messagequeue
   - - delete_service
     - - bexhoma-service-messagequeue
     - {}
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
-  - - get_pod_status
+  - - api.get_pod_status
     - - mq-1
     - {}
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: messagequeue
 - step: start_datadir exists
@@ -284,7 +284,7 @@
   printed:
   - 'Data Directory                : is running'
   calls:
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: data-source
@@ -295,7 +295,7 @@
   printed:
   - 'Data Directory                : is starting...done'
   calls:
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: data-source
@@ -304,7 +304,7 @@
   - - create_object_from_file
     - - k8s/pvc-bexhoma-data.yml
     - {}
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: data-source
@@ -313,7 +313,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: data-source
@@ -324,7 +324,7 @@
   printed:
   - 'Result Directory              : is running'
   calls:
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: results
@@ -335,7 +335,7 @@
   printed:
   - 'Result Directory              : is starting...done'
   calls:
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: results
@@ -344,7 +344,7 @@
   - - create_object_from_file
     - - k8s/pvc-bexhoma-results.yml
     - {}
-  - - get_pvc
+  - - api.get_pvc
     - []
     - app: bexhoma
       component: results
@@ -354,7 +354,7 @@
   result: true
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -366,7 +366,7 @@
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -378,7 +378,7 @@
   result: false
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -391,7 +391,7 @@
   printed:
   - exec failed
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -407,7 +407,7 @@
   result: null
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -420,7 +420,7 @@
   result: null
   printed: []
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -431,7 +431,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -442,7 +442,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -456,7 +456,7 @@
   printed:
   - 'Cluster monitoring            : is running'
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -467,7 +467,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -478,7 +478,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -489,7 +489,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -500,7 +500,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -511,7 +511,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -522,7 +522,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -533,7 +533,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -544,7 +544,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -555,7 +555,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -566,7 +566,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -574,7 +574,7 @@
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
       container: dashboard
-  - - get_service_endpoints
+  - - api.get_service_endpoints
     - []
     - service_name: bexhoma-service-monitoring-default
   monitor_cluster_exists: false
@@ -584,7 +584,7 @@
   - 'Cluster monitoring            : starting...'
   - done
   calls:
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -595,7 +595,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -606,7 +606,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -617,7 +617,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -628,7 +628,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -639,7 +639,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -650,7 +650,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -661,7 +661,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -672,7 +672,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -683,7 +683,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -694,7 +694,7 @@
   - - wait
     - - 10
     - silent: true
-  - - get_pods
+  - - api.get_pods
     - []
     - component: dashboard
   - - exec.execute_command_in_pod
@@ -702,19 +702,19 @@
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
       container: dashboard
-  - - get_service_endpoints
+  - - api.get_service_endpoints
     - []
     - service_name: bexhoma-service-monitoring-default
   - - create_object_from_file
     - - k8s/daemonsettemplate-monitoring.yml
     - {}
-  - - get_service_endpoints
+  - - api.get_service_endpoints
     - []
     - service_name: bexhoma-service-monitoring-default
   - - wait
     - - 10
     - silent: true
-  - - get_service_endpoints
+  - - api.get_service_endpoints
     - []
     - service_name: bexhoma-service-monitoring-default
   monitor_cluster_exists: false
@@ -722,7 +722,7 @@
   result: null
   printed: []
   calls:
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: ''
       component: monitoring
@@ -731,7 +731,7 @@
   - - delete_deployment
     - - bexhoma-monitoring-pg-1
     - {}
-  - - get_services
+  - - api.get_services
     - []
     - app: ''
       component: monitoring
@@ -747,13 +747,13 @@
   result: null
   printed: []
   calls:
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: monitoring
       experiment: ''
       configuration: ''
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: monitoring
@@ -763,7 +763,7 @@
   result: null
   printed: []
   calls:
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: sut
@@ -772,7 +772,7 @@
   - - delete_deployment
     - - sut-a
     - {}
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: sut
@@ -781,7 +781,7 @@
   - - delete_service
     - - svc-sut
     - {}
-  - - get_stateful_sets
+  - - api.get_stateful_sets
     - []
     - app: bexhoma
       component: sut
@@ -790,7 +790,7 @@
   - - delete_stateful_set
     - - ss-sut
     - {}
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: worker
@@ -799,13 +799,13 @@
   - - delete_deployment
     - - worker-a
     - {}
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: worker
       experiment: '42'
       configuration: pg-1
-  - - get_stateful_sets
+  - - api.get_stateful_sets
     - []
     - app: bexhoma
       component: worker
@@ -817,13 +817,13 @@
   - - delete_stateful_set
     - - ss-worker-2
     - {}
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: bexhoma
       component: pool
       experiment: '42'
       configuration: pg-1
-  - - get_services
+  - - api.get_services
     - []
     - app: bexhoma
       component: pool
@@ -832,7 +832,7 @@
   - - delete_service
     - - svc-pool
     - {}
-  - - get_stateful_sets
+  - - api.get_stateful_sets
     - []
     - app: bexhoma
       component: pool
@@ -842,19 +842,19 @@
   result: null
   printed: []
   calls:
-  - - get_deployments
+  - - api.get_deployments
     - []
     - app: ''
       component: worker
       experiment: ''
       configuration: pg-1
-  - - get_services
+  - - api.get_services
     - []
     - app: ''
       component: worker
       experiment: ''
       configuration: pg-1
-  - - get_stateful_sets
+  - - api.get_stateful_sets
     - []
     - app: ''
       component: worker
@@ -894,7 +894,7 @@
       - '42'
       - pg-1
     - {}
-  - - get_pod_status
+  - - api.get_pod_status
     - - pod-1
     - {}
   - - delete_pod
@@ -941,13 +941,13 @@
       - ''
       - pg-1
     - {}
-  - - get_pod_status
+  - - api.get_pod_status
     - - pod-b1
     - {}
   - - delete_pod
     - - pod-b1
     - {}
-  - - get_pod_status
+  - - api.get_pod_status
     - - pod-b2
     - {}
   - - delete_pod
@@ -959,7 +959,7 @@
   - forward_sut_port
   - Connect to bexhoma-sut-pg-1-42 via localhost:9093
   calls:
-  - - get_services
+  - - api.get_services
     - []
     - component: sut
       experiment: '42'
@@ -976,7 +976,7 @@
   - forward_sut_port
   - Connect to bexhoma-sut-pg-1-42 via localhost:9091
   calls:
-  - - get_services
+  - - api.get_services
     - []
     - component: sut
       experiment: ''
@@ -993,7 +993,7 @@
   - forward_sut_port
   - 'ERROR: No free local port from 9091 on'
   calls:
-  - - get_services
+  - - api.get_services
     - []
     - component: sut
       experiment: ''
@@ -1006,7 +1006,7 @@
   printed:
   - forward_sut_port
   calls:
-  - - get_services
+  - - api.get_services
     - []
     - component: sut
       experiment: ''

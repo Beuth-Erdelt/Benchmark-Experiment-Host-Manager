@@ -32,6 +32,7 @@ import yaml
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
@@ -77,6 +78,7 @@ class ClusterJobsGoldenTest(unittest.TestCase):
         self.answers = []
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.logger = mock.Mock()
         cluster.appname = 'bexhoma'
         cluster.namespace = 'perdelt'

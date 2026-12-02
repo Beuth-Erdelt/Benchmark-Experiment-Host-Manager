@@ -41,14 +41,14 @@
    }
   ],
   [
-   "get_pod_status",
+   "api.get_pod_status",
    [
     "loader-a"
    ],
    {}
   ],
   [
-   "get_pod_containers",
+   "api.get_pod_containers",
    [
     "loader-a"
    ],
@@ -116,7 +116,7 @@
    }
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",
@@ -126,14 +126,14 @@
    }
   ],
   [
-   "get_pod_status",
+   "api.get_pod_status",
    [
     "loader-a"
    ],
    {}
   ],
   [
-   "get_pod_containers",
+   "api.get_pod_containers",
    [
     "loader-a"
    ],
@@ -198,7 +198,7 @@
    {}
   ],
   [
-   "get_pods",
+   "api.get_pods",
    [],
    {
     "app": "bexhoma",
@@ -238,7 +238,7 @@
    {}
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",

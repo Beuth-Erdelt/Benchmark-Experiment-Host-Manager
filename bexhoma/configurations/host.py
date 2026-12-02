@@ -9,7 +9,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Optional, Tuple
 
 from .. import sut_restarts
-from ..clusters import POD_NOT_READ
+from ..cluster.api import POD_NOT_READ
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -71,7 +71,7 @@ class HostProbe:
 
         :return: The pod object, or ``None`` if it is gone or cannot be read this way.
         """
-        read_pod = getattr(self._config.experiment.cluster, '_read_pod', None)
+        read_pod = getattr(getattr(self._config.experiment.cluster, 'api', None), '_read_pod', None)
         if read_pod is None or not self._config.pod_sut:
             return None
         pod_object = read_pod(self._config.pod_sut)
@@ -281,7 +281,7 @@ class HostProbe:
 
         :param pod_sut: Optional pod name override; defaults to current SUT pod.
         :param counts: Restart counts per container if already read
-            (``cluster.get_pod_restart_counts()``); then the pod is not read again.
+            (``cluster.api.get_pod_restart_counts()``); then the pod is not read again.
         :return: Space-separated restart counts, ``""`` if unknown.
         :rtype: str
         """
@@ -289,7 +289,7 @@ class HostProbe:
         if not counts:
             if len(pod_sut) == 0:
                 pod_sut = self._config.pod_sut
-            counts = self._config.experiment.cluster.get_pod_restart_counts(pod_sut)
+            counts = self._config.experiment.cluster.api.get_pod_restart_counts(pod_sut)
         if counts is None:
             return ""
         return sut_restarts.clean_restart_counts(" ".join(str(count) for count in counts.values()))
@@ -438,7 +438,7 @@ class HostProbe:
             for component, deployment in self._config.deployment_infos['deployment'].items():
                 if 'pvc' not in deployment:
                     continue
-                pods = self._config.experiment.cluster.get_pods(
+                pods = self._config.experiment.cluster.api.get_pods(
                     component='sut',
                     configuration=self._config.configuration,
                     experiment=self._config.code)

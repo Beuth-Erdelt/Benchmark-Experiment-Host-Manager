@@ -36,7 +36,8 @@ from bexhoma.cluster_calls import (
     stored_pods, token_expiry,
 )
 from bexhoma.cluster.queue import ClusterQueue
-from bexhoma.clusters import Kubernetes, POD_NOT_READ
+from bexhoma.cluster.api import POD_NOT_READ, ClusterApi
+from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.host import HostProbe, STATIC_HOST_INFO, _field
 from bexhoma.experiments.base import ExperimentBase, MAX_FOLLOW_UP_WAITS_IN_A_ROW
 from bexhoma.parallel_steps import OrderedUpload, run_steps
@@ -52,6 +53,7 @@ def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
     cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -176,37 +178,37 @@ class ReadPodTest(unittest.TestCase):
 
     def test_status_of_a_pod(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(phase='Succeeded')
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), 'Succeeded')
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), 'Succeeded')
         self.cluster.v1core.list_namespaced_pod.assert_not_called()
 
     def test_pod_of_another_app_or_gone_counts_as_not_found(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(app='other')
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), '')
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), '')
         self.cluster.v1core.read_namespaced_pod.side_effect = ApiException(status=404)
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), '')
-        self.assertEqual(self.cluster.get_pod_containers('sut-0'), [])
-        self.assertEqual(self.cluster.get_pod_restart_counts('sut-0'), {})
-        self.assertEqual(self.cluster.get_pod_waiting_reasons('sut-0'), [])
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), '')
+        self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), [])
+        self.assertEqual(self.cluster.api.get_pod_restart_counts('sut-0'), {})
+        self.assertEqual(self.cluster.api.get_pod_waiting_reasons('sut-0'), [])
 
     def test_containers_restarts_and_waiting_reasons(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(
             init_containers=('init',), init_waiting=('PodInitializing',),
             waiting=(None, 'ImagePullBackOff'))
-        self.assertEqual(self.cluster.get_pod_containers('sut-0'), ['dbms', 'monitor', 'init'])
-        self.assertEqual(self.cluster.get_pod_restart_counts('sut-0'), {'dbms': 0, 'monitor': 2})
-        self.assertEqual(self.cluster.get_pod_waiting_reasons('sut-0'), ['PodInitializing', 'ImagePullBackOff'])
+        self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), ['dbms', 'monitor', 'init'])
+        self.assertEqual(self.cluster.api.get_pod_restart_counts('sut-0'), {'dbms': 0, 'monitor': 2})
+        self.assertEqual(self.cluster.api.get_pod_waiting_reasons('sut-0'), ['PodInitializing', 'ImagePullBackOff'])
 
     def test_falls_back_to_kubectl_when_the_api_keeps_failing(self) -> None:
         self.cluster.v1core.read_namespaced_pod.side_effect = ApiException(status=500)
         self.cluster.cluster_access = mock.Mock()
         self.cluster.exec.kubectl = mock.Mock(side_effect=['dbms', ''])
         with mock.patch('builtins.print'):
-            self.assertEqual(self.cluster.get_pod_containers('sut-0'), ['dbms'])
+            self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), ['dbms'])
         self.assertEqual(self.cluster.v1core.read_namespaced_pod.call_count, 3)
 
     def test_without_api_client_nothing_is_read(self) -> None:
         cluster = _bare_cluster()
-        self.assertIs(cluster._read_pod('sut-0'), POD_NOT_READ)
+        self.assertIs(cluster.api._read_pod('sut-0'), POD_NOT_READ)
 
 
 class StatefulSetPodsTest(unittest.TestCase):
@@ -224,20 +226,20 @@ class StatefulSetPodsTest(unittest.TestCase):
             _pod(name=name) for name in ('yb-tserver-10', 'yb-tserver-2', 'yb-tserver-0', 'yb-tserver-x')])
 
     def test_pods_by_the_stateful_sets_selector_in_ordinal_order(self) -> None:
-        self.assertEqual(self.cluster.get_stateful_set_pods('yb-tserver'),
+        self.assertEqual(self.cluster.api.get_stateful_set_pods('yb-tserver'),
                          ['yb-tserver-0', 'yb-tserver-2', 'yb-tserver-10'])
         self.assertEqual(self.cluster.v1core.list_namespaced_pod.call_args.kwargs['label_selector'],
                          'app=yb-tserver,release=yb')
 
     def test_missing_stateful_set_gives_no_pods(self) -> None:
         self.cluster.v1apps.read_namespaced_stateful_set.side_effect = ApiException(status=404)
-        self.assertEqual(self.cluster.get_stateful_set_pods('yb-tserver'), [])
-        self.assertEqual(self.cluster.get_stateful_set_pods(''), [])
+        self.assertEqual(self.cluster.api.get_stateful_set_pods('yb-tserver'), [])
+        self.assertEqual(self.cluster.api.get_stateful_set_pods(''), [])
 
     def test_worker_pods_use_the_components_own_stateful_set(self) -> None:
         from bexhoma.configurations.base import SutConfiguration
         cluster = mock.Mock()
-        cluster.get_stateful_set_pods.side_effect = lambda name: [f'{name}-0']
+        cluster.api.get_stateful_set_pods.side_effect = lambda name: [f'{name}-0']
         config = SimpleNamespace(
             statefulset_name='yb-tserver', experiment=SimpleNamespace(cluster=cluster),
             deployment_infos={'statefulset': {'yb-tserver': {'name': 'yb-tserver'},
@@ -354,7 +356,7 @@ def _probe(outputs: dict, pod_object=None):
                 return '', stdout, ''
         return '', '', ''
 
-    cluster = SimpleNamespace(_read_pod=lambda pod: pod_object if pod_object is not None else POD_NOT_READ,
+    cluster = SimpleNamespace(api=SimpleNamespace(_read_pod=lambda pod: pod_object if pod_object is not None else POD_NOT_READ),
                               exec=SimpleNamespace(kubectl=mock.Mock(return_value='')))
     config = SimpleNamespace(
         logger=mock.Mock(), pod_sut='sut-0', execute_command_in_pod_sut=run,
@@ -498,7 +500,7 @@ class HostProbeTest(unittest.TestCase):
         probe._config.configuration = 'PostgreSQL-1'
         probe._config.code = '42'
         probe._config.deployment_infos['deployment']['sut']['pvc'] = ['pvc-1']
-        probe._config.experiment.cluster.get_pods = mock.Mock(return_value=['sut-0'])
+        probe._config.experiment.cluster.api.get_pods = mock.Mock(return_value=['sut-0'])
         probe._config.experiment.cluster.label_pvc = mock.Mock(return_value=True)
         with mock.patch('builtins.print'):
             probe.check_volumes(measured={'sut-0': ('100G', '55G')})
@@ -582,7 +584,7 @@ class RedisTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.cluster = _bare_cluster()
-        self.cluster.get_pods = mock.Mock(return_value=['redis-0'])
+        self.cluster.api.get_pods = mock.Mock(return_value=['redis-0'])
         self.cluster.exec.execute_command_in_pod_api = mock.Mock(return_value=('', 'OK\n', ''))
         self.cluster.exec.execute_command_in_pod = mock.Mock(return_value=('', 'OK\n', ''))
         self.cluster.queue = ClusterQueue(self.cluster)
@@ -631,7 +633,7 @@ class LoopTest(unittest.TestCase):
     def test_finished_pod_is_remembered_only_when_all_files_exist(self) -> None:
         experiment = _experiment()
         cluster = experiment.cluster
-        cluster.get_pod_containers.return_value = ['dbmsbenchmarker', '']
+        cluster.api.get_pod_containers.return_value = ['dbmsbenchmarker', '']
         cluster.archive.pod_log_exists.return_value = False
         cluster.archive.pod_description_exists.return_value = False
         experiment._store_finished_job_pod('job', 'pod-1')
@@ -640,9 +642,9 @@ class LoopTest(unittest.TestCase):
         cluster.archive.pod_description_exists.return_value = True
         experiment._store_finished_job_pod('job', 'pod-1')
         self.assertIn('pod-1', stored_pods(cluster))
-        cluster.get_pod_containers.reset_mock()
+        cluster.api.get_pod_containers.reset_mock()
         experiment._store_finished_job_pod('job', 'pod-1')
-        cluster.get_pod_containers.assert_not_called()
+        cluster.api.get_pod_containers.assert_not_called()
         cluster.archive.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
 
     def test_follow_up_waits_are_capped(self) -> None:
@@ -691,7 +693,7 @@ class LoopTest(unittest.TestCase):
         experiment.evaluator = mock.Mock()
         experiment.upload_experiment_file = mock.Mock()
         experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
-        experiment.cluster.get_pods.return_value = ['dashboard-pod']
+        experiment.cluster.api.get_pods.return_value = ['dashboard-pod']
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         pending = []
         with mock.patch('builtins.print'):

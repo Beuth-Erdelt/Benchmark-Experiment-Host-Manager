@@ -22,6 +22,7 @@ import unittest
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.process import KubectlResult
@@ -93,6 +94,7 @@ class KubectlCheckedTest(unittest.TestCase):
     def test_stand_in_without_init(self):
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.exec.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'x', 1))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(cluster.exec.kubectl_checked('delete pod p'))
@@ -124,6 +126,7 @@ class EksctlTest(unittest.TestCase):
     def aws(self):
         aws = AWS.__new__(AWS)
         aws.exec = ClusterExec(aws)
+        aws.api = ClusterApi(aws)
         aws.logger = mock.Mock()
         aws.calls_failed = []
         return aws

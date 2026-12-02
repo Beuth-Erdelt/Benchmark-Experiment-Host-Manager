@@ -158,7 +158,7 @@ class MetricsCollector:
         c['script_times'] = cfg.times_scripts
         c['priceperhourdollar'] = 0.0 + cfg.dockertemplate['priceperhourdollar']
         # collect host information
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         pod_sut = cfg.pod_sut
@@ -205,7 +205,7 @@ class MetricsCollector:
                 worker_infos = cfg.host.get_host_all(component=component, kind='deployment')
                 c['worker'][component].append(worker_infos)
         c['sut'] = []
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         if len(pods) > 1:
             for pod in pods:

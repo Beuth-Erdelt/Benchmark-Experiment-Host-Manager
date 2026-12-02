@@ -214,11 +214,11 @@ class SutManifestPerRunTest(unittest.TestCase):
         self.stub_cluster.components.monitor_cluster_exists = False
         self.already_running_deployments: list = []
         self.created_objects: list = []
-        self.stub_cluster.get_deployments = lambda *a, **kw: self.already_running_deployments
+        self.stub_cluster.api.get_deployments = lambda *a, **kw: self.already_running_deployments
         self.stub_cluster.create_object_from_file = lambda path: self.created_objects.append(path)
-        self.stub_cluster.get_pvc = lambda *a, **kw: []
-        self.stub_cluster.get_pvc_labels = lambda *a, **kw: []
-        self.stub_cluster.pvc_exists = lambda *a, **kw: False
+        self.stub_cluster.api.get_pvc = lambda *a, **kw: []
+        self.stub_cluster.api.get_pvc_labels = lambda *a, **kw: []
+        self.stub_cluster.api.pvc_exists = lambda *a, **kw: False
         self.stub_cluster.delete_pvc = lambda *a, **kw: None
 
         spec_path = os.path.join(self.tmp_dir.name, 'experiment.yaml')
@@ -307,11 +307,11 @@ class StorageRemovedPerRepetitionTest(SutManifestPerRunTest):
             self.deleted.append(name)
             self.existing = False
 
-        self.stub_cluster.get_pvc = get_pvc
+        self.stub_cluster.api.get_pvc = get_pvc
         self.stub_cluster.delete_pvc = delete_pvc
-        self.stub_cluster.get_pvc_labels = lambda *a, **kw: (
+        self.stub_cluster.api.get_pvc_labels = lambda *a, **kw: (
             [{'loaded': 'True', 'time_loading': '42'}] if self.existing else [])
-        self.stub_cluster.get_pvc_storage_class = lambda *a, **kw: 'shared'
+        self.stub_cluster.api.get_pvc_storage_class = lambda *a, **kw: 'shared'
 
     def _start_repetition(self, done: int, **flags) -> None:
         self.experiment.args_dict.update(flags)

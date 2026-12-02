@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
@@ -18,6 +19,7 @@ def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
     cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.logger = mock.Mock()
     return cluster

@@ -173,26 +173,14 @@ class FakeComponents:
         return self.monitoring
 
 
-class FakeCluster:
-    """The cluster calls of the loop, answered from the simulation."""
+class FakeApi:
+    """The reads of the cluster object (``cluster.api``), answered from the simulation."""
 
-    def __init__(self, sim: Simulation, max_sut=None, monitoring=True) -> None:
+    def __init__(self, sim: Simulation) -> None:
         self.sim = sim
-        self.monitoring = monitoring
-        self.appname = 'bexhoma'
-        self.max_sut = max_sut
-        self.logger = RecordingLogger(sim)
-        self.archive = FakeArchive(sim)
-        self.queue = FakeQueue(sim)
-        self.jobs = FakeJobs(sim)
-        self.components = FakeComponents(sim, monitoring)
-
-    def wait(self, sec, silent=False):
-        self.sim.record('cluster.wait', sec)
-        self.sim.advance(sec)
 
     def get_pods(self, app='', component='', experiment='', configuration='', dbms='', status=''):
-        self.sim.record('cluster.get_pods', app, component, experiment, configuration, dbms=dbms, status=status)
+        self.sim.record('cluster.api.get_pods', app, component, experiment, configuration, dbms=dbms, status=status)
         pods = []
         if component == 'sut':
             for config in self.sim.configs:
@@ -215,21 +203,40 @@ class FakeCluster:
         return pods
 
     def get_pod_status(self, pod):
-        self.sim.record('cluster.get_pod_status', pod)
+        self.sim.record('cluster.api.get_pod_status', pod)
         return 'Succeeded'
 
     def get_pods_labels(self, app='', component='', experiment='', configuration=''):
-        self.sim.record('cluster.get_pods_labels', app, component, experiment, configuration)
+        self.sim.record('cluster.api.get_pods_labels', app, component, experiment, configuration)
         return {f"{configuration}-sut": {'num_data_jobs': '2', 'num_data_jobs_ready': '1'}}
 
     def get_pod_restart_counts(self, pod):
-        self.sim.record('cluster.get_pod_restart_counts', pod)
+        self.sim.record('cluster.api.get_pod_restart_counts', pod)
         return {'dbms': 0}
 
     def get_pod_uid(self, pod):
-        self.sim.record('cluster.get_pod_uid', pod)
+        self.sim.record('cluster.api.get_pod_uid', pod)
         return f"uid-{pod}"
 
+
+class FakeCluster:
+    """The cluster calls of the loop, answered from the simulation."""
+
+    def __init__(self, sim: Simulation, max_sut=None, monitoring=True) -> None:
+        self.sim = sim
+        self.monitoring = monitoring
+        self.appname = 'bexhoma'
+        self.max_sut = max_sut
+        self.logger = RecordingLogger(sim)
+        self.archive = FakeArchive(sim)
+        self.queue = FakeQueue(sim)
+        self.jobs = FakeJobs(sim)
+        self.components = FakeComponents(sim, monitoring)
+        self.api = FakeApi(sim)
+
+    def wait(self, sec, silent=False):
+        self.sim.record('cluster.wait', sec)
+        self.sim.advance(sec)
 
 class Recorder:
     """An object whose every method call is recorded and answered by ``answers``."""

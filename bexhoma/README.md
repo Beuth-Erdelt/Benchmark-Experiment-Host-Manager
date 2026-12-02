@@ -21,6 +21,7 @@ directly; `Kubernetes` has no delegates for them.
 | Attribute | Class | Role |
 |---|---|---|
 | `cluster.components` | `cluster.components.ClusterComponents` | Dashboard, message queue (its deployment), cluster-wide monitoring (`monitor_cluster_exists`), data and result directories: find, start, stop; stopping the SUT, monitoring, loading and benchmarking of an experiment; port forwards to the dashboard and the SUT |
+| `cluster.api` | `cluster.api.ClusterApi` | Reads through the Kubernetes API, kubectl as fallback: names, labels and full objects (`list_*_full()`) of pods, deployments, StatefulSets, services, PVCs and jobs; pod phase, readiness, restart counts, containers, waiting reasons, scheduling; pod logs; storage classes, Ceph RBD images and Ceph metrics (cached per run); service endpoints; one request with the kubectl fallback (`_call_api()`, `API_NOT_CALLED`). `Kubernetes` keeps the connection, the writes and `get_nodes()` (overridden by `AWS`) |
 | `cluster.exec` | `cluster.exec.ClusterExec` | kubectl in the context of the cluster (`kubectl()`, `kubectl_result()`, `kubectl_checked()`), commands in pods (`execute_command_in_pod()`, `execute_command_in_pod_api()` with its exec clients), uploads and downloads of files and folders, `kubectl describe` of pods and jobs, port forwards. The process helpers (`start_process()`, `run_kubectl()`, timeouts, outage handling) are module functions in `cluster/process.py` |
 | `cluster.jobs` | `cluster.jobs.ClusterJobs` | Jobs of the experiments: list them and their labels and pods, read their status and terminal failure, delete them and their pods |
 | `cluster.queue` | `cluster.queue.ClusterQueue` | Chunk queues, per-pod configurations and pod counters in the Redis of the cluster; the deployment of the message queue itself is `cluster.components.start_messagequeue()` |
@@ -162,7 +163,7 @@ Redis limits hostnames); the storage name starts with the DBMS abbreviation of t
 cluster config (`dockers.<DBMS>.abbreviation`).
 
 `statefulset_name` (declared in `__init__`, not new) causes `get_worker_pods()` to call
-`cluster.get_stateful_set_pods()` and `get_worker_endpoints()` to return bare pod names.
+`cluster.api.get_stateful_set_pods()` and `get_worker_endpoints()` to return bare pod names.
 
 Entry scripts set these attributes instead of defining `types.MethodType` monkey patches.
 

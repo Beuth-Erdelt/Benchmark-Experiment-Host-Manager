@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
@@ -24,6 +25,7 @@ class LoadingFailureTest(unittest.TestCase):
         """A Kubernetes Failed condition must be observable by the execution host."""
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.appname = "bexhoma"
         cluster.namespace = "benchmarks"
         cluster.logger = mock.Mock()
@@ -44,7 +46,7 @@ class LoadingFailureTest(unittest.TestCase):
         experiment.max_loading_idle_minutes = 0
         experiment.cluster = mock.Mock()
         experiment.cluster.jobs.get_jobs.return_value = ["loader-job"]
-        experiment.cluster.get_pods.return_value = []   # no loading pod waits for the scheduler
+        experiment.cluster.api.get_pods.return_value = []   # no loading pod waits for the scheduler
         config = SimpleNamespace(
             appname="bexhoma", code="42", configuration="PostgreSQL-1",
             loading_started=True, loading_finished=False,
@@ -139,6 +141,7 @@ class LoadingFailureTest(unittest.TestCase):
         # the fake records the calls of the archive and the jobs (cluster.archive, cluster.jobs) in the same list
         cluster.archive = cluster
         cluster.jobs = cluster
+        cluster.api = cluster
         config = SimpleNamespace(
             appname="bexhoma", configuration="PostgreSQL-1", code="42",
             num_experiment_to_apply_done=0,
@@ -166,11 +169,11 @@ class LoadingFailureTest(unittest.TestCase):
         cluster.jobs.get_job_status.return_value = 0
         cluster.jobs.get_jobs.return_value = ["loader-job"]
         cluster.jobs.get_job_pods.return_value = ["failed-pod"]
-        cluster.get_pod_status.return_value = "Failed"
-        cluster.get_pod_containers.return_value = ["loader"]
+        cluster.api.get_pod_status.return_value = "Failed"
+        cluster.api.get_pod_containers.return_value = ["loader"]
         cluster.archive.pod_log_exists.return_value = False
         cluster.archive.pod_description_exists.return_value = False
-        cluster.get_pods_labels.return_value = {}
+        cluster.api.get_pods_labels.return_value = {}
         config = SimpleNamespace(
             loading_deactivated=False, loading_active=True,
             appname="bexhoma", code="42", configuration="PostgreSQL-1",
@@ -199,7 +202,7 @@ class LoadingFailureTest(unittest.TestCase):
         config.experiment.cluster = cluster
         config.manifest.create_manifest_loading.return_value = "loading-job.yml"
         # start_pod() waits for the Schema scripts' label
-        cluster.get_pods_labels.return_value = {"sut-pod": {"schema": "True"}}
+        cluster.api.get_pods_labels.return_value = {"sut-pod": {"schema": "True"}}
         return config
 
     @staticmethod
@@ -207,6 +210,7 @@ class LoadingFailureTest(unittest.TestCase):
         """Build a cluster whose message-queue commands are mocked."""
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.queue = ClusterQueue(cluster)
         cluster.queue.refill_messagequeue = mock.Mock()
         cluster.wait = mock.Mock()
@@ -238,8 +242,9 @@ class LoadingFailureTest(unittest.TestCase):
         """One exec clears the queue and pushes 1..n at once; its last line is the length."""
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.logger = mock.Mock()
-        cluster.get_pods = mock.Mock(return_value=["redis-pod"])
+        cluster.api.get_pods = mock.Mock(return_value=["redis-pod"])
         cluster.exec.execute_command_in_pod_api = mock.Mock(return_value=("", "3\n", ""))
         cluster.queue = ClusterQueue(cluster)
 

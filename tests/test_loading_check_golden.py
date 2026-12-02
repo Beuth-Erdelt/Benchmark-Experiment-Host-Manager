@@ -121,6 +121,33 @@ class RecordingJobs:
         self._record('delete_job', job)
 
 
+class RecordingApi:
+    """The reads of the stub cluster (``cluster.api``), recording into the cluster's calls."""
+
+    def __init__(self, cluster) -> None:
+        self._cluster = cluster
+        self.state = cluster.state
+
+    def _record(self, name, *args, **kwargs):
+        self._cluster._record(f'api.{name}', *args, **kwargs)
+
+    def get_pod_status(self, pod):
+        self._record('get_pod_status', pod)
+        return self.state.get('pod_status', {}).get(pod, 'Running')
+
+    def get_pod_containers(self, pod):
+        self._record('get_pod_containers', pod)
+        return ['datagenerator', 'sensor']
+
+    def get_pods(self, *args, **kwargs):
+        self._record('get_pods', *args, **kwargs)
+        return list(self.state.get('pod_labels', {}))
+
+    def get_pods_labels(self, **kwargs):
+        self._record('get_pods_labels', **kwargs)
+        return copy.deepcopy(self.state.get('pod_labels', {}))
+
+
 class RecordingCluster:
     """A stub cluster that answers from a state and records every call."""
 
@@ -131,28 +158,13 @@ class RecordingCluster:
         self.appname = 'bexhoma'
         self.archive = RecordingArchive(self)
         self.jobs = RecordingJobs(self)
+        self.api = RecordingApi(self)
 
     def _record(self, name, *args, **kwargs):
         self.calls.append([name, list(args), kwargs])
 
-    def get_pod_status(self, pod):
-        self._record('get_pod_status', pod)
-        return self.state.get('pod_status', {}).get(pod, 'Running')
-
-    def get_pod_containers(self, pod):
-        self._record('get_pod_containers', pod)
-        return ['datagenerator', 'sensor']
-
     def delete_pod(self, pod):
         self._record('delete_pod', pod)
-
-    def get_pods(self, *args, **kwargs):
-        self._record('get_pods', *args, **kwargs)
-        return list(self.state.get('pod_labels', {}))
-
-    def get_pods_labels(self, **kwargs):
-        self._record('get_pods_labels', **kwargs)
-        return copy.deepcopy(self.state.get('pod_labels', {}))
 
     def label_pod(self, pod, labels):
         self._record('label_pod', pod, labels)
