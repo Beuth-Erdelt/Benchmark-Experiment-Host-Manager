@@ -220,7 +220,7 @@ class BenchmarkRunner:
             cfg.experiment.upload_result_files(
                 ['queries.config', c['name'] + '.config', 'connections.config', 'protocol.json'])
         queue_name = f'{app}-{component}-{connection}-{cfg.code}'
-        cfg.experiment.cluster.fill_messagequeue(queue=queue_name, length=parallelism)
+        cfg.experiment.cluster.queue.fill_messagequeue(queue=queue_name, length=parallelism)
         round_index = int(client) - 1
         benchmark_run_index = (int(benchmark_run) - 1) if benchmark_run else 0
         benchmarker_rounds = cfg.experiment_dict.get('benchmarker', [])
@@ -239,7 +239,7 @@ class BenchmarkRunner:
                 ))
         job_counter_key = f'{app}-{component}-podcount-job-{connection}-{cfg.code}'
         queue_values[job_counter_key] = parallelism
-        cfg.experiment.cluster.set_messagequeue_values(queue_values)
+        cfg.experiment.cluster.queue.set_messagequeue_values(queue_values)
         if not only_prepare:
             yamlfile = cfg.manifest.create_manifest_benchmarking(
                 replace(spec, app=app, connection=connection, configuration=configuration, experiment=cfg.code,

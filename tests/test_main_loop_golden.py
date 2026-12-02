@@ -126,6 +126,16 @@ class FakeArchive:
         self.sim.record('cluster.archive.store_previous_pod_logs', pod, number=number, counts=counts)
 
 
+class FakeQueue:
+    """The Redis of the cluster object (``cluster.queue``), recording its calls."""
+
+    def __init__(self, sim: Simulation) -> None:
+        self.sim = sim
+
+    def set_pod_counter(self, queue, value):
+        self.sim.record('cluster.queue.set_pod_counter', queue, value)
+
+
 class FakeCluster:
     """The cluster calls of the loop, answered from the simulation."""
 
@@ -137,6 +147,7 @@ class FakeCluster:
         self.monitor_cluster_exists = None
         self.logger = RecordingLogger(sim)
         self.archive = FakeArchive(sim)
+        self.queue = FakeQueue(sim)
 
     def is_monitoring_healthy(self):
         self.sim.record('cluster.is_monitoring_healthy')
@@ -193,9 +204,6 @@ class FakeCluster:
     def get_pods_labels(self, app='', component='', experiment='', configuration=''):
         self.sim.record('cluster.get_pods_labels', app, component, experiment, configuration)
         return {f"{configuration}-sut": {'num_data_jobs': '2', 'num_data_jobs_ready': '1'}}
-
-    def set_pod_counter(self, queue, value):
-        self.sim.record('cluster.set_pod_counter', queue, value)
 
     def get_pod_restart_counts(self, pod):
         self.sim.record('cluster.get_pod_restart_counts', pod)

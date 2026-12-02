@@ -178,9 +178,10 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
             return ['sut-pod'] if component == 'sut' else []
 
         cluster.get_pods = get_pods
-        cluster.set_pod_counter = record('set_pod_counter')
-        cluster.fill_messagequeue = record('fill_messagequeue')
-        cluster.set_messagequeue_values = record('set_messagequeue_values')
+        cluster.queue = types.SimpleNamespace(
+            set_pod_counter=record('queue.set_pod_counter'),
+            fill_messagequeue=record('queue.fill_messagequeue'),
+            set_messagequeue_values=record('queue.set_messagequeue_values'))
         cluster.create_object_from_file = record('create_object_from_file', self.created_objects.append)
         # the whole entry of the DBMS (the stub cluster keeps only its descriptors)
         self.cfg.dockertemplate = copy.deepcopy(load_dockers(_MAIN_CONFIG)['PostgreSQL'])

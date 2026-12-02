@@ -63,8 +63,8 @@ cluster.archive.pod_description_exists('pg-1-init')
 debug: Store description of pod pg-1-init
 cluster.archive.store_pod_description('pg-1-init', number=None)
 print: #### Starting to load
-cluster.set_pod_counter('bexhoma-loader-podcount-exp-42', 1)
-cluster.set_pod_counter('bexhoma-generator-podcount-exp-42', 1)
+cluster.queue.set_pod_counter('bexhoma-loader-podcount-exp-42', 1)
+cluster.queue.set_pod_counter('bexhoma-generator-podcount-exp-42', 1)
 pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
 print: pg-1                          : is loading
@@ -133,8 +133,8 @@ pg-1.status.workers_healthy()
 pg-1.status.monitoring_running()
 cluster.get_jobs('bexhoma', 'benchmarker', '42', 'pg-1')
 print: Experiment                    : Reset experiment counter. This is first run of client number 1.
-cluster.set_pod_counter('bexhoma-benchmarker-podcount-round-1-1-pg-1-42', 2)
-cluster.set_pod_counter('bexhoma-benchmarker-podcount-exp-42', 2)
+cluster.queue.set_pod_counter('bexhoma-benchmarker-podcount-round-1-1-pg-1-42', 2)
+cluster.queue.set_pod_counter('bexhoma-benchmarker-podcount-exp-42', 2)
 print: Experiment                    : Benchmarker experiment counter bexhoma-benchmarker-podcount-exp-42 initialized to 2.
 print: pg-1                          : benchmarks done 0 of 1. This will be client 1
 _submit_legacy_round('pg-1', 2, {'ROUND': '0'}, '1', '1', 'bexhoma-benchmarker-podcount-round-1-1-pg-1-42')

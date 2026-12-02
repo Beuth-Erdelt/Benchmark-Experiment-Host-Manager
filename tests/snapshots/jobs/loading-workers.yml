@@ -1,9 +1,9 @@
 calls:
-- 'set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-round-<configuration>-<code>'', ''value'': 1}'
-- 'fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-1''}'
-- 'set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-1-config-1'': {''SF'': ''1'', ''STORE_RAW_DATA'': 1, ''STORE_RAW_DATA_RECREATE'': 0, ''BEXHOMA_SYNCH_LOAD'': 1, ''BEXHOMA_SYNCH_GENERATE'': 1, ''TRANSFORM_RAW_DATA'': 1, ''TPCH_TABLE'': '''', ''PODS_TOTAL'': ''1'', ''PODS_PARALLEL'': ''1''}}] {}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-round-<configuration>-<code>'', ''value'': 1}'
+- 'queue.fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-1''}'
+- 'queue.set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-1-config-1'': {''SF'': ''1'', ''STORE_RAW_DATA'': 1, ''STORE_RAW_DATA_RECREATE'': 0, ''BEXHOMA_SYNCH_LOAD'': 1, ''BEXHOMA_SYNCH_GENERATE'': 1, ''TRANSFORM_RAW_DATA'': 1, ''TPCH_TABLE'': '''', ''PODS_TOTAL'': ''1'', ''PODS_PARALLEL'': ''1''}}] {}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
 - create_object_from_file ['<result>/bexhoma-loading-<configuration>-<code>-1-1-1.yml'] {}
 printed: []
 manifests:

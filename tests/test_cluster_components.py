@@ -13,6 +13,7 @@ import os
 import unittest
 
 from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import AWS, Kubernetes
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +24,13 @@ COMPONENTS = {
         'set_code', 'copy_manifest', '_pod_label', 'store_pod_description', 'store_job_description',
         'job_description_exists', 'pod_description_exists', 'store_pod_log', 'store_previous_pod_logs',
         'pod_log_exists')),
+    'queue': (ClusterQueue, (
+        '_messagequeue_pod', 'refill_messagequeue', 'fill_messagequeue', 'set_messagequeue_values',
+        'set_pod_counter', 'get_pod_counter')),
 }
+
+#: Methods removed without a successor (no caller in the repository).
+REMOVED = ('add_to_messagequeue', 'delete_messagequeue_key', 'set_pod_config')
 
 
 class ComponentsTest(unittest.TestCase):
@@ -36,12 +43,20 @@ class ComponentsTest(unittest.TestCase):
                     self.assertFalse(hasattr(Kubernetes, name))
                     self.assertFalse(hasattr(AWS, name))
 
+    def test_removed_methods_stay_removed(self):
+        for name in REMOVED:
+            with self.subTest(method=name):
+                self.assertFalse(hasattr(Kubernetes, name))
+                for component, _ in COMPONENTS.values():
+                    self.assertFalse(hasattr(component, name))
+
     def test_cluster_object_has_its_components(self):
         cluster = Kubernetes(os.path.join(_REPO, 'k8s-cluster.config'), context='none', connect=False)
         for attribute, (component, _) in COMPONENTS.items():
             with self.subTest(component=attribute):
                 self.assertIsInstance(getattr(cluster, attribute), component)
         self.assertIs(cluster.archive._cluster, cluster)
+        self.assertIs(cluster.queue._cluster, cluster)
         self.assertFalse(hasattr(cluster, 'code'))
         self.assertIsNone(cluster.archive.code)
         self.assertEqual(cluster.archive.logs_not_stored, [])

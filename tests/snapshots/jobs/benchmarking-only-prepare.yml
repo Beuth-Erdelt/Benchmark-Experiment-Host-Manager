@@ -1,7 +1,7 @@
 calls:
 - 'benchmarker {''batch'': True, ''code'': ''<code>'', ''fixedConnection'': ''<configuration>-1-1-1'', ''fixedQuery'': None, ''query_template'': {''numWarmup'': 0, ''numCooldown'': 0, ''numRun'': 1, ''delay'': 0, ''timer'': {''connection'': {''active'': True, ''delay'': 10}, ''datatransfer'': {''active'': False, ''sorted'': True, ''compare'': ''result'', ''store'': [], ''precision'': 0}}}, ''working'': ''connection''}'
-- 'fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-benchmarker-<configuration>-1-1-1-<code>''}'
-- 'set_messagequeue_values [{''bexhoma-benchmarker-<configuration>-1-1-1-<code>-config-1'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''bexhoma-benchmarker-podcount-job-<configuration>-1-1-1-<code>'': 1}] {}'
+- 'queue.fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-benchmarker-<configuration>-1-1-1-<code>''}'
+- 'queue.set_messagequeue_values [{''bexhoma-benchmarker-<configuration>-1-1-1-<code>-config-1'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''bexhoma-benchmarker-podcount-job-<configuration>-1-1-1-<code>'': 1}] {}'
 printed:
 - '<configuration>: benchmarking results in folder <result>/<code>'
 manifests: {}

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
 from bexhoma.experiments.base import BENCHMARK_START_TIMEOUT_MINUTES, ExperimentBase
 
@@ -40,29 +41,29 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
 
     def test_started_round_is_never_skipped_however_long_it_runs(self) -> None:
         """Once all pods are in, a long benchmark must not be cut short."""
-        self.experiment.cluster.get_pod_counter.return_value = 0
+        self.experiment.cluster.queue.get_pod_counter.return_value = 0
         self.assertFalse(self._skip(1))
         self.assertNotIn("PostgreSQL-1", self.experiment._benchmark_rounds_starting)
         # Hours later the round is no longer tracked, so nothing is checked.
         self.assertFalse(self._skip(600))
-        self.experiment.cluster.get_pod_counter.assert_called_once_with(ROUND_KEY)
+        self.experiment.cluster.queue.get_pod_counter.assert_called_once_with(ROUND_KEY)
 
     def test_round_still_starting_within_the_limit_is_waited_for(self) -> None:
         """Missing pods are fine while the limit has not passed."""
-        self.experiment.cluster.get_pod_counter.return_value = 1
+        self.experiment.cluster.queue.get_pod_counter.return_value = 1
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES - 1))
         self.experiment.cluster.delete_job.assert_not_called()
 
     def test_unreadable_counter_never_triggers_a_skip(self) -> None:
         """Without evidence of a stuck round, the round is waited for as before."""
-        self.experiment.cluster.get_pod_counter.return_value = None
+        self.experiment.cluster.queue.get_pod_counter.return_value = None
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 60))
         self.experiment.cluster.delete_job.assert_not_called()
 
     def test_round_missing_pods_after_the_limit_is_skipped_with_diagnostics(self) -> None:
         """Diagnostics are saved first, then the job and its pods are deleted."""
         cluster = self.experiment.cluster
-        cluster.get_pod_counter.return_value = 1
+        cluster.queue.get_pod_counter.return_value = 1
 
         self.assertTrue(self._skip(BENCHMARK_START_TIMEOUT_MINUTES))
 
@@ -89,15 +90,16 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         cluster.logger = mock.Mock()
         cluster.get_pods = mock.Mock(return_value=["bexhoma-messagequeue-1"])
         cluster.execute_command_in_pod = mock.Mock()
+        cluster.queue = ClusterQueue(cluster)
         for reply, expected in (("3\n", 3), ("0\n", 0), ("-1\n", -1), ("(nil)\n", None), ("", None)):
             cluster.execute_command_in_pod.return_value = ("", reply, "")
-            self.assertEqual(cluster.get_pod_counter(ROUND_KEY), expected)
+            self.assertEqual(cluster.queue.get_pod_counter(ROUND_KEY), expected)
 
     def test_configuration_without_a_starting_round_is_not_checked(self) -> None:
         """Rounds submitted before tracking, or already started, cost no Redis read."""
         self.experiment._benchmark_rounds_starting = {}
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 60))
-        self.experiment.cluster.get_pod_counter.assert_not_called()
+        self.experiment.cluster.queue.get_pod_counter.assert_not_called()
 
 
 if __name__ == "__main__":

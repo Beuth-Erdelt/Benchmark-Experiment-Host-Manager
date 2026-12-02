@@ -1,7 +1,7 @@
 calls:
 - 'benchmarker {''batch'': True, ''code'': ''<code>'', ''fixedConnection'': ''<configuration>-1-2-1'', ''fixedQuery'': None, ''query_template'': {''numWarmup'': 0, ''numCooldown'': 0, ''numRun'': 1, ''delay'': 0, ''timer'': {''connection'': {''active'': True, ''delay'': 10}, ''datatransfer'': {''active'': False, ''sorted'': True, ''compare'': ''result'', ''store'': [], ''precision'': 0}}}, ''working'': ''connection''}'
-- 'fill_messagequeue [] {''length'': 4, ''queue'': ''bexhoma-benchmarker-<configuration>-1-2-1-<code>''}'
-- 'set_messagequeue_values [{''bexhoma-benchmarker-podcount-job-<configuration>-1-2-1-<code>'': 4}] {}'
+- 'queue.fill_messagequeue [] {''length'': 4, ''queue'': ''bexhoma-benchmarker-<configuration>-1-2-1-<code>''}'
+- 'queue.set_messagequeue_values [{''bexhoma-benchmarker-podcount-job-<configuration>-1-2-1-<code>'': 4}] {}'
 - create_object_from_file ['<result>/bexhoma-benchmarker-<configuration>-<code>-1-2.yml'] {}
 printed:
 - '<configuration>: benchmarking results in folder <result>/<code>'
