@@ -45,6 +45,7 @@ source ./scripts/testfunctions.sh
 bexhoma clickbench \
   -dbms ClickHouse \
   -xdt \
+  -xqr 1 \
   -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
@@ -79,6 +80,7 @@ report_result $? "ClickBench ClickHouse"
 bexhoma clickbench \
   -dbms MonetDB \
   -xdt \
+  -xqr 1 \
   -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
@@ -113,6 +115,7 @@ report_result $? "ClickBench MonetDB"
 bexhoma clickbench \
   -dbms MariaDBCS \
   -xdt \
+  -xqr 1 \
   -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
@@ -158,6 +161,7 @@ bexhoma clickbench \
   -dbms PgDuckDB \
   -xis \
   -xdt \
+  -xqr 1 \
   -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
@@ -210,6 +214,7 @@ bexhoma clickbench \
   -dbms PostgreSQL \
   -xis \
   -xdt \
+  -xqr 1 \
   -xbatch 10000000 \
   -ms $BEXHOMA_MS \
   -t 1800 \
