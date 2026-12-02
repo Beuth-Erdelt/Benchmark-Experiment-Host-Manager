@@ -131,6 +131,8 @@ class LoadingFailureTest(unittest.TestCase):
                 calls.append(("delete-pod", pod))
 
         cluster = Cluster()
+        # the fake records the archive's calls (cluster.archive) in the same list
+        cluster.archive = cluster
         config = SimpleNamespace(
             appname="bexhoma", configuration="PostgreSQL-1", code="42",
             num_experiment_to_apply_done=0,
@@ -160,8 +162,8 @@ class LoadingFailureTest(unittest.TestCase):
         cluster.get_job_pods.return_value = ["failed-pod"]
         cluster.get_pod_status.return_value = "Failed"
         cluster.get_pod_containers.return_value = ["loader"]
-        cluster.pod_log_exists.return_value = False
-        cluster.pod_description_exists.return_value = False
+        cluster.archive.pod_log_exists.return_value = False
+        cluster.archive.pod_description_exists.return_value = False
         cluster.get_pods_labels.return_value = {}
         config = SimpleNamespace(
             loading_deactivated=False, loading_active=True,
@@ -171,10 +173,10 @@ class LoadingFailureTest(unittest.TestCase):
 
         LoadingCoordinator(config).check()
 
-        cluster.store_pod_log.assert_called_once_with(
+        cluster.archive.store_pod_log.assert_called_once_with(
             pod_name="failed-pod", container="loader"
         )
-        cluster.store_pod_description.assert_called_once_with(
+        cluster.archive.store_pod_description.assert_called_once_with(
             pod_name="failed-pod"
         )
 

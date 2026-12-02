@@ -104,6 +104,28 @@ class RecordingLogger:
     info = warning = error = debug
 
 
+class FakeArchive:
+    """The log archive of the cluster object (``cluster.archive``), recording its calls."""
+
+    def __init__(self, sim: Simulation) -> None:
+        self.sim = sim
+        self._described: set = set()
+
+    def store_pod_log(self, pod_name, container='', number=None, previous=False):
+        self.sim.record('cluster.archive.store_pod_log', pod_name, container, number=number)
+
+    def pod_description_exists(self, pod_name):
+        self.sim.record('cluster.archive.pod_description_exists', pod_name)
+        return pod_name in self._described
+
+    def store_pod_description(self, pod_name, number=None):
+        self.sim.record('cluster.archive.store_pod_description', pod_name, number=number)
+        self._described.add(pod_name)
+
+    def store_previous_pod_logs(self, pod, number=None, counts=None):
+        self.sim.record('cluster.archive.store_previous_pod_logs', pod, number=number, counts=counts)
+
+
 class FakeCluster:
     """The cluster calls of the loop, answered from the simulation."""
 
@@ -114,7 +136,7 @@ class FakeCluster:
         self.max_sut = max_sut
         self.monitor_cluster_exists = None
         self.logger = RecordingLogger(sim)
-        self._described: set = set()
+        self.archive = FakeArchive(sim)
 
     def is_monitoring_healthy(self):
         self.sim.record('cluster.is_monitoring_healthy')
@@ -160,17 +182,6 @@ class FakeCluster:
         self.sim.record('cluster.get_pod_status', pod)
         return 'Succeeded'
 
-    def store_pod_log(self, pod_name, container='', number=None, previous=False):
-        self.sim.record('cluster.store_pod_log', pod_name, container, number=number)
-
-    def pod_description_exists(self, pod_name):
-        self.sim.record('cluster.pod_description_exists', pod_name)
-        return pod_name in self._described
-
-    def store_pod_description(self, pod_name, number=None):
-        self.sim.record('cluster.store_pod_description', pod_name, number=number)
-        self._described.add(pod_name)
-
     def get_jobs(self, app='', component='', experiment='', configuration='', client=''):
         self.sim.record('cluster.get_jobs', app, component, experiment, configuration)
         return [job for job, (name, _) in self.sim.jobs.items() if name == configuration]
@@ -189,9 +200,6 @@ class FakeCluster:
     def get_pod_restart_counts(self, pod):
         self.sim.record('cluster.get_pod_restart_counts', pod)
         return {'dbms': 0}
-
-    def store_previous_pod_logs(self, pod, number=None, counts=None):
-        self.sim.record('cluster.store_previous_pod_logs', pod, number=number, counts=counts)
 
     def get_pod_uid(self, pod):
         self.sim.record('cluster.get_pod_uid', pod)

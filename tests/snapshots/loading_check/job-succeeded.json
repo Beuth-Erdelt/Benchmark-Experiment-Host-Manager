@@ -55,7 +55,7 @@
    {}
   ],
   [
-   "pod_log_exists",
+   "archive.pod_log_exists",
    [],
    {
     "container": "datagenerator",
@@ -63,7 +63,7 @@
    }
   ],
   [
-   "store_pod_log",
+   "archive.store_pod_log",
    [],
    {
     "container": "datagenerator",
@@ -71,7 +71,7 @@
    }
   ],
   [
-   "pod_log_exists",
+   "archive.pod_log_exists",
    [],
    {
     "container": "datagenerator",
@@ -79,7 +79,7 @@
    }
   ],
   [
-   "pod_log_exists",
+   "archive.pod_log_exists",
    [],
    {
     "container": "sensor",
@@ -87,7 +87,7 @@
    }
   ],
   [
-   "pod_log_exists",
+   "archive.pod_log_exists",
    [],
    {
     "container": "sensor",
@@ -95,21 +95,21 @@
    }
   ],
   [
-   "pod_description_exists",
+   "archive.pod_description_exists",
    [],
    {
     "pod_name": "loader-a"
    }
   ],
   [
-   "store_pod_description",
+   "archive.store_pod_description",
    [],
    {
     "pod_name": "loader-a"
    }
   ],
   [
-   "pod_description_exists",
+   "archive.pod_description_exists",
    [],
    {
     "pod_name": "loader-a"
@@ -140,7 +140,7 @@
    {}
   ],
   [
-   "store_pod_log",
+   "archive.store_pod_log",
    [],
    {
     "container": "datagenerator",
@@ -148,7 +148,7 @@
    }
   ],
   [
-   "store_pod_log",
+   "archive.store_pod_log",
    [],
    {
     "container": "sensor",
@@ -156,7 +156,7 @@
    }
   ],
   [
-   "pod_description_exists",
+   "archive.pod_description_exists",
    [],
    {
     "pod_name": "loader-a"
@@ -170,14 +170,14 @@
    {}
   ],
   [
-   "job_description_exists",
+   "archive.job_description_exists",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"
    }
   ],
   [
-   "store_job_description",
+   "archive.store_job_description",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"

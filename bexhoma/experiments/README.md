@@ -147,7 +147,7 @@ cross-configuration experiment counter of container tenancy.
 ## 4. Log retrieval: `clusters.py::store_pod_log()`
 
 In `work_benchmark_list()`, whenever a pod transitions to `Succeeded` or
-`Failed`, `cluster.store_pod_log(pod, container)` is called for every
+`Failed`, `cluster.archive.store_pod_log(pod, container)` is called for every
 container in the pod (via `kubectl logs`).
 
 The log is saved to:

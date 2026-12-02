@@ -39,7 +39,7 @@ class ExperimentStateTest(unittest.TestCase):
     def test_cluster_learns_the_code(self) -> None:
         experiment = ExperimentBase(cluster=self.cluster, code='43')
         self.assertEqual(experiment.code, '43')
-        self.assertEqual(self.cluster.code, '43')
+        self.assertEqual(self.cluster.archive.code, '43')
 
 
 if __name__ == '__main__':

@@ -66,12 +66,12 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
 
         self.assertTrue(self._skip(BENCHMARK_START_TIMEOUT_MINUTES))
 
-        cluster.store_job_description.assert_called_once_with(JOB)
+        cluster.archive.store_job_description.assert_called_once_with(JOB)
         self.assertEqual(
-            [call.kwargs["pod_name"] for call in cluster.store_pod_description.call_args_list],
+            [call.kwargs["pod_name"] for call in cluster.archive.store_pod_description.call_args_list],
             ["pod-running", "pod-pending"])
         # Only a pod that ran has a log to save.
-        cluster.store_pod_log.assert_called_once_with("pod-running", "dbmsbenchmarker")
+        cluster.archive.store_pod_log.assert_called_once_with("pod-running", "dbmsbenchmarker")
         order = [name for name, *_ in cluster.method_calls
                  if name in ("store_job_description", "store_pod_description",
                              "delete_job", "delete_job_pods")]
