@@ -16,6 +16,7 @@ import unittest
 from unittest import mock
 
 from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.components import ClusterComponents
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import AWS, Kubernetes
@@ -34,6 +35,12 @@ COMPONENTS = {
     'jobs': (ClusterJobs, (
         'get_jobs', 'get_jobs_labels', 'get_job_status', 'get_job_failed', 'delete_job', 'delete_job_pods',
         'get_job_pods')),
+    'components': (ClusterComponents, (
+        'get_dashboard_name', 'get_dashboard_pod_name', 'is_dashboard_running', 'start_dashboard', 'restart_dashboard',
+        'stop_dashboard', 'forward_dashboard_ports', 'get_messagequeue_name', 'is_messagequeue_running',
+        'start_messagequeue', 'stop_messagequeue', 'is_monitoring_healthy', 'start_monitoring_cluster',
+        'stop_monitoring', 'start_datadir', 'start_resultdir', 'stop_sut', 'stop_loading', 'stop_benchmarker',
+        'find_free_local_port', 'forward_sut_port')),
 }
 
 #: Methods removed without a successor (no caller in the repository).
@@ -58,7 +65,7 @@ class ComponentsTest(unittest.TestCase):
                     self.assertFalse(hasattr(component, name))
 
     def test_stopping_jobs_goes_through_the_jobs(self):
-        """stop_loading()/stop_benchmarker() stay on Kubernetes and use cluster.jobs."""
+        """cluster.components.stop_loading()/stop_benchmarker() use cluster.jobs."""
         for method, component in (('stop_loading', 'loading'), ('stop_benchmarker', 'benchmarker')):
             with self.subTest(method=method):
                 cluster = Kubernetes.__new__(Kubernetes)
@@ -69,8 +76,9 @@ class ComponentsTest(unittest.TestCase):
                 cluster.jobs.get_job_pods.return_value = ['pod-1']
                 cluster.get_pod_status = mock.Mock(return_value='Succeeded')
                 cluster.delete_pod = mock.Mock()
+                cluster.components = ClusterComponents(cluster)
                 with contextlib.redirect_stdout(io.StringIO()):
-                    getattr(cluster, method)(experiment='42', configuration='pg-1')
+                    getattr(cluster.components, method)(experiment='42', configuration='pg-1')
                 cluster.jobs.get_jobs.assert_called_once_with('bexhoma', component, '42', 'pg-1')
                 cluster.jobs.delete_job.assert_called_once_with('job-1')
                 cluster.jobs.get_job_pods.assert_called_once_with('bexhoma', component, '42', 'pg-1')
@@ -84,7 +92,10 @@ class ComponentsTest(unittest.TestCase):
         self.assertIs(cluster.archive._cluster, cluster)
         self.assertIs(cluster.queue._cluster, cluster)
         self.assertIs(cluster.jobs._cluster, cluster)
+        self.assertIs(cluster.components._cluster, cluster)
         self.assertFalse(hasattr(cluster, 'code'))
+        self.assertFalse(hasattr(cluster, 'monitor_cluster_exists'))
+        self.assertFalse(cluster.components.monitor_cluster_exists)
         self.assertIsNone(cluster.archive.code)
         self.assertEqual(cluster.archive.logs_not_stored, [])
 

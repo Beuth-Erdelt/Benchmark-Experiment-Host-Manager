@@ -20,8 +20,9 @@ directly; `Kubernetes` has no delegates for them.
 
 | Attribute | Class | Role |
 |---|---|---|
-| `cluster.jobs` | `cluster.jobs.ClusterJobs` | Jobs of the experiments: list them and their labels and pods, read their status and terminal failure, delete them and their pods. `stop_loading()`/`stop_benchmarker()` stay on `Kubernetes` |
-| `cluster.queue` | `cluster.queue.ClusterQueue` | Chunk queues, per-pod configurations and pod counters in the Redis of the cluster; the deployment of the message queue itself stays with `start_messagequeue()` |
+| `cluster.components` | `cluster.components.ClusterComponents` | Dashboard, message queue (its deployment), cluster-wide monitoring (`monitor_cluster_exists`), data and result directories: find, start, stop; stopping the SUT, monitoring, loading and benchmarking of an experiment; port forwards to the dashboard and the SUT |
+| `cluster.jobs` | `cluster.jobs.ClusterJobs` | Jobs of the experiments: list them and their labels and pods, read their status and terminal failure, delete them and their pods |
+| `cluster.queue` | `cluster.queue.ClusterQueue` | Chunk queues, per-pod configurations and pod counters in the Redis of the cluster; the deployment of the message queue itself is `cluster.components.start_messagequeue()` |
 | `cluster.archive` | `cluster.archive.ClusterArchive` | Pod/job descriptions, pod logs and manifest copies in the result folder of the experiment; bound to the experiment's code by `set_code()` |
 
 Module-level helper: `to_unc(path)` — converts Windows drive paths to UNC
@@ -49,7 +50,7 @@ All instance attributes are declared in `Kubernetes.__init__`.  Key groups:
 | Experiment selection | `change_instance`, `instance_key`, `volume_key`, `volume`, `docker_key`, `docker`, `script_key`, `initscript` |
 | Experiment catalog | `instance`, `instances`, `volumes`, `dockers` (set by `set_experiments()`) |
 | Workload params | `resources`, `ddl_parameters`, `connectionmanagement`, `querymanagement`, `workload` |
-| Monitoring flags | `monitoring_active`, `monitor_app_active`, `monitor_cluster_active`, `monitor_cluster_exists` |
+| Monitoring flags | `monitoring_active`, `monitor_app_active`, `monitor_cluster_active` (`monitor_cluster_exists` is on `cluster.components`) |
 | Experiment bookkeeping | `code`, `experiments`, `benchmark`, `queryfile`, `timeLoading`, `max_sut` |
 
 ### Key design decisions

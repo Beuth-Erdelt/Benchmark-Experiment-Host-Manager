@@ -1,8 +1,8 @@
 print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     
 Kubernetes('cluster.config',){'context': None}
-cluster.stop_sut(){'configuration': ''}
-cluster.stop_monitoring(){'configuration': ''}
-cluster.stop_loading(){}
-cluster.stop_benchmarker(){'configuration': ''}
+cluster.components.stop_sut(){'configuration': ''}
+cluster.components.stop_monitoring(){'configuration': ''}
+cluster.components.stop_loading(){}
+cluster.components.stop_benchmarker(){'configuration': ''}
 --- exit None

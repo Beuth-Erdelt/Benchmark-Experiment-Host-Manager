@@ -99,24 +99,33 @@ OTHERS = {
 }
 
 
-class RecordingCluster:
-    """A cluster whose every call is recorded; answers come from ``answers``."""
+class RecordingCalls:
+    """An object whose every call is recorded under its prefix; answers come from ``answers``."""
 
-    def __init__(self, record, resultfolder, answers) -> None:
+    def __init__(self, record, answers, prefix) -> None:
         self._record = record
         self._answers = answers
-        self.config = {'benchmarker': {'resultfolder': resultfolder}}
-        self.resultfolder = resultfolder
-        self.appname = 'bexhoma'
+        self._prefix = prefix
 
     def __getattr__(self, name):
         if name.startswith('_'):
             raise AttributeError(name)
 
         def call(*args, **kwargs):
-            self._record(f"cluster.{name}{args!r}{kwargs!r}")
+            self._record(f"{self._prefix}{name}{args!r}{kwargs!r}")
             return self._answers.get(name)
         return call
+
+
+class RecordingCluster(RecordingCalls):
+    """A cluster whose every call is recorded, including those of its components (``cluster.components``)."""
+
+    def __init__(self, record, resultfolder, answers) -> None:
+        super().__init__(record, answers, 'cluster.')
+        self.components = RecordingCalls(record, answers, 'cluster.components.')
+        self.config = {'benchmarker': {'resultfolder': resultfolder}}
+        self.resultfolder = resultfolder
+        self.appname = 'bexhoma'
 
 
 class RecordingExperiment:

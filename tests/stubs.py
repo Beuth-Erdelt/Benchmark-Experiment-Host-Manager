@@ -27,6 +27,28 @@ __all__ = ["StubCluster"]
 _MAIN_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'k8s-cluster.config')
 
 
+class StubComponents:
+    """Minimal fake standing in for ``cluster.components`` (:class:`bexhoma.cluster.components.ClusterComponents`)."""
+
+    def __init__(self) -> None:
+        self.monitor_cluster_exists = False
+
+    def start_datadir(self) -> None:
+        """No-op: real implementation provisions a Kubernetes PVC."""
+
+    def start_resultdir(self) -> None:
+        """No-op: real implementation provisions a Kubernetes PVC."""
+
+    def start_dashboard(self) -> None:
+        """No-op: real implementation deploys the dashboard pod."""
+
+    def start_messagequeue(self) -> None:
+        """No-op: real implementation deploys the message-queue pod."""
+
+    def start_monitoring_cluster(self) -> None:
+        """No-op: real implementation finds a cluster Prometheus or deploys the cAdvisor daemonset."""
+
+
 class StubCluster:
     """Minimal fake standing in for :class:`bexhoma.clusters.Kubernetes` in tests."""
 
@@ -37,6 +59,7 @@ class StubCluster:
         """
         self.resultfolder = resultfolder
         self.archive = ClusterArchive(self)
+        self.components = StubComponents()
         self.appname = 'bexhoma'
         self.namespace = 'bexhoma'
         self.context = 'stub-context'
@@ -79,17 +102,3 @@ class StubCluster:
         """Mirror ``Kubernetes.get_available_storage_types`` without cluster-context storage classes."""
         return [None, '', 'ramdisk'] + list(self.storage_classes)
 
-    def start_datadir(self) -> None:
-        """No-op: real implementation provisions a Kubernetes PVC."""
-
-    def start_resultdir(self) -> None:
-        """No-op: real implementation provisions a Kubernetes PVC."""
-
-    def start_dashboard(self) -> None:
-        """No-op: real implementation deploys the dashboard pod."""
-
-    def start_messagequeue(self) -> None:
-        """No-op: real implementation deploys the message-queue pod."""
-
-    def start_monitoring_cluster(self) -> None:
-        """No-op: real implementation finds a cluster Prometheus or deploys the cAdvisor daemonset."""

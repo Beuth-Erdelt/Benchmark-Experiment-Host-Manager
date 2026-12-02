@@ -969,10 +969,10 @@ class ExperimentBase():
 
     def _start_cluster_components(self) -> None:
         """Make sure data dir, result dir, dashboard and message queue are ready (step of :meth:`prepare_testbed`)."""
-        self.cluster.start_datadir()
-        self.cluster.start_resultdir()
-        self.cluster.start_dashboard()
-        self.cluster.start_messagequeue()
+        self.cluster.components.start_datadir()
+        self.cluster.components.start_resultdir()
+        self.cluster.components.start_dashboard()
+        self.cluster.components.start_messagequeue()
         self._info(f"\nExperiment uses bexhoma version {version('bexhoma')}.")
 
     def _set_monitoring(self, args: SimpleNamespace, num_run: int, datatransfer) -> None:
@@ -989,7 +989,7 @@ class ExperimentBase():
             self.cluster.monitor_cluster_active = bool(args.monitoring_cluster)
             if num_run > 0:
                 self.set_querymanagement_monitoring(numRun=num_run, delay=10, datatransfer=datatransfer)
-            self.cluster.start_monitoring_cluster()
+            self.cluster.components.start_monitoring_cluster()
             if args.monitoring_cluster:
                 self._info("\nSystem metrics are monitored by a cluster-wide installation for all components.")
             else:
@@ -1239,7 +1239,7 @@ class ExperimentBase():
         self.cluster.logger.debug('testbed.get_dashboard_pod()')
         # download results
         if len(pod_dashboard) == 0:
-            pod_dashboard = self.cluster.get_dashboard_pod_name(component='dashboard')
+            pod_dashboard = self.cluster.components.get_dashboard_pod_name(component='dashboard')
             if len(pod_dashboard) > 0:
                 #pod_dashboard = pods[0]
                 status = self.cluster.get_pod_status(pod_dashboard)
@@ -1758,7 +1758,7 @@ class ExperimentBase():
         Zip the result folder in the dashboard pod.
         """
         # remote:
-        pod_dashboard = self.cluster.get_dashboard_pod_name(component='dashboard')
+        pod_dashboard = self.cluster.components.get_dashboard_pod_name(component='dashboard')
         if len(pod_dashboard) > 0:
             #pod_dashboard = pods[0]
             status = self.cluster.get_pod_status(pod_dashboard)
@@ -3331,12 +3331,12 @@ class ExperimentBase():
             do = self._loop_goes_on(running, incomplete, loop_pass.benchmark_submitted, stop_after_starting)
 
     def _note_cluster_monitoring(self) -> None:
-        """Note whether a Prometheus server runs in the cluster (``cluster.monitor_cluster_exists``)."""
-        if self.cluster.is_monitoring_healthy():
-            self.cluster.monitor_cluster_exists = True
+        """Note whether a Prometheus server runs in the cluster (``cluster.components.monitor_cluster_exists``)."""
+        if self.cluster.components.is_monitoring_healthy():
+            self.cluster.components.monitor_cluster_exists = True
             print("{:30s}: is running".format("Cluster monitoring"))
         else:
-            self.cluster.monitor_cluster_exists = False
+            self.cluster.components.monitor_cluster_exists = False
 
     def _store_experiment_dicts(self) -> None:
         """Write the experiment dict of every configuration with jobs to the result folder."""

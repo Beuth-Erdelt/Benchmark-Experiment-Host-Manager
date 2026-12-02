@@ -99,7 +99,7 @@ class PrometheusOccupancyTest(unittest.TestCase):
         self.cluster.config = {'credentials': {'k8s': {'monitor': {
             'service_monitoring': 'http://bexhoma-service-{service}-default.{namespace}.svc.cluster.local:9090/api/v1/',
         }}}}
-        self.cluster.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
+        self.cluster.components.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
 
     def _answers(self, requests: list, limits: list):
         def query(cluster, pod, url, promql):
@@ -153,7 +153,7 @@ class PrometheusOccupancyTest(unittest.TestCase):
             self.assertFalse(environment.collect_node_usage_prometheus(self.cluster, [_node()]))
 
     def test_no_dashboard_pod_falls_back_without_querying(self) -> None:
-        self.cluster.get_dashboard_pod_name.return_value = ''
+        self.cluster.components.get_dashboard_pod_name.return_value = ''
         with mock.patch.object(environment, '_query_prometheus') as query:
             self.assertFalse(environment.collect_node_usage_prometheus(self.cluster, [_node()]))
         query.assert_not_called()
@@ -193,7 +193,7 @@ class MonitoringMetricsTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.cluster = mock.Mock(namespace='bexhoma', yamlfolder=_K8S_FOLDER)
-        self.cluster.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
+        self.cluster.components.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
         self.cluster.config = {'credentials': {'k8s': {'monitor': {
             'service_monitoring': 'http://prometheus.monitor.svc.cluster.local:9090/api/v1/',
             'metrics': {
@@ -238,7 +238,7 @@ class MonitoringMetricsTest(unittest.TestCase):
         self.assertTrue(section['hardware']['io_wait_pct']['available'])
 
     def test_unchecked_availability_is_omitted_not_false(self) -> None:
-        self.cluster.get_dashboard_pod_name.return_value = ''
+        self.cluster.components.get_dashboard_pod_name.return_value = ''
         section = environment.collect_monitoring_metrics(self.cluster)
         self.assertFalse(section['availability_checked'])
         self.assertNotIn('available', section['hardware']['total_gpu_util'])
@@ -250,7 +250,7 @@ class MonitoringMetricsTest(unittest.TestCase):
         self.assertFalse(section['availability_checked'])
 
     def test_fingerprint_changes_with_cluster_config(self) -> None:
-        self.cluster.get_dashboard_pod_name.return_value = ''
+        self.cluster.components.get_dashboard_pod_name.return_value = ''
         before = environment.collect_monitoring_metrics(self.cluster)['source_sha256']
         metrics = self.cluster.config['credentials']['k8s']['monitor']['metrics']
         metrics['total_gpu_util']['active'] = True
@@ -268,7 +268,7 @@ class OwnCollectorTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.cluster = mock.Mock(namespace='bexhoma', yamlfolder=_K8S_FOLDER)
-        self.cluster.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
+        self.cluster.components.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
         self.cluster.config = {'credentials': {'k8s': {'monitor': {
             'service_monitoring': 'http://prometheus.monitor.svc.cluster.local:9090/api/v1/',
             'metrics': {
@@ -331,7 +331,7 @@ class OwnCollectorTest(unittest.TestCase):
         self.assertFalse(any('unavailable_reason' in metric for metric in section['hardware'].values()))
 
     def test_without_dashboard_pod_the_collector_is_unknown_and_nothing_is_marked(self) -> None:
-        self.cluster.get_dashboard_pod_name.return_value = ''
+        self.cluster.components.get_dashboard_pod_name.return_value = ''
         section = environment.collect_monitoring_metrics(self.cluster)
         self.assertEqual(section['collector'], environment.COLLECTOR_UNKNOWN)
         self.assertNotIn('available', section['hardware']['total_network_rx'])
@@ -349,7 +349,7 @@ class CurrentLoadTest(unittest.TestCase):
         self.cluster.config = {'credentials': {'k8s': {'monitor': {
             'service_monitoring': 'http://prometheus.monitor.svc.cluster.local:9090/api/v1/',
         }}}}
-        self.cluster.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
+        self.cluster.components.get_dashboard_pod_name.return_value = 'bexhoma-dashboard-0'
 
     def test_queries_join_node_exporter_to_node_names(self) -> None:
         queries = environment._current_load_queries()

@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.components import ClusterComponents
 from bexhoma.clusters import Kubernetes
 
 __all__ = []
@@ -122,20 +123,21 @@ class PortForwardTest(unittest.TestCase):
             s.bind(('0.0.0.0', 0))
             s.listen()
             busy = s.getsockname()[1]
-            self.assertEqual(Kubernetes.find_free_local_port(busy), busy + 1)
+            self.assertEqual(ClusterComponents.find_free_local_port(busy), busy + 1)
 
     def test_no_free_port(self) -> None:
-        with mock.patch.object(clusters.socket.socket, 'bind', side_effect=OSError):
-            self.assertIsNone(Kubernetes.find_free_local_port(9091, tries=3))
+        with mock.patch.object(socket.socket, 'bind', side_effect=OSError):
+            self.assertIsNone(ClusterComponents.find_free_local_port(9091, tries=3))
 
     def test_forward_sut_port(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.port = 9191
         cluster.get_services = mock.Mock(return_value=['bexhoma-sut-pg-1'])
         cluster._port_forward = mock.Mock(return_value=True)
-        with mock.patch.object(Kubernetes, 'find_free_local_port', return_value=9192) as free, \
+        cluster.components = ClusterComponents(cluster)
+        with mock.patch.object(ClusterComponents, 'find_free_local_port', return_value=9192) as free, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
-            cluster.forward_sut_port(experiment='1', configuration='pg')
+            cluster.components.forward_sut_port(experiment='1', configuration='pg')
         free.assert_called_once_with(9191)
         cluster._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
         self.assertIn('localhost:9192', out.getvalue())

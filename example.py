@@ -171,6 +171,6 @@ if __name__ == '__main__':
     experiment.stop_benchmarker()
     experiment.stop_sut()
     #experiment.zip() # OOM? exit code 137
-    cluster.restart_dashboard()
+    cluster.components.restart_dashboard()
     experiment.show_summary()
     sys.exit(experiment.tests_outcome())

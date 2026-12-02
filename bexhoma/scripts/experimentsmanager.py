@@ -178,10 +178,10 @@ def _stop(args) -> None:
     cluster = _cluster(args)
     if args.experiment is None:
         connection = args.connection if args.connection is not None else ''
-        cluster.stop_sut(configuration=connection)
-        cluster.stop_monitoring(configuration=connection)
-        cluster.stop_loading()
-        cluster.stop_benchmarker(configuration=connection)
+        cluster.components.stop_sut(configuration=connection)
+        cluster.components.stop_monitoring(configuration=connection)
+        cluster.components.stop_loading()
+        cluster.components.stop_benchmarker(configuration=connection)
         return
     experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
     experiment.stop_sut()
@@ -261,20 +261,20 @@ def _dashboard(args) -> None:
     """Start or shut down the dashboard, or forward its ports."""
     cluster = _cluster(args)
     if args.action == 'start':
-        cluster.start_dashboard()
+        cluster.components.start_dashboard()
     elif args.action == 'shutdown':
-        cluster.stop_dashboard()
+        cluster.components.stop_dashboard()
     else:
-        cluster.forward_dashboard_ports()
+        cluster.components.forward_dashboard_ports()
 
 
 def _messagequeue(args) -> None:
     """Start or shut down the message queue."""
     cluster = _cluster(args)
     if args.action == 'shutdown':
-        cluster.stop_messagequeue()
+        cluster.components.stop_messagequeue()
     else:
-        cluster.start_messagequeue()
+        cluster.components.start_messagequeue()
 
 
 def _localdashboard(args) -> None:
@@ -310,7 +310,7 @@ def _localresults(args) -> None:
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
     cluster = _cluster(args)
-    dashboard_name = cluster.get_dashboard_pod_name()
+    dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
         stdin, stdout, stderr = cluster.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
         print(stdout)
@@ -326,7 +326,7 @@ def _jupyter(args) -> None:
 def _master(args) -> None:
     """Forward the port of a SUT."""
     cluster = _cluster(args)
-    cluster.forward_sut_port(experiment=args.experiment, configuration=args.connection)
+    cluster.components.forward_sut_port(experiment=args.experiment, configuration=args.connection)
 
 
 def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
@@ -335,7 +335,7 @@ def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
     if dashboard_pods:
         print(f"Dashboard: {dashboard_pods[0].status.phase}")
         # get cluster monitoring Prometheus
-        if cluster.is_monitoring_healthy():
+        if cluster.components.is_monitoring_healthy():
             print("Cluster Prometheus: {}".format("Running"))
         else:
             print("Cluster Prometheus: {}".format("Not running"))

@@ -392,7 +392,7 @@ class LifecycleManager:
         """
         cfg = self._config
         if not cfg.experiment.monitoring_active or (
-                cfg.experiment.cluster.monitor_cluster_exists
+                cfg.experiment.cluster.components.monitor_cluster_exists
                 and not cfg.monitor_app_active):
             return
         if len(app) == 0:
@@ -413,7 +413,7 @@ class LifecycleManager:
             app, name_monitor_application_component, experiment, configuration)
         if cfg.experiment.cluster.monitor_cluster_active:
             print(f"{configuration:30s}: wants to monitor all components in cluster")
-        if not cfg.experiment.cluster.monitor_cluster_exists:
+        if not cfg.experiment.cluster.components.monitor_cluster_exists:
             print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
         print(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
@@ -505,7 +505,7 @@ scrape_configs:"""
                                             app_label=cfg.docker.lower() + '-app',
                                             prometheus_interval=cfg.prometheus_interval,
                                             prometheus_timeout=cfg.prometheus_timeout)
-                        if not cfg.experiment.cluster.monitor_cluster_exists:
+                        if not cfg.experiment.cluster.components.monitor_cluster_exists:
                             # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
                             endpoints_cluster = cfg.experiment.cluster.get_service_endpoints(
                                 service_name="bexhoma-service-monitoring-default")

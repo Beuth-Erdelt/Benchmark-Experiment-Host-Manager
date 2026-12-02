@@ -5,7 +5,7 @@ The jobs of an experiment synchronise through the message queue (Redis) of the
 cluster: each parallel pod pops its chunk number from a list, per-pod
 configurations are stored as JSON, and pod counters count down until all pods
 of a round are ready. The message queue's deployment itself is started and
-stopped by the cluster object (``start_messagequeue()``).
+stopped by the components of the cluster object (``cluster.components.start_messagequeue()``).
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
