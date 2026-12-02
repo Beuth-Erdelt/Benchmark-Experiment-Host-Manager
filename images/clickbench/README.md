@@ -28,6 +28,7 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 | `/data/clickbench/tsv/hits.tsv.gz` | the download (pinned URL, `CLICKBENCH_URL`) |
 | `/data/clickbench/tsv/hits.tsv.gz.sha256` | its SHA-256, `sha256sum` format |
 | `/data/clickbench/tsv/hits.tsv.gz.url` | the URL it came from |
+| `/data/clickbench/tsv/hits.tsv.gz.verified` | last full check: SHA-256, size, mtime, time of the check |
 | `/data/clickbench/tsv/.complete` | marker: download complete |
 | `/data/clickbench/tsv/all/hits.tsv` | unpacked, all rows (`.complete`, `hits.tsv.rows` next to it) |
 | `/data/clickbench/tsv/rows-<N>/hits.tsv` | the first N rows (`-xrows N`) |
@@ -38,7 +39,7 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 |---|---|
 | Download once | Pod 1 of a loading job downloads; the other pods of the job wait for the unpacked folder. Configurations that load at the same time use a Redis lock per folder (`SET NX EX`, kept alive while working, so a killed pod frees it within 2 minutes); the others wait for the marker. |
 | No half files | Download and unpacking write to a `.staging-<pod>` folder next to the destination and move the files in (atomic rename); the marker is written last. |
-| Checksum | The SHA-256 of a new download is stored next to it. A reused download is checked against it, and against the URL it came from, before it is unpacked; a mismatch fails the pod. `CLICKBENCH_SHA256` pins the expected checksum (empty: not pinned). |
+| Checksum | The SHA-256 of a new download is stored next to it. A reused download is checked against it, and against the URL it came from, before it is unpacked; a mismatch fails the pod. `CLICKBENCH_SHA256` pins the expected checksum (empty: not pinned). Hashing the 16 GB file takes about 1.5 minutes, so a full check is recorded in `hits.tsv.gz.verified`; while checksum, size and mtime are unchanged, a reuse skips hashing. A changed size or mtime (truncated or replaced file) hashes again; `CLICKBENCH_VERIFY=full` always hashes. |
 | Row count | The unpacked file must have `CLICKBENCH_EXPECTED_ROWS` rows (99,997,497), or exactly `-xrows`. |
 | Provenance | The generator log (stored with the results) has `CLICKBENCH_SOURCE_URL`, `CLICKBENCH_SOURCE_SHA256`, `CLICKBENCH_FILE` and `CLICKBENCH_FILE_ROWS`. |
 | Parts | With several loading pods (`-nlp`), pod k of N loads `split -n l/k/N hits.tsv` (whole lines). |

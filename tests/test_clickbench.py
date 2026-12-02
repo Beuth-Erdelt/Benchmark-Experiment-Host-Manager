@@ -178,6 +178,18 @@ class ImagesTest(unittest.TestCase):
         with open(os.path.join(_EXP, 'README.md'), encoding='utf-8') as f:
             self.assertIn(f'<{url}>', f.read())
 
+    def test_verification_record(self):
+        """A reused download skips hashing only by default and only on an unchanged record."""
+        with open(os.path.join(_IMAGES, 'generator', 'Dockerfile'), encoding='utf-8') as f:
+            self.assertRegex(f.read(), r'(?m)^ENV CLICKBENCH_VERIFY=marker$')
+        with open(os.path.join(_IMAGES, 'generator', 'generator.sh'), encoding='utf-8') as f:
+            script = f.read()
+        self.assertIn("stat -c '%s %Y'", script)
+        self.assertIn('"${CLICKBENCH_VERIFY:-marker}" != "full"', script)
+        # a new download drops the old record with the old file, a failed check drops it too
+        self.assertIn('rm -f $base_raw/.complete $base_raw/hits.tsv.gz.verified', script)
+        self.assertIn('rm -f $base_raw/hits.tsv.gz.verified', script)
+
 
 class RunsTest(unittest.TestCase):
     """Run 1 and hot run as upstream."""

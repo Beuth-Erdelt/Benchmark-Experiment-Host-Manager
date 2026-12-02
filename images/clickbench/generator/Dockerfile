@@ -43,6 +43,8 @@ ENV CLICKBENCH_SHA256=""
 ENV CLICKBENCH_ROWS=0
 ENV CLICKBENCH_EXPECTED_ROWS=99997497
 ENV CLICKBENCH_WAIT_TIMEOUT=21600
+# marker: skip hashing a reused download while size and mtime match the last full check; full: always hash
+ENV CLICKBENCH_VERIFY=marker
 
 # Data storage
 ENV STORE_RAW_DATA=1

@@ -7,6 +7,9 @@
 #   /data/clickbench/tsv/hits.tsv.gz          the download
 #   /data/clickbench/tsv/hits.tsv.gz.sha256   its SHA-256 (sha256sum format)
 #   /data/clickbench/tsv/hits.tsv.gz.url      the URL it came from
+#   /data/clickbench/tsv/hits.tsv.gz.verified "<sha256> <size> <mtime> <time of check>" of the
+#                                             last full check; while size and mtime are unchanged,
+#                                             a reuse skips hashing (CLICKBENCH_VERIFY=full: always hash)
 #   /data/clickbench/tsv/.complete            marker: download complete and checked
 #   /data/clickbench/tsv/<all|rows-N>/hits.tsv       unpacked, as the loaders read it
 #   /data/clickbench/tsv/<all|rows-N>/hits.tsv.rows  its number of rows
@@ -39,6 +42,7 @@ echo "BEXHOMA_BENCHMARK_RUN:$BEXHOMA_BENCHMARK_RUN"
 echo "CLICKBENCH_URL:$CLICKBENCH_URL"
 echo "CLICKBENCH_ROWS:$CLICKBENCH_ROWS"
 echo "CLICKBENCH_SHA256 (pinned):$CLICKBENCH_SHA256"
+echo "CLICKBENCH_VERIFY:$CLICKBENCH_VERIFY"
 
 ######################## Data-job suffix for parallel-loading-job keys ########################
 # Always set by Python, even for a single loader entry — no conditional needed.
@@ -173,9 +177,11 @@ download() {
 		return 1
 	fi
 	echo "$CLICKBENCH_URL" > $staging/hits.tsv.gz.url
-	# the marker goes first, so a reader never sees a new file with an old marker
-	rm -f $base_raw/.complete
+	# the markers go first, so a reader never sees a new file with an old marker
+	rm -f $base_raw/.complete $base_raw/hits.tsv.gz.verified
 	mv -f $staging/hits.tsv.gz $staging/hits.tsv.gz.sha256 $staging/hits.tsv.gz.url $base_raw/ || { echo "FATAL: moving the download failed"; return 1; }
+	# the file was just hashed: record that check (mv keeps size and mtime)
+	write_verified "$sum"
 	touch $base_raw/.complete
 	rm -rf $staging
 	# the unpacked folders came from the old download
@@ -183,16 +189,42 @@ download() {
 	return 0
 }
 
+file_state() {
+	# size in bytes and mtime (epoch seconds) of the download
+	stat -c '%s %Y' $base_raw/hits.tsv.gz
+}
+
+write_verified() {
+	# write_verified <sha256>: record a successful full check; written aside and renamed,
+	# as pods of other experiments may read it at the same time
+	local tmp=$base_raw/.verified-${HOSTNAME:-$$}
+	echo "$1 $(file_state) $(date -u '+%Y-%m-%dT%H:%M:%SZ')" > $tmp && mv -f $tmp $base_raw/hits.tsv.gz.verified
+}
+
 verify_download() {
-	# a reused download must match the checksum stored next to it (and the pinned one)
-	echo "Verify $base_raw/hits.tsv.gz against hits.tsv.gz.sha256"
-	(cd $base_raw && time sha256sum --check --status hits.tsv.gz.sha256)
-	if [ $? -ne 0 ]; then
-		echo "FATAL: $base_raw/hits.tsv.gz does not match $base_raw/hits.tsv.gz.sha256; delete the folder or download again (-xrd)"
-		return 1
-	fi
+	# a reused download must match the checksum stored next to it (and the pinned one);
+	# hashing is skipped while the record of the last full check names the same
+	# checksum, size and mtime
 	local sum
 	sum=$(cut -d' ' -f1 $base_raw/hits.tsv.gz.sha256)
+	local verified=""
+	if [ -f $base_raw/hits.tsv.gz.verified ]; then
+		verified=$(cat $base_raw/hits.tsv.gz.verified)
+	fi
+	if [ "${CLICKBENCH_VERIFY:-marker}" != "full" ] && [ -n "$verified" ] \
+		&& [ "$(echo "$verified" | cut -d' ' -f1-3)" == "$sum $(file_state)" ]
+	then
+		echo "Verify $base_raw/hits.tsv.gz: unchanged since the full check at $(echo "$verified" | cut -d' ' -f4) (size $(echo "$verified" | cut -d' ' -f2), mtime $(echo "$verified" | cut -d' ' -f3)); no hashing"
+	else
+		echo "Verify $base_raw/hits.tsv.gz against hits.tsv.gz.sha256"
+		(cd $base_raw && time sha256sum --check --status hits.tsv.gz.sha256)
+		if [ $? -ne 0 ]; then
+			rm -f $base_raw/hits.tsv.gz.verified
+			echo "FATAL: $base_raw/hits.tsv.gz does not match $base_raw/hits.tsv.gz.sha256; delete the folder or download again (-xrd)"
+			return 1
+		fi
+		write_verified "$sum"
+	fi
 	if [ -n "$CLICKBENCH_SHA256" ] && [ "$sum" != "$CLICKBENCH_SHA256" ]; then
 		echo "FATAL: stored SHA-256 $sum differs from the pinned CLICKBENCH_SHA256 $CLICKBENCH_SHA256"
 		return 1
