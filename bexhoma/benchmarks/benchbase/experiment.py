@@ -56,7 +56,7 @@ class BenchbaseExperiment(MixedExperiment):
         self.set_experiment(volume='benchbase')
         self.set_experiment(script='Schema')
         self.set_experiment(indexing='Checks')
-        self.cluster.set_experiments_configfolder('experiments/benchbase')
+        self.set_experiments_configfolder('experiments/benchbase')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile('queries.config')
         self.set_workload(
@@ -106,4 +106,4 @@ class BenchbaseExperiment(MixedExperiment):
         """
         self.benchmark_type = benchmark
         self.storage_label = f'benchbase-{benchmark}-{self.SF}'
-        self.cluster.set_experiments_configfolder(f'experiments/benchbase/{benchmark}')
+        self.set_experiments_configfolder(f'experiments/benchbase/{benchmark}')

@@ -29,11 +29,15 @@ from kubernetes import client as k8s
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster import exec as exec_module
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster_calls import (
     CallStats, ThrottledTokenRefresh, TOKEN_EXPIRY_MARGIN_SECONDS, TOKEN_REFRESH_SECONDS,
     stored_pods, token_expiry,
 )
-from bexhoma.clusters import Kubernetes, POD_NOT_READ
+from bexhoma.cluster.queue import ClusterQueue
+from bexhoma.cluster.api import POD_NOT_READ, ClusterApi
+from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.host import HostProbe, STATIC_HOST_INFO, _field
 from bexhoma.experiments.base import ExperimentBase, MAX_FOLLOW_UP_WAITS_IN_A_ROW
 from bexhoma.parallel_steps import OrderedUpload, run_steps
@@ -48,6 +52,8 @@ _SH = next((c for c in _SH_CANDIDATES if c and os.path.isfile(c)), None)
 def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -168,41 +174,41 @@ class ReadPodTest(unittest.TestCase):
     def setUp(self) -> None:
         self.cluster = _bare_cluster()
         self.cluster.v1core = mock.Mock()
-        self.cluster.kubectl = mock.Mock(side_effect=AssertionError('no kubectl expected'))
+        self.cluster.exec.kubectl = mock.Mock(side_effect=AssertionError('no kubectl expected'))
 
     def test_status_of_a_pod(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(phase='Succeeded')
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), 'Succeeded')
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), 'Succeeded')
         self.cluster.v1core.list_namespaced_pod.assert_not_called()
 
     def test_pod_of_another_app_or_gone_counts_as_not_found(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(app='other')
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), '')
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), '')
         self.cluster.v1core.read_namespaced_pod.side_effect = ApiException(status=404)
-        self.assertEqual(self.cluster.get_pod_status('sut-0'), '')
-        self.assertEqual(self.cluster.get_pod_containers('sut-0'), [])
-        self.assertEqual(self.cluster.get_pod_restart_counts('sut-0'), {})
-        self.assertEqual(self.cluster.get_pod_waiting_reasons('sut-0'), [])
+        self.assertEqual(self.cluster.api.get_pod_status('sut-0'), '')
+        self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), [])
+        self.assertEqual(self.cluster.api.get_pod_restart_counts('sut-0'), {})
+        self.assertEqual(self.cluster.api.get_pod_waiting_reasons('sut-0'), [])
 
     def test_containers_restarts_and_waiting_reasons(self) -> None:
         self.cluster.v1core.read_namespaced_pod.return_value = _pod(
             init_containers=('init',), init_waiting=('PodInitializing',),
             waiting=(None, 'ImagePullBackOff'))
-        self.assertEqual(self.cluster.get_pod_containers('sut-0'), ['dbms', 'monitor', 'init'])
-        self.assertEqual(self.cluster.get_pod_restart_counts('sut-0'), {'dbms': 0, 'monitor': 2})
-        self.assertEqual(self.cluster.get_pod_waiting_reasons('sut-0'), ['PodInitializing', 'ImagePullBackOff'])
+        self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), ['dbms', 'monitor', 'init'])
+        self.assertEqual(self.cluster.api.get_pod_restart_counts('sut-0'), {'dbms': 0, 'monitor': 2})
+        self.assertEqual(self.cluster.api.get_pod_waiting_reasons('sut-0'), ['PodInitializing', 'ImagePullBackOff'])
 
     def test_falls_back_to_kubectl_when_the_api_keeps_failing(self) -> None:
         self.cluster.v1core.read_namespaced_pod.side_effect = ApiException(status=500)
         self.cluster.cluster_access = mock.Mock()
-        self.cluster.kubectl = mock.Mock(side_effect=['dbms', ''])
+        self.cluster.exec.kubectl = mock.Mock(side_effect=['dbms', ''])
         with mock.patch('builtins.print'):
-            self.assertEqual(self.cluster.get_pod_containers('sut-0'), ['dbms'])
+            self.assertEqual(self.cluster.api.get_pod_containers('sut-0'), ['dbms'])
         self.assertEqual(self.cluster.v1core.read_namespaced_pod.call_count, 3)
 
     def test_without_api_client_nothing_is_read(self) -> None:
         cluster = _bare_cluster()
-        self.assertIs(cluster._read_pod('sut-0'), POD_NOT_READ)
+        self.assertIs(cluster.api._read_pod('sut-0'), POD_NOT_READ)
 
 
 class StatefulSetPodsTest(unittest.TestCase):
@@ -220,20 +226,20 @@ class StatefulSetPodsTest(unittest.TestCase):
             _pod(name=name) for name in ('yb-tserver-10', 'yb-tserver-2', 'yb-tserver-0', 'yb-tserver-x')])
 
     def test_pods_by_the_stateful_sets_selector_in_ordinal_order(self) -> None:
-        self.assertEqual(self.cluster.get_stateful_set_pods('yb-tserver'),
+        self.assertEqual(self.cluster.api.get_stateful_set_pods('yb-tserver'),
                          ['yb-tserver-0', 'yb-tserver-2', 'yb-tserver-10'])
         self.assertEqual(self.cluster.v1core.list_namespaced_pod.call_args.kwargs['label_selector'],
                          'app=yb-tserver,release=yb')
 
     def test_missing_stateful_set_gives_no_pods(self) -> None:
         self.cluster.v1apps.read_namespaced_stateful_set.side_effect = ApiException(status=404)
-        self.assertEqual(self.cluster.get_stateful_set_pods('yb-tserver'), [])
-        self.assertEqual(self.cluster.get_stateful_set_pods(''), [])
+        self.assertEqual(self.cluster.api.get_stateful_set_pods('yb-tserver'), [])
+        self.assertEqual(self.cluster.api.get_stateful_set_pods(''), [])
 
     def test_worker_pods_use_the_components_own_stateful_set(self) -> None:
         from bexhoma.configurations.base import SutConfiguration
         cluster = mock.Mock()
-        cluster.get_stateful_set_pods.side_effect = lambda name: [f'{name}-0']
+        cluster.api.get_stateful_set_pods.side_effect = lambda name: [f'{name}-0']
         config = SimpleNamespace(
             statefulset_name='yb-tserver', experiment=SimpleNamespace(cluster=cluster),
             deployment_infos={'statefulset': {'yb-tserver': {'name': 'yb-tserver'},
@@ -272,41 +278,41 @@ class ExecApiTest(unittest.TestCase):
     def setUp(self) -> None:
         self.cluster = _bare_cluster()
         self.cluster.v1exec = mock.Mock()
-        self.cluster.execute_command_in_pod = mock.Mock(return_value=('', 'from kubectl', ''))
+        self.cluster.exec.execute_command_in_pod = mock.Mock(return_value=('', 'from kubectl', ''))
 
     def test_runs_the_command_without_a_local_shell(self) -> None:
         stream = _FakeStream(stdout='9\t/etc\n', stderr='warning\n')
-        with mock.patch.object(clusters, 'kubernetes_stream', return_value=stream) as run:
-            result = self.cluster.execute_command_in_pod_api("du -Ls /etc | awk '{print $1}'", pod='p', container='dbms')
+        with mock.patch.object(exec_module, 'kubernetes_stream', return_value=stream) as run:
+            result = self.cluster.exec.execute_command_in_pod_api("du -Ls /etc | awk '{print $1}'", pod='p', container='dbms')
         self.assertEqual(result, ('', '9\t/etc\n', 'warning\n'))
         self.assertEqual(run.call_args.kwargs['command'], ['sh', '-c', "du -Ls /etc | awk '{print $1}'"])
         self.assertEqual(run.call_args.kwargs['container'], 'dbms')
         self.assertTrue(stream.closed)
-        self.cluster.execute_command_in_pod.assert_not_called()
+        self.cluster.exec.execute_command_in_pod.assert_not_called()
 
     def test_falls_back_to_kubectl_on_any_failure(self) -> None:
         failures = [ApiException(status=0, reason='Handshake status 404 Not Found'),
                     ConnectionResetError('reset'), _FakeStream(still_open=True)]
         for failure in failures:
             side_effect = failure if isinstance(failure, Exception) else None
-            with mock.patch.object(clusters, 'kubernetes_stream', side_effect=side_effect,
+            with mock.patch.object(exec_module, 'kubernetes_stream', side_effect=side_effect,
                                    return_value=failure):
-                self.assertEqual(self.cluster.execute_command_in_pod_api('uname -r', pod='p'),
+                self.assertEqual(self.cluster.exec.execute_command_in_pod_api('uname -r', pod='p'),
                                  ('', 'from kubectl', ''))
-        self.assertEqual(self.cluster.execute_command_in_pod.call_count, 3)
+        self.assertEqual(self.cluster.exec.execute_command_in_pod.call_count, 3)
 
     def test_renews_a_rejected_token_once(self) -> None:
         self.cluster.cluster_access = mock.Mock()
         rejected = ApiException(status=0, reason='Handshake status 401 Unauthorized')
-        with mock.patch.object(clusters, 'kubernetes_stream',
+        with mock.patch.object(exec_module, 'kubernetes_stream',
                                side_effect=[rejected, _FakeStream(stdout='ok')]), \
                 mock.patch('builtins.print'):
-            self.assertEqual(self.cluster.execute_command_in_pod_api('uname -r', pod='p'), ('', 'ok', ''))
+            self.assertEqual(self.cluster.exec.execute_command_in_pod_api('uname -r', pod='p'), ('', 'ok', ''))
         self.cluster.cluster_access.assert_called_once_with()
 
     def test_without_client_kubectl_runs_it(self) -> None:
         self.cluster.v1exec = None
-        self.assertEqual(self.cluster.execute_command_in_pod_api('uname -r', pod='p'), ('', 'from kubectl', ''))
+        self.assertEqual(self.cluster.exec.execute_command_in_pod_api('uname -r', pod='p'), ('', 'from kubectl', ''))
 
     def test_execs_at_the_same_time_use_different_clients(self) -> None:
         self.cluster._new_api_client = mock.Mock()
@@ -317,26 +323,26 @@ class ExecApiTest(unittest.TestCase):
             used.append(method)     # connect_get_namespaced_pod_exec of the client in use
             barrier.wait()          # all three execs are open at the same time
             return _FakeStream(stdout='ok')
-        with mock.patch.object(clusters, 'kubernetes_stream', side_effect=stream), \
+        with mock.patch.object(exec_module, 'kubernetes_stream', side_effect=stream), \
                 mock.patch.object(clusters.kubernetes_client, 'CoreV1Api', side_effect=lambda api_client: mock.Mock()):
-            results = run_steps([lambda: self.cluster.execute_command_in_pod_api('uname -r', pod='p')] * 3, max_workers=3)
+            results = run_steps([lambda: self.cluster.exec.execute_command_in_pod_api('uname -r', pod='p')] * 3, max_workers=3)
             self.assertEqual(results, [('', 'ok', '')] * 3)
             self.assertEqual(len({id(method) for method in used}), 3)
             self.assertIn(self.cluster.v1exec.connect_get_namespaced_pod_exec, used)
             # given back and reused: no further clients for later execs
             used.clear()
             barrier.reset()
-            run_steps([lambda: self.cluster.execute_command_in_pod_api('uname -r', pod='p')] * 3, max_workers=3)
+            run_steps([lambda: self.cluster.exec.execute_command_in_pod_api('uname -r', pod='p')] * 3, max_workers=3)
         self.assertEqual(self.cluster._new_api_client.call_count, 2)
 
     def test_renewed_access_drops_the_old_clients(self) -> None:
-        old = self.cluster._take_exec_client()
+        old = self.cluster.exec._take_exec_client()
         self.cluster.v1exec = mock.Mock()       # what cluster_access() does
-        self.cluster._return_exec_client(old)
-        self.assertIs(self.cluster._take_exec_client(), self.cluster.v1exec)
+        self.cluster.exec._return_exec_client(old)
+        self.assertIs(self.cluster.exec._take_exec_client(), self.cluster.v1exec)
         self.cluster._new_api_client = mock.Mock()
         with mock.patch.object(clusters.kubernetes_client, 'CoreV1Api', return_value='new client'):
-            self.assertEqual(self.cluster._take_exec_client(), 'new client')
+            self.assertEqual(self.cluster.exec._take_exec_client(), 'new client')
 
 
 def _probe(outputs: dict, pod_object=None):
@@ -350,8 +356,8 @@ def _probe(outputs: dict, pod_object=None):
                 return '', stdout, ''
         return '', '', ''
 
-    cluster = SimpleNamespace(_read_pod=lambda pod: pod_object if pod_object is not None else POD_NOT_READ,
-                              kubectl=mock.Mock(return_value=''))
+    cluster = SimpleNamespace(api=SimpleNamespace(_read_pod=lambda pod: pod_object if pod_object is not None else POD_NOT_READ),
+                              exec=SimpleNamespace(kubectl=mock.Mock(return_value='')))
     config = SimpleNamespace(
         logger=mock.Mock(), pod_sut='sut-0', execute_command_in_pod_sut=run,
         experiment=SimpleNamespace(cluster=cluster), sut_startup_args=['-c', 'x'],
@@ -438,7 +444,7 @@ class HostProbeTest(unittest.TestCase):
     def test_node_from_kubectl(self) -> None:
         """Without the API object the node comes from kubectl; unreadable output is unknown (#1003)."""
         probe, _ = _probe({})
-        kubectl = probe._config.experiment.cluster.kubectl
+        kubectl = probe._config.experiment.cluster.exec.kubectl
         kubectl.return_value = '{"metadata": {"name": "sut-0"}, "spec": {"nodeName": "cl-worker3"}}'
         self.assertEqual(probe.get_host_node(), 'cl-worker3')
         kubectl.return_value = '{"metadata": {"name": "sut-1"}, "spec": {"nodeName": "cl-worker3"}}'
@@ -494,7 +500,7 @@ class HostProbeTest(unittest.TestCase):
         probe._config.configuration = 'PostgreSQL-1'
         probe._config.code = '42'
         probe._config.deployment_infos['deployment']['sut']['pvc'] = ['pvc-1']
-        probe._config.experiment.cluster.get_pods = mock.Mock(return_value=['sut-0'])
+        probe._config.experiment.cluster.api.get_pods = mock.Mock(return_value=['sut-0'])
         probe._config.experiment.cluster.label_pvc = mock.Mock(return_value=True)
         with mock.patch('builtins.print'):
             probe.check_volumes(measured={'sut-0': ('100G', '55G')})
@@ -506,7 +512,7 @@ class HostProbeTest(unittest.TestCase):
     def test_restarts_from_already_read_counts(self) -> None:
         probe, _ = _probe({})
         self.assertEqual(probe.get_host_restarts('sut-0', counts={'dbms': 1, 'monitor': 0}), '1 0')
-        probe._config.experiment.cluster.kubectl.assert_not_called()
+        probe._config.experiment.cluster.exec.kubectl.assert_not_called()
 
 
 class UploadTest(unittest.TestCase):
@@ -521,8 +527,8 @@ class UploadTest(unittest.TestCase):
             self.execs.append(command)
             return '', self.exec_stdout if 'UPLOAD_OK' in command else '', ''
 
-        self.cluster.execute_command_in_pod = execute
-        self.cluster.kubectl = mock.Mock(return_value='')
+        self.cluster.exec.execute_command_in_pod = execute
+        self.cluster.exec.kubectl = mock.Mock(return_value='')
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.files = []
@@ -533,8 +539,8 @@ class UploadTest(unittest.TestCase):
             self.files.append(path)
 
     def test_single_file_creates_the_directory_once_and_checks_the_rename(self) -> None:
-        self.cluster.upload_file('/results/42/a', self.files[0], pod='dash')
-        self.cluster.upload_file('/results/42/b', self.files[1], pod='dash')
+        self.cluster.exec.upload_file('/results/42/a', self.files[0], pod='dash')
+        self.cluster.exec.upload_file('/results/42/b', self.files[1], pod='dash')
         self.assertEqual(self.execs, [
             "mkdir -p '/results/42'",
             "mv '/results/42/a.uploadtmp' '/results/42/a' && test -s '/results/42/a' && echo UPLOAD_OK",
@@ -544,13 +550,13 @@ class UploadTest(unittest.TestCase):
     def test_single_file_retry_creates_the_directory_again(self) -> None:
         self.exec_stdout = ''
         with mock.patch('builtins.print'), self.assertRaises(RuntimeError):
-            self.cluster.upload_file('/results/42/a', self.files[0], pod='dash', max_retries=2)
+            self.cluster.exec.upload_file('/results/42/a', self.files[0], pod='dash', max_retries=2)
         self.assertEqual(sum(command.startswith('mkdir') for command in self.execs), 2)
 
     def test_several_files_in_one_copy_and_one_exec(self) -> None:
-        self.cluster.upload_files(self.files, '/results/42', pod='dash')
-        self.assertEqual(self.cluster.kubectl.call_count, 1)
-        copy = self.cluster.kubectl.call_args.args[0]
+        self.cluster.exec.upload_files(self.files, '/results/42', pod='dash')
+        self.assertEqual(self.cluster.exec.kubectl.call_count, 1)
+        copy = self.cluster.exec.kubectl.call_args.args[0]
         self.assertIn(':/results/42/.upload-', copy)
         self.assertEqual(len(self.execs), 2)       # mkdir, then rename + check
         command = self.execs[1]
@@ -564,13 +570,13 @@ class UploadTest(unittest.TestCase):
     def test_several_files_failed_attempt_is_cleaned_up_and_repeated(self) -> None:
         self.exec_stdout = ''
         with mock.patch('builtins.print'), self.assertRaises(RuntimeError):
-            self.cluster.upload_files(self.files, '/results/42', pod='dash', max_retries=2)
-        self.assertEqual(self.cluster.kubectl.call_count, 2)
+            self.cluster.exec.upload_files(self.files, '/results/42', pod='dash', max_retries=2)
+        self.assertEqual(self.cluster.exec.kubectl.call_count, 2)
         self.assertEqual(sum(command.startswith("rm -rf '/results/42/.upload-") for command in self.execs), 2)
 
     def test_missing_local_file_raises_like_upload_file(self) -> None:
         with self.assertRaises(RuntimeError):
-            self.cluster.upload_files([self.files[0], os.path.join(self.tmp.name, 'missing')], '/results/42', pod='dash')
+            self.cluster.exec.upload_files([self.files[0], os.path.join(self.tmp.name, 'missing')], '/results/42', pod='dash')
 
 
 class RedisTest(unittest.TestCase):
@@ -578,30 +584,31 @@ class RedisTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.cluster = _bare_cluster()
-        self.cluster.get_pods = mock.Mock(return_value=['redis-0'])
-        self.cluster.execute_command_in_pod_api = mock.Mock(return_value=('', 'OK\n', ''))
-        self.cluster.execute_command_in_pod = mock.Mock(return_value=('', 'OK\n', ''))
+        self.cluster.api.get_pods = mock.Mock(return_value=['redis-0'])
+        self.cluster.exec.execute_command_in_pod_api = mock.Mock(return_value=('', 'OK\n', ''))
+        self.cluster.exec.execute_command_in_pod = mock.Mock(return_value=('', 'OK\n', ''))
+        self.cluster.queue = ClusterQueue(self.cluster)
         self.values = {'q-config-1': {'SF': "1'0", 'NAME': 'a "b"'}, 'q-podcount': 2}
 
     def test_one_mset_for_all_keys(self) -> None:
-        self.cluster.set_messagequeue_values(self.values)
-        command = self.cluster.execute_command_in_pod_api.call_args.kwargs['command']
+        self.cluster.queue.set_messagequeue_values(self.values)
+        command = self.cluster.exec.execute_command_in_pod_api.call_args.kwargs['command']
         self.assertTrue(command.startswith('redis-cli mset q-config-1 '))
         self.assertTrue(command.endswith(" q-podcount '2'"))
-        self.cluster.execute_command_in_pod.assert_not_called()
+        self.cluster.exec.execute_command_in_pod.assert_not_called()
 
     def test_unconfirmed_mset_sets_every_key_on_its_own(self) -> None:
-        self.cluster.execute_command_in_pod_api.return_value = ('', '', 'error')
+        self.cluster.exec.execute_command_in_pod_api.return_value = ('', '', 'error')
         with mock.patch('builtins.print'):
-            self.cluster.set_messagequeue_values(self.values)
-        commands = [call.kwargs['command'] for call in self.cluster.execute_command_in_pod.call_args_list]
+            self.cluster.queue.set_messagequeue_values(self.values)
+        commands = [call.kwargs['command'] for call in self.cluster.exec.execute_command_in_pod.call_args_list]
         self.assertEqual(len(commands), 2)
         self.assertTrue(commands[0].startswith('redis-cli set q-config-1 '))
 
     @unittest.skipUnless(_SH, 'no sh found')
     def test_json_survives_the_quoting(self) -> None:
-        self.cluster.set_messagequeue_values({'k': self.values['q-config-1']})
-        command = self.cluster.execute_command_in_pod_api.call_args.kwargs['command']
+        self.cluster.queue.set_messagequeue_values({'k': self.values['q-config-1']})
+        command = self.cluster.exec.execute_command_in_pod_api.call_args.kwargs['command']
         argv = command.replace('redis-cli mset ', 'printf "%s\\n" ', 1)
         output = subprocess.run([_SH, '-c', argv], capture_output=True, text=True).stdout.splitlines()
         self.assertEqual(output[0], 'k')
@@ -626,19 +633,19 @@ class LoopTest(unittest.TestCase):
     def test_finished_pod_is_remembered_only_when_all_files_exist(self) -> None:
         experiment = _experiment()
         cluster = experiment.cluster
-        cluster.get_pod_containers.return_value = ['dbmsbenchmarker', '']
-        cluster.pod_log_exists.return_value = False
-        cluster.pod_description_exists.return_value = False
+        cluster.api.get_pod_containers.return_value = ['dbmsbenchmarker', '']
+        cluster.archive.pod_log_exists.return_value = False
+        cluster.archive.pod_description_exists.return_value = False
         experiment._store_finished_job_pod('job', 'pod-1')
         self.assertNotIn('pod-1', stored_pods(cluster))
-        cluster.pod_log_exists.return_value = True
-        cluster.pod_description_exists.return_value = True
+        cluster.archive.pod_log_exists.return_value = True
+        cluster.archive.pod_description_exists.return_value = True
         experiment._store_finished_job_pod('job', 'pod-1')
         self.assertIn('pod-1', stored_pods(cluster))
-        cluster.get_pod_containers.reset_mock()
+        cluster.api.get_pod_containers.reset_mock()
         experiment._store_finished_job_pod('job', 'pod-1')
-        cluster.get_pod_containers.assert_not_called()
-        cluster.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
+        cluster.api.get_pod_containers.assert_not_called()
+        cluster.archive.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
 
     def test_follow_up_waits_are_capped(self) -> None:
         experiment = _experiment()
@@ -685,8 +692,8 @@ class LoopTest(unittest.TestCase):
         experiment.benchmarks = []
         experiment.evaluator = mock.Mock()
         experiment.upload_experiment_file = mock.Mock()
-        experiment.cluster.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
-        experiment.cluster.get_pods.return_value = ['dashboard-pod']
+        experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
+        experiment.cluster.api.get_pods.return_value = ['dashboard-pod']
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         pending = []
         with mock.patch('builtins.print'):
@@ -710,7 +717,7 @@ class LoopTest(unittest.TestCase):
         experiment.evaluator = mock.Mock()
         experiment.upload_experiment_file = mock.Mock()
         experiment._record_runtime_failure = mock.Mock()
-        experiment.cluster.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
+        experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         with mock.patch('builtins.print'):
             experiment.end_benchmarking(job, config, pending_uploads=[])
@@ -798,17 +805,17 @@ class ParallelStepsTest(unittest.TestCase):
         experiment.code = '42'
         experiment.end_benchmarking = mock.Mock()
         cluster = experiment.cluster
-        cluster.get_jobs.return_value = ['job-done', 'job-running', 'job-gone']
-        cluster.get_job_pods.return_value = []
-        cluster.get_job_status.side_effect = lambda job: job == 'job-done'
-        cluster.get_job_failed.return_value = False
+        cluster.jobs.get_jobs.return_value = ['job-done', 'job-running', 'job-gone']
+        cluster.jobs.get_job_pods.return_value = []
+        cluster.jobs.get_job_status.side_effect = lambda job: job == 'job-done'
+        cluster.jobs.get_job_failed.return_value = False
         experiment._ended_jobs().add('job-gone')
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         uploads = []
         running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', uploads)
         self.assertEqual((running, incomplete, ended), (True, True, ['job-done']))
         experiment.end_benchmarking.assert_called_once_with('job-done', config, fetch_batch='batch', pending_uploads=uploads)
-        cluster.delete_job.assert_called_once_with('job-done')
+        cluster.jobs.delete_job.assert_called_once_with('job-done')
         self.assertIn('job-done', experiment._ended_jobs())
 
     def test_a_failed_job_is_ended_and_recorded_instead_of_waited_for(self) -> None:
@@ -817,15 +824,15 @@ class ParallelStepsTest(unittest.TestCase):
         experiment.end_benchmarking = mock.Mock()
         experiment._runtime_test_results = []
         cluster = experiment.cluster
-        cluster.get_jobs.return_value = ['job-failed', 'job-running']
-        cluster.get_job_pods.return_value = []
-        cluster.get_job_status.return_value = False
-        cluster.get_job_failed.side_effect = lambda job: job == 'job-failed'
+        cluster.jobs.get_jobs.return_value = ['job-failed', 'job-running']
+        cluster.jobs.get_job_pods.return_value = []
+        cluster.jobs.get_job_status.return_value = False
+        cluster.jobs.get_job_failed.side_effect = lambda job: job == 'job-failed'
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         with mock.patch('builtins.print'):
             running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', [])
         self.assertEqual((running, incomplete, ended), (True, True, ['job-failed']))
-        cluster.delete_job.assert_called_once_with('job-failed')
+        cluster.jobs.delete_job.assert_called_once_with('job-failed')
         self.assertEqual(len(experiment._runtime_test_results), 1)
         self.assertFalse(experiment._runtime_test_results[0][0])
         self.assertIn('job-failed', experiment._runtime_test_results[0][1])
@@ -839,8 +846,8 @@ class ParallelStepsTest(unittest.TestCase):
         with mock.patch('builtins.print'):
             experiment._submit_round(config, entries, '1', '3', 'key', 'batch')
         calls = config.runner.run_pod.call_args_list
-        self.assertEqual([call.kwargs['connection'] for call in calls], ['postgresql-1-1-3-1', 'postgresql-1-1-3-2'])
-        self.assertEqual(calls[1].kwargs['template_override'], 't.yml')
+        self.assertEqual([call.args[0].connection for call in calls], ['postgresql-1-1-3-1', 'postgresql-1-1-3-2'])
+        self.assertEqual(calls[1].args[0].template_override, 't.yml')
         self.assertEqual(calls[0].kwargs['fetch_batch'], 'batch')
         self.assertEqual(experiment._benchmark_rounds_starting['PostgreSQL-1'][0], 'key')
 

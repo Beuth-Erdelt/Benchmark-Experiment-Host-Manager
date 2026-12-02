@@ -86,7 +86,7 @@ def _pod_status_counts(pods: list) -> dict:
 
 
 def _job_is_complete(job) -> bool:
-    """Return whether a bulk-fetched Job's completions target has been reached (mirrors ``Kubernetes.get_job_status``)."""
+    """Return whether a bulk-fetched Job's completions target has been reached (mirrors ``ClusterJobs.get_job_status``)."""
     status = job.status
     spec = job.spec
     if status.succeeded is not None and spec.completions is not None and spec.completions <= status.succeeded:
@@ -178,17 +178,17 @@ def _stop(args) -> None:
     cluster = _cluster(args)
     if args.experiment is None:
         connection = args.connection if args.connection is not None else ''
-        cluster.stop_sut(configuration=connection)
-        cluster.stop_monitoring(configuration=connection)
-        cluster.stop_loading()
-        cluster.stop_benchmarker(configuration=connection)
+        cluster.components.stop_sut(configuration=connection)
+        cluster.components.stop_monitoring(configuration=connection)
+        cluster.components.stop_loading()
+        cluster.components.stop_benchmarker(configuration=connection)
         return
     experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
     experiment.stop_sut()
     experiment.stop_monitoring()
     experiment.stop_loading()
     experiment.stop_benchmarker()
-    cluster.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
+    cluster.exec.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
     # "all" does not include Secrets (TLS material of the SUTs)
     cluster.delete_secrets('experiment='+args.experiment+',component=tls')
 
@@ -261,20 +261,20 @@ def _dashboard(args) -> None:
     """Start or shut down the dashboard, or forward its ports."""
     cluster = _cluster(args)
     if args.action == 'start':
-        cluster.start_dashboard()
+        cluster.components.start_dashboard()
     elif args.action == 'shutdown':
-        cluster.stop_dashboard()
+        cluster.components.stop_dashboard()
     else:
-        cluster.forward_dashboard_ports()
+        cluster.components.forward_dashboard_ports()
 
 
 def _messagequeue(args) -> None:
     """Start or shut down the message queue."""
     cluster = _cluster(args)
     if args.action == 'shutdown':
-        cluster.stop_messagequeue()
+        cluster.components.stop_messagequeue()
     else:
-        cluster.start_messagequeue()
+        cluster.components.start_messagequeue()
 
 
 def _localdashboard(args) -> None:
@@ -310,9 +310,9 @@ def _localresults(args) -> None:
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
     cluster = _cluster(args)
-    dashboard_name = cluster.get_dashboard_pod_name()
+    dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
+        stdin, stdout, stderr = cluster.exec.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
         print(stdout)
 
 
@@ -326,7 +326,7 @@ def _jupyter(args) -> None:
 def _master(args) -> None:
     """Forward the port of a SUT."""
     cluster = _cluster(args)
-    cluster.forward_sut_port(experiment=args.experiment, configuration=args.connection)
+    cluster.components.forward_sut_port(experiment=args.experiment, configuration=args.connection)
 
 
 def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
@@ -335,7 +335,7 @@ def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
     if dashboard_pods:
         print(f"Dashboard: {dashboard_pods[0].status.phase}")
         # get cluster monitoring Prometheus
-        if cluster.is_monitoring_healthy():
+        if cluster.components.is_monitoring_healthy():
             print("Cluster Prometheus: {}".format("Running"))
         else:
             print("Cluster Prometheus: {}".format("Not running"))
@@ -526,16 +526,16 @@ def _status(args) -> None:
     # single bulk fetch per resource kind: every Pod and PVC is read once
     # here and then filtered/grouped in memory below, instead of issuing
     # one Kubernetes API call per pod/pvc/component/configuration
-    all_pods = cluster.list_pods_full(app=app)
-    all_pvcs = cluster.list_pvcs_full(app=app)
+    all_pods = cluster.api.list_pods_full(app=app)
+    all_pvcs = cluster.api.list_pvcs_full(app=app)
     listed = None
     all_jobs = None
     if args.verbose:
         listed = SimpleNamespace(
-            deployments=cluster.list_deployments_full(app=app),
-            stateful_sets=cluster.list_stateful_sets_full(app=app),
-            services=cluster.list_services_full(app=app))
-        all_jobs = cluster.list_jobs_full(app=app)
+            deployments=cluster.api.list_deployments_full(app=app),
+            stateful_sets=cluster.api.list_stateful_sets_full(app=app),
+            services=cluster.api.list_services_full(app=app))
+        all_jobs = cluster.api.list_jobs_full(app=app)
     _print_cluster_components(cluster, all_pods, all_pvcs)
     _print_volume_table(_storage_volumes(all_pvcs), 'Volumes')
     # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)

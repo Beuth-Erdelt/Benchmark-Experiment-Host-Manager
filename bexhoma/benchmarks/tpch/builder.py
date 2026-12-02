@@ -255,8 +255,6 @@ def build_experiment(spec: dict, spec_path: str) -> TpchExperiment:
     cluster = _build_cluster(spec.get('cluster', {}) or {})
 
     code = experiment_cfg.get('code')
-    if code is None:
-        code = cluster.code
     SF = resolve_scaling_factor(cluster, code, mode, experiment_cfg.get('scaling_factor', 1))
 
     experiment = TpchExperiment(

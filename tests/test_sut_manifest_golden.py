@@ -316,7 +316,7 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
         def get_pvc_labels(*args, **kwargs):
             return [dict(labels) for labels in cluster.answers.get('get_pvc_labels', [])]
 
-        cluster.get_pvc_storage_class = record('get_pvc_storage_class',
+        cluster.api.get_pvc_storage_class = record('get_pvc_storage_class',
                                                lambda *a, **kw: cluster.answers.get('storage_class'))
         def apply_secret(body):
             # the certificate is new every time: name, labels and keys only
@@ -325,11 +325,11 @@ class SutManifestGoldenTest(naming.SutManifestPerRunTest):
 
         cluster.apply_secret = apply_secret
         cluster.delete_secret = record('delete_secret', lambda name: True)
-        cluster.get_pvc = record('get_pvc', get_pvc)
-        cluster.get_pvc_labels = record('get_pvc_labels', get_pvc_labels)
-        cluster.pvc_exists = record('pvc_exists', pvc_exists)
+        cluster.api.get_pvc = record('get_pvc', get_pvc)
+        cluster.api.get_pvc_labels = record('get_pvc_labels', get_pvc_labels)
+        cluster.api.pvc_exists = record('pvc_exists', pvc_exists)
         cluster.delete_pvc = record('delete_pvc', delete_pvc)
-        cluster.get_deployments = record('get_deployments', lambda *a, **kw: self.already_running_deployments)
+        cluster.api.get_deployments = record('get_deployments', lambda *a, **kw: self.already_running_deployments)
         cluster.create_object_from_file = record('create_object_from_file', self.created_objects.append)
         self.cfg.wait = record('wait', lambda *a, **kw: None)
 

@@ -1,7 +1,7 @@
 {
  "calls": [
   [
-   "get_job_status",
+   "jobs.get_job_status",
    [
     ""
    ],
@@ -13,7 +13,7 @@
    }
   ],
   [
-   "get_jobs",
+   "jobs.get_jobs",
    [
     "bexhoma",
     "loading",
@@ -23,14 +23,14 @@
    {}
   ],
   [
-   "get_job_status",
+   "jobs.get_job_status",
    [
     "bexhoma-loading-postgresql-1-42-1"
    ],
    {}
   ],
   [
-   "get_job_pods",
+   "jobs.get_job_pods",
    [],
    {
     "app": "bexhoma",
@@ -41,7 +41,7 @@
    }
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",
@@ -51,14 +51,14 @@
    }
   ],
   [
-   "job_description_exists",
+   "archive.job_description_exists",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"
    }
   ],
   [
-   "store_job_description",
+   "archive.store_job_description",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"
@@ -72,14 +72,14 @@
    {}
   ],
   [
-   "delete_job",
+   "jobs.delete_job",
    [
     "bexhoma-loading-postgresql-1-42-1"
    ],
    {}
   ],
   [
-   "get_pods",
+   "api.get_pods",
    [],
    {
     "app": "bexhoma",
@@ -111,7 +111,7 @@
    {}
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",

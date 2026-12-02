@@ -63,7 +63,7 @@ class TpcdsExperiment(DbmsBenchmarkerExperiment):
         if script is None:
             script = 'SF' + str(SF) + '-index'
         self.set_experiment(volume='tpcds')
-        self.cluster.set_experiments_configfolder('experiments/tpcds')
+        self.set_experiments_configfolder('experiments/tpcds')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile(queryfile)
         self.set_additional_labels(SF=SF)

@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
 __all__ = []
@@ -16,6 +18,8 @@ __all__ = []
 def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.logger = mock.Mock()
     return cluster
@@ -62,9 +66,9 @@ class DownloadFolderTest(unittest.TestCase):
         os.makedirs(self.local)
         with open(os.path.join(self.local, 'query_1_execution.csv'), 'w') as f:
             f.write('stale')
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec()), \
-                mock.patch.object(self.cluster, 'download_file', side_effect=download_file):
-            result = self.cluster.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec()), \
+                mock.patch.object(self.cluster.exec, 'download_file', side_effect=download_file):
+            result = self.cluster.exec.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
 
         self.assertEqual(result, 'copied')
         self.assertEqual(self.commands[0], 'test -d /results/1791653201 || echo BEXHOMA_FOLDER_MISSING')
@@ -84,9 +88,9 @@ class DownloadFolderTest(unittest.TestCase):
             self.commands.append(command)
             return "", "BEXHOMA_FOLDER_MISSING\n", ""
         download_file = mock.Mock()
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=execute_command_in_pod), \
-                mock.patch.object(self.cluster, 'download_file', download_file):
-            result = self.cluster.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=execute_command_in_pod), \
+                mock.patch.object(self.cluster.exec, 'download_file', download_file):
+            result = self.cluster.exec.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
         self.assertEqual(result, '')
         self.assertEqual(len(self.commands), 1)
         download_file.assert_not_called()
@@ -96,26 +100,26 @@ class DownloadFolderTest(unittest.TestCase):
         def download_file(filename_remote, filename_local, pod, container='dashboard', max_retries=3):
             _write_archive(filename_local, {'a.csv': 'a'})
             return 'copied'
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec()), \
-                mock.patch.object(self.cluster, 'download_file', side_effect=download_file):
-            result = self.cluster.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec()), \
+                mock.patch.object(self.cluster.exec, 'download_file', side_effect=download_file):
+            result = self.cluster.exec.download_folder('/results/1791653201/.', self.local, pod='dashboard-pod')
         self.assertEqual(result, 'copied')
 
     def test_failed_copy_still_removes_remote_archive(self):
         def download_file(filename_remote, filename_local, pod, container='dashboard', max_retries=3):
             raise RuntimeError('download_file failed after 3 attempts')
 
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec()), \
-                mock.patch.object(self.cluster, 'download_file', side_effect=download_file):
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec()), \
+                mock.patch.object(self.cluster.exec, 'download_file', side_effect=download_file):
             with self.assertRaises(RuntimeError):
-                self.cluster.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
+                self.cluster.exec.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
         self.assertEqual(self.commands[-1], 'rm -f /tmp/bexhoma-download-1791653201.tar.gz')
 
     def test_falls_back_to_plain_copy_when_packing_fails(self):
         download_file = mock.Mock(return_value='copied')
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec(ok=False)), \
-                mock.patch.object(self.cluster, 'download_file', download_file):
-            result = self.cluster.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec(ok=False)), \
+                mock.patch.object(self.cluster.exec, 'download_file', download_file):
+            result = self.cluster.exec.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
         self.assertEqual(result, 'copied')
         download_file.assert_called_once_with(
             filename_remote='/results/1791653201/.', filename_local=self.local,
@@ -123,11 +127,11 @@ class DownloadFolderTest(unittest.TestCase):
 
     def test_packing_timeout_raises_without_fallback(self):
         download_file = mock.Mock(return_value='copied')
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec(ok=False)), \
-                mock.patch.object(self.cluster, 'download_file', download_file), \
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec(ok=False)), \
+                mock.patch.object(self.cluster.exec, 'download_file', download_file), \
                 mock.patch('bexhoma.clusters.time.monotonic', side_effect=[0, 600]):
             with self.assertRaises(RuntimeError):
-                self.cluster.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
+                self.cluster.exec.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
         download_file.assert_not_called()
         self.assertEqual(self.commands[-1], 'rm -f /tmp/bexhoma-download-1791653201.tar.gz')
 
@@ -139,10 +143,10 @@ class DownloadFolderTest(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(b'x'))
             return 'copied'
 
-        with mock.patch.object(self.cluster, 'execute_command_in_pod', side_effect=self._exec()), \
-                mock.patch.object(self.cluster, 'download_file', side_effect=download_file):
+        with mock.patch.object(self.cluster.exec, 'execute_command_in_pod', side_effect=self._exec()), \
+                mock.patch.object(self.cluster.exec, 'download_file', side_effect=download_file):
             with self.assertRaises(Exception):
-                self.cluster.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
+                self.cluster.exec.download_folder('/results/1791653201', self.local, pod='dashboard-pod')
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, 'escape.txt')))
 
 

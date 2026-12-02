@@ -8,6 +8,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.loading import LoadingCoordinator, loading_script_errors
 from bexhoma.experiments.base import LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES, ExperimentBase
@@ -273,10 +275,10 @@ class LoadStatusTest(unittest.TestCase):
         cfg = SimpleNamespace(sut_restarts_at_loading_start=1, loading_failed=[],
                               experiment=SimpleNamespace(cluster=cluster))
         coordinator = LoadingCoordinator(cfg)
-        cluster.get_pod_restart_counts.return_value = {'dbms': 1}
+        cluster.api.get_pod_restart_counts.return_value = {'dbms': 1}
         coordinator.check_sut_restarts_during_loading('pod')
         self.assertEqual(cfg.loading_failed, [])
-        cluster.get_pod_restart_counts.return_value = {'dbms': 2, 'exporter': 1}
+        cluster.api.get_pod_restart_counts.return_value = {'dbms': 2, 'exporter': 1}
         coordinator.check_sut_restarts_during_loading('pod')
         self.assertEqual(cfg.loading_failed, ['SUT restarted 2 times during loading'])
         cfg.sut_restarts_at_loading_start = None
@@ -397,9 +399,9 @@ class LoadDurabilityTest(unittest.TestCase):
 
     def test_conflict_ends_loading_before_it_starts(self) -> None:
         cluster = mock.Mock()
-        cluster.get_pods.return_value = ['sut-pod']
-        cluster.get_pod_status.return_value = 'Running'
-        cluster.get_pod_restart_counts.return_value = {}
+        cluster.api.get_pods.return_value = ['sut-pod']
+        cluster.api.get_pod_status.return_value = 'Running'
+        cluster.api.get_pod_restart_counts.return_value = {}
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1', load_durability='unsafe',
             experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
@@ -419,10 +421,10 @@ class LoadDurabilityTest(unittest.TestCase):
 
     def _coordinator(self, uid_now: str, uid_first: str):
         cluster = mock.Mock()
-        cluster.get_pods.return_value = ['sut-pod']
-        cluster.get_pod_status.return_value = 'Running'
-        cluster.get_pod_restart_counts.return_value = {}
-        cluster.get_pod_uid.return_value = uid_now
+        cluster.api.get_pods.return_value = ['sut-pod']
+        cluster.api.get_pod_status.return_value = 'Running'
+        cluster.api.get_pod_restart_counts.return_value = {}
+        cluster.api.get_pod_uid.return_value = uid_now
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1',
             experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
@@ -463,7 +465,7 @@ class LoadDurabilityTest(unittest.TestCase):
         from bexhoma import sut_restarts
         coordinator, cfg = self._coordinator(uid_now='uid-new', uid_first='uid-old')
         cfg.code, cfg.num_experiment_to_apply_done = '42', 0
-        cfg.experiment.cluster.get_pod_restart_counts.return_value = {'dbms': 0, 'monitor': 0}
+        cfg.experiment.cluster.api.get_pod_restart_counts.return_value = {'dbms': 0, 'monitor': 0}
         with tempfile.TemporaryDirectory() as folder:
             cfg.experiment.result_filename_local = lambda name: os.path.join(folder, name)
             with contextlib_quiet():
@@ -507,16 +509,16 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.max_loading_minutes = None
         e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
-        e.cluster.get_jobs.return_value = ['job-1']
-        e.cluster.get_job_failed.return_value = False
-        e.cluster.get_pods.return_value = ['loader-pod-16'] if minutes_unschedulable is not None else []
+        e.cluster.jobs.get_jobs.return_value = ['job-1']
+        e.cluster.jobs.get_job_failed.return_value = False
+        e.cluster.api.get_pods.return_value = ['loader-pod-16'] if minutes_unschedulable is not None else []
         since = (self.NOW - timedelta(minutes=minutes_unschedulable or 0)).replace(tzinfo=timezone.utc)
-        e.cluster.get_pod_unschedulable.return_value = (since, message)
+        e.cluster.api.get_pod_unschedulable.return_value = (since, message)
         cfg = SimpleNamespace(configuration='DBMS-1', appname='bexhoma', code='42', loading_failed_fatal='',
                               loading_started=True, loading_finished=False, loading_started_at=None)
         reason = e._loading_abort_reason(cfg, self.NOW)
         if minutes_unschedulable is not None:
-            e.cluster.get_pods.assert_called_once_with(app='bexhoma', component='loading', experiment='42',
+            e.cluster.api.get_pods.assert_called_once_with(app='bexhoma', component='loading', experiment='42',
                                                        configuration='DBMS-1', status='Pending')
         return reason
 
@@ -536,9 +538,9 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.max_loading_minutes = None
         e.max_loading_idle_minutes = 0
         e.cluster = mock.Mock()
-        e.cluster.get_jobs.return_value = []
-        e.cluster.get_pods.return_value = ['loader-pod-1']   # e.g. pulling its image
-        e.cluster.get_pod_unschedulable.return_value = None
+        e.cluster.jobs.get_jobs.return_value = []
+        e.cluster.api.get_pods.return_value = ['loader-pod-1']   # e.g. pulling its image
+        e.cluster.api.get_pod_unschedulable.return_value = None
         cfg = SimpleNamespace(configuration='DBMS-1', appname='bexhoma', code='42', loading_failed_fatal='',
                               loading_started=True, loading_finished=False, loading_started_at=None)
         self.assertIsNone(e._loading_abort_reason(cfg, self.NOW))
@@ -546,19 +548,21 @@ class UnschedulableLoaderTest(unittest.TestCase):
     def test_cluster_reads_the_pod_scheduled_condition(self) -> None:
         from bexhoma.clusters import Kubernetes
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         since = datetime(2026, 11, 23, 11, 0, tzinfo=timezone.utc)
         unschedulable = SimpleNamespace(type='PodScheduled', status='False', reason='Unschedulable',
                                         last_transition_time=since, message='Too many pods')
         pod = SimpleNamespace(status=SimpleNamespace(conditions=[unschedulable]))
-        with mock.patch.object(Kubernetes, '_read_pod', return_value=pod):
-            self.assertEqual(cluster.get_pod_unschedulable('p'), (since, 'Too many pods'))
+        with mock.patch.object(ClusterApi, '_read_pod', return_value=pod):
+            self.assertEqual(cluster.api.get_pod_unschedulable('p'), (since, 'Too many pods'))
         scheduled = SimpleNamespace(type='PodScheduled', status='True', reason=None,
                                     last_transition_time=since, message=None)
         pod.status.conditions = [scheduled]
-        with mock.patch.object(Kubernetes, '_read_pod', return_value=pod):
-            self.assertIsNone(cluster.get_pod_unschedulable('p'))
-        with mock.patch.object(Kubernetes, '_read_pod', return_value=None):
-            self.assertIsNone(cluster.get_pod_unschedulable('p'))
+        with mock.patch.object(ClusterApi, '_read_pod', return_value=pod):
+            self.assertIsNone(cluster.api.get_pod_unschedulable('p'))
+        with mock.patch.object(ClusterApi, '_read_pod', return_value=None):
+            self.assertIsNone(cluster.api.get_pod_unschedulable('p'))
 
 
 if __name__ == '__main__':

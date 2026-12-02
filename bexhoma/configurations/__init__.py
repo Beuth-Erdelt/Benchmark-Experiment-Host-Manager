@@ -14,7 +14,7 @@ from .base import SutConfiguration
 from .benchmarking import BenchmarkRunner
 from .host import HostProbe
 from .lifecycle import LifecycleManager
-from .loading import LoadingCoordinator, load_data_asynch
+from .loading import LoadingCoordinator, LoadTask, load_data_asynch
 from .manifest import ManifestBuilder, ensure_arg_pairs, find_workloads, patch_container
 from .metrics import MetricsCollector
 from .status import ComponentStatus
@@ -29,6 +29,7 @@ __all__ = [
     'HostProbe',
     'LifecycleManager',
     'LoadingCoordinator',
+    'LoadTask',
     'BenchmarkRunner',
     'MetricsCollector',
     'ManifestBuilder',

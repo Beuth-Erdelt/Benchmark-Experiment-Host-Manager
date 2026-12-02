@@ -1,0 +1,26 @@
+calls:
+- prepare_init_dbms ['initschema-tpch.sql', 'restoredurability-unsafe.sh']
+printed:
+- '<configuration>: connect to pod sut-pod to load scripts'
+- '<configuration>: start asynch loading scripts of type schema'
+- '<configuration>: runs scripts [''initschema-tpch.sql'', ''restoredurability-unsafe.sh'']'
+commands:
+- kubectl label pods sut-pod --overwrite  schema=False num_tenants=2 time_loading_start=1796126400 loading_phase_start=1796126400 num_tenants_ready=0 errors_schema=0
+- kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( psql -U postgres -d postgres < /tmp/0-initschema-tpch.sql ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+- kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( if [ -f /tmp/0-restoredurability-unsafe.sh ]; then sh -e /tmp/0-restoredurability-unsafe.sh; else exit 0; fi ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+- kubectl get pod sut-pod -o jsonpath="{.metadata.labels}"
+- kubectl label pods sut-pod --overwrite  num_tenants_ready=1 time_schema=0 time_loading_end=1796126400 errors_schema=2 time_0=0
+- kubectl label pods sut-pod --overwrite  schema=False num_tenants=2
+- kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( psql -U postgres -d postgres < /tmp/1-initschema-tpch.sql ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+- kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( if [ -f /tmp/1-restoredurability-unsafe.sh ]; then sh -e /tmp/1-restoredurability-unsafe.sh; else exit 0; fi ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+- kubectl get pod sut-pod -o jsonpath="{.metadata.labels}"
+- kubectl label pods sut-pod --overwrite  num_tenants_ready=2 time_schema=0 time_loading_end=1796126400 errors_schema=2 schema=True time_loading=0 time_1=0
+thread_failures: []
+loading:
+  loading_started: true
+  loading_skipped:
+  - missing.sql
+  loading_expected:
+  - initschema-tpch.sql
+  - restoredurability-unsafe.sh
+  pod_sut: sut-pod
