@@ -337,12 +337,13 @@ usage: tpch.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-               [-et EXPERIMENT_TIMEOUT] [-lt LOADING_TIMEOUT] [-nc NUM_CONFIG]
+               [-et EXPERIMENT_TIMEOUT] [-lt LOADING_TIMEOUT]
+               [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
                [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
-               [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR]
-               [-t TIMEOUT] [-lr LIMIT_RAM] [-lc LIMIT_CPU] [-rr REQUEST_RAM]
+               [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR] [-t TIMEOUT]
+               [-lr LIMIT_RAM] [-lc LIMIT_CPU] [-rr REQUEST_RAM]
                [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
                [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
                [-rss REQUEST_STORAGE_SIZE] [-rsr] [-rsrp]
@@ -357,6 +358,7 @@ usage: tpch.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-xdim {replicated,distributed}] [-xrcp] [-xrd] [-xshq]
                [-xrs NUM_REFRESH_STREAMS] [-xrso NUM_REFRESH_STREAM_OFFSET]
                [-xaq ACTIVE_QUERIES] [-xdfe] [-xve] [-xse]
+               [-xrw RECONNECT_WAIT]
                {profiling,run,start,load,empty,summary}
 
 Run TPC-H benchmark queries against a DBMS in Kubernetes. Data is generated on
@@ -429,6 +431,11 @@ options:
                         maximum loading duration per configuration in minutes;
                         captures diagnostics and removes the experiment when
                         exceeded (default: no limit)
+  -lit LOADING_IDLE_TIMEOUT, --loading-idle-timeout LOADING_IDLE_TIMEOUT
+                        minutes the SUT and loading pods of a configuration
+                        may stay idle (almost no CPU) before its loading is
+                        aborted; needs -m or -mc, 0 turns the check off
+                        (default: 15)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -594,6 +601,10 @@ options:
                         of each benchmark query and store the result in the
                         protocol (requires an 'explain' key in the DBMS
                         connection's JDBC config)
+  -xrw RECONNECT_WAIT, --xreconnect-wait RECONNECT_WAIT
+                        seconds the benchmarker waits for the DBMS after a
+                        broken connection before it connects again (0: no
+                        reconnect)
 ```
 
 ## Monitoring
