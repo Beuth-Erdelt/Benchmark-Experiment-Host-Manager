@@ -13,8 +13,10 @@ Compared with ``tests/snapshots/cluster_exec.yml``.
 
 The test reaches these methods as ``cluster.exec`` when there is such a
 component, and as the cluster object otherwise, so it runs unchanged before
-and after the move. Local paths are written as ``<tmp>/...`` and the host is
-taken to be Linux, so the snapshot is the same on every host.
+and after the move. Local files are given relative to the test's own working
+directory (a temporary folder; one made by ``upload_files()`` is written as
+``<tmp>/<dir>``), and the host is taken to be Linux, so the snapshot is the
+same on every host.
 
 A deliberate change is accepted by regenerating the snapshot::
 
@@ -139,6 +141,11 @@ class ClusterExecGoldenTest(unittest.TestCase):
         self.log = []
         self.folder = tempfile.mkdtemp()
         self.addCleanup(lambda: __import__('shutil').rmtree(self.folder, ignore_errors=True))
+        # local files relative to the working directory: commands (and their status lines, cut at
+        # 100 characters) are the same on every host, whatever the length of its temporary directory
+        working_directory = os.getcwd()
+        os.chdir(self.folder)
+        self.addCleanup(os.chdir, working_directory)
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.logger = mock.Mock()
         cluster.appname = 'bexhoma'
@@ -173,16 +180,24 @@ class ClusterExecGoldenTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def normalize(self, value):
-        """Local paths as ``<tmp>/...``, whatever the host."""
+        """Local temporary folders as ``<tmp>/<dir>/...``, whatever the host.
+
+        Only a temporary folder (``tmp...`` in the temporary directory, also
+        with the backslashes of a ``repr()`` doubled) is replaced; a path in a
+        pod such as ``/tmp/bexhoma-download-...`` stays. A backslash between
+        two parts of a path is a separator of Windows (``to_unc()`` gives a
+        ``WindowsPath`` there) and becomes ``/``; ``\\"`` in a command stays.
+        """
         if not isinstance(value, str):
             return value
         for folder in {os.path.realpath(tempfile.gettempdir()), tempfile.gettempdir()}:
-            value = value.replace(folder.replace('\\', '\\\\'), '<tmp>').replace(folder, '<tmp>')
-        value = re.sub(r'<tmp>[^\s"\']*', lambda m: re.sub(r'\\+', '/', m.group(0)), value)
-        return re.sub(r'<tmp>/tmp[a-z0-9_]{6,}', '<tmp>/<dir>', value)
+            for form in (folder.replace('\\', '\\\\'), folder):
+                value = re.sub(re.escape(form) + r'(?:\\\\|\\|/)tmp[a-z0-9_]{6,}', '<tmp>/<dir>', value)
+        value = re.sub(r'<tmp>/<dir>[^\s"\']*', lambda m: re.sub(r'\\+', '/', m.group(0)), value)
+        return re.sub(r'(?<=[\w.])\\(?=[\w.])', '/', value)
 
     def local(self, name, content=b'data'):
-        path = os.path.join(self.folder, name)
+        path = name
         with open(path, 'wb') as f:
             f.write(content)
         return path
@@ -221,7 +236,7 @@ class ClusterExecGoldenTest(unittest.TestCase):
         timeout = subprocess.TimeoutExpired('kubectl', 600)
         upload = self.local('queries.config')
         second = self.local('connections.config')
-        folder_local = os.path.join(self.folder, 'downloaded')
+        folder_local = 'downloaded'
         steps = [
             # kubectl
             self.step('kubectl', lambda: x.kubectl('get pods'), [ok(b'pod-1 pod-2', warning)]),
@@ -301,7 +316,7 @@ class ClusterExecGoldenTest(unittest.TestCase):
                 '/results/44/queries.config', upload, 'dash-1', max_retries=2),
                 [ok(), failed(1, b'error: unexpected EOF\n'), timeout, ok(), failed(1, b'error: no space')]),
             self.step('upload_file folder', lambda: x.upload_file(
-                '/results/42/', self.folder + '/.', 'dash-1'), [ok(b'cp'), ok(b'UPLOAD_OK')]),
+                '/results/42/', './.', 'dash-1'), [ok(b'cp'), ok(b'UPLOAD_OK')]),
             self.step('upload_files', lambda: x.upload_files([upload, second], '/results/42/', 'dash-1'),
                       [ok(b'cp'), ok(b'UPLOAD_OK')]),
             self.step('upload_files not verified', lambda: x.upload_files(
@@ -309,12 +324,12 @@ class ClusterExecGoldenTest(unittest.TestCase):
                 [ok(), ok(b'cp'), ok(b'mv: failed'), ok(), ok(), ok(b'cp'), ok(b'UPLOAD_OK')]),
             self.step('upload_files same names', lambda: x.upload_files([upload, upload], '/results/42', 'dash-1')),
             self.step('upload_files missing file', lambda: x.upload_files(
-                [os.path.join(self.folder, 'missing.config')], '/results/42', 'dash-1')),
+                ['missing.config'], '/results/42', 'dash-1')),
             # downloads
             self.step('download_file', lambda: x.download_file(
-                '/results/42/queries.config', os.path.join(self.folder, 'q.config'), 'dash-1'), [ok(b'tar')]),
+                '/results/42/queries.config', 'q.config', 'dash-1'), [ok(b'tar')]),
             self.step('download_file failed', lambda: x.download_file(
-                '/results/42/queries.config', os.path.join(self.folder, 'q.config'), 'dash-1', container='dbms',
+                '/results/42/queries.config', 'q.config', 'dash-1', container='dbms',
                 max_retries=2), [failed(1, b'error: no file'), failed(1, b'error: no file')]),
             self.step('download_folder missing', lambda: x.download_folder('/results/42/', folder_local, 'dash-1'),
                       [ok(b'BEXHOMA_FOLDER_MISSING\n')]),

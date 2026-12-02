@@ -520,7 +520,7 @@
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/42'"
     - {}
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/42/queries.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/42/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -531,7 +531,7 @@
   printed: []
   calls:
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/42/other.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/42/other.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -547,7 +547,7 @@
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mkdir -p '/results/43'"
     - {}
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -559,18 +559,18 @@
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mkdir -p '/results/43'"
     - {}
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/43/queries.config.uploadtmp -c dbms --retries 20
     - timeout: 600
       check: true
   - - Popen
     - kubectl --context ctx exec dash-1 --container=dbms -- sh -c "mv '/results/43/queries.config.uploadtmp' '/results/43/queries.config' && test -s '/results/43/queries.config' && echo UPLOAD_OK"
     - {}
 - step: upload_file failed
-  result: 'raised RuntimeError: upload_file failed after 2 attempts: <tmp>/<dir>/queries.config -> dash-1:/results/44/queries.config'
+  result: 'raised RuntimeError: upload_file failed after 2 attempts: queries.config -> dash-1:/results/44/queries.config'
   printed:
-  - 'Experiment                    : kubectl failed (exit code 1: error: unexpected EOF) when calling cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.co...'
+  - 'Experiment                    : kubectl failed (exit code 1: error: unexpected EOF) when calling cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20'
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 297s)'
-  - 'Experiment                    : kubectl failed (timed out after 600s) when calling cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.co...'
+  - 'Experiment                    : kubectl failed (timed out after 600s) when calling cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20'
   - 'Experiment                    : cluster unreachable, retrying in 10s (giving up in 294s)'
   - 'upload_file: upload could not be verified for dash-1:/results/44/queries.config (attempt 1/2)'
   - 'upload_file: attempt 1/2 failed, retrying in 10s ...'
@@ -580,19 +580,19 @@
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/44'"
     - {}
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - sleep
     - 10
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - sleep
     - 10
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -604,7 +604,7 @@
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "mkdir -p '/results/44'"
     - {}
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
+    - kubectl --context ctx cp "queries.config" dash-1:/results/44/queries.config.uploadtmp -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -615,7 +615,7 @@
   printed: []
   calls:
   - - run
-    - kubectl --context ctx cp "<tmp>/<dir>/." dash-1:/results/42/ -c dashboard --retries 20
+    - kubectl --context ctx cp "./." dash-1:/results/42/ -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -668,7 +668,7 @@
   printed: []
   calls: []
 - step: upload_files missing file
-  result: 'raised RuntimeError: upload_files failed: <tmp>/<dir>/missing.config cannot be read ([Errno 2] No such file or directory: ''<tmp>/<dir>/missing.config'')'
+  result: 'raised RuntimeError: upload_files failed: missing.config cannot be read ([Errno 2] No such file or directory: ''missing.config'')'
   printed: []
   calls: []
 - step: download_file
@@ -676,24 +676,24 @@
   printed: []
   calls:
   - - run
-    - kubectl --context ctx cp dash-1:/results/42/queries.config "<tmp>/<dir>/q.config" -c dashboard --retries 20
+    - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dashboard --retries 20
     - timeout: 600
       check: true
 - step: download_file failed
-  result: 'raised RuntimeError: download_file failed after 2 attempts: dash-1:/results/42/queries.config -> <tmp>/<dir>/q.config'
+  result: 'raised RuntimeError: download_file failed after 2 attempts: dash-1:/results/42/queries.config -> q.config'
   printed:
-  - 'Experiment                    : kubectl failed (exit code 1: error: no file) when calling cp dash-1:/results/42/queries.config "<tmp>/<dir>/q.config" -...'
+  - 'Experiment                    : kubectl failed (exit code 1: error: no file) when calling cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20'
   - 'download_file: attempt 1/2 failed, retrying in 10s ...'
-  - 'Experiment                    : kubectl failed (exit code 1: error: no file) when calling cp dash-1:/results/42/queries.config "<tmp>/<dir>/q.config" -...'
+  - 'Experiment                    : kubectl failed (exit code 1: error: no file) when calling cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20'
   calls:
   - - run
-    - kubectl --context ctx cp dash-1:/results/42/queries.config "<tmp>/<dir>/q.config" -c dbms --retries 20
+    - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20
     - timeout: 600
       check: true
   - - wait
     - 10
   - - run
-    - kubectl --context ctx cp dash-1:/results/42/queries.config "<tmp>/<dir>/q.config" -c dbms --retries 20
+    - kubectl --context ctx cp dash-1:/results/42/queries.config "q.config" -c dbms --retries 20
     - timeout: 600
       check: true
 - step: download_folder missing
@@ -716,7 +716,7 @@
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "timeout -s KILL 600 tar czf /tmp/bexhoma-download-42.tar.gz -C /results/42 . && echo BEXHOMA_ARCHIVE_OK"
     - {}
   - - run
-    - kubectl --context ctx cp dash-1:/tmp/bexhoma-download-42.tar.gz "<tmp>/<dir>/downloaded/bexhoma-download-42.tar.gz" -c dashboard --retries 20
+    - kubectl --context ctx cp dash-1:/tmp/bexhoma-download-42.tar.gz "downloaded/bexhoma-download-42.tar.gz" -c dashboard --retries 20
     - timeout: 600
       check: true
   - - Popen
@@ -737,7 +737,7 @@
     - kubectl --context ctx exec dash-1 --container=dashboard -- sh -c "rm -f /tmp/bexhoma-download-42.tar.gz"
     - {}
   - - run
-    - kubectl --context ctx cp dash-1:/results/42/. "<tmp>/<dir>/downloaded" -c dashboard --retries 20
+    - kubectl --context ctx cp dash-1:/results/42/. "downloaded" -c dashboard --retries 20
     - timeout: 600
       check: true
 - step: download_folder packing hangs
