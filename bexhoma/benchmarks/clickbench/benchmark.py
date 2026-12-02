@@ -101,11 +101,12 @@ def first_and_hot_runs(times_ms: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     return first, hot
 
 
-def runs_totals(first: pd.DataFrame, hot: pd.DataFrame) -> pd.DataFrame:
+def runs_totals(first: pd.DataFrame, hot: pd.DataFrame | None) -> pd.DataFrame:
     """Totals per connection over the queries.
 
     :param first: Run 1 in seconds, queries x connections.
-    :param hot: Hot run in seconds, queries x connections.
+    :param hot: Hot run in seconds, queries x connections, or ``None`` if the queries ran
+        fewer than three times (``-xqr``): then there are no hot-run columns.
     :return: One row per connection: queries with a value, sum and geometric mean of run 1
         and of the hot run.
     :rtype: pandas.DataFrame
@@ -120,12 +121,15 @@ def runs_totals(first: pd.DataFrame, hot: pd.DataFrame) -> pd.DataFrame:
             'queries run 1': int(first[connection].notna().sum()),
             'run 1 sum [s]': first[connection].sum(min_count=1),
             'run 1 geo [s]': gmean(first[connection]),
-            'queries hot': int(hot[connection].notna().sum()),
-            'hot sum [s]': hot[connection].sum(min_count=1),
-            'hot geo [s]': gmean(hot[connection]),
         }
+        if hot is not None:
+            rows[connection].update({
+                'queries hot': int(hot[connection].notna().sum()),
+                'hot sum [s]': hot[connection].sum(min_count=1),
+                'hot geo [s]': gmean(hot[connection]),
+            })
     df = pd.DataFrame.from_dict(rows, orient='index')
-    df = df.astype({'queries run 1': int, 'queries hot': int})
+    df = df.astype({column: int for column in ('queries run 1', 'queries hot') if column in df.columns})
     df.index.name = 'connection'
     return df
 
@@ -212,10 +216,15 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         if experiment.benchmarking_is_active():
             if mode == 'run':
                 experiment.workload['info'] += "\nQueries use the constants of upstream ClickBench (-xqv fixed)."
-                experiment.workload['info'] += (
-                    f"\nEach query runs {int(args.num_run)} times in one stream (upstream: 3). "
-                    "Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. "
-                    "No caches are dropped before run 1.")
+                if int(args.num_run) >= 3:
+                    experiment.workload['info'] += (
+                        f"\nEach query runs {int(args.num_run)} times in one stream (upstream: 3). "
+                        "Run 1 is the first run of a query; the hot run is the smaller of runs 2 and 3. "
+                        "No caches are dropped before run 1.")
+                else:
+                    experiment.workload['info'] += (
+                        f"\nEach query runs {int(args.num_run)} time(s) in one stream (upstream: 3), "
+                        "so only run 1 is reported, no hot run. No caches are dropped before run 1.")
             if experiment.active_queries is not None:
                 query_list = ", ".join(f"Q{n}" for n in sorted(experiment.active_queries))
                 experiment.workload['info'] += f"\nQuery selection is limited to {query_list}."
@@ -242,18 +251,20 @@ class ClickBench(DBMSBenchmarkerBenchmark):
             if requested_steps:
                 experiment.workload['info'] += "\nImport sets " + ", ".join(requested_steps) + " after loading."
 
-    def runs_table(self) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    def runs_table(self) -> tuple[pd.DataFrame, pd.DataFrame | None] | None:
         """Run 1 and hot run of every active query and connection.
 
         :return: Run 1 and hot run in seconds, each queries x connections (query titles as
-            index), or ``None`` without results.
-        :rtype: tuple[pandas.DataFrame, pandas.DataFrame] | None
+            index), or ``None`` without results. The hot run is ``None`` if no query ran three
+            times (``-xqr`` below 3).
+        :rtype: tuple[pandas.DataFrame, pandas.DataFrame | None] | None
         """
         evaluation = getattr(self.evaluator, 'evaluation', None)
         if evaluation is None:
             return None
         titles = self._query_titles()
         first_columns, hot_columns = {}, {}
+        max_runs = 0
         for label, title in titles.items():
             try:
                 times = evaluation.get_timer(int(str(label).lstrip('Q')), 'execution')
@@ -264,11 +275,15 @@ class ClickBench(DBMSBenchmarkerBenchmark):
             first, hot = first_and_hot_runs(times)
             first_columns[title] = first
             hot_columns[title] = hot
+            max_runs = max(max_runs, times.shape[1])
         if not first_columns:
             return None
         df_first = pd.DataFrame(first_columns).T
+        df_first.index.name = 'Queries'
+        if max_runs < 3:
+            return df_first, None
         df_hot = pd.DataFrame(hot_columns).T
-        df_first.index.name = df_hot.index.name = 'Queries'
+        df_hot.index.name = 'Queries'
         return df_first, df_hot
 
     def _show_extra_sections(self, experiment, df_aggregated_reduced: pd.DataFrame) -> tuple[list[Section], dict, Section | None]:
@@ -287,18 +302,25 @@ class ClickBench(DBMSBenchmarkerBenchmark):
         if runs is None:
             return sections, context, explain
         df_first, df_hot = runs
+        if df_hot is None:
+            # tabulate formats row-wise, so the query counts need a format of their own
+            floatfmt = ("", "g", ".3f", ".3f")
+            note = ("Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so "
+                    "there is no hot run. No caches are dropped before run 1. Sum and geometric mean "
+                    "over the queries with a value; `queries` counts them.")
+        else:
+            floatfmt = ("", "g", ".3f", ".3f", "g", ".3f", ".3f")
+            note = ("Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both "
+                    "succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and "
+                    "geometric mean over the queries with a value; `queries` counts them.")
         totals = Section(
             heading="ClickBench Runs [s]", level=3, dataframe=runs_totals(df_first, df_hot),
-            # tabulate formats row-wise, so the query counts need a format of their own
-            floatfmt=("", "g", ".3f", ".3f", "g", ".3f", ".3f"),
-            lines=["", "Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both "
-                       "succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and "
-                       "geometric mean over the queries with a value; `queries` counts them."],
-            link_connections=True)
+            floatfmt=floatfmt, lines=["", note], link_connections=True)
         per_query = pd.DataFrame(index=df_first.index)
         for connection in df_first.columns:
             per_query[f"{connection} run 1"] = df_first[connection]
-            per_query[f"{connection} hot"] = df_hot[connection]
+            if df_hot is not None:
+                per_query[f"{connection} hot"] = df_hot[connection]
         per_query_section = Section(heading="ClickBench Runs per Query [s]", level=3, dataframe=per_query,
                                     floatfmt=".3f", skip_if_empty=True)
         return [totals, per_query_section] + sections, context, explain

@@ -207,6 +207,13 @@ class RunsTest(unittest.TestCase):
         self.assertEqual(totals['queries hot'], 1)
         self.assertEqual(totals['hot sum [s]'], 1.0)
 
+    def test_totals_without_hot_run(self):
+        # -xqr below 3: run 1 only, no hot-run columns
+        first = pd.DataFrame({'a': [1.0, 4.0]}, index=['Q1', 'Q2'])
+        totals = runs_totals(first, None)
+        self.assertEqual(list(totals.columns), ['queries run 1', 'run 1 sum [s]', 'run 1 geo [s]'])
+        self.assertEqual(totals.loc['a', 'run 1 sum [s]'], 5.0)
+
 
 class EntryScriptTest(unittest.TestCase):
     """``clickbench.py`` up to ``process()`` against a stub cluster with the real ``volumes.clickbench``."""

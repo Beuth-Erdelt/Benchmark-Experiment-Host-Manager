@@ -6,6 +6,8 @@
 #
 # Every run uses the resources of upstream ClickBench's reference machine
 # (c6a.4xlarge: 16 vCPU, 32 GiB RAM) and the settings upstream derives from them.
+# Exception: MariaDBCS gets 128 GiB RAM, at 32 GiB it is OOMKilled at ClickBench Q18.
+# Each query runs once (-xqr 1, upstream: 3): the runs illustrate, they do not compare.
 # CedarDB runs ClickBench in test-docs-cedardb.sh (results are kept internal).
 #
 # Author: Patrick K. Erdelt
@@ -27,6 +29,7 @@ source ./scripts/testfunctions.sh
 #### ClickBench ClickHouse (Example-ClickBench.md)
 # -dbms ClickHouse              DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
@@ -60,6 +63,7 @@ report_result $? "ClickBench ClickHouse"
 #### ClickBench MonetDB (Example-ClickBench.md)
 # -dbms MonetDB                 DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
@@ -93,13 +97,14 @@ report_result $? "ClickBench MonetDB"
 #### ClickBench MariaDB ColumnStore (Example-ClickBench.md)
 # -dbms MariaDBCS               DBMS under test
 # -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
 # -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
-# -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
-# -rr 32Gi                      RAM requested for the SUT container
+# -lr 128Gi                     RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q18 with that)
+# -rr 128Gi                     RAM requested for the SUT container
 # -rss 100Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -113,8 +118,8 @@ bexhoma clickbench \
   -t 1800 \
   -rc 16 \
   -lc 16 \
-  -lr 32Gi \
-  -rr 32Gi \
+  -lr 128Gi \
+  -rr 128Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
@@ -127,6 +132,7 @@ report_result $? "ClickBench MariaDBCS"
 # -dbms PgDuckDB                DBMS under test
 # -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
@@ -180,6 +186,7 @@ report_result $? "ClickBench PgDuckDB"
 # -dbms PostgreSQL              DBMS under test
 # -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
