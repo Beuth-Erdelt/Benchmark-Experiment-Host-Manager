@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import copy
 import os
+import types
 
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.system_descriptors import load_dockers
@@ -60,6 +61,7 @@ class StubCluster:
         self.resultfolder = resultfolder
         self.archive = ClusterArchive(self)
         self.components = StubComponents()
+        self.exec = types.SimpleNamespace()   # kubectl and commands in pods: the tests set what they need
         self.appname = 'bexhoma'
         self.namespace = 'bexhoma'
         self.context = 'stub-context'

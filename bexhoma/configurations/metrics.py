@@ -442,7 +442,7 @@ class MetricsCollector:
             f' -com {component} -cn {container} -c {connection} -cf {connection_file}'
             f' -f {config_folder} -e {experiment} -ts {time_start} -te {time_end}'
         )
-        _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
+        _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
             command=cmd, pod=pod_dashboard, container="dashboard")
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)
@@ -537,7 +537,7 @@ class MetricsCollector:
         script = cfg.experiment.ensure_copy_metrics_script()
         cmd = 'sh /results/{code}/{script} /results/{code} {source} {target} {types}'.format(
             code=cfg.code, script=script, source=source, target=target, types=' '.join(component_types))
-        _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
+        _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
             command=cmd, pod=pod_dashboard, container="dashboard")
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)

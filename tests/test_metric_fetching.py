@@ -144,7 +144,7 @@ class CollectorFetchSwitchesTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        cluster = SimpleNamespace(execute_command_in_pod=mock.Mock(return_value=('', 'out', '')))
+        cluster = SimpleNamespace(exec=SimpleNamespace(execute_command_in_pod=mock.Mock(return_value=('', 'out', ''))))
         self.cfg = SimpleNamespace(
             code='1', path=self.tmp, logger=mock.Mock(), upload_experiment_file=mock.Mock(),
             experiment=SimpleNamespace(workload={}, cluster=cluster),

@@ -45,7 +45,7 @@ def _commands_of(host, **kwargs) -> list:
         return '', '', ''
 
     host._config.execute_command_in_pod_sut = record
-    host._config.experiment.cluster.kubectl = lambda *a, **kw: ''  # the other probes
+    host._config.experiment.cluster.exec.kubectl = lambda *a, **kw: ''  # the other probes
     host.get_host_all(**kwargs)
     return commands
 

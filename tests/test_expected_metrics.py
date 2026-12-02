@@ -269,7 +269,7 @@ class CollectorTest(unittest.TestCase):
         self.collector.expect("pg-1", "sut", "loading", "metrics", 1, 2)
         self.cfg.experiment.ensure_copy_metrics_script = lambda: "copy.sh"
         self.cfg.experiment.cluster = types.SimpleNamespace(
-            execute_command_in_pod=lambda **kwargs: ("", "", ""))
+            exec=types.SimpleNamespace(execute_command_in_pod=lambda **kwargs: ("", "", "")))
         self.cfg.logger = types.SimpleNamespace(debug=lambda *a: None)
         self.collector.copy_fetched("pg-1", "pg-2", ["loading"], "dashboard")
         rows = em.read(self.folder)

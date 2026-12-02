@@ -1221,10 +1221,10 @@ class SutConfiguration:
             cluster connection broke mid-command; ``False`` for commands that
             are not safe to repeat.
         :param api: Run it through the Python client
-            (``cluster.execute_command_in_pod_api()``, falls back to kubectl);
+            (``cluster.exec.execute_command_in_pod_api()``, falls back to kubectl);
             only for read-only commands that are safe to repeat.
         :param report_exit: Append kubectl's non-zero exit code to stderr
-            (see :func:`bexhoma.clusters.exit_code_line`).
+            (see :func:`bexhoma.cluster.process.exit_code_line`).
         :return: stdout of the shell command.
         """
         if len(pod) == 0:
@@ -1233,10 +1233,10 @@ class SutConfiguration:
             container = self.sut_container_name
         if self.pod_sut == '':
             self.check_sut()
-        if api and hasattr(self.experiment.cluster, 'execute_command_in_pod_api'):
-            return self.experiment.cluster.execute_command_in_pod_api(
+        if api and hasattr(self.experiment.cluster.exec, 'execute_command_in_pod_api'):
+            return self.experiment.cluster.exec.execute_command_in_pod_api(
                 command=command, pod=pod, container=container)
-        return self.experiment.cluster.execute_command_in_pod(
+        return self.experiment.cluster.exec.execute_command_in_pod(
             command=command, pod=pod, container=container, params=params,
             retry_interrupted=retry_interrupted, report_exit=report_exit)
 

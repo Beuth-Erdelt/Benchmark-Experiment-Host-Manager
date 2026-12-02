@@ -39,7 +39,7 @@ from unittest import mock
 import yaml
 
 from bexhoma.__version__ import __version__
-from bexhoma.clusters import KubectlResult
+from bexhoma.cluster.process import KubectlResult
 from bexhoma.configurations import benchmarking, loading, manifest
 from bexhoma.configurations.manifest import JobSpec
 from bexhoma.system_descriptors import load_dockers

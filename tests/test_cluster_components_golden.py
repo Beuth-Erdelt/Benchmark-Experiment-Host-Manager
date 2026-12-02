@@ -39,13 +39,14 @@ from bexhoma.clusters import Kubernetes
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'cluster_components.yml')
 UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
 
-#: Methods of the cluster object (and of its jobs) the components call, with their default answer.
+#: Methods of the cluster object the components call, with their default answer.
 CLUSTER_CALLS = {
     'get_pods': [], 'get_pod_status': '', 'get_pvc': [], 'get_deployments': [], 'get_services': [],
     'get_stateful_sets': [], 'delete_deployment': None, 'delete_service': None, 'delete_stateful_set': None,
-    'delete_pod': None, 'create_object_from_file': None, 'wait': None, 'execute_command_in_pod': ('', '', ''),
-    'get_service_endpoints': [], '_port_forward': True,
+    'delete_pod': None, 'create_object_from_file': None, 'wait': None, 'get_service_endpoints': [],
 }
+#: Methods of the cluster's kubectl (``cluster.exec``) the components call, with their default answer.
+EXEC_CALLS = {'execute_command_in_pod': ('', '', ''), '_port_forward': True}
 JOBS_CALLS = {'get_jobs': [], 'get_job_status': False, 'delete_job': None, 'get_job_pods': []}
 #: Replaced on the component itself: binding a local port depends on the host.
 COMPONENT_CALLS = {'find_free_local_port': 9091}
@@ -116,6 +117,8 @@ class ClusterComponentsGoldenTest(unittest.TestCase):
             setattr(cluster, name, recorder.method('', name, default))
         cluster.jobs = types.SimpleNamespace(**{
             name: recorder.method('jobs.', name, default) for name, default in JOBS_CALLS.items()})
+        cluster.exec = types.SimpleNamespace(**{
+            name: recorder.method('exec.', name, default) for name, default in EXEC_CALLS.items()})
         if hasattr(Kubernetes, 'start_dashboard'):
             component = cluster
         else:

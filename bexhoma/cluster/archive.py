@@ -119,7 +119,7 @@ class ClusterArchive:
         if not os.path.isfile(filename_log):
             attempt = 1
             while attempt < 10:
-                stdout = self._cluster.pod_description(pod_name, container)
+                stdout = self._cluster.exec.pod_description(pod_name, container)
                 if stdout:
                     with open(filename_log, "w", encoding='utf-8') as f:
                         f.write(stdout)
@@ -149,7 +149,7 @@ class ClusterArchive:
         if not os.path.isfile(filename_log):
             attempt = 1
             while attempt < 10:
-                stdout = self._cluster.job_description(jobname)
+                stdout = self._cluster.exec.job_description(jobname)
                 if stdout:
                     with open(filename_log, "w", encoding='utf-8') as f:
                         f.write(stdout)

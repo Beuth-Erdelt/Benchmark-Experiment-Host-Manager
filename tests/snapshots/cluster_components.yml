@@ -157,7 +157,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - _port_forward
+  - - exec._port_forward
     - - port-forward pod/dash-1 8050:8050 8888:8888 --address 0.0.0.0
     - {}
 - step: forward_dashboard_ports none
@@ -357,7 +357,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -369,7 +369,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -381,7 +381,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -394,7 +394,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -410,7 +410,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -423,7 +423,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -434,7 +434,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -445,7 +445,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: dash-1
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -459,7 +459,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -470,7 +470,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -481,7 +481,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -492,7 +492,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -503,7 +503,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -514,7 +514,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -525,7 +525,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -536,7 +536,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -547,7 +547,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -558,7 +558,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -569,7 +569,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -587,7 +587,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -598,7 +598,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -609,7 +609,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -620,7 +620,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -631,7 +631,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -642,7 +642,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -653,7 +653,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -664,7 +664,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -675,7 +675,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -686,7 +686,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -697,7 +697,7 @@
   - - get_pods
     - []
     - component: dashboard
-  - - execute_command_in_pod
+  - - exec.execute_command_in_pod
     - []
     - pod: ''
       command: curl -L --max-time 10 -is 'http://bexhoma-service-monitoring-perdelt.perdelt.svc.cluster.local:9090/api/v1/query_range?query=sum%28node_memory_MemTotal_bytes%29&start=1796205300&end=1796205360&step=60' | head -n 1 | cut -d ' ' -f2
@@ -967,7 +967,7 @@
   - - find_free_local_port
     - - 9091
     - {}
-  - - _port_forward
+  - - exec._port_forward
     - - port-forward svc/bexhoma-sut-pg-1-42 9093:port-dbms --address 0.0.0.0
     - {}
 - step: forward_sut_port no arguments
@@ -984,7 +984,7 @@
   - - find_free_local_port
     - - 9091
     - {}
-  - - _port_forward
+  - - exec._port_forward
     - - port-forward svc/bexhoma-sut-pg-1-42 9091:port-dbms --address 0.0.0.0
     - {}
 - step: forward_sut_port no free port

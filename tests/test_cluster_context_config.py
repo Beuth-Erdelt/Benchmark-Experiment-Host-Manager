@@ -12,6 +12,7 @@ from unittest import mock
 
 from bexhoma import clusters
 from bexhoma.cluster.components import ClusterComponents
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
 __all__ = []
@@ -131,15 +132,16 @@ class PortForwardTest(unittest.TestCase):
 
     def test_forward_sut_port(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.port = 9191
         cluster.get_services = mock.Mock(return_value=['bexhoma-sut-pg-1'])
-        cluster._port_forward = mock.Mock(return_value=True)
+        cluster.exec._port_forward = mock.Mock(return_value=True)
         cluster.components = ClusterComponents(cluster)
         with mock.patch.object(ClusterComponents, 'find_free_local_port', return_value=9192) as free, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             cluster.components.forward_sut_port(experiment='1', configuration='pg')
         free.assert_called_once_with(9191)
-        cluster._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
+        cluster.exec._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
         self.assertIn('localhost:9192', out.getvalue())
 
     def test_summary_command(self) -> None:

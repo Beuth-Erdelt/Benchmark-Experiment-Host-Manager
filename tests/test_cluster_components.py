@@ -17,6 +17,7 @@ from unittest import mock
 
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.components import ClusterComponents
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import AWS, Kubernetes
@@ -41,6 +42,11 @@ COMPONENTS = {
         'start_messagequeue', 'stop_messagequeue', 'is_monitoring_healthy', 'start_monitoring_cluster',
         'stop_monitoring', 'start_datadir', 'start_resultdir', 'stop_sut', 'stop_loading', 'stop_benchmarker',
         'find_free_local_port', 'forward_sut_port')),
+    'exec': (ClusterExec, (
+        'kubectl', 'kubectl_result', 'kubectl_checked', '_report_kubectl_error', 'execute_command_in_pod',
+        'execute_command_in_pod_api', '_take_exec_client', '_return_exec_client', '_exec_clients_current',
+        'upload_file', 'upload_files', '_remote_dirs', '_ensure_remote_dir', 'download_file', 'download_folder',
+        'pod_description', 'job_description', '_port_forward')),
 }
 
 #: Methods removed without a successor (no caller in the repository).
@@ -69,6 +75,7 @@ class ComponentsTest(unittest.TestCase):
         for method, component in (('stop_loading', 'loading'), ('stop_benchmarker', 'benchmarker')):
             with self.subTest(method=method):
                 cluster = Kubernetes.__new__(Kubernetes)
+                cluster.exec = ClusterExec(cluster)
                 cluster.appname = 'bexhoma'
                 cluster.jobs = mock.Mock()
                 cluster.jobs.get_jobs.return_value = ['job-1']
@@ -93,6 +100,8 @@ class ComponentsTest(unittest.TestCase):
         self.assertIs(cluster.queue._cluster, cluster)
         self.assertIs(cluster.jobs._cluster, cluster)
         self.assertIs(cluster.components._cluster, cluster)
+        self.assertIs(cluster.exec._cluster, cluster)
+        self.assertEqual(cluster.calls_failed, [])
         self.assertFalse(hasattr(cluster, 'code'))
         self.assertFalse(hasattr(cluster, 'monitor_cluster_exists'))
         self.assertFalse(cluster.components.monitor_cluster_exists)
