@@ -188,7 +188,7 @@ def _stop(args) -> None:
     experiment.stop_monitoring()
     experiment.stop_loading()
     experiment.stop_benchmarker()
-    cluster.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
+    cluster.exec.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
     # "all" does not include Secrets (TLS material of the SUTs)
     cluster.delete_secrets('experiment='+args.experiment+',component=tls')
 
@@ -312,7 +312,7 @@ def _data(args) -> None:
     cluster = _cluster(args)
     dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
+        stdin, stdout, stderr = cluster.exec.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
         print(stdout)
 
 

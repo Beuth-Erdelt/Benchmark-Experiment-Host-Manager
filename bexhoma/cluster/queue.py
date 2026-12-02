@@ -28,7 +28,7 @@ __all__ = ['ClusterQueue', 'MESSAGEQUEUE_FILL_MAX_ATTEMPTS', 'MESSAGEQUEUE_FILL_
 MESSAGEQUEUE_FILL_MAX_ATTEMPTS = 3
 
 #: Seconds to wait between queue-fill attempts, matching the pause
-#: :meth:`~bexhoma.clusters.Kubernetes.upload_file` uses between its retries.
+#: :meth:`~bexhoma.cluster.exec.ClusterExec.upload_file` uses between its retries.
 MESSAGEQUEUE_FILL_RETRY_SECONDS = 10
 
 
@@ -68,7 +68,7 @@ class ClusterQueue:
         """
         numbers = ' '.join(str(i) for i in range(1, length + 1))
         mq_command = f'redis-cli del {queue} > /dev/null && redis-cli rpush {queue} {numbers}'
-        _, stdout, _ = self._cluster.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
+        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
         try:
             return int(str(stdout).strip().splitlines()[-1])
         except (TypeError, ValueError, IndexError):
@@ -93,12 +93,12 @@ class ClusterQueue:
 
         pod_messagequeue = self._messagequeue_pod()
         pairs = ' '.join(f"{key} {quoted(value)}" for key, value in values.items())
-        _, stdout, _ = self._cluster.execute_command_in_pod_api(command=f"redis-cli mset {pairs}", pod=pod_messagequeue)
+        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=f"redis-cli mset {pairs}", pod=pod_messagequeue)
         if str(stdout).strip() == 'OK':
             return
         print(f"set_messagequeue_values: MSET of {len(values)} keys not confirmed ({str(stdout).strip()!r}), setting them one by one")
         for key, value in values.items():
-            self._cluster.execute_command_in_pod(command=f"redis-cli set {key} {quoted(value)}", pod=pod_messagequeue)
+            self._cluster.exec.execute_command_in_pod(command=f"redis-cli set {key} {quoted(value)}", pod=pod_messagequeue)
 
     def fill_messagequeue(self, queue: str, length: int) -> None:
         """
@@ -143,7 +143,7 @@ class ClusterQueue:
         """
         mq_command = f'redis-cli set {queue} {value} '
         # setting the same value again is harmless, so the API path may repeat it
-        self._cluster.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
+        self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
 
     def get_pod_counter(self, queue: str) -> int | None:
         """
@@ -155,7 +155,7 @@ class ClusterQueue:
         :rtype: int or None
         """
         mq_command = f'redis-cli get {queue} '
-        _, stdout, _ = self._cluster.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
+        _, stdout, _ = self._cluster.exec.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
         try:
             return int(stdout.strip())
         except (TypeError, ValueError, AttributeError):

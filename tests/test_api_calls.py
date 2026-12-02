@@ -17,7 +17,8 @@ from unittest import mock
 from kubernetes import client as k8s
 from kubernetes.client.rest import ApiException
 
-from bexhoma.clusters import API_NOT_CALLED, decode_output
+from bexhoma.cluster.process import decode_output
+from bexhoma.clusters import API_NOT_CALLED
 from tests.test_fewer_calls import _bare_cluster
 
 __all__ = []
@@ -29,7 +30,7 @@ def _api_cluster():
     cluster.v1core = mock.Mock()
     cluster.v1apps = mock.Mock()
     cluster.cluster_access = mock.Mock()
-    cluster.kubectl = mock.Mock(side_effect=AssertionError('no kubectl expected'))
+    cluster.exec.kubectl = mock.Mock(side_effect=AssertionError('no kubectl expected'))
     return cluster
 
 
@@ -94,9 +95,9 @@ class PodLogTest(unittest.TestCase):
 
     def test_fallback_to_kubectl(self) -> None:
         cluster = _bare_cluster()
-        cluster.kubectl = mock.Mock(return_value='log')
+        cluster.exec.kubectl = mock.Mock(return_value='log')
         self.assertEqual(cluster.pod_log('sut-0', 'dbms'), 'log')
-        cluster.kubectl.assert_called_once_with('logs sut-0 --container=dbms --tail=-1')
+        cluster.exec.kubectl.assert_called_once_with('logs sut-0 --container=dbms --tail=-1')
 
 
 class LabelTest(unittest.TestCase):
@@ -122,11 +123,11 @@ class LabelTest(unittest.TestCase):
 
     def test_fallback_to_kubectl(self) -> None:
         cluster = _bare_cluster()
-        cluster.kubectl = mock.Mock(return_value='pod/sut-0 labeled')
+        cluster.exec.kubectl = mock.Mock(return_value='pod/sut-0 labeled')
         self.assertTrue(cluster.label_pod('sut-0', {'loaded': True, 'time_loading_start': 17}))
-        cluster.kubectl.assert_called_once_with(
+        cluster.exec.kubectl.assert_called_once_with(
             'label pod sut-0 --overwrite loaded="True" time_loading_start="17"')
-        cluster.kubectl = mock.Mock(return_value=None)
+        cluster.exec.kubectl = mock.Mock(return_value=None)
         self.assertIsNone(cluster.label_pvc('pvc-1', {'loaded': True}))
 
 
@@ -153,10 +154,10 @@ class DeleteTest(unittest.TestCase):
 
     def test_fallback_to_kubectl(self) -> None:
         cluster = _bare_cluster()
-        cluster.kubectl_checked = mock.Mock(return_value=True)
+        cluster.exec.kubectl_checked = mock.Mock(return_value=True)
         cluster.delete_deployment('bexhoma-sut-x')
         cluster.delete_secrets('experiment=42,component=tls')
-        self.assertEqual(cluster.kubectl_checked.call_args_list,
+        self.assertEqual(cluster.exec.kubectl_checked.call_args_list,
                          [mock.call('delete deployment bexhoma-sut-x', missing_ok=True),
                           mock.call('delete secret -l experiment=42,component=tls', missing_ok=True)])
 

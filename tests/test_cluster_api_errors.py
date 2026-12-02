@@ -13,6 +13,8 @@ from unittest import mock
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster import exec as exec_module
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
 
@@ -22,6 +24,7 @@ __all__ = []
 def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -63,7 +66,7 @@ class StatusLineTest(unittest.TestCase):
                   b'Error from server (NotFound): pods "x" not found\n')
         failure = subprocess.CalledProcessError(1, 'kubectl', output=b'', stderr=output)
         with mock.patch.object(clusters.subprocess, 'run', side_effect=failure):
-            result, printed = _printed(cluster.kubectl, 'delete pod x')
+            result, printed = _printed(cluster.exec.kubectl, 'delete pod x')
         self.assertIsNone(result)
         self.assertEqual(
             printed,
@@ -173,7 +176,7 @@ class HandlerRetryTest(unittest.TestCase):
                 client = _FlakyClient()
                 for attribute in ('v1core', 'v1apps', 'v1batches', 'v1beta', 'v1storage'):
                     setattr(cluster, attribute, client)
-                cluster.kubectl = mock.Mock(return_value='')
+                cluster.exec.kubectl = mock.Mock(return_value='')
                 method = getattr(getattr(cluster, owner) if owner else cluster, name)
                 parameters = inspect.signature(method).parameters.values()
                 # required parameters, and names without which a handler returns early
@@ -234,8 +237,8 @@ class KubectlFailureTest(unittest.TestCase):
         cluster = _bare_cluster()
         timeout = subprocess.TimeoutExpired('kubectl', 1)
         with mock.patch.object(clusters.subprocess, 'run', side_effect=timeout), \
-                mock.patch.object(clusters, 'wait_for_cluster', return_value=False):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+                mock.patch.object(exec_module, 'wait_for_cluster', return_value=False):
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (timed out after', printed)
 
@@ -245,7 +248,7 @@ class KubectlFailureTest(unittest.TestCase):
             1, 'kubectl', output=b'', stderr=b'error: You must be logged in (Unauthorized)\n')
         answer = mock.Mock(stdout=b'pod-1\n')
         with mock.patch.object(clusters.subprocess, 'run', side_effect=[failure, answer]):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertEqual(result, 'pod-1\n')
         cluster.cluster_access.assert_called_once()
         self.assertIn('failure in connecting (Unauthorized) when calling kubectl', printed)
@@ -253,7 +256,7 @@ class KubectlFailureTest(unittest.TestCase):
     def test_unexpected_error(self) -> None:
         cluster = _bare_cluster()
         with mock.patch.object(clusters.subprocess, 'run', side_effect=OSError('broken')):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (OSError: broken)', printed)
 
@@ -262,7 +265,7 @@ class KubectlFailureTest(unittest.TestCase):
         process = mock.Mock()
         process.communicate.return_value = (b'\xff\xfe', b'')
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            result, printed = _printed(cluster.execute_command_in_pod, 'ls', pod='p')
+            result, printed = _printed(cluster.exec.execute_command_in_pod, 'ls', pod='p')
         self.assertEqual(result, ('', b'\xff\xfe', b''))
         self.assertIn('output not in UTF-8', printed)
 
@@ -270,7 +273,7 @@ class KubectlFailureTest(unittest.TestCase):
         cluster = _bare_cluster()
         cluster.v1core = mock.Mock()
         cluster.v1core.read_namespaced_endpoints.side_effect = ClusterUnreachable('timeout')
-        cluster.kubectl = mock.Mock(return_value=None)
+        cluster.exec.kubectl = mock.Mock(return_value=None)
         result, printed = _printed(cluster.get_service_endpoints, 'svc')
         self.assertEqual(result, [])
         self.assertIn('failure in reading endpoints of svc', printed)

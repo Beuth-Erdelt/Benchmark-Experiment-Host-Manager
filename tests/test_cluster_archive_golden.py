@@ -31,7 +31,9 @@ from unittest import mock
 import yaml
 
 from bexhoma.__version__ import __version__
-from bexhoma.clusters import KubectlResult, Kubernetes
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.process import KubectlResult
+from bexhoma.clusters import Kubernetes
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'cluster_archive.yml')
 UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
@@ -62,11 +64,12 @@ class ClusterArchiveGoldenTest(unittest.TestCase):
         cluster.calls_failed = []
         cluster.config = {'benchmarker': {'resultfolder': self.folder}}
         cluster.pod_log = mock.Mock(side_effect=_pod_log)
-        cluster.pod_description = mock.Mock(side_effect=lambda pod, container='': f'describe pod {pod}\n')
-        cluster.job_description = mock.Mock(side_effect=lambda job: f'describe job {job}\n')
+        cluster.exec = ClusterExec(cluster)   # kubectl and commands in pods (cluster.exec)
+        cluster.exec.pod_description = mock.Mock(side_effect=lambda pod, container='': f'describe pod {pod}\n')
+        cluster.exec.job_description = mock.Mock(side_effect=lambda job: f'describe job {job}\n')
         cluster.get_pod_restart_counts = mock.Mock(return_value={'dbms': 2, 'exporter': 0, 'init': 1})
         cluster.get_terminated_containers = mock.Mock(return_value={'init'})
-        cluster.kubectl_result = mock.Mock(return_value=KubectlResult(True, 'created', '', 0))
+        cluster.exec.kubectl_result = mock.Mock(return_value=KubectlResult(True, 'created', '', 0))
         if hasattr(Kubernetes, 'set_code'):
             # before the archive was a component of its own: built by __init__
             cluster.code = None
@@ -131,7 +134,7 @@ class ClusterArchiveGoldenTest(unittest.TestCase):
             'logs_not_stored': archive.logs_not_stored,
             'pod_log calls': [list(call.args) + [dict(call.kwargs)] for call in cluster.pod_log.call_args_list],
             'restart count reads': cluster.get_pod_restart_counts.call_count,
-            'kubectl': [call.args[0] for call in cluster.kubectl_result.call_args_list],
+            'kubectl': [call.args[0] for call in cluster.exec.kubectl_result.call_args_list],
             'files': self.files(),
         }
         text = yaml.safe_dump(record, width=float('inf'), sort_keys=False, default_flow_style=False)

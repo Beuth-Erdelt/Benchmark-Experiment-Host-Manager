@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.configurations.loading import LoadingCoordinator
 
@@ -27,6 +28,7 @@ class JobPodsSelectorTest(unittest.TestCase):
 
     def test_jobname_adds_the_job_name_label(self) -> None:
         cluster = object.__new__(clusters.Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.appname = 'bexhoma'
         cluster.namespace = 'ns'
         cluster.logger = mock.Mock()

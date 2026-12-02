@@ -305,7 +305,7 @@ class HostProbe:
         pod_object = self._read_pod()
         if pod_object is not None and pod_object.metadata.name == self._config.pod_sut:
             return pod_object.spec.node_name or ""
-        result = self._config.experiment.cluster.kubectl(
+        result = self._config.experiment.cluster.exec.kubectl(
             'get pods/' + self._config.pod_sut + ' -o=json')
         try:
             datastore = json.loads(result)

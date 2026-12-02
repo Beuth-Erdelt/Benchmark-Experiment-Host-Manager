@@ -580,7 +580,7 @@ class ExperimentBase():
         So far: pod logs that could not be stored (:meth:`bexhoma.cluster.archive.ClusterArchive.store_pod_log`).
         A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
         a missing loader log would otherwise go unnoticed. And kubectl commands
-        that had to work and did not (:meth:`bexhoma.clusters.Kubernetes.kubectl_checked`),
+        that had to work and did not (:meth:`bexhoma.cluster.exec.ClusterExec.kubectl_checked`),
         e.g. a ``create`` or a cleanup ``delete``.
         """
         for filename in sorted(set(getattr(getattr(getattr(self, 'cluster', None), 'archive', None), 'logs_not_stored', []) or [])):
@@ -688,10 +688,10 @@ class ExperimentBase():
                 return ""
         filename_local = self.path+'/.' if not filename else self.path+'/'+filename
         filename_remote = '/results/'+str(self.code)+'/'+filename
-        return self.cluster.upload_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
+        return self.cluster.exec.upload_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
     def upload_experiment_files(self, filenames: list) -> str:
         """
-        Upload several result files to the dashboard pod in one go (see ``Kubernetes.upload_files()``).
+        Upload several result files to the dashboard pod in one go (see ``cluster.exec.upload_files()``).
 
         :param filenames: Names of files relative to the experiment result folder.
         :return: Output of the upload command, or empty string when no dashboard pod is available.
@@ -707,7 +707,7 @@ class ExperimentBase():
                 self.pod_dashboard = pods[0]
             else:
                 return ""
-        return self.cluster.upload_files(
+        return self.cluster.exec.upload_files(
             filenames_local=[self.path+'/'+filename for filename in filenames],
             dir_remote='/results/'+str(self.code), pod=self.pod_dashboard)
     def result_files_lock(self) -> threading.RLock:
@@ -771,7 +771,7 @@ class ExperimentBase():
 
         An empty ``filename`` downloads the whole experiment result folder,
         packed into a single archive in the pod (see
-        :meth:`bexhoma.clusters.Kubernetes.download_folder`).
+        :meth:`bexhoma.cluster.exec.ClusterExec.download_folder`).
 
         :param filename: Name of the file relative to the experiment result folder.
         :return: Output of the download command, or empty string when no dashboard pod is available.
@@ -783,10 +783,10 @@ class ExperimentBase():
             else:
                 return ""
         if not filename:
-            return self.cluster.download_folder(folder_remote='/results/'+str(self.code), folder_local=self.path, pod=self.pod_dashboard)
+            return self.cluster.exec.download_folder(folder_remote='/results/'+str(self.code), folder_local=self.path, pod=self.pod_dashboard)
         filename_local = self.path+'/'+filename
         filename_remote = '/results/'+str(self.code)+'/'+filename
-        return self.cluster.download_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
+        return self.cluster.exec.download_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
     def get_parameter_as_list(self,
                               parameter: str) -> list:
         """
@@ -1775,7 +1775,7 @@ class ExperimentBase():
             # include sub directories
             #cmd['zip_results'] = 'cd /results;zip -r {code}.zip {code}'.format(code=self.code)
             #fullcommand = 'kubectl exec '+pod_dashboard+' -- bash -c "'+cmd['zip_results'].replace('"','\\"')+'"'
-            self.cluster.execute_command_in_pod(command=cmd['zip_results'], pod=pod_dashboard, container="dashboard")#self.yamlfolder+deployment)
+            self.cluster.exec.execute_command_in_pod(command=cmd['zip_results'], pod=pod_dashboard, container="dashboard")#self.yamlfolder+deployment)
             #print(fullcommand)
             #proc = subprocess.Popen(fullcommand, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
             #stdout, stderr = proc.communicate()
@@ -1835,7 +1835,7 @@ class ExperimentBase():
             for component_type in component_types:
                 print("{:30s}: transforming metrics for {}".format("Experiment", component_type))
                 cmd = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
-                _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd, pod=pod_dashboard, container="dashboard")
+                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd, pod=pod_dashboard, container="dashboard")
                 self.cluster.logger.debug(stdout)
                 print("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
         # download evaluation cubes
@@ -1918,7 +1918,7 @@ class ExperimentBase():
         self.stop_loading()
         self.stop_monitoring()
         self.stop_sut()
-        self.cluster.kubectl_checked('delete all -l experiment='+self.code, missing_ok=True)
+        self.cluster.exec.kubectl_checked('delete all -l experiment='+self.code, missing_ok=True)
         # "all" does not include Secrets (TLS material of the SUTs, see bexhoma.tls)
         self.cluster.delete_secrets('experiment='+self.code+',component='+TLS_COMPONENT)
     def start_monitoring(self):
@@ -2314,7 +2314,7 @@ class ExperimentBase():
         A configuration that loaded (not reused, inherited or switched off) records
         the listed scripts its folder has (``loading_expected``). Every script run
         leaves a log: its stdout carries the end marker of
-        :func:`bexhoma.clusters.wrap_script`, a lost connection a line on stderr.
+        :func:`bexhoma.cluster.process.wrap_script`, a lost connection a line on stderr.
         A script without any log of its configuration (SUT pod
         ``<app>-loading-<configuration>-[<tenant>-]<script>-<database>.<ext>``, worker
         pods ``<app>-<phase>-<configuration>-<script>-<pod>.<ext>``) did not run.
@@ -4143,7 +4143,7 @@ class ExperimentBase():
                         # upload connections infos with benchmarking times
                         stdout = upload(filename)
                         #cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        #stdout = self.cluster.kubectl(cmd['upload_connection_file'])
+                        #stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
                         self.cluster.logger.debug(stdout)
                 # get monitoring for benchmarking
                 if self.monitoring_active:
@@ -4222,13 +4222,13 @@ class ExperimentBase():
                         print("{:30s}: example metric {}".format(connection, metric_example))
                         cmd['fetch_benchmarking_metrics'] = 'python metrics.py -r /results/ -db -ct stream -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
                         #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                        _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+                        _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
                         self.cluster.logger.debug(stdout)
                         self.cluster.logger.debug(stderr)
                         # upload connections infos again, metrics has overwritten it
                         filename = 'connections.config'
                         cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        stdout = self.cluster.kubectl(cmd['upload_connection_file'])
+                        stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
                         self.cluster.logger.debug(stdout)
                         """
                         # Pooler
@@ -4259,13 +4259,13 @@ class ExperimentBase():
                             print("{:30s}: example metric {}".format(connection, metric_example))
                             cmd['fetch_benchmarking_metrics'] = 'python metrics.py -r /results/ -db -ct pool -cn pool -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
                             #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                            _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+                            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
                             self.cluster.logger.debug(stdout)
                             self.cluster.logger.debug(stderr)
                             # upload connections infos again, metrics has overwritten it
                             filename = 'connections.config'
                             cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                            stdout = self.cluster.kubectl(cmd['upload_connection_file'])
+                            stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
                             self.cluster.logger.debug(stdout)
                             """
                     # get metrics of benchmarker components
@@ -4296,13 +4296,13 @@ class ExperimentBase():
                         print("{:30s}: example metric {}".format(connection, metric_example))
                         cmd['fetch_benchmarker_metrics'] = 'python metrics.py -r /results/ -db -ct benchmarker -cn dbmsbenchmarker -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
                         #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                        _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['fetch_benchmarker_metrics'], pod=pod_dashboard, container="dashboard")
+                        _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarker_metrics'], pod=pod_dashboard, container="dashboard")
                         self.cluster.logger.debug(stdout)
                         self.cluster.logger.debug(stderr)
                         # upload connections infos again, metrics has overwritten it
                         filename = 'connections.config'
                         cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        stdout = self.cluster.kubectl(cmd['upload_connection_file'])
+                        stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
                         self.cluster.logger.debug(stdout)
                         """
         if self.benchmarks:

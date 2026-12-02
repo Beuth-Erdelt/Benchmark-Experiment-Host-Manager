@@ -9,25 +9,16 @@ Copyright (C) 2020 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
-import contextlib
 import time
-import threading
 import kubernetes.client as kubernetes_client
 import kubernetes.config as kubernetes_config
 from kubernetes.client.rest import ApiException
-from kubernetes.stream import stream as kubernetes_stream
 import subprocess
-import traceback
 import os
-import posixpath
 import re
-import tarfile
 import logging
 import socket
 import ast
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Optional
 
 from urllib3.exceptions import MaxRetryError, ProtocolError
 from urllib3.util.retry import Retry
@@ -35,48 +26,17 @@ from urllib3.util.retry import Retry
 from . import ceph_storage
 from .cluster.archive import ClusterArchive
 from .cluster.components import ClusterComponents
+from .cluster.exec import ClusterExec
 from .cluster.jobs import ClusterJobs
+from .cluster.process import CLUSTER_OUTAGE_BUDGET_SECONDS, _is_not_found, _shorten, decode_output, start_process
 from .cluster.queue import ClusterQueue
 from .cluster_calls import CALL_STATS, ThrottledTokenRefresh, _api_retry_deadlines, bounded_api_retry
 
-import platform
 
-#: Retries passed to ``kubectl cp``'s own ``--retries`` flag. kubectl's exec-based
-#: tar transport can truncate its stdout stream mid-copy on larger payloads,
-#: surfacing as ``error: unexpected EOF`` with zero retries (the default);
-#: ``--retries`` makes kubectl resume the tar stream at the last byte offset
-#: instead of failing outright. See https://github.com/kubernetes/kubectl/issues/1425.
-KUBECTL_CP_INTERNAL_RETRIES = 20
-
-#: Ceiling on packing a result folder into an archive inside a pod, in
-#: seconds (see Kubernetes.download_folder). A read on a network file system
-#: such as CephFS can hang indefinitely; ``tar`` is then killed instead of
-#: blocking the experiment forever.
-ARCHIVE_TIMEOUT_SECONDS = 600
-
-#: Hard ceiling on one kubectl() subprocess call, in seconds. Unlike the
-#: Kubernetes Python client (see CLUSTER_API_TIMEOUT_SECONDS below), a shelled
-#: -out ``kubectl`` call had no timeout at all: a connection the API server
-#: (or an intermediate proxy) accepts but then silently stops answering on --
-#: observed directly on this cluster via a kubectl logs call wedged in
-#: subprocess.communicate() for over an hour -- blocked the whole run forever,
-#: never reaching the retry/outage-budget logic below because that logic only
-#: runs once the subprocess call returns. Generous rather than tight, since
-#: this same method also runs ``kubectl cp`` of potentially large generated
-#: benchmark data; a legitimate slow transfer must not be mistaken for a hang.
-CLUSTER_KUBECTL_TIMEOUT_SECONDS = 600
 
 #: Hard ceiling on one eksctl call, in seconds; scaling a nodegroup waits for the nodes.
 EKSCTL_TIMEOUT_SECONDS = 1800
 
-#: How long a single cluster call keeps retrying while the cluster cannot be
-#: reached. The API server is only reachable over a VPN that can drop for a
-#: minute or more; pods inside the cluster keep running meanwhile, so the host
-#: can safely wait for the connection to come back.
-CLUSTER_OUTAGE_BUDGET_SECONDS = 300
-
-#: Pause between two kubectl attempts while the cluster cannot be reached.
-CLUSTER_OUTAGE_RETRY_SECONDS = 10
 
 #: Retries of the Kubernetes Python client on connection errors. urllib3 waits
 #: 0, 2, 4, 8, 16 and then 30 seconds between attempts, so 14 retries wait
@@ -114,77 +74,6 @@ class ClusterUnreachable(ApiException):
     def __init__(self, reason: str):
         super().__init__(status=0, reason=f"cluster unreachable: {reason}")
 
-#: kubectl messages meaning the request was never carried out, so any command
-#: can be repeated. They are matched at the start of a line because the
-#: operating system's (localized) explanation follows them. ``Forbidden``
-#: belongs here because a flaky VPN makes the API server reject requests the
-#: account is actually allowed to make, and a rejection happens before the
-#: command runs. It is also what a context without its namespace produces,
-#: which then fails only after the budget instead of at once.
-CLUSTER_UNREACHABLE_MESSAGES = (
-    'Unable to connect to the server',
-    'The connection to the server',
-    'Error from server: error dialing backend',
-    'Error from server (Forbidden)',
-)
-
-#: Fragments of a kubectl ``error:`` line meaning the command failed before
-#: anything was sent, so any command can be repeated. ``create -f`` first
-#: downloads the OpenAPI schema to validate the manifest; a flaky connection
-#: makes that download fail with ``failed to download openapi: unknown``.
-CLUSTER_NOT_SENT_MESSAGES = (
-    'failed to download openapi',
-)
-
-#: Client-side advisory lines kubectl prints to stderr on this cluster on
-#: every single call (its auto-generated ServiceAccount tokens predate the
-#: TokenRequest API). kubectl() merges stderr into stdout, and a naive
-#: caller that treats the result as pure data -- e.g. get_pod_containers()
-#: splitting on whitespace -- picks up stray words from the warning text
-#: itself as if they were real output; "Use tokens from the TokenRequest
-#: API ... secret-based tokens." contributes the bare word "tokens", which
-#: showed up as a fabricated, nonexistent container name. Stripped here so
-#: every caller of kubectl() gets clean data, not just the ones that
-#: happen to post-filter it themselves (see clean_restart_counts() in
-#: sut_restarts.py for the same class of problem solved locally instead).
-CLUSTER_CLIENT_WARNING_PREFIXES = (
-    'Warning: Use tokens from the TokenRequest API',
-)
-
-
-def _strip_client_warnings(text: str) -> str:
-    """
-    Remove known benign client-side kubectl warning lines from combined output.
-
-    :param text: Decoded, combined stdout+stderr of a kubectl invocation.
-    :return: The same text with any line starting with a known warning
-        prefix removed.
-    :rtype: str
-    """
-    lines = text.splitlines(keepends=True)
-    kept = [line for line in lines if not line.lstrip().startswith(CLUSTER_CLIENT_WARNING_PREFIXES)]
-    return ''.join(kept)
-
-#: Fragments of a kubectl ``error:`` line meaning the connection broke while
-#: the command may already have been running, so only commands that are safe
-#: to repeat may be retried.
-CLUSTER_INTERRUPTED_MESSAGES = (
-    'context deadline exceeded',
-    'client connection lost',
-    'connection reset by peer',
-    'use of closed network connection',
-    'i/o timeout',
-    'unexpected EOF',
-)
-
-#: Attempts at starting a local process (kubectl) before giving up. On the
-#: Windows host CreateProcess now and then fails with "[WinError 5] Access is
-#: denied" (seen 2026-10-22 in three runs of test-docs-reset, during the
-#: result transfer). The process never started, so any command can be repeated.
-PROCESS_START_ATTEMPTS = 5
-
-#: Pause between two attempts at starting a local process.
-PROCESS_START_RETRY_SECONDS = 5
 
 #: Returned by :meth:`Kubernetes._call_api` when a request could not be
 #: answered through the API (no client, or the API keeps failing): the caller
@@ -194,24 +83,6 @@ API_NOT_CALLED = object()
 #: Returned by :meth:`Kubernetes._read_pod` when the Pod could not be read
 #: through the API; the same sentinel as :data:`API_NOT_CALLED`.
 POD_NOT_READ = API_NOT_CALLED
-
-#: Encodings tried, in this order, to decode the bytes of an API reply.
-OUTPUT_ENCODINGS = ("utf-8", "latin1", "cp1252")
-
-
-def decode_output(raw: bytes) -> str:
-    """
-    Decode the bytes of an API reply.
-
-    :param raw: Raw bytes.
-    :return: Text decoded with the first of :data:`OUTPUT_ENCODINGS` that fits.
-    """
-    for encoding in OUTPUT_ENCODINGS:
-        try:
-            return raw.decode(encoding)
-        except UnicodeDecodeError:
-            continue
-    return raw.decode("utf-8", errors="replace")
 
 
 def label_arguments(labels: dict) -> str:
@@ -224,252 +95,15 @@ def label_arguments(labels: dict) -> str:
     return " ".join(f'{key}="{value}"' for key, value in labels.items())
 
 
-def is_cluster_connection_error(output: str, include_interrupted: bool = True) -> bool:
-    """
-    Return whether kubectl output reports a lost connection to the cluster.
-
-    :param output: Combined or stderr output of a kubectl command.
-    :param include_interrupted: Also count a connection that broke while the
-        command may already have been running (see
-        :data:`CLUSTER_INTERRUPTED_MESSAGES`).
-    :return: ``True`` if retrying once the cluster is reachable again makes sense.
-    :rtype: bool
-    """
-    for line in output.splitlines():
-        line = line.strip()
-        if line.startswith(CLUSTER_UNREACHABLE_MESSAGES):
-            return True
-        if (line.startswith('error:')
-                and any(message in line for message in CLUSTER_NOT_SENT_MESSAGES)):
-            return True
-        if (include_interrupted and line.startswith('error:')
-                and any(message in line for message in CLUSTER_INTERRUPTED_MESSAGES)):
-            return True
-    return False
-
-
-def exit_code_line(returncode) -> str:
-    """
-    Line to append to the stderr of a script run through ``kubectl exec``.
-
-    kubectl exits with the script's exit code, and with a code of its own when
-    the connection or the stream breaks (then the script's outcome is unknown,
-    and kubectl's own message need not look like an error of the script).
-    The line makes either visible to a check that reads the output only.
-
-    :param returncode: Exit code of the kubectl process.
-    :return: ``"bexhoma: kubectl exit code N\\n"`` for a non-zero code, else ``""``.
-    :rtype: str
-    """
-    if not isinstance(returncode, int) or returncode == 0:
-        return ''
-    return f'\nbexhoma: kubectl exit code {returncode}\n'
-
-
-#: Printed by a script run in a pod (see :func:`wrap_script`): ``ok`` or ``failed``.
-SCRIPT_END_MARKER = 'BEXHOMA_SCRIPT_END:'
-
-
-def wrap_script(command: str) -> str:
-    """
-    Make a script run in a pod print whether it ended, and how.
-
-    The command runs in a subshell; ``BEXHOMA_SCRIPT_END:ok`` or
-    ``BEXHOMA_SCRIPT_END:failed`` follows on stdout, by its exit code. When
-    the pod or the stream goes away before the script ends, the marker is
-    missing, whatever exit code kubectl reports (:func:`script_end_line`).
-    No ``$?``: the command passes the local shell (cmd.exe or sh) inside
-    double quotes, where only the remote shell may expand.
-
-    :param command: Shell command run by ``sh -c`` or ``bash -c`` in the pod.
-    :return: The wrapped command; an empty command stays empty.
-    :rtype: str
-    """
-    if not command.strip():
-        return command
-    return f'( {command} ) && echo {SCRIPT_END_MARKER}ok || echo {SCRIPT_END_MARKER}failed'
-
-
-def script_end_line(command: str, stdout: str) -> str:
-    """
-    Line to append to the stderr of a wrapped script that printed no end marker.
-
-    :param command: The command before :func:`wrap_script`.
-    :param stdout: Standard output of the script.
-    :return: ``"bexhoma: script ended without BEXHOMA_SCRIPT_END ..."``, or ``""``
-        when the marker is there or the command was empty.
-    :rtype: str
-    """
-    if not command.strip() or SCRIPT_END_MARKER in (stdout or ''):
-        return ''
-    return f'\nbexhoma: script ended without {SCRIPT_END_MARKER} (the pod or the connection went away)\n'
-
-
-def _shorten(text: str, limit: int) -> str:
-    """
-    Cut a text for a status line.
-
-    :param text: The text.
-    :param limit: Maximum length, including the ``...`` that marks a cut.
-    :return: ``text`` itself if it fits, else its start and ``...``.
-    :rtype: str
-    """
-    text = str(text)
-    return text if len(text) <= limit else text[:limit - 3] + "..."
-
-
-def wait_for_cluster(deadline: float) -> bool:
-    """
-    Pause before retrying an unreachable cluster, unless the budget is spent.
-
-    :param deadline: ``time.monotonic()`` value after which to give up.
-    :return: ``True`` after pausing, ``False`` if the deadline has passed.
-    :rtype: bool
-    """
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        print("{:30s}: cluster still unreachable, giving up".format("Experiment"))
-        return False
-    print("{:30s}: cluster unreachable, retrying in {}s (giving up in {}s)".format(
-        "Experiment", CLUSTER_OUTAGE_RETRY_SECONDS, int(remaining)))
-    time.sleep(CLUSTER_OUTAGE_RETRY_SECONDS)
-    return True
-
-
-def start_process(start, *args, **kwargs):
-    """
-    Call ``subprocess.Popen`` or ``subprocess.run``, retrying when the host refuses to start the process.
-
-    Only a :class:`PermissionError` raised while starting is retried (see
-    :data:`PROCESS_START_ATTEMPTS`); the command itself never ran then.
-
-    :param start: ``subprocess.Popen`` or ``subprocess.run``.
-    :param args: Positional arguments for ``start``.
-    :param kwargs: Keyword arguments for ``start``.
-    :return: What ``start`` returns.
-    """
-    for attempt in range(1, PROCESS_START_ATTEMPTS + 1):
-        try:
-            return start(*args, **kwargs)
-        except PermissionError as e:
-            if attempt == PROCESS_START_ATTEMPTS:
-                raise
-            print(f"Starting a local process failed ({e}), retrying in "
-                  f"{PROCESS_START_RETRY_SECONDS}s (attempt {attempt}/{PROCESS_START_ATTEMPTS}) ...")
-            time.sleep(PROCESS_START_RETRY_SECONDS)
-
-
-def _is_not_found(output: str) -> bool:
-    """Whether kubectl's output says the object does not exist."""
-    return 'Error from server (NotFound)' in (output or '')
-
-
-@dataclass(frozen=True)
-class KubectlResult:
-    """
-    Outcome of one kubectl command run by :func:`run_kubectl`.
-
-    :param ok: Whether kubectl exited with code 0.
-    :param stdout: Decoded stdout, without known client warnings.
-    :param stderr: Decoded stderr, or why the command did not finish.
-    :param returncode: Exit code of kubectl; ``None`` if it timed out.
-    """
-    ok: bool
-    stdout: str
-    stderr: str
-    returncode: Optional[int]
-
-
-def run_kubectl(command: str, context: str,
-                timeout: float = CLUSTER_KUBECTL_TIMEOUT_SECONDS,
-                outage_budget: float = CLUSTER_OUTAGE_BUDGET_SECONDS) -> KubectlResult:
-    """
-    Run ``kubectl --context <context> <command>`` and tell whether it worked.
-
-    For code without a :class:`Kubernetes` object, such as the loader threads
-    (:func:`bexhoma.configurations.loading.load_data_asynch`), and only for
-    commands that are safe to repeat (``get``, ``label --overwrite``): while the
-    cluster cannot be reached, or a call hangs past ``timeout``, the command is
-    retried for up to ``outage_budget`` seconds. Any other failure is returned
-    at once, with kubectl's stderr, for the caller to decide.
-
-    :param command: kubectl subcommand (without ``kubectl --context ...``).
-    :param context: Kubernetes context.
-    :param timeout: Seconds one call may take.
-    :param outage_budget: Seconds to keep retrying an unreachable cluster.
-    :return: The outcome of the last attempt.
-    """
-    deadline = time.monotonic() + outage_budget
-    fullcommand = f'kubectl --context {context} {command}'
-    while True:
-        started = time.monotonic()
-        proc = start_process(
-            subprocess.Popen, fullcommand, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
-            CALL_STATS.record_kubectl(time.monotonic() - started)
-            if wait_for_cluster(deadline):
-                continue
-            return KubectlResult(False, '', f'timed out after {timeout}s', None)
-        CALL_STATS.record_kubectl(time.monotonic() - started)
-        stdout_text = _strip_client_warnings(decode_output(stdout or b''))
-        stderr_text = decode_output(stderr or b'')
-        if proc.returncode == 0:
-            return KubectlResult(True, stdout_text, stderr_text, 0)
-        if is_cluster_connection_error(stderr_text) and wait_for_cluster(deadline):
-            continue
-        return KubectlResult(False, stdout_text, stderr_text, proc.returncode)
-
-
-def to_unc(path: str) -> str:
-    """
-    Convert a local Windows drive path to a UNC administrative share path.
-
-    ``D:/foo`` and ``D:\\foo`` become ``\\\\localhost\\D$\\foo``.
-    On Linux/macOS the normalized path is returned unchanged.
-    A path that is already UNC is returned unchanged.
-
-    A trailing ``/.`` segment (the ``kubectl cp`` marker meaning "copy this
-    directory's contents", not the directory itself, needed to avoid `kubectl
-    cp` nesting the source directory inside an already-existing destination)
-    is preserved, since ``Path()`` would otherwise silently drop it.
-    """
-    keep_dot_suffix = str(path).replace("\\", "/").endswith("/.")
-    p = Path(path)
-
-    if platform.system() != "Windows":
-        result = str(p)
-    elif str(p).startswith("\\\\"):
-        result = str(p)
-    else:
-        drive = p.drive
-        if drive:
-            drive_letter = drive.rstrip(":").upper()
-            rel = p.relative_to(drive + "\\")
-            unc = f"\\\\localhost\\{drive_letter}$\\{rel.as_posix()}"
-            result = unc.replace("/", "\\")
-        else:
-            result = str(p)
-
-    if keep_dot_suffix:
-        dot_separator = "\\." if platform.system() == "Windows" else "/."
-        result = result.rstrip("\\/") + dot_separator
-    return result
-
-
 class Kubernetes():
     """
     Manages bexhoma experiments on a Kubernetes cluster.
 
-    Provides Kubernetes API wrappers (pod/service/PVC queries and deletions) and
-    kubectl calls. Its parts are components: :attr:`archive` (descriptions, logs and
-    manifests), :attr:`queue` (Redis), :attr:`jobs` (jobs of the experiments) and
-    :attr:`components` (dashboard, message queue, monitoring, directories, stopping
-    the parts of an experiment). The state of an experiment (workload, query file,
+    Provides Kubernetes API wrappers (pod/service/PVC queries and deletions). Its
+    parts are components: :attr:`archive` (descriptions, logs and manifests),
+    :attr:`queue` (Redis), :attr:`jobs` (jobs of the experiments), :attr:`components`
+    (dashboard, message queue, monitoring, directories, stopping the parts of an
+    experiment) and :attr:`exec` (kubectl, commands in pods, uploads and downloads). The state of an experiment (workload, query file,
     folder of its configuration files, resources, DDL parameters) belongs to the
     experiment (:class:`bexhoma.experiments.base.ExperimentBase`); the cluster only
     knows the code of the experiment whose files it archives (``archive.set_code()``).
@@ -551,6 +185,8 @@ class Kubernetes():
         self.jobs = ClusterJobs(self)
         # dashboard, message queue, monitoring, directories; stopping the parts of an experiment
         self.components = ClusterComponents(self)
+        # kubectl, commands in pods, uploads and downloads, descriptions, port forwards
+        self.exec = ClusterExec(self)
         if connect:
             self.cluster_access()
 
@@ -701,7 +337,7 @@ class Kubernetes():
                 body=kubernetes_client.V1DeleteOptions(propagation_policy='Background')),
             client='v1apps')
         if result is API_NOT_CALLED:
-            self.kubectl_checked('delete deployment ' + deployment, missing_ok=True)
+            self.exec.kubectl_checked('delete deployment ' + deployment, missing_ok=True)
 
     def delete_secrets(self, label_selector):
         """
@@ -715,7 +351,7 @@ class Kubernetes():
             lambda: self.v1core.delete_collection_namespaced_secret(
                 namespace=self.namespace, label_selector=label_selector))
         if result is API_NOT_CALLED:
-            self.kubectl_checked('delete secret -l ' + label_selector, missing_ok=True)
+            self.exec.kubectl_checked('delete secret -l ' + label_selector, missing_ok=True)
 
     def label_pod(self, pod, labels):
         """
@@ -763,7 +399,7 @@ class Kubernetes():
                     name=name, namespace=self.namespace, body=body)
         result = self._call_api(api_name, call, definitive=(400, 404, 422))
         if result is API_NOT_CALLED:
-            if self.kubectl(f'label {kind} {name} --overwrite {label_arguments(labels)}') is None:
+            if self.exec.kubectl(f'label {kind} {name} --overwrite {label_arguments(labels)}') is None:
                 return None
             return True
         return None if result is None else True
@@ -955,25 +591,6 @@ class Kubernetes():
         self.cluster_access()
         self.wait(2)
 
-    def _report_kubectl_error(self, command, detail, output=""):
-        """
-        Print one status line for a failed kubectl command.
-
-        The line carries kubectl's own error message (the first line that
-        reads like one); the full output goes to the debug log only.
-
-        :param command: kubectl subcommand, without the context prefix.
-        :param detail: What failed, e.g. the exit code.
-        :param output: Decoded output of the command, if any.
-        """
-        lines = [line.strip() for line in _strip_client_warnings(output or "").splitlines() if line.strip()]
-        errors = [line for line in lines if line.lower().startswith('error')]
-        message = (errors or lines or [""])[0]
-        if message:
-            detail = f"{detail}: {_shorten(message, 200)}"
-        print("{:30s}: kubectl failed ({}) when calling {}".format(
-            "Experiment", detail, _shorten(command, 100)))
-        self.logger.debug(f"kubectl {command} failed ({detail}):\n{output}")
 
     def _call_api(self, name, call, client='v1core', definitive=(404,), attempts=3):
         """
@@ -1050,7 +667,7 @@ class Kubernetes():
             return ''
         if pod_object is not POD_NOT_READ:
             return pod_object.metadata.uid or ''
-        result = self.kubectl(f'get pod {pod} -o jsonpath="{{.metadata.uid}}"')
+        result = self.exec.kubectl(f'get pod {pod} -o jsonpath="{{.metadata.uid}}"')
         return (result or '').strip().strip('"')
 
     @bounded_api_retry
@@ -1882,11 +1499,12 @@ class Kubernetes():
         (:meth:`~bexhoma.cluster.archive.ClusterArchive.copy_manifest`), then applied.
 
         :param filename_source: Path to the source manifest template file.
-        :return: Whether the object was created; a failure is recorded (see :meth:`kubectl_checked`).
+        :return: Whether the object was created; a failure is recorded
+            (see :meth:`~bexhoma.cluster.exec.ClusterExec.kubectl_checked`).
         """
         if os.path.isfile(filename_source):
             filename_replaced = self.archive.copy_manifest(filename_source)
-            created = self.kubectl_checked('create -f ' + filename_replaced.as_posix())
+            created = self.exec.kubectl_checked('create -f ' + filename_replaced.as_posix())
             self.logger.debug(
                 f"Copied manifest from {filename_source} to {filename_replaced.as_posix()}"
                 + (" and run it" if created else ", but could not create it"))
@@ -1894,576 +1512,6 @@ class Kubernetes():
         print(f"Manifest not found: {filename_source}")
         exit()
 
-    def kubectl(self, command):
-        """
-        Run a ``kubectl`` command in the configured context and return its output.
-
-        For commands whose output is read; a caller that must know whether a
-        command worked (create, delete) uses :meth:`kubectl_result` or
-        :meth:`kubectl_checked`.
-
-        :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
-        :return: Decoded stdout string, or ``None`` on failure.
-        """
-        result = self.kubectl_result(command)
-        return result.stdout if result.ok else None
-
-    def kubectl_result(self, command) -> KubectlResult:
-        """
-        Run a ``kubectl`` command in the configured context and tell whether it worked.
-
-        Decodes output using UTF-8, Latin-1, or CP-1252 (in that order).
-        On an ``Unauthorized`` response the access token is refreshed and the
-        command is retried once. While the cluster cannot be reached, the
-        command is retried for up to :data:`CLUSTER_OUTAGE_BUDGET_SECONDS`.
-        Every command sent through here is safe to repeat (``get``, ``label
-        --overwrite``, ``delete``, ``cp``, ``create`` of fixed-name objects);
-        a ``create`` whose first attempt went through before its reply was
-        lost reports ``AlreadyExists`` on the retry, which counts as success.
-
-        :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
-        :return: The outcome; ``stderr`` holds kubectl's error message on failure.
-        """
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
-
-        def run_with_fallback(fullcommand, retried=False):
-            encodings = ["utf-8", "latin1", "cp1252"]
-            try:
-                # stdout and stderr are kept separate (unlike the old
-                # check_output(..., stderr=STDOUT)) so that client-side
-                # advisory warnings on stderr -- e.g. "Warning: Use tokens
-                # from the TokenRequest API ..." -- can never land in the
-                # stdout a caller like get_pod_containers() parses as pure
-                # data. Merging them let a stray word from such a warning
-                # (e.g. "tokens") be picked up as a fabricated, nonexistent
-                # container name; see CLUSTER_CLIENT_WARNING_PREFIXES.
-                started = time.monotonic()
-                try:
-                    result = start_process(
-                        subprocess.run,
-                        fullcommand, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                        timeout=CLUSTER_KUBECTL_TIMEOUT_SECONDS, check=True)
-                finally:
-                    CALL_STATS.record_kubectl(time.monotonic() - started)
-                raw = result.stdout
-            except subprocess.TimeoutExpired:
-                self._report_kubectl_error(command, f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s")
-                if wait_for_cluster(deadline):
-                    return run_with_fallback(fullcommand, retried=True)
-                return KubectlResult(False, '', f"timed out after {CLUSTER_KUBECTL_TIMEOUT_SECONDS}s", None)
-            except subprocess.CalledProcessError as e:
-                combined_output = (e.output or b'') + (e.stderr or b'')
-                output_text = combined_output.decode('utf-8', errors='replace')
-                if 'Unauthorized' in output_text:
-                    self._report_api_error("kubectl", "Unauthorized")
-                    self.logger.debug(f"kubectl {command}: {output_text}")
-                    self.cluster_access()
-                    self.wait(2)
-                    return run_with_fallback(fullcommand, retried)
-                if retried and 'AlreadyExists' in output_text:
-                    # the first attempt went through before its reply was lost
-                    self.logger.debug(f"kubectl {command}: {output_text}")
-                    return KubectlResult(True, output_text, '', e.returncode)
-                self._report_kubectl_error(command, f"exit code {e.returncode}", output_text)
-                if is_cluster_connection_error(output_text) and wait_for_cluster(deadline):
-                    return run_with_fallback(fullcommand, retried=True)
-                return KubectlResult(False, _strip_client_warnings(decode_output(e.output or b'')),
-                                     _strip_client_warnings(decode_output(e.stderr or b'')), e.returncode)
-            except Exception as e:
-                self._report_kubectl_error(command, f"{type(e).__name__}: {e}")
-                self.logger.debug(traceback.format_exc())
-                return KubectlResult(False, '', f"{type(e).__name__}: {e}", None)
-            for enc in encodings:
-                try:
-                    return KubectlResult(True, _strip_client_warnings(raw.decode(enc)),
-                                         decode_output(result.stderr or b''), 0)
-                except UnicodeDecodeError:
-                    continue
-            self._report_kubectl_error(command, "output in no known encoding")
-            return KubectlResult(False, '', 'output in no known encoding', 0)
-
-        fullcommand = f'kubectl --context {self.context} {command}'
-        self.logger.debug(f'Kubernetes.kubectl({fullcommand})')
-        return run_with_fallback(fullcommand)
-
-    def kubectl_checked(self, command, missing_ok: bool = False) -> bool:
-        """
-        Run a ``kubectl`` command that must work, and record it when it does not.
-
-        For commands that change the cluster (``create``, ``delete``): a
-        failure is printed and kept in :attr:`calls_failed`, which the
-        experiment turns into a failed test of the summary
-        (:meth:`~bexhoma.experiments.base.ExperimentBase._record_runtime_gaps`).
-
-        :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
-        :param missing_ok: Count ``NotFound`` as success, e.g. deleting what is already gone.
-        :return: Whether the command worked.
-        """
-        result = self.kubectl_result(command)
-        if result.ok or (missing_ok and _is_not_found(result.stderr)):
-            return True
-        reason = ' '.join(result.stderr.split())[:200] or f"exit code {result.returncode}"
-        print(f"{'Experiment':30s}: ERROR - kubectl {command} failed: {reason}")
-        # setdefault: stand-ins of the tests may skip __init__
-        self.__dict__.setdefault('calls_failed', []).append(f"kubectl {command}: {reason}")
-        return False
-
-    def execute_command_in_pod(self, command, pod='', container='', params='',
-                               retry_interrupted: bool = True, report_exit: bool = False):
-        """
-        Execute a shell command inside a container of a running Pod.
-
-        While the cluster cannot be reached, the command is retried for up to
-        :data:`CLUSTER_OUTAGE_BUDGET_SECONDS`. A connection that breaks while
-        the command may already be running is retried too, unless
-        ``retry_interrupted`` is ``False``; callers running a command that is
-        not safe to repeat (e.g. a long SQL script) must pass ``False``.
-
-        :param command: Shell command string.
-        :param pod: Name of the target Pod.
-        :param container: Container name within the Pod (optional for single-container pods).
-        :param params: Unused; reserved for future use.
-        :param retry_interrupted: Whether to retry after a connection broke mid-command.
-        :param report_exit: Run the command as a script that is judged by its
-            output (see :func:`bexhoma.configurations.loading.script_failed`):
-            wrapped by :func:`wrap_script`, with :func:`script_end_line` and
-            :func:`exit_code_line` appended to stderr.
-        :return: Tuple ``("", stdout_str, stderr_str)``.
-        """
-        if not pod:
-            self.logger.debug(
-                f'Kubernetes.execute_command_in_pod({command}): empty pod name given for command'
-            )
-            return "", "", ""
-        original_command = command
-        if report_exit:
-            command = wrap_script(command)
-        command_clean = command.replace('"', '\\"')
-        if container:
-            fullcommand = (
-                f'kubectl --context {self.context} exec {pod} --container={container} -- sh -c "{command_clean}"'
-            )
-        else:
-            fullcommand = (
-                f'kubectl --context {self.context} exec {pod} -- sh -c "{command_clean}"'
-            )
-        self.logger.debug(f'Kubernetes.execute_command_in_pod({fullcommand})')
-        deadline = time.monotonic() + CLUSTER_OUTAGE_BUDGET_SECONDS
-        while True:
-            started = time.monotonic()
-            proc = start_process(
-                subprocess.Popen,
-                fullcommand, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE, shell=True
-            )
-            stdout, stderr = proc.communicate()
-            CALL_STATS.record_kubectl(time.monotonic() - started)
-            try:
-                str_stdout = stdout.decode('utf-8')
-                str_stderr = stderr.decode('utf-8')
-            except UnicodeDecodeError as e:
-                self._report_kubectl_error(f"exec {pod}", f"output not in UTF-8: {e}")
-                self.logger.debug(f"stdout: {stdout!r}\nstderr: {stderr!r}")
-                return "", stdout, stderr
-            if (is_cluster_connection_error(str_stderr, include_interrupted=retry_interrupted)
-                    and wait_for_cluster(deadline)):
-                continue
-            if report_exit:
-                str_stderr += script_end_line(original_command, str_stdout) + exit_code_line(proc.returncode)
-            return "", str_stdout, str_stderr
-
-    def execute_command_in_pod_api(self, command, pod='', container='',
-                                   timeout=CLUSTER_KUBECTL_TIMEOUT_SECONDS):
-        """
-        Execute a read-only shell command in a Pod through the Python client.
-
-        About 0.26 s instead of 1.6 s for a kubectl process from the Windows
-        host. The command runs as ``sh -c <command>`` without a local shell,
-        so it needs no escaping for one (``$`` reaches the Pod as ``$``).
-
-        Only for commands that are safe to repeat: whenever this path fails
-        (no client, a rejected handshake, a broken connection, a timeout), the
-        command runs again through :meth:`execute_command_in_pod`, with its
-        outage handling. A rejected token (401) is renewed and tried once more
-        here first.
-
-        :param command: Shell command string.
-        :param pod: Name of the target Pod.
-        :param container: Container name within the Pod (optional).
-        :param timeout: Seconds the command may run.
-        :return: Tuple ``("", stdout_str, stderr_str)``, as :meth:`execute_command_in_pod`.
-        """
-        if not pod:
-            return "", "", ""
-        for attempt in range(2):
-            if getattr(self, 'v1exec', None) is None:
-                break
-            kwargs = {'container': container} if container else {}
-            started = time.monotonic()
-            v1exec = None
-            try:
-                v1exec = self._take_exec_client()
-                client = kubernetes_stream(
-                    v1exec.connect_get_namespaced_pod_exec, pod, self.namespace,
-                    command=['sh', '-c', command], stderr=True, stdin=False, stdout=True,
-                    tty=False, _preload_content=False, **kwargs)
-                try:
-                    client.run_forever(timeout=timeout)
-                    if client.is_open():
-                        raise TimeoutError(f"command did not finish within {timeout}s")
-                    stdout = client.read_stdout() or ""
-                    stderr = client.read_stderr() or ""
-                finally:
-                    client.close()
-                return "", stdout, stderr
-            except ApiException as e:
-                if attempt == 0 and 'Handshake status 401' in str(e.reason):
-                    self._report_api_error("connect_get_namespaced_pod_exec", "401 Unauthorized")
-                    self.cluster_access()
-                    continue
-                self.logger.debug(f'execute_command_in_pod_api({command}) failed, using kubectl: {e}')
-                break
-            except Exception as e:
-                self.logger.debug(f'execute_command_in_pod_api({command}) failed, using kubectl: {e!r}')
-                break
-            finally:
-                if v1exec is not None:
-                    self._return_exec_client(v1exec)
-                CALL_STATS.record_api(time.monotonic() - started)
-        return self.execute_command_in_pod(command=command, pod=pod, container=container)
-
-    def _take_exec_client(self):
-        """Take an exec client no other thread uses at the moment.
-
-        ``kubernetes.stream.stream()`` swaps the request method of its client
-        while it opens the websocket, so two execs at the same time need two
-        clients (one shared client with a lock made them queue: 8 threads got
-        1.3x instead of 2x). Clients are kept in a free list and reused across
-        loop passes, so there are only as many as execs ran at the same time;
-        the first one is ``self.v1exec``. After :meth:`cluster_access` (a new
-        ``self.v1exec``) the older clients are dropped.
-
-        :return: A ``CoreV1Api`` for exec; give it back with :meth:`_return_exec_client`.
-        """
-        with self._exec_clients_current():
-            if self._exec_clients_free:
-                return self._exec_clients_free.pop()
-        v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())
-        with self._exec_clients_current():
-            self._exec_clients_all.append(v1exec)
-        return v1exec
-
-    def _return_exec_client(self, v1exec) -> None:
-        """Give back a client from :meth:`_take_exec_client` (dropped if :meth:`cluster_access` renewed the clients meanwhile).
-
-        :param v1exec: The client.
-        """
-        with self._exec_clients_current():
-            if any(v1exec is c for c in self._exec_clients_all) and not any(v1exec is c for c in self._exec_clients_free):
-                self._exec_clients_free.append(v1exec)
-
-    @contextlib.contextmanager
-    def _exec_clients_current(self):
-        """Hold the exec lock; start a new set of exec clients if ``self.v1exec`` changed.
-
-        Sets ``_exec_clients_all`` (clients of the current ``self.v1exec``)
-        and ``_exec_clients_free`` (those not in use).
-        """
-        with self.__dict__.setdefault('_exec_lock', threading.Lock()):
-            if self.__dict__.get('_exec_clients_of') is not self.v1exec:
-                self._exec_clients_of = self.v1exec
-                self._exec_clients_all = [self.v1exec]
-                self._exec_clients_free = [self.v1exec]
-            yield
-
-    def upload_file(self, filename_remote, filename_local, pod, container="dashboard",
-                    max_retries: int = 3) -> str:
-        """
-        Upload a local file into a Pod container using ``kubectl cp``.
-
-        On Windows the local path is converted to a UNC path first. The command
-        itself is given ``--retries`` so kubectl resumes a truncated tar stream
-        (see :data:`KUBECTL_CP_INTERNAL_RETRIES`) instead of failing outright.
-        On top of that, this method retries the whole command up to
-        ``max_retries`` times on transient failures (e.g. context deadline
-        exceeded).  Raises ``RuntimeError`` if all attempts fail.
-
-        ``filename_remote`` typically lives on a PVC also mounted by other pods
-        (e.g. parallel benchmarker job pods reading ``/results/{code}/queries.config``
-        from their own mount of the same volume). ``kubectl cp`` extracts its tar
-        stream directly into the destination path, which is a truncate-then-write
-        from the perspective of any other pod reading that path concurrently. To
-        avoid a concurrent reader observing a partially-written (or empty) file,
-        the upload lands at ``filename_remote + '.uploadtmp'`` first, then an
-        ``mv`` executed inside the same pod performs an atomic rename into the
-        final path -- rename is a single filesystem metadata operation, so any
-        other pod's mount of the same PVC always sees either the previous
-        complete file or the new complete file, never a truncated one.
-
-        The rename is verified with a follow-up ``test -s`` inside the pod rather
-        than trusted blindly: ``execute_command_in_pod()`` swallows exec failures
-        (e.g. a transient RBAC/permission error on ``pods/exec``) by design, so an
-        unchecked ``mv`` can silently fail while ``run_pod()`` goes on to submit
-        the benchmarker Job believing the file is in place -- the pods then find
-        nothing at their final path. A failed verification retries the whole
-        upload (not just the rename), since the tmp file may also be gone.
-
-        Directory uploads (``filename_local`` ending in ``/.``) skip the tmp path
-        and rename and copy straight into ``filename_remote``. ``kubectl cp`` of a
-        directory is a merge into the existing target -- files present only in
-        the pod are kept -- which no single rename can do: ``rename()`` cannot
-        replace a non-empty directory, and ``mv`` onto an existing directory
-        moves the source *into* it instead. Such uploads are verified with
-        ``test -d`` on the target.
-
-        The remote directory is created with ``mkdir -p`` before the first
-        upload into it (per Pod and container, in this process) and again
-        before every retry: ``kubectl cp`` into a pod runs ``tar -C <dir>``,
-        which fails hard on a missing directory. ``/results/{code}`` in
-        particular is only created by benchmarking-job setup, so it does not
-        exist when an experiment fails before any benchmarker job ran (e.g.
-        during loading). The rename and its check run in one exec
-        (``mv ... && test -s ... && echo UPLOAD_OK``), so a failed rename is
-        never mistaken for an upload when an older file is in place.
-
-        :param filename_remote: Destination path inside the container.
-        :param filename_local: Source path on the local machine. A path ending
-            in ``/.`` uploads the directory's contents.
-        :param pod: Target Pod name.
-        :param container: Target container name.  Defaults to ``dashboard``.
-        :param max_retries: Maximum number of attempts before raising.
-        :return: Output of the kubectl command.
-        :raises RuntimeError: If every attempt returns a failure.
-        """
-        is_directory = filename_local.replace('\\', '/').endswith('/.')
-        filename_local = to_unc(filename_local)
-        if is_directory:
-            filename_remote_target = filename_remote
-            dir_remote = filename_remote.rstrip('/')
-            verify = f"test -d '{filename_remote}' && echo UPLOAD_OK"
-        else:
-            filename_remote_target = filename_remote + '.uploadtmp'
-            dir_remote = posixpath.dirname(filename_remote_target)
-            verify = f"test -s '{filename_remote}' && echo UPLOAD_OK"
-        if not is_directory:
-            verify = f"mv '{filename_remote_target}' '{filename_remote}' && " + verify
-        cmd = f'cp "{filename_local}" {pod}:{filename_remote_target} -c {container} --retries {KUBECTL_CP_INTERNAL_RETRIES}'
-        for attempt in range(1, max_retries + 1):
-            self._ensure_remote_dir(dir_remote, pod, container)
-            result = self.kubectl(cmd)
-            if result is not None:
-                _, verify_stdout, _ = self.execute_command_in_pod(
-                    command=verify, pod=pod, container=container)
-                if 'UPLOAD_OK' in str(verify_stdout):
-                    return result
-                print(f"upload_file: upload could not be verified for "
-                      f"{pod}:{filename_remote} (attempt {attempt}/{max_retries})")
-            # the directory may be gone: create it again before the retry
-            self._remote_dirs().discard((pod, container, dir_remote))
-            if attempt < max_retries:
-                print(f"upload_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
-                self.wait(10)
-        raise RuntimeError(
-            f'upload_file failed after {max_retries} attempts: '
-            f'{filename_local} -> {pod}:{filename_remote}'
-        )
-
-    def _remote_dirs(self) -> set:
-        """``(pod, container, directory)`` created by :meth:`_ensure_remote_dir` in this process."""
-        return self.__dict__.setdefault('_created_remote_dirs', set())
-
-    def _ensure_remote_dir(self, dir_remote, pod, container) -> None:
-        """Create a directory in a Pod with ``mkdir -p``, once per Pod and container.
-
-        :param dir_remote: Directory inside the container ('' does nothing).
-        :param pod: Pod name.
-        :param container: Container name.
-        """
-        if not dir_remote or (pod, container, dir_remote) in self._remote_dirs():
-            return
-        self.execute_command_in_pod(command=f"mkdir -p '{dir_remote}'", pod=pod, container=container)
-        self._remote_dirs().add((pod, container, dir_remote))
-
-    def upload_files(self, filenames_local, dir_remote, pod, container="dashboard",
-                     max_retries: int = 3) -> str:
-        """
-        Upload several local files into one directory of a Pod container in two calls.
-
-        Same guarantees as :meth:`upload_file` for each file: readers of the
-        target directory see the old or the new complete file, never a partial
-        one, and every file is checked to be in place. The files are copied
-        into a fresh local folder, which ``kubectl cp`` creates as
-        ``<dir_remote>/.upload-<id>`` (one call); one exec then renames each
-        file into ``dir_remote`` (a rename on the same file system), removes
-        the folder and checks every file (``test -s``). A failed attempt
-        removes its staging folder and repeats everything.
-
-        :param filenames_local: Paths of the local files; their base names are
-            the names in ``dir_remote``.
-        :param dir_remote: Target directory inside the container.
-        :param pod: Target Pod name.
-        :param container: Target container name.  Defaults to ``dashboard``.
-        :param max_retries: Maximum number of attempts before raising.
-        :return: Output of the ``kubectl cp`` command.
-        :raises RuntimeError: If every attempt fails.
-        """
-        import shutil
-        import tempfile
-        import uuid
-        names = [os.path.basename(filename) for filename in filenames_local]
-        if len(set(names)) != len(names):
-            raise ValueError(f"upload_files: file names must be unique: {names}")
-        dir_remote = dir_remote.rstrip('/')
-        for attempt in range(1, max_retries + 1):
-            staging_remote = f"{dir_remote}/.upload-{uuid.uuid4().hex}"
-            with tempfile.TemporaryDirectory() as staging_local:
-                folder_local = os.path.join(staging_local, 'files')
-                os.makedirs(folder_local)
-                for filename in filenames_local:
-                    try:
-                        shutil.copyfile(filename, os.path.join(folder_local, os.path.basename(filename)))
-                    except OSError as exc:
-                        # as upload_file(), whose kubectl cp fails on a missing file
-                        raise RuntimeError(f'upload_files failed: {filename} cannot be read ({exc})') from exc
-                self._ensure_remote_dir(dir_remote, pod, container)
-                result = self.kubectl(
-                    f'cp "{to_unc(folder_local)}" {pod}:{staging_remote} -c {container} '
-                    f'--retries {KUBECTL_CP_INTERNAL_RETRIES}')
-            if result is not None:
-                moves = [f"mv '{staging_remote}/{name}' '{dir_remote}/{name}'" for name in names]
-                checks = [f"test -s '{dir_remote}/{name}'" for name in names]
-                command = " && ".join(moves + [f"rmdir '{staging_remote}'"] + checks + ["echo UPLOAD_OK"])
-                _, verify_stdout, _ = self.execute_command_in_pod(command=command, pod=pod, container=container)
-                if 'UPLOAD_OK' in str(verify_stdout):
-                    return result
-                print(f"upload_files: upload could not be verified for {pod}:{dir_remote} {names} "
-                      f"(attempt {attempt}/{max_retries})")
-            # leftovers of this attempt; the directory may be gone, too
-            self.execute_command_in_pod(command=f"rm -rf '{staging_remote}'", pod=pod, container=container)
-            self._remote_dirs().discard((pod, container, dir_remote))
-            if attempt < max_retries:
-                print(f"upload_files: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
-                self.wait(10)
-        raise RuntimeError(
-            f'upload_files failed after {max_retries} attempts: {names} -> {pod}:{dir_remote}'
-        )
-
-    def download_file(self, filename_remote, filename_local, pod, container="dashboard",
-                      max_retries: int = 3) -> str:
-        """
-        Download a file from a Pod container to the local machine using ``kubectl cp``.
-
-        On Windows the local destination path is converted to a UNC path first.
-        The command itself is given ``--retries`` so kubectl resumes a
-        truncated tar stream (see :data:`KUBECTL_CP_INTERNAL_RETRIES`) instead
-        of failing outright. On top of that, this method retries the whole
-        command up to ``max_retries`` times on transient failures.  Raises
-        ``RuntimeError`` if all attempts fail.
-
-        :param filename_remote: Source path inside the container.
-        :param filename_local: Destination path on the local machine.
-        :param pod: Source Pod name.
-        :param container: Source container name.  Defaults to ``dashboard``.
-        :param max_retries: Maximum number of attempts before raising.
-        :return: Output of the kubectl command.
-        :raises RuntimeError: If every attempt returns a failure.
-        """
-        filename_local = to_unc(filename_local)
-        cmd = f'cp {pod}:{filename_remote} "{filename_local}" -c {container} --retries {KUBECTL_CP_INTERNAL_RETRIES}'
-        for attempt in range(1, max_retries + 1):
-            result = self.kubectl(cmd)
-            if result is not None:
-                return result
-            if attempt < max_retries:
-                print(f"download_file: attempt {attempt}/{max_retries} failed, retrying in 10s ...")
-                self.wait(10)
-        raise RuntimeError(
-            f'download_file failed after {max_retries} attempts: '
-            f'{pod}:{filename_remote} -> {filename_local}'
-        )
-
-    def download_folder(self, folder_remote, folder_local, pod, container="dashboard",
-                        max_retries: int = 3, archive_timeout: int = ARCHIVE_TIMEOUT_SECONDS) -> str:
-        """
-        Download the contents of a directory in a Pod container as one archive.
-
-        ``kubectl cp`` of a directory sends every file through a single
-        streamed tar and pays a per-file cost on the local side, which makes
-        result folders with tens of thousands of small files slow enough to
-        run into connection limits of the cluster's API endpoint. Instead, the
-        directory is packed into one ``tar.gz`` inside the container, that
-        single file is copied with :meth:`download_file`, unpacked locally with
-        :mod:`tarfile` (so the same code works on Linux and Windows), and both
-        archives are removed afterwards. Existing local files are overwritten,
-        as with ``kubectl cp``.
-
-        Packing is killed after ``archive_timeout`` seconds, since a read on
-        the network file system behind the folder can hang indefinitely. A
-        timeout raises ``RuntimeError``: a plain ``kubectl cp`` would read the
-        same files and hang as well. If packing fails for another reason (e.g.
-        no space left in ``/tmp``), the method falls back to a plain directory
-        ``kubectl cp``.
-
-        :param folder_remote: Source directory inside the container.
-        :param folder_local: Destination directory on the local machine.
-        :param pod: Source Pod name.
-        :param container: Source container name.  Defaults to ``dashboard``.
-        :param max_retries: Maximum number of copy attempts before raising.
-        :param archive_timeout: Seconds after which packing is killed.
-        :return: Output of the kubectl copy command.
-        :raises RuntimeError: If packing times out or every copy attempt fails.
-        """
-        folder_remote = folder_remote.rstrip('/')
-        if folder_remote.endswith('/.'):
-            folder_remote = folder_remote[:-2]
-        archive_name = 'bexhoma-download-' + posixpath.basename(folder_remote) + '.tar.gz'
-        archive_remote = '/tmp/' + archive_name
-        os.makedirs(folder_local, exist_ok=True)
-        archive_local = os.path.join(folder_local, archive_name)
-        ok_marker = 'BEXHOMA_ARCHIVE_OK'
-        # a folder that was never written (e.g. no benchmarker pod ran) is nothing to download,
-        # not a failure of packing; only an explicit answer skips it (a failed exec goes on as before)
-        missing_marker = 'BEXHOMA_FOLDER_MISSING'
-        _, stdout, _ = self.execute_command_in_pod(
-            command=f"test -d {folder_remote} || echo {missing_marker}", pod=pod, container=container)
-        if missing_marker in (stdout or ''):
-            print(f"download_folder: {folder_remote} does not exist in pod {pod}, nothing to download")
-            return ''
-        # The exit status of timeout is not read back: a $? in the command
-        # would be expanded by the local shell on Linux but not on Windows.
-        # Elapsed time tells a timeout apart from other failures instead.
-        start = time.monotonic()
-        _, stdout, stderr = self.execute_command_in_pod(
-            command=f"timeout -s KILL {archive_timeout} tar czf {archive_remote} -C {folder_remote} . && echo {ok_marker}",
-            pod=pod, container=container)
-        if ok_marker not in stdout:
-            self.execute_command_in_pod(command=f"rm -f {archive_remote}", pod=pod, container=container)
-            if time.monotonic() - start >= archive_timeout:
-                raise RuntimeError(
-                    f'download_folder: packing {folder_remote} in pod {pod} did not finish within '
-                    f'{archive_timeout}s; a read on the volume behind it probably hangs'
-                )
-            print(f"download_folder: packing {folder_remote} in pod {pod} failed, falling back to plain copy: {stderr.strip()}")
-            return self.download_file(filename_remote=folder_remote + '/.', filename_local=folder_local,
-                                      pod=pod, container=container, max_retries=max_retries)
-        try:
-            result = self.download_file(filename_remote=archive_remote, filename_local=archive_local,
-                                        pod=pod, container=container, max_retries=max_retries)
-            with tarfile.open(archive_local, 'r:gz') as archive:
-                if hasattr(tarfile, 'data_filter'):
-                    archive.extractall(folder_local, filter='data')
-                else:
-                    root = os.path.realpath(folder_local)
-                    for member in archive.getmembers():
-                        target = os.path.realpath(os.path.join(root, member.name))
-                        if os.path.commonpath([root, target]) != root:
-                            raise RuntimeError(f'download_folder: unsafe path in archive: {member.name}')
-                    archive.extractall(folder_local)
-            return result
-        finally:
-            self.execute_command_in_pod(command=f"rm -f {archive_remote}", pod=pod, container=container)
-            if os.path.isfile(archive_local):
-                os.remove(archive_local)
 
     def check_dbms_connection(self, ip, port):
         """
@@ -2488,37 +1536,6 @@ class Kubernetes():
             s.close()
         return found
 
-    def pod_description(self, pod, container=''):
-        """
-        Return the ``kubectl describe pod`` output for a given Pod.
-
-        The ``container`` parameter is accepted for API compatibility but is not
-        forwarded to kubectl (describe is not container-sensitive).
-
-        :param pod: Name of the Pod to describe.
-        :param container: Ignored; kept for API compatibility.
-        :return: kubectl output string.
-        """
-        container = ''  # describe pod is not container-sensitive
-        if container:
-            fullcommand = 'describe pod ' + pod + ' --container=' + container
-        else:
-            fullcommand = 'describe pod ' + pod
-        return self.kubectl(fullcommand)
-
-    def job_description(self, jobname):
-        """
-        Return the ``kubectl describe job`` output for a given Job.
-
-        Unlike a Pod's describe, this captures the Job's own Events (e.g.
-        ``SuccessfulCreate``/``BackoffLimitExceeded``) for every Pod the Job
-        ever spawned -- including one that failed and was replaced, even
-        after that Pod object itself has been garbage-collected.
-
-        :param jobname: Name of the Job to describe.
-        :return: kubectl output string.
-        """
-        return self.kubectl('describe job ' + jobname)
 
     def pod_log(self, pod, container='', previous=False):
         """
@@ -2553,7 +1570,7 @@ class Kubernetes():
         if previous:
             fullcommand = fullcommand + ' --previous'
         fullcommand = fullcommand + ' --tail=-1'
-        return self.kubectl(fullcommand)
+        return self.exec.kubectl(fullcommand)
 
     def get_pod_restart_counts(self, pod):
         """
@@ -2570,8 +1587,8 @@ class Kubernetes():
             statuses = (pod_object.status.container_statuses or []) if pod_object.status else []
             return {status.name: int(status.restart_count) for status in statuses
                     if status.restart_count is not None}
-        names = self.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].name}"')
-        counts = self.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].restartCount}"')
+        names = self.exec.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].name}"')
+        counts = self.exec.kubectl_result('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[*].restartCount}"')
         if not names.ok or not counts.ok:
             if _is_not_found(names.stderr) or _is_not_found(counts.stderr):
                 return {}
@@ -2601,7 +1618,7 @@ class Kubernetes():
             statuses = (pod_object.status.container_statuses or []) if pod_object.status else []
             return {status.name for status in statuses
                     if status.state is not None and status.state.terminated is not None}
-        names = self.kubectl('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[?(@.state.terminated)].name}"')
+        names = self.exec.kubectl('get pods ' + pod + ' -o jsonpath="{.status.containerStatuses[?(@.state.terminated)].name}"')
         return set(names.split()) if names else set()
 
     def get_pod_waiting_reasons(self, pod):
@@ -2625,7 +1642,7 @@ class Kubernetes():
             return reasons
         reasons = []
         for statuses in ('initContainerStatuses', 'containerStatuses'):
-            output = self.kubectl('get pods ' + pod + ' -o jsonpath="{.status.' + statuses + '[*].state.waiting.reason}"')
+            output = self.exec.kubectl('get pods ' + pod + ' -o jsonpath="{.status.' + statuses + '[*].state.waiting.reason}"')
             reasons.extend(output.split() if output else [])
         return reasons
 
@@ -2667,35 +1684,16 @@ class Kubernetes():
             self.logger.debug(f"Pod {pod} has container {containers + init_containers}")
             return containers + init_containers
         fullcommand = 'get pods ' + pod + ' -o jsonpath="{.spec.containers[*].name}"'
-        output = self.kubectl(fullcommand)
+        output = self.exec.kubectl(fullcommand)
         # kubectl() returns None when the Pod is already gone (e.g. diagnostics
         # captured after the Job was deleted); treat that as "no containers".
         containers = output.split(" ") if output else []
         fullcommand = 'get pods ' + pod + ' -o jsonpath="{.spec.initContainers[*].name}"'
-        output = self.kubectl(fullcommand)
+        output = self.exec.kubectl(fullcommand)
         init_containers = output.split(" ") if output else []
         self.logger.debug(f"Pod {pod} has container {containers + init_containers}")
         return containers + init_containers
 
-    def _port_forward(self, command) -> bool:
-        """
-        Run a ``kubectl port-forward`` until it ends, and say why when it fails.
-
-        Not through :meth:`kubectl`: a port forward runs until it is stopped,
-        so the timeout of a kubectl call would end it after
-        :data:`CLUSTER_KUBECTL_TIMEOUT_SECONDS`.
-
-        :param command: kubectl subcommand, ``port-forward ...``.
-        :return: Whether kubectl ended without an error.
-        """
-        fullcommand = f'kubectl --context {self.context} {command}'
-        self.logger.debug(f'Kubernetes._port_forward({fullcommand})')
-        result = start_process(subprocess.run, fullcommand, shell=True, stderr=subprocess.PIPE)
-        if result.returncode == 0:
-            return True
-        print(f"ERROR: kubectl {command} ended with exit code {result.returncode}: "
-              f"{' '.join(decode_output(result.stderr or b'').split())[:300]}")
-        return False
 
     def get_service_endpoints(self, service_name="bexhoma-service-monitoring-default"):
         """
@@ -2718,7 +1716,7 @@ class Kubernetes():
                               for address in (subset.addresses or [])]
             self.logger.debug(f"endpoints: {endpoints_list}")
             return endpoints_list
-        endpoints_raw = self.kubectl(
+        endpoints_raw = self.exec.kubectl(
             "get endpoints -o jsonpath=\"{range .items[*]}{.metadata.name},"
             "{.subsets[*].addresses[*].ip}{'\\n'}{end}\""
         )

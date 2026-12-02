@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 from bexhoma.configurations import loading
 from bexhoma.experiments.base import ExperimentBase
@@ -121,9 +122,10 @@ class ImagePullWaitTest(unittest.TestCase):
 
     def test_cluster_reads_waiting_reasons_of_all_containers(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
-        cluster.kubectl = mock.Mock(side_effect=['', 'ImagePullBackOff'])
+        cluster.exec = ClusterExec(cluster)
+        cluster.exec.kubectl = mock.Mock(side_effect=['', 'ImagePullBackOff'])
         self.assertEqual(cluster.get_pod_waiting_reasons('loader-pod'), ['ImagePullBackOff'])
-        cluster.kubectl = mock.Mock(return_value=None)
+        cluster.exec.kubectl = mock.Mock(return_value=None)
         self.assertEqual(cluster.get_pod_waiting_reasons('gone-pod'), [])
 
 

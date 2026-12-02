@@ -31,6 +31,7 @@ from kubernetes.client.rest import ApiException
 
 from bexhoma import ceph_storage, clusters, environment, report_writer
 from bexhoma import spec as catalog_spec
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.collectors.base import CollectorBase, metric_is_active
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.metrics import switch_off_unresolved, uses_storage_placeholders, apply_metric_override
@@ -120,6 +121,7 @@ class PureHelpersTest(unittest.TestCase):
 
 def _cluster() -> clusters.Kubernetes:
     cluster = object.__new__(clusters.Kubernetes)
+    cluster.exec = ClusterExec(cluster)
     cluster.logger = logging.getLogger("test")
     cluster.namespace = "perdelt"
     cluster.v1core = mock.MagicMock()

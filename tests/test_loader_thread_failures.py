@@ -20,7 +20,7 @@ import types
 import unittest
 from unittest import mock
 
-from bexhoma import clusters
+from bexhoma.cluster import process
 from bexhoma.configurations import loading
 from bexhoma.configurations.loading import LoaderThreadFailure, LoadingCoordinator
 from bexhoma.experiments.base import ExperimentBase
@@ -38,12 +38,12 @@ def _process(returncode=0, stdout=b'', stderr=b'', hang=False):
 
 
 class RunKubectlTest(unittest.TestCase):
-    """clusters.run_kubectl(): the checked kubectl call for code without a Kubernetes object."""
+    """process.run_kubectl(): the checked kubectl call for code without a Kubernetes object."""
 
     def run_with(self, *processes, cluster_back=True):
-        with mock.patch.object(clusters.subprocess, 'Popen', side_effect=list(processes)) as popen, \
-                mock.patch.object(clusters, 'wait_for_cluster', return_value=cluster_back) as wait:
-            result = clusters.run_kubectl('get pods', 'ctx')
+        with mock.patch.object(process.subprocess, 'Popen', side_effect=list(processes)) as popen, \
+                mock.patch.object(process, 'wait_for_cluster', return_value=cluster_back) as wait:
+            result = process.run_kubectl('get pods', 'ctx')
         return result, popen, wait
 
     def test_success(self):
@@ -88,7 +88,7 @@ class WriteLoadingLabelsTest(unittest.TestCase):
     """write_loading_labels(): bounded retries, then an exception with kubectl's reason."""
 
     def test_rejected_labels_raise(self):
-        rejected = clusters.KubectlResult(False, '', 'Error from server (NotFound): pods "sut" not found', 1)
+        rejected = process.KubectlResult(False, '', 'Error from server (NotFound): pods "sut" not found', 1)
         with mock.patch.object(loading, 'run_kubectl', return_value=rejected) as run, \
                 mock.patch.object(loading.time, 'sleep'):
             with self.assertRaises(LoaderThreadFailure) as caught:
@@ -98,8 +98,8 @@ class WriteLoadingLabelsTest(unittest.TestCase):
         self.assertIn('NotFound', str(caught.exception))
 
     def test_second_attempt_succeeds(self):
-        results = [clusters.KubectlResult(False, '', 'etcdserver: request timed out', 1),
-                   clusters.KubectlResult(True, '', '', 0)]
+        results = [process.KubectlResult(False, '', 'etcdserver: request timed out', 1),
+                   process.KubectlResult(True, '', '', 0)]
         with mock.patch.object(loading, 'run_kubectl', side_effect=results) as run, \
                 mock.patch.object(loading.time, 'sleep'):
             loading.write_loading_labels('pvc', 'vol', {'data': 'True'}, 'ctx')
@@ -129,8 +129,8 @@ class LoadDataAsynchFailureTest(unittest.TestCase):
         """The final schema=True of the pod is rejected: nothing would ever end the wait."""
         def kubectl(command, context):
             if command.startswith('label pods') and 'schema=True' in command:
-                return clusters.KubectlResult(False, '', 'error: invalid label value', 1)
-            return clusters.KubectlResult(True, '', '', 0)
+                return process.KubectlResult(False, '', 'error: invalid label value', 1)
+            return process.KubectlResult(True, '', '', 0)
         reported = self.run_thread(kubectl, volume='')
         self.assertEqual(len(reported), 1)
         reason, fatal = reported[0]
@@ -145,8 +145,8 @@ class LoadDataAsynchFailureTest(unittest.TestCase):
         def kubectl(command, context):
             commands.append(command)
             if command.startswith('label pvc'):
-                return clusters.KubectlResult(False, '', 'Error from server (Forbidden)', 1)
-            return clusters.KubectlResult(True, '', '', 0)
+                return process.KubectlResult(False, '', 'Error from server (Forbidden)', 1)
+            return process.KubectlResult(True, '', '', 0)
         reported = self.run_thread(kubectl, volume='vol')
         self.assertEqual([fatal for _, fatal in reported], [False, False])
         self.assertIn('labels of pvc vol could not be written', reported[0][0])
@@ -156,8 +156,8 @@ class LoadDataAsynchFailureTest(unittest.TestCase):
         """A tenant waits for the earlier tenants: unreadable labels end the wait, not crash the thread."""
         def kubectl(command, context):
             if command.startswith('get pod'):
-                return clusters.KubectlResult(True, '', '', 0)
-            return clusters.KubectlResult(True, '', '', 0)
+                return process.KubectlResult(True, '', '', 0)
+            return process.KubectlResult(True, '', '', 0)
         reported = self.run_thread(kubectl, volume='', num_tenants=2, id_tenant=1)
         self.assertEqual(len(reported), 1)
         self.assertTrue(reported[0][1])
@@ -179,13 +179,13 @@ class LoadDataAsynchFailureTest(unittest.TestCase):
 
         def kubectl(command, context):
             commands.append(command)
-            return clusters.KubectlResult(True, '{"num_tenants_ready": "0"}', '', 0)
+            return process.KubectlResult(True, '{"num_tenants_ready": "0"}', '', 0)
         reported = self.run_thread(kubectl, volume='', num_tenants=2, id_tenant=1, stop=stop)
         self.assertEqual(reported, [])
         self.assertFalse(any('schema=True' in c for c in commands))
 
     def test_without_callback_the_failure_is_raised(self):
-        rejected = clusters.KubectlResult(False, '', 'error: invalid label value', 1)
+        rejected = process.KubectlResult(False, '', 'error: invalid label value', 1)
         with mock.patch.object(loading, 'run_kubectl', return_value=rejected), \
                 mock.patch.object(loading.time, 'sleep'):
             with self.assertRaises(LoaderThreadFailure):

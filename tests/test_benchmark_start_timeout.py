@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
 from bexhoma.experiments.base import BENCHMARK_START_TIMEOUT_MINUTES, ExperimentBase
@@ -88,12 +89,13 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
     def test_counter_reply_is_read_as_number_or_unknown(self) -> None:
         """A missing key or failed read must not look like a started round."""
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.logger = mock.Mock()
         cluster.get_pods = mock.Mock(return_value=["bexhoma-messagequeue-1"])
-        cluster.execute_command_in_pod = mock.Mock()
+        cluster.exec.execute_command_in_pod = mock.Mock()
         cluster.queue = ClusterQueue(cluster)
         for reply, expected in (("3\n", 3), ("0\n", 0), ("-1\n", -1), ("(nil)\n", None), ("", None)):
-            cluster.execute_command_in_pod.return_value = ("", reply, "")
+            cluster.exec.execute_command_in_pod.return_value = ("", reply, "")
             self.assertEqual(cluster.queue.get_pod_counter(ROUND_KEY), expected)
 
     def test_configuration_without_a_starting_round_is_not_checked(self) -> None:

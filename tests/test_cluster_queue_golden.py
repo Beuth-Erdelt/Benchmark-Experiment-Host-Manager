@@ -24,6 +24,7 @@ See LICENSE for details.
 import contextlib
 import io
 import os
+import types
 import unittest
 from unittest import mock
 
@@ -58,8 +59,9 @@ class ClusterQueueGoldenTest(unittest.TestCase):
             return call
 
         cluster.get_pods = get_pods
-        cluster.execute_command_in_pod = exec_command('exec')
-        cluster.execute_command_in_pod_api = exec_command('exec_api')
+        cluster.exec = types.SimpleNamespace()   # kubectl and commands in pods (cluster.exec)
+        cluster.exec.execute_command_in_pod = exec_command('exec')
+        cluster.exec.execute_command_in_pod_api = exec_command('exec_api')
         cluster.wait = lambda sec, silent=False: self.log.append(['wait', sec])
         if not hasattr(Kubernetes, 'fill_messagequeue'):
             from bexhoma.cluster.queue import ClusterQueue

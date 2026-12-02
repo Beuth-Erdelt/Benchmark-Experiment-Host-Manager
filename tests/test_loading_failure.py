@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
@@ -22,6 +23,7 @@ class LoadingFailureTest(unittest.TestCase):
     def test_terminal_job_failure_is_distinct_from_an_incomplete_job(self) -> None:
         """A Kubernetes Failed condition must be observable by the execution host."""
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.appname = "bexhoma"
         cluster.namespace = "benchmarks"
         cluster.logger = mock.Mock()
@@ -204,6 +206,7 @@ class LoadingFailureTest(unittest.TestCase):
     def _queue_cluster() -> Kubernetes:
         """Build a cluster whose message-queue commands are mocked."""
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.queue = ClusterQueue(cluster)
         cluster.queue.refill_messagequeue = mock.Mock()
         cluster.wait = mock.Mock()
@@ -234,16 +237,17 @@ class LoadingFailureTest(unittest.TestCase):
     def test_chunk_queue_is_cleared_and_filled_in_one_exec(self) -> None:
         """One exec clears the queue and pushes 1..n at once; its last line is the length."""
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.logger = mock.Mock()
         cluster.get_pods = mock.Mock(return_value=["redis-pod"])
-        cluster.execute_command_in_pod_api = mock.Mock(return_value=("", "3\n", ""))
+        cluster.exec.execute_command_in_pod_api = mock.Mock(return_value=("", "3\n", ""))
         cluster.queue = ClusterQueue(cluster)
 
         self.assertEqual(cluster.queue.refill_messagequeue(queue="chunks", length=3), 3)
 
-        cluster.execute_command_in_pod_api.assert_called_once_with(
+        cluster.exec.execute_command_in_pod_api.assert_called_once_with(
             command="redis-cli del chunks > /dev/null && redis-cli rpush chunks 1 2 3", pod="redis-pod")
-        cluster.execute_command_in_pod_api.return_value = ("", "", "error")
+        cluster.exec.execute_command_in_pod_api.return_value = ("", "", "error")
         self.assertIsNone(cluster.queue.refill_messagequeue(queue="chunks", length=3))
 
     def test_loading_job_is_not_started_when_its_chunk_queue_fails(self) -> None:

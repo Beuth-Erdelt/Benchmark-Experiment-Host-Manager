@@ -11,7 +11,10 @@ from unittest import mock
 import kubernetes.client as kubernetes_client
 
 from bexhoma import clusters
-from bexhoma.clusters import Kubernetes, is_cluster_connection_error
+from bexhoma.cluster import process
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.process import is_cluster_connection_error
+from bexhoma.clusters import Kubernetes
 
 __all__ = []
 
@@ -30,6 +33,7 @@ EMPTY_POD_LIST = b'{"kind": "PodList", "apiVersion": "v1", "metadata": {}, "item
 def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -273,7 +277,7 @@ class ClusterOutageTest(unittest.TestCase):
                               side_effect=[outage, outage, success]) as run,
             mock.patch.object(clusters.time, 'sleep') as pause,
         ):
-            self.assertEqual(cluster.kubectl('label pod x a=b --overwrite'), 'labelled')
+            self.assertEqual(cluster.exec.kubectl('label pod x a=b --overwrite'), 'labelled')
         self.assertEqual(run.call_count, 3)
         self.assertEqual(pause.call_count, 2)
 
@@ -281,13 +285,13 @@ class ClusterOutageTest(unittest.TestCase):
         """An outage longer than the budget must end in the old failure value."""
         cluster = _bare_cluster()
         outage = subprocess.CalledProcessError(1, 'kubectl', output=UNREACHABLE_OUTPUT.encode())
-        clock = iter(range(0, 10_000, clusters.CLUSTER_OUTAGE_RETRY_SECONDS))
+        clock = iter(range(0, 10_000, process.CLUSTER_OUTAGE_RETRY_SECONDS))
         with (
             mock.patch.object(clusters.subprocess, 'run', side_effect=outage),
             mock.patch.object(clusters.time, 'sleep'),
             mock.patch.object(clusters.time, 'monotonic', side_effect=lambda: next(clock)),
         ):
-            self.assertIsNone(cluster.kubectl('get pods'))
+            self.assertIsNone(cluster.exec.kubectl('get pods'))
 
     def test_create_whose_reply_was_lost_counts_as_created(self) -> None:
         """AlreadyExists on a retried create means the first attempt went through."""
@@ -301,7 +305,7 @@ class ClusterOutageTest(unittest.TestCase):
                               side_effect=[lost_reply, exists]),
             mock.patch.object(clusters.time, 'sleep'),
         ):
-            self.assertIsNotNone(cluster.kubectl('create -f job.yml'))
+            self.assertIsNotNone(cluster.exec.kubectl('create -f job.yml'))
 
     def test_pod_command_retries_until_the_cluster_is_back(self) -> None:
         """A command inside a pod must be repeated until the cluster answers."""
@@ -313,7 +317,7 @@ class ClusterOutageTest(unittest.TestCase):
             ]),
             mock.patch.object(clusters.time, 'sleep') as pause,
         ):
-            _, stdout, _ = cluster.execute_command_in_pod('redis-cli set k 1', pod='mq')
+            _, stdout, _ = cluster.exec.execute_command_in_pod('redis-cli set k 1', pod='mq')
         self.assertEqual(stdout, 'OK\n')
         pause.assert_called_once()
 
@@ -327,10 +331,10 @@ class ClusterOutageTest(unittest.TestCase):
             ]) as run,
             mock.patch.object(clusters.time, 'sleep') as pause,
         ):
-            _, stdout, _ = cluster.execute_command_in_pod('ls /results', pod='dashboard')
+            _, stdout, _ = cluster.exec.execute_command_in_pod('ls /results', pod='dashboard')
         self.assertEqual(stdout, 'OK\n')
         self.assertEqual(run.call_count, 2)
-        pause.assert_called_once_with(clusters.PROCESS_START_RETRY_SECONDS)
+        pause.assert_called_once_with(process.PROCESS_START_RETRY_SECONDS)
 
     def test_kubectl_retries_when_the_host_refuses_to_start_it(self) -> None:
         """The same holds for kubectl() itself."""
@@ -341,7 +345,7 @@ class ClusterOutageTest(unittest.TestCase):
                               side_effect=[PermissionError(13, 'Zugriff verweigert'), success]) as run,
             mock.patch.object(clusters.time, 'sleep'),
         ):
-            self.assertEqual(cluster.kubectl('label pod x a=b --overwrite'), 'labelled')
+            self.assertEqual(cluster.exec.kubectl('label pod x a=b --overwrite'), 'labelled')
         self.assertEqual(run.call_count, 2)
 
     def test_process_start_gives_up_after_the_attempts(self) -> None:
@@ -352,8 +356,8 @@ class ClusterOutageTest(unittest.TestCase):
             mock.patch.object(clusters.time, 'sleep'),
         ):
             with self.assertRaises(PermissionError):
-                clusters.start_process(clusters.subprocess.Popen, 'kubectl version')
-        self.assertEqual(run.call_count, clusters.PROCESS_START_ATTEMPTS)
+                process.start_process(clusters.subprocess.Popen, 'kubectl version')
+        self.assertEqual(run.call_count, process.PROCESS_START_ATTEMPTS)
 
     def test_interrupted_command_that_is_unsafe_to_repeat_is_not_rerun(self) -> None:
         """A command that may have run must not be repeated when the caller forbids it."""
@@ -364,7 +368,7 @@ class ClusterOutageTest(unittest.TestCase):
             ]) as run,
             mock.patch.object(clusters.time, 'sleep') as pause,
         ):
-            _, _, stderr = cluster.execute_command_in_pod(
+            _, _, stderr = cluster.exec.execute_command_in_pod(
                 'psql -f reset.sql', pod='sut', retry_interrupted=False)
         self.assertEqual(stderr, INTERRUPTED_OUTPUT)
         self.assertEqual(run.call_count, 1)

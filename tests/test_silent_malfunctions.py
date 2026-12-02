@@ -15,7 +15,9 @@ from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluato
 from bexhoma.benchmarks.hardware.evaluator import HardwareEvaluator
 from bexhoma.benchmarks.ycsb.evaluator import YcsbEvaluator
 from bexhoma.cluster.archive import ClusterArchive
-from bexhoma.clusters import Kubernetes, exit_code_line, script_end_line, wrap_script
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.process import exit_code_line, script_end_line, wrap_script
+from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.loading import script_failed
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
@@ -90,15 +92,16 @@ class ScriptOutcomeTest(unittest.TestCase):
 
     def test_pod_command_reports_exit_code(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.context, cluster.logger = 'test', mock.Mock()
         process = mock.Mock(returncode=1)
         process.communicate.return_value = (b'', b'error: unable to upgrade connection\n')
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            _, _, stderr = cluster.execute_command_in_pod('sh -e x.sh', pod='sut', retry_interrupted=False,
+            _, _, stderr = cluster.exec.execute_command_in_pod('sh -e x.sh', pod='sut', retry_interrupted=False,
                                                           report_exit=True)
         self.assertTrue(script_failed('', stderr))
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            _, _, stderr = cluster.execute_command_in_pod('ls', pod='sut', retry_interrupted=False)
+            _, _, stderr = cluster.exec.execute_command_in_pod('ls', pod='sut', retry_interrupted=False)
         self.assertNotIn('bexhoma: kubectl exit code', stderr)
 
 
@@ -310,6 +313,7 @@ class RuntimeGapsTest(unittest.TestCase):
 
     def test_store_pod_log_gives_up(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.logger = mock.Mock()
         archive = ClusterArchive(cluster)
         archive.set_code('42')

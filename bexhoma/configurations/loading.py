@@ -15,7 +15,7 @@ from math import ceil
 from timeit import default_timer
 from typing import TYPE_CHECKING, Callable, Optional
 
-from ..clusters import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
+from ..cluster.process import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
@@ -32,7 +32,7 @@ __all__ = ['LoadingCoordinator', 'load_data_asynch', 'loading_script_errors', 's
 # Client errors in other formats (#848): a client's own "<client>: error: ..." (e.g. a
 # connection failure), "Code: 60. DB::Exception: ...", "InvalidRequest: Error from server: ..."
 # "bexhoma: kubectl exit code N" is appended by bexhoma whenever kubectl exits non-zero
-# (clusters.exit_code_line): the script's own exit code, or a broken connection or stream,
+# (cluster.process.exit_code_line): the script's own exit code, or a broken connection or stream,
 # after which the outcome is unknown. It covers clients whose error lines match nothing
 # here but that exit non-zero (mclient, cqlsh SyntaxException, sqlcmd -b).
 _SCRIPT_ERROR_STDERR = re.compile(
@@ -43,7 +43,7 @@ _SCRIPT_ERROR_STDERR = re.compile(
 # redis-cli prints error replies on stdout and exits 0; sqlplus prints its own errors
 # (SP2-nnnn, e.g. an unknown command) on stdout, goes on even under WHENEVER SQLERROR
 # EXIT, and exits 0
-# Scripts run through clusters.wrap_script print BEXHOMA_SCRIPT_END:failed on a non-zero exit
+# Scripts run through cluster.process.wrap_script print BEXHOMA_SCRIPT_END:failed on a non-zero exit
 _SCRIPT_ERROR_STDOUT = re.compile(
     r'^(\(error\) )?(ERR|WRONGTYPE|NOAUTH|NOPERM)\b|^SP2-\d{4}:|^BEXHOMA_SCRIPT_END:failed', re.M)
 
@@ -74,7 +74,7 @@ def loading_script_errors(labels: dict) -> dict:
 
 
 #: Attempts at writing the labels of a loading phase that kubectl rejects. An
-#: unreachable cluster is retried before (see :func:`bexhoma.clusters.run_kubectl`).
+#: unreachable cluster is retried before (see :func:`bexhoma.cluster.process.run_kubectl`).
 LABEL_WRITE_ATTEMPTS = 3
 
 #: Pause between two attempts at writing labels.
@@ -846,7 +846,7 @@ class LoadingCoordinator:
                 initscript_filled.write(data)
         else:
             shutil.copy(filename_source, filename_in_resultfolder)
-        cfg.experiment.cluster.upload_file(
+        cfg.experiment.cluster.exec.upload_file(
             filename_remote=filename_in_container,
             filename_local=filename_in_resultfolder,
             pod=cfg.pod_sut, container="dbms")
@@ -898,7 +898,7 @@ class LoadingCoordinator:
                     script_create_database += f'CREATE DATABASE tenant_{tenant};\n'
             with open(filename_in_resultfolder, "w") as initscript_filled:
                 initscript_filled.write(script_create_database)
-            cfg.experiment.cluster.upload_file(
+            cfg.experiment.cluster.exec.upload_file(
                 filename_remote=filename_in_container,
                 filename_local=filename_in_resultfolder,
                 pod=cfg.pod_sut, container="dbms")
@@ -1450,11 +1450,11 @@ class LoadingCoordinator:
             t_start = default_timer()
             for script, source in sources:
                 target = '/tmp/' + script
-                cfg.experiment.cluster.upload_file(
+                cfg.experiment.cluster.exec.upload_file(
                     filename_remote=target, filename_local=source, pod=pod, container='dbms')
-                cfg.experiment.cluster.execute_command_in_pod(
+                cfg.experiment.cluster.exec.execute_command_in_pod(
                     f"sed -i 's/\\r$//' {target}", pod=pod, container='dbms')
-                _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
+                _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
                     f'sh -e {target}', pod=pod, container='dbms', retry_interrupted=False,
                     report_exit=True)
                 if script_failed(stdout, stderr):

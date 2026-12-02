@@ -51,7 +51,7 @@ def clean_restart_counts(output: str | None) -> str:
     """
     Extract the per-container restart counts from raw output.
 
-    A safeguard: ``cluster.kubectl()`` keeps stderr apart from stdout, but
+    A safeguard: ``cluster.exec.kubectl()`` keeps stderr apart from stdout, but
     should client-side warnings (klog lines such as
     ``E0928 10:11:12.123 1234 memcache.go:265] ...``) ever surround the
     counts, only a line made up entirely of integers is the result; the last

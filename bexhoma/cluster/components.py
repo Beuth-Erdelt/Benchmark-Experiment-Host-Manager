@@ -131,7 +131,7 @@ class ClusterComponents:
                 self._cluster.logger.debug(f'Test URL {query_url}')
                 command = f"curl -L --max-time 10 -is '{query_url}' | head -n 1 | cut -d ' ' -f2"
                 self._cluster.logger.debug(f'Command {command}')
-                _, stdout, _ = self._cluster.execute_command_in_pod(
+                _, stdout, _ = self._cluster.exec.execute_command_in_pod(
                     pod=pod_dashboard, command=command, container="dashboard"
                 )
                 status = stdout
@@ -418,7 +418,7 @@ class ClusterComponents:
         pod_dashboard = self.get_dashboard_pod_name(component='dashboard')
         if pod_dashboard:
             fullcommand = f'port-forward pod/{pod_dashboard} 8050:8050 8888:8888 --address 0.0.0.0'
-            self._cluster._port_forward(fullcommand)
+            self._cluster.exec._port_forward(fullcommand)
 
     @staticmethod
     def find_free_local_port(base_port, tries=100, address='0.0.0.0'):
@@ -468,4 +468,4 @@ class ClusterComponents:
                 return
             print(f"Connect to {pod_master} via localhost:{port}")
             fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
-            self._cluster._port_forward(fullcommand)
+            self._cluster.exec._port_forward(fullcommand)

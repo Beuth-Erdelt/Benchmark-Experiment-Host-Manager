@@ -32,6 +32,7 @@ import yaml
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'cluster_jobs.yml')
@@ -75,6 +76,7 @@ class ClusterJobsGoldenTest(unittest.TestCase):
         self.log = []
         self.answers = []
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         cluster.logger = mock.Mock()
         cluster.appname = 'bexhoma'
         cluster.namespace = 'perdelt'

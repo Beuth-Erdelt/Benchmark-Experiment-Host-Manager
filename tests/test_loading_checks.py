@@ -8,6 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.loading import LoadingCoordinator, loading_script_errors
 from bexhoma.experiments.base import LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES, ExperimentBase
@@ -546,6 +547,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
     def test_cluster_reads_the_pod_scheduled_condition(self) -> None:
         from bexhoma.clusters import Kubernetes
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
         since = datetime(2026, 11, 23, 11, 0, tzinfo=timezone.utc)
         unschedulable = SimpleNamespace(type='PodScheduled', status='False', reason='Unschedulable',
                                         last_transition_time=since, message='Too many pods')
