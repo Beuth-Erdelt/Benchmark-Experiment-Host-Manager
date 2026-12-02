@@ -32,6 +32,7 @@ bexhoma clickbench `
   -xdt                          <# also measure data transfer volume per query #> `
   -xqr 1                        <# each query runs once (upstream: 3) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 8                        <# 8 loading pods in parallel, each loads its eighth of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
@@ -54,6 +55,7 @@ bexhoma clickbench `
   -xdt                          <# also measure data transfer volume per query #> `
   -xqr 1                        <# each query runs once (upstream: 3) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 8                        <# 8 loading pods in parallel, each loads its eighth of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
@@ -76,6 +78,7 @@ bexhoma clickbench `
   -xdt                          <# also measure data transfer volume per query #> `
   -xqr 1                        <# each query runs once (upstream: 3) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 8                        <# 8 loading pods in parallel, each loads its eighth of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
@@ -99,6 +102,7 @@ bexhoma clickbench `
   -xdt                          <# also measure data transfer volume per query #> `
   -xqr 1                        <# each query runs once (upstream: 3) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 8                        <# 8 loading pods in parallel, each loads its eighth of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
@@ -131,6 +135,7 @@ bexhoma clickbench `
   -xdt                          <# also measure data transfer volume per query #> `
   -xqr 1                        <# each query runs once (upstream: 3) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 8                        <# 8 loading pods in parallel, each loads its eighth of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
