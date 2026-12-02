@@ -41,8 +41,6 @@ class StubCluster:
         self.context = 'stub-context'
         self.max_sut = None
         self.storage_classes: list = []
-        self.experiments: list = []
-        self.experiments_configfolder = ''
         # Minimal 'tpch' volume/init-script catalog: covers every script key
         # TPCH.configure_workload() can select (Schema, and every
         # init_indexes/init_constraints/init_statistics combination via
@@ -77,16 +75,8 @@ class StubCluster:
                 self.dockers[name]['template'] = template
 
     def set_code(self, code) -> None:
-        """Mirror ``Kubernetes.set_code`` without the ``experiments.config`` file check."""
+        """Mirror ``Kubernetes.set_code``."""
         self.code = code
-
-    def add_experiment(self, experiment) -> None:
-        """Mirror ``Kubernetes.add_experiment``."""
-        self.experiments.append(experiment)
-
-    def set_experiments_configfolder(self, experiments_configfolder: str) -> None:
-        """Mirror ``Kubernetes.set_experiments_configfolder``."""
-        self.experiments_configfolder = experiments_configfolder
 
     def get_available_storage_types(self) -> list:
         """Mirror ``Kubernetes.get_available_storage_types`` without cluster-context storage classes."""

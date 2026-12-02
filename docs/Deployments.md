@@ -47,9 +47,9 @@ The default name of the PV is `volume-benchmarking`:
 
 ## Parametrize Templates
 
-The resources (requests, limits and nodeSelector) can also be set explicitly using
+The resources (requests, limits and nodeSelector) can also be set explicitly on the experiment using
 ```
-cluster.set_resources(
+experiment.set_resources(
   requests = {
     'cpu': cpu,
     'memory': mem
@@ -64,6 +64,6 @@ cluster.set_resources(
   })
 ```
 
-For further information and option see [`set_resources()`](../bexhoma/clusters.py).
+For further information and option see [`set_resources()`](../bexhoma/experiments/base.py).
 
 

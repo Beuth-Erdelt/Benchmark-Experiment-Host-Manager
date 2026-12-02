@@ -145,8 +145,6 @@ if __name__ == '__main__':
     cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    if code is None:
-        code = cluster.code
     ##############
     ### prepare and configure experiment
     ##############

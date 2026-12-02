@@ -92,6 +92,26 @@ class ContextConfigTest(unittest.TestCase):
         self.assertEqual(cluster.contextdata, {})
         self.assertIn('No current Kubernetes context found in kubeconfig', out)
 
+    def test_no_experiment_state(self) -> None:
+        """The experiment owns its state; the cluster keeps only the code its log archive writes under (#1015)."""
+        cluster, _ = self.cluster('other')
+        for name in ('set_queryfile', 'set_experiments_configfolder', 'set_workload', 'set_query_management',
+                     'set_connection_management', 'set_resources', 'set_ddl_parameters', 'set_experiment',
+                     'set_experiments', 'log_experiment', 'add_experiment'):
+            with self.subTest(method=name):
+                self.assertFalse(hasattr(Kubernetes, name))
+        for name in ('queryfile', 'experiments_configfolder', 'workload', 'query_management',
+                     'connection_management', 'resources', 'ddl_parameters', 'experiments', 'benchmark',
+                     'instance', 'volume', 'docker', 'initscript'):
+            with self.subTest(attribute=name):
+                self.assertFalse(hasattr(cluster, name))
+        self.assertIsNone(cluster.code)
+        cluster.set_code('42')
+        self.assertEqual(cluster.code, '42')
+        # the catalog of the cluster configuration stays
+        self.assertIn('PostgreSQL', cluster.dockers)
+        self.assertIn('tpch', cluster.volumes)
+
 
 class PortForwardTest(unittest.TestCase):
     """The context's ``port`` is the local base port, the remote port is ``port-dbms`` (#946)."""

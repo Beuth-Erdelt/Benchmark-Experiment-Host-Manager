@@ -96,8 +96,8 @@ class ApplyTest(unittest.TestCase):
             path_experiment_docker=path or docker,
             initscript=['durability.sql', 'initschema-ycsb.sql'],
             indexscript=['restoredurability.sql', 'checkschema-ycsb.sql'], connection_parameter={},
-            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(
-                experiments_configfolder=os.path.join(_EXPERIMENTS, 'ycsb'))))
+            experiment=types.SimpleNamespace(
+                experiments_configfolder=os.path.join(_EXPERIMENTS, 'ycsb')))
         with contextlib.redirect_stdout(io.StringIO()):
             SutConfiguration.apply_load_durability(cfg)
             SutConfiguration.apply_load_durability(cfg)
@@ -111,6 +111,17 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(cfg.connection_parameter['load_durability'], 'unsafe')
         self.assertEqual(cfg.load_durability_scripts, ['durability-relaxed.sql', 'durability-unsafe.sql',
                                                        'restoredurability-unsafe.sql', 'restoredurability-relaxed.sql'])
+
+    def test_server_wide_conflict_with_set(self):
+        """--set fsync=on keeps an unsafe load of PostgreSQL from running as requested."""
+        from bexhoma.experiments.base import parse_set_arg
+        cfg = self.apply('PostgreSQL', 'unsafe')
+        cfg.experiment.dbms_args = []
+        self.assertEqual(SutConfiguration.load_durability_conflicts(cfg), [])
+        cfg.experiment.dbms_args = [parse_set_arg('deployment[bexhoma-deployment-postgres].container[dbms].fsync=on')]
+        conflicts = SutConfiguration.load_durability_conflicts(cfg)
+        self.assertEqual(len(conflicts), 1)
+        self.assertIn('fsync', conflicts[0])
 
     def test_postgresql_unsafe_has_sync(self):
         cfg = self.apply('PGBouncer', 'unsafe', path='PostgreSQL')

@@ -89,7 +89,7 @@ class BenchmarkRunner:
         calls_started = CALL_STATS.snapshot(own_thread=True)
         cfg.logger.debug('BenchmarkRunner.run_pod()')
         resultfolder = cfg.experiment.cluster.config['benchmarker']['resultfolder']
-        experiments_configfolder = cfg.experiment.cluster.experiments_configfolder
+        experiments_configfolder = cfg.experiment.experiments_configfolder
         app = cfg.appname
         if connection is None:
             connection = cfg.configuration
@@ -224,13 +224,6 @@ class BenchmarkRunner:
             cfg.benchmark.reporterStore.readProtocol()
             cfg.benchmark.generateAllParameters()
             cfg.benchmark.reporterStore.writeProtocol()
-            experiment_log = {
-                'delay': 0,
-                'step': "runBenchmarks",
-                'connection': connection,
-                'connectionmanagement': cfg.connection_management.copy(),
-            }
-            cfg.experiment.cluster.log_experiment(experiment_log)
         pods = cfg.experiment.cluster.get_pods(component='dashboard')
         if len(pods) > 0:
             # one copy and one exec for all four; the upload creates /results/{code};

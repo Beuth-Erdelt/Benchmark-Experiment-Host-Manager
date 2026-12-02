@@ -141,9 +141,6 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
         cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    # set experiment
-    if code is None:
-        code = cluster.code
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
     SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)

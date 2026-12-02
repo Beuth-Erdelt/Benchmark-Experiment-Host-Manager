@@ -117,7 +117,7 @@ The summary is built by `Benchmark.show_summary()`. Optional hooks add to it:
 
 A subclass of `bexhoma.experiments.mixed.MixedExperiment`. Its `__init__` sets
 
-* the asset folder: `self.cluster.set_experiments_configfolder('experiments/<name>')`,
+* the asset folder: `self.set_experiments_configfolder('experiments/<name>')`,
 * the volume and its init scripts: `self.set_experiment(volume='<name>', script=..., indexing=...)`,
 * the workload: `self.set_workload(name=..., info=..., type='<name>')`,
 * `self.storage_label`, used to match persistent volumes to the experiment,
