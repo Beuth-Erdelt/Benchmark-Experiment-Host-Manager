@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import os
 import time
+from dataclasses import replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
 from dbmsbenchmarker import benchmarker, tools
 
 from bexhoma.cluster_calls import CALL_STATS
+
+from .manifest import JobSpec
 
 if TYPE_CHECKING:
     from bexhoma.metric_fetching import MetricFetchBatch
@@ -34,19 +37,11 @@ class BenchmarkRunner:
 
     def run_pod(  # noqa: C901 - existing, not split yet (#1014)
         self,
-        connection: Optional[str] = None,
+        spec: JobSpec,
         alias: str = '',
         dialect: str = '',
         query: Optional[str] = None,
-        app: str = '',
-        component: str = 'benchmarker',
-        experiment: str = '',
-        configuration: str = '',
-        client: str = '1',
-        parallelism: int = 1,
         only_prepare: bool = False,
-        benchmark_run: str = '',
-        template_override: str = '',
         reset_seconds: float = 0.0,
         reset_failed: Optional[list] = None,
         fetch_batch: Optional[MetricFetchBatch] = None,
@@ -57,20 +52,16 @@ class BenchmarkRunner:
         ``connection.config`` to the first pod of the job (result folder is
         mounted into every pod), then optionally submits the job.
 
-        :param connection: dbmsbenchmarker connection name; defaults to
-            ``self._config.configuration``.
+        :param spec: The job: ``connection`` (dbmsbenchmarker connection name,
+            empty for ``self._config.configuration``), ``configuration`` (empty
+            for the connection), ``component``, ``client``, ``parallelism``
+            (also the number of pods), ``benchmark_run`` and
+            ``template_override``. App, experiment code and repetition are the
+            configuration's.
         :param alias: Display alias to anonymise the DBMS name.
         :param dialect: SQL dialect override string.
         :param query: Fix the benchmark to a single query; None means all.
-        :param app: App label override; defaults to ``self._config.appname``.
-        :param component: Component label (default ``'benchmarker'``).
-        :param experiment: Experiment code (defaults to ``self._config.code``).
-        :param configuration: DBMS configuration name; defaults to ``connection``.
-        :param client: Sequential client-round index string.
-        :param parallelism: Number of parallel benchmarker pods.
         :param only_prepare: When True, upload configs but do not submit the job.
-        :param benchmark_run: 1-based parallel benchmark index within one client round.
-        :param template_override: When non-empty, overrides the default YAML job template.
         :param reset_seconds: Seconds spent running this connection's reset script
             (0 if none ran), recorded on the connection as ``time_reset``.
         :param reset_failed: Reset scripts of this connection that failed, ``[]``
@@ -91,13 +82,11 @@ class BenchmarkRunner:
         resultfolder = cfg.experiment.cluster.config['benchmarker']['resultfolder']
         experiments_configfolder = cfg.experiment.experiments_configfolder
         app = cfg.appname
-        if connection is None:
-            connection = cfg.configuration
-        if len(configuration) == 0:
-            configuration = connection
+        connection = spec.connection or cfg.configuration
+        configuration = spec.configuration or connection
+        component, parallelism, benchmark_run = spec.component, spec.parallelism, spec.benchmark_run
         code = cfg.code
-        if not isinstance(client, str):
-            client = str(client)
+        client = str(spec.client)
         if not cfg.client:
             cfg.client = client
         if len(dialect) == 0 and len(cfg.dialect) > 0:
@@ -253,11 +242,9 @@ class BenchmarkRunner:
         cfg.experiment.cluster.set_messagequeue_values(queue_values)
         if not only_prepare:
             yamlfile = cfg.manifest.create_manifest_benchmarking(
-                connection=connection, component=component,
-                configuration=configuration, experiment=cfg.code,
-                experiment_run=experiment_run, client=client, parallelism=parallelism,
-                alias=c['alias'], num_pods=parallelism, benchmark_run=benchmark_run,
-                env=bm_entry.get('parameters', {}), template_override=template_override)
+                replace(spec, app=app, connection=connection, configuration=configuration, experiment=cfg.code,
+                        experiment_run=experiment_run, client=client, num_pods=parallelism),
+                alias=c['alias'], env=bm_entry.get('parameters', {}))
             cfg.experiment.cluster.create_object_from_file(yamlfile)
             # No waiting for the pod here: the experiment loop watches the job, and a
             # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.

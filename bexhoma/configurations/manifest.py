@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from io import StringIO
 from typing import TYPE_CHECKING, List, Optional, Tuple
@@ -16,11 +17,45 @@ if TYPE_CHECKING:
     from .base import SutConfiguration
 
 __all__ = [
-    'ManifestBuilder', 'find_workloads', 'ensure_arg_pairs', 'ensure_arg_flags', 'ensure_env',
+    'JobSpec', 'ManifestBuilder', 'find_workloads', 'ensure_arg_pairs', 'ensure_arg_flags', 'ensure_env',
     'detect_arg_style', 'patch_container', 'find_volume', 'patch_volume', 'memory_volume_exceeds_limit',
     'ARG_STYLE_ANNOTATION', 'ARG_STYLE_PG', 'ARG_STYLE_FLAG',
     'ENV_PARAM_PREFIX',
 ]
+
+@dataclass(frozen=True)
+class JobSpec:
+    """Which job of a configuration this is, and how many pods it has.
+
+    Shared by :meth:`BenchmarkRunner.run_pod() <bexhoma.configurations.benchmarking.BenchmarkRunner.run_pod>`
+    and :meth:`ManifestBuilder.create_manifest_job` (and its wrappers for
+    benchmarking and loading): the fields name the job and fill its labels
+    and pod counts.
+
+    :param component: Component label, e.g. ``'benchmarker'`` or ``'loading'``.
+    :param configuration: DBMS configuration name.
+    :param connection: Connection name (label ``connection``).
+    :param client: Sequential client round, 1-based.
+    :param parallelism: Pods running at the same time (``spec.parallelism``).
+    :param num_pods: Pods that must complete (``spec.completions``).
+    :param benchmark_run: Parallel benchmark (or loader) of the round, 1-based; empty for none.
+    :param template_override: YAML template that takes precedence over all others; empty for none.
+    :param app: App label; empty for the configuration's.
+    :param experiment: Experiment code.
+    :param experiment_run: Repetition, 1-based; empty for the configuration's current one.
+    """
+    component: str = 'benchmarker'
+    configuration: str = ''
+    connection: str = ''
+    client: str = '1'
+    parallelism: int = 1
+    num_pods: int = 1
+    benchmark_run: str = ''
+    template_override: str = ''
+    app: str = ''
+    experiment: str = ''
+    experiment_run: str = ''
+
 
 #: Workload annotation that declares how ``--set`` writes container args.
 ARG_STYLE_ANNOTATION = 'bexhoma/arg-style'
@@ -439,52 +474,34 @@ class ManifestBuilder:
 
     def create_manifest_job(  # noqa: C901 - existing, not split yet (#1014)
         self,
-        app: str = '',
-        component: str = 'benchmarker',
-        experiment: str = '',
-        configuration: str = '',
-        experiment_run: str = '',
-        client: str = '1',
-        parallelism: int = 1,
+        spec: JobSpec,
         env: dict | None = None,
         template: str = '',
         nodegroup: str = '',
-        num_pods: int = 1,
-        connection: str = '',
         patch_yaml: str = '',
-        benchmark_run: str = '',
-        template_override: str = '',
     ) -> str:
         """Create a Kubernetes job manifest and write it to the experiment path.
 
-        :param app: App label for the job.
-        :param component: Component label (e.g. ``'benchmarker'``).
-        :param experiment: Experiment code.
-        :param configuration: DBMS configuration name.
-        :param experiment_run: Repetition index string.
-        :param client: Sequential client-round index.
-        :param parallelism: Number of parallel pods.
+        :param spec: The job (name, labels, pod counts); ``spec.template_override``
+            takes precedence over ``template``.
         :param env: Extra environment variable dict merged into the job manifest.
         :param template: YAML template filename.
         :param nodegroup: Node selector group key.
-        :param num_pods: Total number of pods (``spec.completions``).
-        :param connection: Connection name label.
         :param patch_yaml: Optional hiyapyco YAML patch string.
-        :param benchmark_run: Parallel benchmark index within a client round.
-        :param template_override: When non-empty, overrides ``template``.
         :return: Path to the written YAML manifest file.
         :rtype: str
         """
         if env is None:
             env = {}
         cfg = self._config
-        if len(app) == 0:
-            app = cfg.appname
+        app = spec.app or cfg.appname
+        component, experiment, configuration = spec.component, spec.experiment, spec.configuration
+        client, parallelism, num_pods = spec.client, spec.parallelism, spec.num_pods
+        connection, benchmark_run = spec.connection, spec.benchmark_run
         code = str(int(experiment))
-        if not experiment_run:
-            experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-        if template_override:
-            template = template_override
+        experiment_run = spec.experiment_run or str(cfg.num_experiment_to_apply_done + 1)
+        if spec.template_override:
+            template = spec.template_override
         jobname = cfg.generate_component_name(
             app=app, component=component, experiment=experiment,
             configuration=configuration, experiment_run=experiment_run,
@@ -669,35 +686,20 @@ class ManifestBuilder:
 
     def create_manifest_benchmarking(
         self,
-        connection: str,
-        app: str = '',
-        component: str = 'benchmarker',
-        experiment: str = '',
-        configuration: str = '',
-        experiment_run: str = '',
-        client: str = '1',
-        parallelism: int = 1,
+        spec: JobSpec,
         alias: str = '',
         env: dict | None = None,
         template: str = '',
-        num_pods: int = 1,
-        benchmark_run: str = '',
-        template_override: str = '',
     ) -> str:
         """Create a benchmarker job manifest.
 
-        Template resolution priority: ``template_override`` > ``template`` argument >
+        Template resolution priority: ``spec.template_override`` > ``template`` argument >
         ``self.experiment.jobtemplate_benchmarking`` > default
         ``"jobtemplate-benchmarking-dbmsbenchmarker.yml"``.
 
-        :param connection: Connection/configuration name for dbmsbenchmarker.
-        :param app: App label.
-        :param component: Component label (default ``'benchmarker'``).
-        :param experiment: Experiment code.
-        :param configuration: DBMS configuration name.
-        :param experiment_run: Repetition index string.
-        :param client: Sequential client-round index.
-        :param parallelism: Number of parallel pods.
+        :param spec: The job; ``spec.connection`` is the dbmsbenchmarker
+            connection, ``spec.experiment_run`` is always the configuration's
+            current repetition.
         :param alias: Alias name forwarded to dbmsbenchmarker.
         :param env: Extra environment variables merged into the job ENV; take
             precedence over :attr:`SutConfiguration.benchmarking_parameters` on
@@ -707,19 +709,16 @@ class ManifestBuilder:
             override a shared default like ``SF`` instead of inheriting a value
             that may not even be valid for its own tool's format.
         :param template: Optional YAML template filename override.
-        :param num_pods: Total pod count.
-        :param benchmark_run: Parallel benchmark index within a client round.
-        :param template_override: When non-empty, takes precedence over all other template resolution.
         :return: Path to the written YAML manifest file.
         :rtype: str
         """
         if env is None:
             env = {}
         cfg = self._config
-        if len(app) == 0:
-            app = cfg.appname
-        code = str(int(experiment))
-        experiment_run = str(cfg.num_experiment_to_apply_done + 1)
+        connection, parallelism, num_pods = spec.connection, spec.parallelism, spec.num_pods
+        code = str(int(spec.experiment))
+        spec = replace(spec, app=spec.app or cfg.appname,
+                       experiment_run=str(cfg.num_experiment_to_apply_done + 1))
         cfg.logger.debug('ManifestBuilder.create_manifest_benchmarking()')
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         now_string = now.strftime('%Y-%m-%d %H:%M:%S')
@@ -741,62 +740,38 @@ class ManifestBuilder:
             else:
                 template = "jobtemplate-benchmarking-dbmsbenchmarker.yml"
         return self.create_manifest_job(
-            app=app, component=component, experiment=experiment,
-            configuration=configuration, experiment_run=experiment_run,
-            client=client, parallelism=parallelism, env=env, template=template,
-            num_pods=num_pods, nodegroup='benchmarking', connection=connection,
-            patch_yaml=cfg.benchmarking_patch, benchmark_run=benchmark_run,
-            template_override=template_override)
+            spec, env=env, template=template, nodegroup='benchmarking', patch_yaml=cfg.benchmarking_patch)
 
     def create_manifest_loading(
         self,
-        app: str = '',
-        component: str = 'loading',
-        experiment: str = '',
-        configuration: str = '',
-        parallelism: int = 1,
-        alias: str = '',
+        spec: JobSpec,
         env: dict | None = None,
-        num_pods: int = 1,
-        connection: str = '',
-        benchmark_run: str = '',
-        template_override: str = '',
     ) -> str:
         """Create a loading job manifest.
 
-        Template resolution priority: ``template_override`` > ``self.jobtemplate_loading``
+        Template resolution priority: ``spec.template_override`` > ``self.jobtemplate_loading``
         (config-level) > ``self.experiment.jobtemplate_loading`` (experiment-level) >
         default ``"jobtemplate-loading.yml"``.
 
-        :param app: App label.
-        :param component: Component label (default ``'loading'``).
-        :param experiment: Experiment code.
-        :param configuration: DBMS configuration name.
-        :param parallelism: Number of parallel pods.
-        :param alias: Alias (unused, kept for API symmetry).
+        :param spec: The job; ``spec.benchmark_run`` is the loader (``data_job``).
+            Empty ``app``, ``configuration`` and ``experiment`` are the
+            configuration's; the connection is the configuration, the client
+            ``'1'`` and the repetition the configuration's current one.
         :param env: Extra environment variables merged into the job ENV; take
             precedence over :attr:`SutConfiguration.loading_parameters` on conflict,
             so a non-primary :class:`~bexhoma.configurations.loading.LoadingCoordinator`
             entry (see :meth:`SutConfiguration.add_loading_parameters`) does not
             inherit the primary entry's env vars where they collide.
-        :param num_pods: Total pods that must complete (``spec.completions``).
-        :param connection: Connection name label.
-        :param benchmark_run: Loader index forwarded to :meth:`create_manifest_job`.
-        :param template_override: When non-empty, overrides template resolution.
         :return: Path to the written YAML manifest file.
         :rtype: str
         """
         if env is None:
             env = {}
         cfg = self._config
-        if len(app) == 0:
-            app = cfg.appname
-        if len(configuration) == 0:
-            configuration = cfg.configuration
-        if len(experiment) == 0:
-            experiment = cfg.code
-        experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-        connection = cfg.configuration
+        spec = replace(
+            spec, app=spec.app or cfg.appname, configuration=spec.configuration or cfg.configuration,
+            experiment=spec.experiment or cfg.code, experiment_run=str(cfg.num_experiment_to_apply_done + 1),
+            connection=cfg.configuration, client='1')
         cfg.logger.debug('ManifestBuilder.create_manifest_loading()')
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         now_string = now.strftime('%Y-%m-%d %H:%M:%S')
@@ -814,9 +789,4 @@ class ManifestBuilder:
         if len(cfg.jobtemplate_loading) > 0:
             template = cfg.jobtemplate_loading
         return self.create_manifest_job(
-            app=app, component=component, experiment=experiment,
-            configuration=configuration, experiment_run=experiment_run,
-            client=1, parallelism=parallelism, env=env, template=template,
-            nodegroup='loading', num_pods=num_pods, connection=connection,
-            patch_yaml=cfg.loading_patch, benchmark_run=benchmark_run,
-            template_override=template_override)
+            spec, env=env, template=template, nodegroup='loading', patch_yaml=cfg.loading_patch)

@@ -28,6 +28,7 @@ See LICENSE for details.
 import calendar
 import contextlib
 import copy
+import difflib
 import json
 import os
 import re
@@ -40,6 +41,7 @@ import yaml
 from bexhoma.__version__ import __version__
 from bexhoma.clusters import KubectlResult
 from bexhoma.configurations import benchmarking, loading, manifest
+from bexhoma.configurations.manifest import JobSpec
 from bexhoma.system_descriptors import load_dockers
 
 from . import test_naming_conformance as naming
@@ -205,9 +207,10 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         folder = self.tmp_dir.name
         for spelling in (folder.replace('\\', '/'), folder.replace('\\', '\\\\'), folder):
             text = text.replace(spelling, '<result>')
+        # not followed by a digit: postgresql-4 is also the start of postgresql-42.5.0.jar
         for value, placeholder in ((str(self.cfg.code), '<code>'),
                                    (self.cfg.configuration, '<configuration>')):
-            text = text.replace(value, placeholder).replace(value.lower(), placeholder)
+            text = re.sub(rf'(?:{re.escape(value)}|{re.escape(value.lower())})(?!\d)', placeholder, text)
         # os.path.join's separator after the result folder
         text = text.replace('<result>\\\\', '<result>/').replace('<result>\\', '<result>/')
         return text.replace(__version__, '<version>')
@@ -231,7 +234,10 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
             return
         self.assertTrue(os.path.isfile(path), f'no snapshot {path}; create it with BEXHOMA_UPDATE_SNAPSHOTS=1')
         with open(path, encoding='utf-8') as f:
-            self.assertEqual(text, f.read(), f'{case} differs from its snapshot')
+            expected = f.read()
+        if text != expected:
+            diff = ''.join(difflib.unified_diff(expected.splitlines(True), text.splitlines(True), 'snapshot', 'now'))
+            self.fail(f'{case} differs from its snapshot:\n{diff}')
 
     def test_loading_jobs(self) -> None:
         for case, option in LOADING_CASES.items():
@@ -265,7 +271,9 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
                 mock.patch.object(benchmarking.tools, 'dbms', lambda c, b: c['name']):
             for index, kwargs in enumerate(runs, start=1):
                 connection = f"{cfg.configuration}-1-{kwargs['client']}-{kwargs.get('benchmark_run', index)}".lower()
-                cfg.runner.run_pod(connection=connection, configuration=cfg.configuration, **kwargs)
+                job = {key: kwargs.pop(key) for key in ('client', 'parallelism', 'benchmark_run', 'template_override')
+                       if key in kwargs}
+                cfg.runner.run_pod(JobSpec(connection=connection, configuration=cfg.configuration, **job), **kwargs)
         files = {}
         for name in sorted(os.listdir(folder)):
             with open(os.path.join(folder, name), encoding='utf-8') as f:

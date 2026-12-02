@@ -115,7 +115,7 @@ manifests:
             - name: BEXHOMA_SCHEMA
               value: public
             - name: BEXHOMA_JAR
-              value: <configuration>2.5.0.jar
+              value: postgresql-42.5.0.jar
             - name: BEXHOMA_TIME_NOW
               value: '2026-12-01 12:00:00'
             - name: BEXHOMA_TIME_START

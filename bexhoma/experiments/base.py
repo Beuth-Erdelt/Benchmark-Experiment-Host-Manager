@@ -46,6 +46,7 @@ from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, OrderedUpload, run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
+from bexhoma.configurations.manifest import JobSpec
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
 
@@ -3130,12 +3131,9 @@ class ExperimentBase():
                 # corrupt subsequent -nc repetitions.
                 config.benchmarking_parameters = bench_entry["parameters"].copy()
             config.runner.run_pod(
-                connection=connection,
-                configuration=config.configuration,
-                client=client,
-                parallelism=bench_entry["parallelism"],
-                benchmark_run=str(benchmark_index),
-                template_override=bench_entry.get("template", ""),
+                JobSpec(connection=connection, configuration=config.configuration, client=client,
+                        parallelism=bench_entry["parallelism"], benchmark_run=str(benchmark_index),
+                        template_override=bench_entry.get("template", "")),
                 reset_seconds=reset_seconds,
                 reset_failed=reset_failed,
                 fetch_batch=fetch_batch,
@@ -3168,7 +3166,9 @@ class ExperimentBase():
             config.set_benchmarking_parameters(**benchmarking_parameters)
         connection = (config.configuration+'-'+experiment_run+'-'+client).lower()
         print(f"{connection:30s}: start benchmarking")
-        config.runner.run_pod(connection=connection, configuration=config.configuration, client=client, parallelism=parallelism, reset_seconds=reset_seconds, reset_failed=reset_failed, fetch_batch=fetch_batch)
+        config.runner.run_pod(
+            JobSpec(connection=connection, configuration=config.configuration, client=client, parallelism=parallelism),
+            reset_seconds=reset_seconds, reset_failed=reset_failed, fetch_batch=fetch_batch)
         self._benchmark_rounds_starting[config.configuration] = (round_counter_key, datetime.now(timezone.utc).replace(tzinfo=None))
 
     def _end_finished_jobs(self, config, end_batch: MetricFetchBatch, end_uploads: list) -> tuple:
@@ -3828,7 +3828,7 @@ class ExperimentBase():
             # load-only: no benchmarker job ever runs, so register the connection,
             # create /results/{code}, upload configs and fetch loading metrics here
             connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-1').lower()
-            config.runner.run_pod(connection=connection, configuration=config.configuration, client='1', parallelism=1, only_prepare=True)
+            config.runner.run_pod(JobSpec(connection=connection, configuration=config.configuration), only_prepare=True)
         print(f"{config.configuration:30s}: can be stopped")
         self._store_sut_logs(config)
         config.lifecycle.stop_sut()
@@ -3857,7 +3857,8 @@ class ExperimentBase():
                 connection = (config.configuration+'-'+str(config.num_experiment_to_apply_done+1)+'-'+client).lower()
             else:
                 connection = (config.configuration+'-'+client).lower()
-            config.runner.run_pod(connection=connection, configuration=config.configuration, client=client, parallelism=1, only_prepare=True)
+            config.runner.run_pod(JobSpec(connection=connection, configuration=config.configuration, client=client),
+                                  only_prepare=True)
             config.num_experiment_to_apply_done = config.num_experiment_to_apply
         config.experiment_done = True
 
