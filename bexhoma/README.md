@@ -20,6 +20,7 @@ directly; `Kubernetes` has no delegates for them.
 
 | Attribute | Class | Role |
 |---|---|---|
+| `cluster.queue` | `cluster.queue.ClusterQueue` | Chunk queues, per-pod configurations and pod counters in the Redis of the cluster; the deployment of the message queue itself stays with `start_messagequeue()` |
 | `cluster.archive` | `cluster.archive.ClusterArchive` | Pod/job descriptions, pod logs and manifest copies in the result folder of the experiment; bound to the experiment's code by `set_code()` |
 
 Module-level helper: `to_unc(path)` — converts Windows drive paths to UNC
@@ -336,10 +337,10 @@ independent processes and therefore need Redis's atomic `decr`.
 Each loader entry's parallel pods also need a *unique* 1..`entry_parallelism` chunk index
 (which physical data partition/pod each one loads), handed out via a Redis list at
 `bexhoma-loading-{CONFIGURATION}-{EXPERIMENT}-{EXPERIMENT_RUN}-{DATA_JOB}`
-(`LoadingCoordinator.start_pod()`, populated with `RPUSH` via `Kubernetes.add_to_messagequeue()`;
+(`LoadingCoordinator.start_pod()`, populated with `RPUSH` via `cluster.queue.fill_messagequeue()`;
 each pod's `generator.sh` claims its index with `LPOP`). A same-keyed
 `...-config-{i}` entry per pod (`SutConfiguration._push_pod_configs()` /
-`Kubernetes.set_pod_config()`) optionally carries per-pod parameter overrides.
+`cluster.queue.set_messagequeue_values()`) optionally carries per-pod parameter overrides.
 
 Unlike the podcount counters above, this queue is populated with `RPUSH` (append), not `SET`
 (overwrite) — so it is **not** naturally idempotent across repeated calls with the same key.
@@ -347,15 +348,13 @@ The key **must** include `EXPERIMENT_RUN`, unlike the round/job counters, becaus
 redone from scratch for every `experiment_run` in a repeat-run sweep (a fresh SUT pod is
 deployed per run — the counters' "loading has exactly one round per (CONFIGURATION,
 EXPERIMENT)" assumption above does not hold across runs). `start_pod()` fills the queue via
-`Kubernetes.fill_messagequeue()`, which clears any leftover entries with
-`delete_messagequeue_key()`, pushes 1..`entry_parallelism`, and verifies
-`add_to_messagequeue()`'s returned list length matches exactly. A wrong length is retried
-from a cleared queue (`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` attempts,
-`MESSAGEQUEUE_FILL_RETRY_SECONDS` apart) before raising `RuntimeError` — a
-silently-swallowed `kubectl exec` failure (anything other than the literal
-`"error dialing backend"`, which `add_to_messagequeue()` itself retries), e.g. from a brief
-VPN drop, would otherwise leave the queue short by one entry, and the unlucky pod's `LPOP`
-would come back empty. The benchmarker queue
+`cluster.queue.fill_messagequeue()`, which clears any leftover entries and pushes
+1..`entry_parallelism` in one exec (`refill_messagequeue()`), and verifies that the
+returned list length matches exactly. A wrong length is retried from a cleared queue
+(`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` attempts, `MESSAGEQUEUE_FILL_RETRY_SECONDS` apart,
+`cluster/queue.py`) before raising `RuntimeError` — a failed exec whose reply was lost,
+e.g. from a brief VPN drop, would otherwise leave the queue short by one entry, and the
+unlucky pod's `LPOP` would come back empty. The benchmarker queue
 (`bexhoma-benchmarker-{CONNECTION}-{EXPERIMENT}`, filled by `BenchmarkRunner.run_pod()`)
 goes through the same method. `generator.sh` treats that
 as fatal (`exit 1`) rather than defaulting `BEXHOMA_CHILD` to a fixed value, which used to

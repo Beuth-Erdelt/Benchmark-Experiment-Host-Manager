@@ -1,14 +1,14 @@
 calls:
-- 'set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-round-<configuration>-<code>'', ''value'': 5}'
-- 'fill_messagequeue [] {''length'': 2, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-1''}'
-- 'set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-1-config-1'': {''SF'': ''3'', ''BEXHOMA_ROWS'': ''10'', ''BEXHOMA_CHUNK'': ''1''}, ''bexhoma-loading-<configuration>-<code>-1-1-config-2'': {''SF'': ''3'', ''BEXHOMA_ROWS'': ''10'', ''BEXHOMA_CHUNK'': ''2''}}] {}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-1'', ''value'': 4}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-1'', ''value'': 4}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-round-<configuration>-<code>'', ''value'': 5}'
+- 'queue.fill_messagequeue [] {''length'': 2, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-1''}'
+- 'queue.set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-1-config-1'': {''SF'': ''3'', ''BEXHOMA_ROWS'': ''10'', ''BEXHOMA_CHUNK'': ''1''}, ''bexhoma-loading-<configuration>-<code>-1-1-config-2'': {''SF'': ''3'', ''BEXHOMA_ROWS'': ''10'', ''BEXHOMA_CHUNK'': ''2''}}] {}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-1'', ''value'': 4}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-1'', ''value'': 4}'
 - create_object_from_file ['<result>/bexhoma-loading-<configuration>-<code>-1-1-1.yml'] {}
-- 'fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-2''}'
-- 'set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-2-config-1'': {''SF'': ''1''}}] {}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-2'', ''value'': 1}'
-- 'set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-2'', ''value'': 1}'
+- 'queue.fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-2''}'
+- 'queue.set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-2-config-1'': {''SF'': ''1''}}] {}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-2'', ''value'': 1}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-2'', ''value'': 1}'
 - create_object_from_file ['<result>/bexhoma-loading-<configuration>-<code>-1-1-2.yml'] {}
 printed: []
 manifests:

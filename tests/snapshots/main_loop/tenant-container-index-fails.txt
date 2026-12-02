@@ -159,8 +159,8 @@ cluster.archive.pod_description_exists('pg-2-init')
 debug: Store description of pod pg-2-init
 cluster.archive.store_pod_description('pg-2-init', number=None)
 print: #### Starting to load
-cluster.set_pod_counter('bexhoma-loader-podcount-exp-42', 1)
-cluster.set_pod_counter('bexhoma-generator-podcount-exp-42', 1)
+cluster.queue.set_pod_counter('bexhoma-loader-podcount-exp-42', 1)
+cluster.queue.set_pod_counter('bexhoma-generator-podcount-exp-42', 1)
 pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
 pg-2.loader.start_exec()

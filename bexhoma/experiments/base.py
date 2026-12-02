@@ -2723,7 +2723,7 @@ class ExperimentBase():
         if starting is None:
             return None
         round_counter_key, submitted_at = starting
-        pods_missing = self.cluster.get_pod_counter(round_counter_key)
+        pods_missing = self.cluster.queue.get_pod_counter(round_counter_key)
         # An unreadable counter is no evidence of a stuck round, so it never
         # triggers the skip; the round is then simply waited for as before.
         if pods_missing is None:
@@ -3079,7 +3079,7 @@ class ExperimentBase():
         else:
             total_round_pods = 0
         round_counter_key = f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-{config.configuration}-{self.code}'
-        self.cluster.set_pod_counter(queue=round_counter_key, value=total_round_pods)
+        self.cluster.queue.set_pod_counter(queue=round_counter_key, value=total_round_pods)
         print("{:30s}: Round pod counter {} initialized to {}.".format("Experiment", round_counter_key, total_round_pods))
         if is_first_in_round and self.tenant_per == 'container':
             # Experiment counter spans all configurations so every
@@ -3091,7 +3091,7 @@ class ExperimentBase():
                 if round_idx < len(c_rounds)
             )
             exp_bm_key = f'{app}-benchmarker-podcount-exp-{self.code}'
-            self.cluster.set_pod_counter(queue=exp_bm_key, value=total_exp_pods)
+            self.cluster.queue.set_pod_counter(queue=exp_bm_key, value=total_exp_pods)
             print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format("Experiment", exp_bm_key, total_exp_pods))
         print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of {config.num_experiment_to_apply}. This will be client {client}")
         # counters are set; the jobs of all configurations are submitted together after the loop
@@ -3610,9 +3610,9 @@ class ExperimentBase():
         )
         app_name = self.cluster.appname
         exp_loader_key = f'{app_name}-loader-podcount-exp-{self.code}'
-        self.cluster.set_pod_counter(queue=exp_loader_key, value=total_loading_pods)
+        self.cluster.queue.set_pod_counter(queue=exp_loader_key, value=total_loading_pods)
         exp_gen_key = f'{app_name}-generator-podcount-exp-{self.code}'
-        self.cluster.set_pod_counter(queue=exp_gen_key, value=total_loading_pods)
+        self.cluster.queue.set_pod_counter(queue=exp_gen_key, value=total_loading_pods)
         for config_tmp in self.configurations:
             config_tmp.tenant_started_to_load = True
             self._start_loader(config_tmp)
@@ -3746,12 +3746,12 @@ class ExperimentBase():
             self.client = config.client
         # Initialize round counter for this config (always, per-config key).
         round_counter_key = f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-{config.configuration}-{self.code}'
-        self.cluster.set_pod_counter(queue=round_counter_key, value=parallelism)
+        self.cluster.queue.set_pod_counter(queue=round_counter_key, value=parallelism)
         if is_first_in_round and self.tenant_per == 'container':
             # Container tenancy uses experiment_dict; this legacy path
             # falls back to the current config's parallelism only.
             exp_bm_key = f'{app}-benchmarker-podcount-exp-{self.code}'
-            self.cluster.set_pod_counter(queue=exp_bm_key, value=parallelism)
+            self.cluster.queue.set_pod_counter(queue=exp_bm_key, value=parallelism)
             print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format("Experiment", exp_bm_key, parallelism))
         print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of {config.num_experiment_to_apply}. This will be client {client}")
         benchmarking_parameters = None

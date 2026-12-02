@@ -556,7 +556,7 @@ class LoadingCoordinator:
         total_pods = sum(
             entry.get('num_pods', entry.get('parallelism', 1))
             for entry in loader_entries)
-        cfg.experiment.cluster.set_pod_counter(queue=round_key, value=total_pods)
+        cfg.experiment.cluster.queue.set_pod_counter(queue=round_key, value=total_pods)
         for data_job, loader_entry in enumerate(loader_entries, start=1):
             entry_parallelism = loader_entry.get('parallelism', 1)
             entry_num_pods = loader_entry.get('num_pods', entry_parallelism)
@@ -576,7 +576,7 @@ class LoadingCoordinator:
             # pod's lpop come back empty further down the line (its
             # generator.sh then fails loudly instead of silently colliding
             # with another pod's chunk index).
-            cfg.experiment.cluster.fill_messagequeue(queue=queue_name, length=entry_parallelism)
+            cfg.experiment.cluster.queue.fill_messagequeue(queue=queue_name, length=entry_parallelism)
             if 'parameters' in loader_entry:
                 cfg._push_pod_configs(
                     queue_key=queue_name,
@@ -586,10 +586,10 @@ class LoadingCoordinator:
                 )
             generator_key = '{}-{}-job-{}-{}{}'.format(
                 app, 'generator-podcount', cfg.configuration, cfg.code, suffix)
-            cfg.experiment.cluster.set_pod_counter(queue=generator_key, value=entry_num_pods)
+            cfg.experiment.cluster.queue.set_pod_counter(queue=generator_key, value=entry_num_pods)
             loader_key = '{}-{}-job-{}-{}{}'.format(
                 app, 'loader-podcount', cfg.configuration, cfg.code, suffix)
-            cfg.experiment.cluster.set_pod_counter(queue=loader_key, value=entry_num_pods)
+            cfg.experiment.cluster.queue.set_pod_counter(queue=loader_key, value=entry_num_pods)
             entry_env = dict(loader_entry.get('parameters', {}))
             entry_env['BEXHOMA_DATA_JOB'] = str(data_job)
             job = cfg.manifest.create_manifest_loading(

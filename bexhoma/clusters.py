@@ -26,7 +26,6 @@ import tarfile
 import logging
 import socket
 import ast
-import json
 import urllib.request
 import urllib.parse
 from dataclasses import dataclass
@@ -39,6 +38,7 @@ from urllib3.util.retry import Retry
 
 from . import ceph_storage
 from .cluster.archive import ClusterArchive
+from .cluster.queue import ClusterQueue
 from .cluster_calls import CALL_STATS, ThrottledTokenRefresh
 
 import platform
@@ -187,15 +187,6 @@ PROCESS_START_ATTEMPTS = 5
 
 #: Pause between two attempts at starting a local process.
 PROCESS_START_RETRY_SECONDS = 5
-
-#: Attempts at filling a chunk-assignment queue before giving up. Each attempt
-#: clears and refills the queue, so a retry is always safe; it covers a push
-#: whose reply was lost, which leaves the queue one entry short or long.
-MESSAGEQUEUE_FILL_MAX_ATTEMPTS = 3
-
-#: Seconds to wait between queue-fill attempts, matching the pause
-#: :meth:`Kubernetes.upload_file` uses between its retries.
-MESSAGEQUEUE_FILL_RETRY_SECONDS = 10
 
 #: Returned by :meth:`Kubernetes._call_api` when a request could not be
 #: answered through the API (no client, or the API keeps failing): the caller
@@ -596,6 +587,8 @@ class Kubernetes():
         self.dockers = self.config['dockers']
         # descriptions, logs and manifests of the experiment in its result folder
         self.archive = ClusterArchive(self)
+        # Redis of the experiments: chunk queues and pod counters
+        self.queue = ClusterQueue(self)
         if connect:
             self.cluster_access()
 
@@ -3462,193 +3455,6 @@ class Kubernetes():
             print(f"Connect to {pod_master} via localhost:{port}")
             fullcommand = f'port-forward svc/{pod_master} {port}:port-dbms --address 0.0.0.0'
             self._port_forward(fullcommand)
-
-    def add_to_messagequeue(self, queue, data):
-        """
-        Push ``data`` onto the tail of a Redis list (message queue).
-
-        :param queue: Redis key (queue name).
-        :param data: Value to push onto the queue.
-        :return: Resulting list length reported by ``RPUSH``, or ``None`` if
-            the reply could not be parsed as an integer (e.g. the command
-            failed and returned no numeric reply).
-        :rtype: int or None
-        """
-        pods_messagequeue = self.get_pods(component='messagequeue')
-        if pods_messagequeue:
-            pod_messagequeue = pods_messagequeue[0]
-        else:
-            pod_messagequeue = 'bexhoma-messagequeue-5ff94984ff-mv9zn'
-        self.logger.debug(f"I am using messagequeue {pod_messagequeue}")
-        mq_command = f'redis-cli rpush {queue} {data} '
-        _, stdout, _ = self.execute_command_in_pod(command=mq_command, pod=pod_messagequeue)
-        try:
-            return int(stdout.strip())
-        except (TypeError, ValueError):
-            return None
-
-    def delete_messagequeue_key(self, queue):
-        """
-        Delete a Redis key.
-
-        Used to clear a message queue before repopulating it, so that any
-        leftover entries from an earlier (e.g. crashed or retried) population
-        attempt cannot desynchronise the 1..N chunk assignment handed out to
-        a fresh batch of pods.
-
-        :param queue: Redis key to delete.
-        """
-        pods_messagequeue = self.get_pods(component='messagequeue')
-        if pods_messagequeue:
-            pod_messagequeue = pods_messagequeue[0]
-        else:
-            pod_messagequeue = 'bexhoma-messagequeue-5ff94984ff-mv9zn'
-        self.logger.debug(f"I am using messagequeue {pod_messagequeue}")
-        mq_command = f'redis-cli del {queue} '
-        self.execute_command_in_pod(command=mq_command, pod=pod_messagequeue)
-
-    def _messagequeue_pod(self) -> str:
-        """Name of the Redis (message queue) pod."""
-        pods_messagequeue = self.get_pods(component='messagequeue')
-        if pods_messagequeue:
-            pod_messagequeue = pods_messagequeue[0]
-        else:
-            pod_messagequeue = 'bexhoma-messagequeue-5ff94984ff-mv9zn'
-        self.logger.debug(f"I am using messagequeue {pod_messagequeue}")
-        return pod_messagequeue
-
-    def refill_messagequeue(self, queue: str, length: int):
-        """
-        Clear a Redis list and push ``1..length`` onto it, in one exec.
-
-        ``RPUSH`` of all numbers at once is atomic, and the command as a whole
-        always leaves the same list, so it is safe to repeat.
-
-        :param queue: Redis key (queue name).
-        :param length: Number of chunk numbers to push.
-        :return: List length reported by ``RPUSH``, or ``None`` if unreadable.
-        :rtype: int or None
-        """
-        numbers = ' '.join(str(i) for i in range(1, length + 1))
-        mq_command = f'redis-cli del {queue} > /dev/null && redis-cli rpush {queue} {numbers}'
-        _, stdout, _ = self.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
-        try:
-            return int(str(stdout).strip().splitlines()[-1])
-        except (TypeError, ValueError, IndexError):
-            return None
-
-    def set_messagequeue_values(self, values: dict) -> None:
-        """
-        Set several Redis keys to string values in one exec (``MSET``).
-
-        Values are single-quoted as :meth:`set_pod_config` quotes them. If the
-        reply is not ``OK``, every key is set on its own instead, as before.
-
-        :param values: Redis key to value (str; a dict is stored as JSON).
-        """
-        if not values:
-            return
-        values = {key: (json.dumps(value) if isinstance(value, dict) else str(value))
-                  for key, value in values.items()}
-
-        def quoted(value: str) -> str:
-            return "'" + value.replace("'", "'\\''") + "'"
-
-        pod_messagequeue = self._messagequeue_pod()
-        pairs = ' '.join(f"{key} {quoted(value)}" for key, value in values.items())
-        _, stdout, _ = self.execute_command_in_pod_api(command=f"redis-cli mset {pairs}", pod=pod_messagequeue)
-        if str(stdout).strip() == 'OK':
-            return
-        print(f"set_messagequeue_values: MSET of {len(values)} keys not confirmed ({str(stdout).strip()!r}), setting them one by one")
-        for key, value in values.items():
-            self.execute_command_in_pod(command=f"redis-cli set {key} {quoted(value)}", pod=pod_messagequeue)
-
-    def fill_messagequeue(self, queue: str, length: int) -> None:
-        """
-        Replace a message queue's contents with the chunk numbers ``1..length``.
-
-        Each parallel job pod pops one number to learn which chunk it owns, so
-        the queue must hold exactly ``length`` items. ``refill_messagequeue``
-        clears and fills the queue in one exec and swallows a failed exec
-        (reports ``None``), so a dropped cluster connection would otherwise
-        leave the queue short and one pod without a chunk. A wrong final
-        length is therefore retried from a cleared queue, up to
-        :data:`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` times.
-
-        :param queue: Redis key (queue name).
-        :param length: Number of chunk numbers to push.
-        :raises RuntimeError: If the queue never reaches ``length`` items.
-        """
-        pushed_length = None
-        for attempt in range(1, MESSAGEQUEUE_FILL_MAX_ATTEMPTS + 1):
-            pushed_length = self.refill_messagequeue(queue=queue, length=length)
-            if pushed_length == length:
-                return
-            if attempt < MESSAGEQUEUE_FILL_MAX_ATTEMPTS:
-                print(f"fill_messagequeue: queue {queue} has length {pushed_length} "
-                      f"after pushing {length} entries (attempt "
-                      f"{attempt}/{MESSAGEQUEUE_FILL_MAX_ATTEMPTS}), retrying in "
-                      f"{MESSAGEQUEUE_FILL_RETRY_SECONDS}s ...")
-                self.wait(MESSAGEQUEUE_FILL_RETRY_SECONDS)
-        raise RuntimeError(
-            f"Chunk-assignment queue {queue} has length {pushed_length} after "
-            f"pushing {length} entries in {MESSAGEQUEUE_FILL_MAX_ATTEMPTS} attempts; "
-            f"refusing to start its job, as its pods would race on a corrupted "
-            f"chunk assignment."
-        )
-
-    def set_pod_counter(self, queue, value=0):
-        """
-        Set a Redis key to an integer value (used as a pod-count synchronisation counter).
-
-        :param queue: Redis key to set.
-        :param value: Integer value to assign.  Defaults to ``0``.
-        """
-        mq_command = f'redis-cli set {queue} {value} '
-        # setting the same value again is harmless, so the API path may repeat it
-        self.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
-
-    def get_pod_counter(self, queue: str) -> int | None:
-        """
-        Read a pod-count synchronisation counter from Redis.
-
-        :param queue: Redis key to read.
-        :return: Current counter value, or ``None`` if the key is missing or
-            the reply could not be read.
-        :rtype: int or None
-        """
-        mq_command = f'redis-cli get {queue} '
-        _, stdout, _ = self.execute_command_in_pod_api(command=mq_command, pod=self._messagequeue_pod())
-        try:
-            return int(stdout.strip())
-        except (TypeError, ValueError, AttributeError):
-            return None
-
-    def set_pod_config(self, key: str, config: dict) -> None:
-        """
-        Store per-pod configuration as a JSON string in Redis.
-
-        The JSON object is stored at ``key`` and can be retrieved by shell
-        scripts running inside pods using ``redis-cli get <key>``.  The value
-        is then expanded into ``BEXHOMA_POD_``-prefixed environment variables
-        by ``bexhoma-pod-env.sh``.
-
-        :param key: Redis key to store the configuration under.
-        :type key: str
-        :param config: Dict mapping parameter names to their values.
-        :type config: dict
-        """
-        pods_messagequeue = self.get_pods(component='messagequeue')
-        if pods_messagequeue:
-            pod_messagequeue = pods_messagequeue[0]
-        else:
-            pod_messagequeue = 'bexhoma-messagequeue-5ff94984ff-mv9zn'
-        self.logger.debug(f"I am using messagequeue {pod_messagequeue}")
-        json_str = json.dumps(config)
-        # Escape single quotes so the JSON can be safely wrapped in single quotes
-        escaped = json_str.replace("'", "'\\''")
-        mq_command = f"redis-cli set {key} '{escaped}'"
-        self.execute_command_in_pod(command=mq_command, pod=pod_messagequeue)
 
     def get_service_endpoints(self, service_name="bexhoma-service-monitoring-default"):
         """
