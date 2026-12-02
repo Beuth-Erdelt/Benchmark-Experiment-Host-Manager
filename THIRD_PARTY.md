@@ -1,8 +1,8 @@
 # Third-party material
 
-Bexhoma is licensed under the GNU Affero General Public License v3.0 or later (see [LICENSE](LICENSE)).
+Bexhoma is licensed under the GNU Affero General Public License v3.0 or later (see [LICENSE](LICENSE)), except for the parts listed in the licence section of the [README](README.md#license).
 This file lists material from others that is included in the repository, built into the Docker images in `images/`, or needed to run experiments, with its licence.
-Licences were checked on 2026-11-19 from the projects' repositories and package metadata.
+Licences were checked on 2026-11-19 from the projects' repositories and package metadata, those of ClickBench on 2026-12-02.
 
 ## Included in the repository
 
@@ -11,11 +11,13 @@ Licences were checked on 2026-11-19 from the projects' repositories and package 
 | TPC-H and TPC-DS query texts | `experiments/tpch/`, `experiments/tpcds/` | Derived from the [TPC-H](https://www.tpc.org/tpch/) and [TPC-DS](https://www.tpc.org/tpcds/) specifications, adapted to several SQL dialects | See the note on TPC below |
 | TPC End User License Agreement | `images/tpch/generator/`, `images/tpch_refresh/generator/`, `images/ssb/generator/` | TPC | TPC EULA |
 | SSB query texts | `experiments/ssb/` | Star Schema Benchmark by O'Neil et al., derived from TPC-H | See the note on TPC below |
+| ClickBench queries and table definitions | `experiments/clickbench/queries_upstream.py`, `experiments/clickbench/queries-clickbench.config`, `experiments/clickbench/<DBMS>/initschema-clickbench.sql` | [ClickBench](https://github.com/ClickHouse/ClickBench) by the ClickHouse team and contributors, commit `44da44eb`, adapted (numbering, dialects) | CC BY-NC-SA 4.0 ([LICENSES/CC-BY-NC-SA-4.0.txt](LICENSES/CC-BY-NC-SA-4.0.txt)), see [experiments/clickbench/README.md](experiments/clickbench/README.md) |
 | YCSB workload files | `images/ycsb/*/workloads/` | [YCSB](https://github.com/brianfrankcooper/YCSB) | Apache-2.0 (`LICENSE.txt` next to them) |
 | Logo and icons | `docs/logo/` | Original work by Patrick K. Erdelt | CC BY 4.0, see [docs/logo/README.md](docs/logo/README.md) |
 
 The TPC data generators themselves (`dbgen`, `dsdgen` and their data files) are not in the repository.
 They are built from the kits downloaded from the TPC and copied into the build context of the generator images (see the READMEs in `images/tpch/generator/` and `images/tpcds/generator/`).
+The ClickBench data set `hits` is not in the repository or in an image either: the generator downloads it from <https://datasets.clickhouse.com/hits_compatible/hits.tsv.gz> when an experiment runs. Upstream states no terms for it.
 
 ## Built into the Docker images
 
@@ -38,7 +40,7 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | `tpch`, `tpch_refresh` | TPC-H `dbgen` | [TPC](https://www.tpc.org/tpch/), supplied by the user | TPC EULA |
 | `tpcds` | TPC-DS `dsdgen` | [TPC](https://www.tpc.org/tpcds/), supplied by the user | TPC EULA |
 | `ssb` | SSB `dbgen` | [eyalroz/ssb-dbgen](https://github.com/eyalroz/ssb-dbgen), derived from TPC-H `dbgen` | No licence stated; TPC EULA included |
-| loaders in `tpch`, `tpcds`, `ssb` | Client tools of the DBMS (e.g. `psql`, `mysql`, MySQL Shell, `clickhouse-client`, `mclient`, `sqlcmd`, `sqlplus`, `db2`, DuckDB CLI) | Base images and packages of the vendors | Licence of each vendor |
+| loaders in `tpch`, `tpcds`, `ssb`, `clickbench` | Client tools of the DBMS (e.g. `psql`, `mysql`, MySQL Shell, `clickhouse-client`, `mclient`, `sqlcmd`, `sqlplus`, `db2`, DuckDB CLI) | Base images and packages of the vendors | Licence of each vendor |
 | `hardware` | fio | [axboe/fio](https://github.com/axboe/fio) | GPL-2.0 |
 | `hardware` | sysbench | [akopytov/sysbench](https://github.com/akopytov/sysbench) | GPL-2.0 |
 | `hardware` | netperf | [HewlettPackard/netperf](https://github.com/HewlettPackard/netperf) | MIT |

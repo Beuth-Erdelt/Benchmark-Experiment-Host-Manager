@@ -15,7 +15,10 @@ authors:
     orcid: "https://orcid.org/0000-0002-3359-2386"
     affiliation: "Berliner Hochschule für Technik (BHT)"
 version: "0.13.3"
-license: AGPL-3.0-or-later
+license:
+  - AGPL-3.0-or-later
+  - CC-BY-4.0
+  - CC-BY-NC-SA-4.0
 repository-code: "https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager"
 url: "https://bexhoma.readthedocs.io"
 keywords:
