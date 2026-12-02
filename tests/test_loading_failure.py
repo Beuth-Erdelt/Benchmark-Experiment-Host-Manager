@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.lifecycle import LifecycleManager
@@ -25,13 +26,14 @@ class LoadingFailureTest(unittest.TestCase):
         cluster.namespace = "benchmarks"
         cluster.logger = mock.Mock()
         cluster.v1batches = mock.Mock()
+        cluster.jobs = ClusterJobs(cluster)
         cluster.v1batches.read_namespaced_job_status.return_value = SimpleNamespace(
             status=SimpleNamespace(conditions=[SimpleNamespace(
                 type="Failed", status="True",
             )]),
         )
 
-        self.assertTrue(cluster.get_job_failed("loader-job"))
+        self.assertTrue(cluster.jobs.get_job_failed("loader-job"))
 
     def test_load_abort_reason_covers_failure_and_per_configuration_timeout(self) -> None:
         """Failure and timeout must both stop a load, while an active load may continue."""
@@ -39,7 +41,7 @@ class LoadingFailureTest(unittest.TestCase):
         experiment.max_loading_minutes = 2
         experiment.max_loading_idle_minutes = 0
         experiment.cluster = mock.Mock()
-        experiment.cluster.get_jobs.return_value = ["loader-job"]
+        experiment.cluster.jobs.get_jobs.return_value = ["loader-job"]
         experiment.cluster.get_pods.return_value = []   # no loading pod waits for the scheduler
         config = SimpleNamespace(
             appname="bexhoma", code="42", configuration="PostgreSQL-1",
@@ -48,10 +50,10 @@ class LoadingFailureTest(unittest.TestCase):
         )
         now = datetime(2026, 8, 25, 12, 1, 0)
 
-        experiment.cluster.get_job_failed.return_value = True
+        experiment.cluster.jobs.get_job_failed.return_value = True
         self.assertIn("loader-job", experiment._loading_abort_reason(config, now))
 
-        experiment.cluster.get_job_failed.return_value = False
+        experiment.cluster.jobs.get_job_failed.return_value = False
         self.assertIsNone(experiment._loading_abort_reason(config, now))
         timed_out = experiment._loading_abort_reason(
             config, now + timedelta(minutes=2)
@@ -132,8 +134,9 @@ class LoadingFailureTest(unittest.TestCase):
                 calls.append(("delete-pod", pod))
 
         cluster = Cluster()
-        # the fake records the archive's calls (cluster.archive) in the same list
+        # the fake records the calls of the archive and the jobs (cluster.archive, cluster.jobs) in the same list
         cluster.archive = cluster
+        cluster.jobs = cluster
         config = SimpleNamespace(
             appname="bexhoma", configuration="PostgreSQL-1", code="42",
             num_experiment_to_apply_done=0,
@@ -158,9 +161,9 @@ class LoadingFailureTest(unittest.TestCase):
         """A failed attempt must be saved without waiting for terminal Job failure."""
         cluster = mock.Mock()
         cluster.appname = "bexhoma"
-        cluster.get_job_status.return_value = 0
-        cluster.get_jobs.return_value = ["loader-job"]
-        cluster.get_job_pods.return_value = ["failed-pod"]
+        cluster.jobs.get_job_status.return_value = 0
+        cluster.jobs.get_jobs.return_value = ["loader-job"]
+        cluster.jobs.get_job_pods.return_value = ["failed-pod"]
         cluster.get_pod_status.return_value = "Failed"
         cluster.get_pod_containers.return_value = ["loader"]
         cluster.archive.pod_log_exists.return_value = False

@@ -594,12 +594,12 @@ scrape_configs:"""
             configuration = cfg.configuration
         if len(experiment) == 0:
             experiment = cfg.code
-        jobs = cfg.experiment.cluster.get_jobs(app, component, experiment, configuration)
+        jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = cfg.experiment.cluster.get_job_status(job)
+            success = cfg.experiment.cluster.jobs.get_job_status(job)
             print(job, success)
-            cfg.experiment.cluster.delete_job(job)
-        pods = cfg.experiment.cluster.get_job_pods(app, component, experiment, configuration)
+            cfg.experiment.cluster.jobs.delete_job(job)
+        pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = cfg.experiment.cluster.get_pod_status(pod)
             print(pod, status)
@@ -631,12 +631,12 @@ scrape_configs:"""
         experiment = experiment or cfg.code
         cluster = cfg.experiment.cluster
 
-        jobs = cluster.get_jobs(app, component, experiment, configuration) or []
+        jobs = cluster.jobs.get_jobs(app, component, experiment, configuration) or []
         for job in jobs:
             if not cluster.archive.job_description_exists(job):
                 cluster.archive.store_job_description(job)
 
-        loader_pods = cluster.get_job_pods(
+        loader_pods = cluster.jobs.get_job_pods(
             app, component, experiment, configuration
         ) or []
         sut_pods = cluster.get_pods(
@@ -689,12 +689,12 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment,
             configuration=configuration,
         )
-        jobs = cfg.experiment.cluster.get_jobs(app, component, experiment, configuration)
+        jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = cfg.experiment.cluster.get_job_status(job)
+            success = cfg.experiment.cluster.jobs.get_job_status(job)
             print(job, success)
-            cfg.experiment.cluster.delete_job(job)
-        pods = cfg.experiment.cluster.get_job_pods(app, component, experiment, configuration)
+            cfg.experiment.cluster.jobs.delete_job(job)
+        pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
             status = cfg.experiment.cluster.get_pod_status(pod)
             print(pod, status)
@@ -1748,10 +1748,10 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment, configuration=configuration)
         for stateful_set in stateful_sets:
             cfg.experiment.cluster.delete_stateful_set(stateful_set)
-        jobs = cfg.experiment.cluster.get_jobs(
+        jobs = cfg.experiment.cluster.jobs.get_jobs(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for job in jobs:
-            cfg.experiment.cluster.delete_job(job)
+            cfg.experiment.cluster.jobs.delete_job(job)
         services = cfg.experiment.cluster.get_services(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for service in services:

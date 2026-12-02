@@ -20,6 +20,7 @@ See LICENSE for details.
 from __future__ import annotations
 
 import base64
+import functools
 import json
 import threading
 import time
@@ -183,3 +184,43 @@ class ThrottledTokenRefresh:
             if current is not None and current is not self:
                 self._hook = current
                 configuration.refresh_api_key_hook = self
+
+
+#: Per thread: handler name -> deadline of its current run of failed API
+#: calls (``None`` while it has not failed). Set by :func:`bounded_api_retry`.
+_API_RETRY_STATE = threading.local()
+
+
+def _api_retry_deadlines() -> dict:
+    """Return this thread's handler deadlines (see :data:`_API_RETRY_STATE`)."""
+    deadlines = getattr(_API_RETRY_STATE, 'deadlines', None)
+    if deadlines is None:
+        deadlines = _API_RETRY_STATE.deadlines = {}
+    return deadlines
+
+
+def bounded_api_retry(method):
+    """
+    Bound the retries of a handler that calls itself again after an API error.
+
+    The handler's except block calls
+    :meth:`~bexhoma.clusters.Kubernetes._retry_after_api_error` and then itself. This decorator
+    marks the outermost call, so all its retries share one deadline, which is
+    forgotten once that call returns or raises.
+
+    :param method: A method of ``Kubernetes`` or of one of its components retrying through
+        :meth:`~bexhoma.clusters.Kubernetes._retry_after_api_error` under its own name.
+    :return: The wrapped method.
+    """
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        deadlines = _api_retry_deadlines()
+        outermost = method.__name__ not in deadlines
+        if outermost:
+            deadlines[method.__name__] = None
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            if outermost:
+                deadlines.pop(method.__name__, None)
+    return wrapper

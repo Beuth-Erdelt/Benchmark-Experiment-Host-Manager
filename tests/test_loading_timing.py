@@ -89,7 +89,7 @@ class ImagePullWaitTest(unittest.TestCase):
         experiment._runtime_test_results = []
         experiment._image_pull_waits_seen = set()
         experiment.cluster = mock.Mock()
-        experiment.cluster.get_job_pods.return_value = ['loader-pod']
+        experiment.cluster.jobs.get_job_pods.return_value = ['loader-pod']
         experiment.cluster.get_pod_waiting_reasons.return_value = reasons
         config = SimpleNamespace(
             appname='bexhoma', code='42', configuration='PostgreSQL-1',
@@ -113,11 +113,11 @@ class ImagePullWaitTest(unittest.TestCase):
         experiment._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
         experiment.cluster.get_pod_waiting_reasons.return_value = ['ErrImagePull']
-        experiment.cluster.get_job_pods.reset_mock()
+        experiment.cluster.jobs.get_job_pods.reset_mock()
         config.loading_finished = True
         experiment._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
-        experiment.cluster.get_job_pods.assert_not_called()
+        experiment.cluster.jobs.get_job_pods.assert_not_called()
 
     def test_cluster_reads_waiting_reasons_of_all_containers(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)

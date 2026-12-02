@@ -86,7 +86,7 @@ def _pod_status_counts(pods: list) -> dict:
 
 
 def _job_is_complete(job) -> bool:
-    """Return whether a bulk-fetched Job's completions target has been reached (mirrors ``Kubernetes.get_job_status``)."""
+    """Return whether a bulk-fetched Job's completions target has been reached (mirrors ``ClusterJobs.get_job_status``)."""
     status = job.status
     spec = job.spec
     if status.succeeded is not None and spec.completions is not None and spec.completions <= status.succeeded:

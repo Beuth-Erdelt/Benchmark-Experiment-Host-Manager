@@ -26,7 +26,7 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         self.experiment.code = "42"
         self.experiment.cluster = mock.Mock()
         self.experiment.cluster.appname = "bexhoma"
-        self.experiment.cluster.get_job_pods.return_value = ["pod-running", "pod-pending"]
+        self.experiment.cluster.jobs.get_job_pods.return_value = ["pod-running", "pod-pending"]
         self.experiment.cluster.get_pod_status.side_effect = (
             lambda pod: "Running" if pod == "pod-running" else "Pending")
         self.experiment.cluster.get_pod_containers.return_value = ["dbmsbenchmarker"]
@@ -52,13 +52,13 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         """Missing pods are fine while the limit has not passed."""
         self.experiment.cluster.queue.get_pod_counter.return_value = 1
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES - 1))
-        self.experiment.cluster.delete_job.assert_not_called()
+        self.experiment.cluster.jobs.delete_job.assert_not_called()
 
     def test_unreadable_counter_never_triggers_a_skip(self) -> None:
         """Without evidence of a stuck round, the round is waited for as before."""
         self.experiment.cluster.queue.get_pod_counter.return_value = None
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 60))
-        self.experiment.cluster.delete_job.assert_not_called()
+        self.experiment.cluster.jobs.delete_job.assert_not_called()
 
     def test_round_missing_pods_after_the_limit_is_skipped_with_diagnostics(self) -> None:
         """Diagnostics are saved first, then the job and its pods are deleted."""
@@ -74,10 +74,11 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         # Only a pod that ran has a log to save.
         cluster.archive.store_pod_log.assert_called_once_with("pod-running", "dbmsbenchmarker")
         order = [name for name, *_ in cluster.method_calls
-                 if name in ("store_job_description", "store_pod_description",
-                             "delete_job", "delete_job_pods")]
-        self.assertEqual(order[-3:], ["delete_job", "delete_job_pods", "delete_job_pods"])
-        self.assertNotIn("delete_job", order[:-3])
+                 if name in ("archive.store_job_description", "archive.store_pod_description",
+                             "jobs.delete_job", "jobs.delete_job_pods")]
+        self.assertEqual(order[-3:], ["jobs.delete_job", "jobs.delete_job_pods", "jobs.delete_job_pods"])
+        self.assertNotIn("jobs.delete_job", order[:-3])
+        self.assertNotIn("jobs.delete_job_pods", order[:-3])
         self.assertEqual(len(self.experiment._runtime_test_results), 1)
         passed, reason = self.experiment._runtime_test_results[0]
         self.assertFalse(passed)
