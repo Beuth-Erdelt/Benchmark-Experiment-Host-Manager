@@ -1,5 +1,5 @@
 print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     
 Kubernetes('cluster.config',){'context': None}
-cluster.start_dashboard(){}
+cluster.components.start_dashboard(){}
 --- exit None

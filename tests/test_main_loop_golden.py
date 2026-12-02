@@ -160,6 +160,19 @@ class FakeJobs:
         return self.sim.jobs[job][1] <= 0
 
 
+class FakeComponents:
+    """The components of the cluster object (``cluster.components``), answered from the simulation."""
+
+    def __init__(self, sim: Simulation, monitoring: bool) -> None:
+        self.sim = sim
+        self.monitoring = monitoring
+        self.monitor_cluster_exists = None
+
+    def is_monitoring_healthy(self):
+        self.sim.record('cluster.components.is_monitoring_healthy')
+        return self.monitoring
+
+
 class FakeCluster:
     """The cluster calls of the loop, answered from the simulation."""
 
@@ -168,15 +181,11 @@ class FakeCluster:
         self.monitoring = monitoring
         self.appname = 'bexhoma'
         self.max_sut = max_sut
-        self.monitor_cluster_exists = None
         self.logger = RecordingLogger(sim)
         self.archive = FakeArchive(sim)
         self.queue = FakeQueue(sim)
         self.jobs = FakeJobs(sim)
-
-    def is_monitoring_healthy(self):
-        self.sim.record('cluster.is_monitoring_healthy')
-        return self.monitoring
+        self.components = FakeComponents(sim, monitoring)
 
     def wait(self, sec, silent=False):
         self.sim.record('cluster.wait', sec)
@@ -569,7 +578,7 @@ def run_scenario(name: str) -> str:
                          f" loading_finished={config.loading_finished} benchmark_list={config.benchmark_list}"
                          f" sut={config.sim_sut}")
         lines.append(f"experiment: client={e.client} workload={e.workload}"
-                     f" monitor_cluster_exists={e.cluster.monitor_cluster_exists} waits={sim.waits}")
+                     f" monitor_cluster_exists={e.cluster.components.monitor_cluster_exists} waits={sim.waits}")
         for filename in sorted(os.listdir(folder)):
             with open(os.path.join(folder, filename)) as file:
                 lines.append(f"--- file {filename}")

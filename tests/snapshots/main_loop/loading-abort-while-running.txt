@@ -1,4 +1,4 @@
-cluster.is_monitoring_healthy()
+cluster.components.is_monitoring_healthy()
 print: Cluster monitoring            : is running
 cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Running')
 cluster.get_pods('bexhoma', 'sut', '42', '', dbms='', status='Pending')

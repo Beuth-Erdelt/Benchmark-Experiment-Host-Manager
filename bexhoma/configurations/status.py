@@ -176,7 +176,7 @@ class ComponentStatus:
         :return: True if monitoring is active and running.
         :rtype: bool
         """
-        if (self._config.experiment.cluster.monitor_cluster_exists
+        if (self._config.experiment.cluster.components.monitor_cluster_exists
                 and not self._config.monitor_app_active):
             return True
         app = self._config.appname

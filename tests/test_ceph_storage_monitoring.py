@@ -126,6 +126,7 @@ def _cluster() -> clusters.Kubernetes:
     cluster.v1storage = mock.MagicMock()
     cluster._storage_class_info = {}
     cluster._ceph_metrics_support = {}
+    cluster.components = types.SimpleNamespace()
     return cluster
 
 
@@ -180,7 +181,7 @@ class ClusterLookupTest(unittest.TestCase):
 
     def test_ceph_metrics_support(self) -> None:
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: "dashboard"
+        cluster.components.get_dashboard_pod_name = lambda: "dashboard"
         answers = [[{"metric": {"name": "nvme"}}], [{"metric": {"pool": "nvme"}}]]
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=answers) as query:
@@ -190,11 +191,11 @@ class ClusterLookupTest(unittest.TestCase):
 
     def test_ceph_metrics_support_unknown(self) -> None:
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: ""
+        cluster.components.get_dashboard_pod_name = lambda: ""
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"):
             self.assertIsNone(cluster.get_ceph_metrics_support("nvme"))
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: "dashboard"
+        cluster.components.get_dashboard_pod_name = lambda: "dashboard"
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=RuntimeError("boom")):
             self.assertIsNone(cluster.get_ceph_metrics_support("nvme"))
@@ -508,7 +509,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_support_checked(self) -> None:
         classes = self._classes()
-        cluster = types.SimpleNamespace(get_dashboard_pod_name=lambda: "dashboard")
+        cluster = types.SimpleNamespace(components=types.SimpleNamespace(get_dashboard_pod_name=lambda: "dashboard"))
         answers = [[{"metric": {"name": "nvme"}}, {"metric": {"name": "home-data0"}}], [{"metric": {"pool": "nvme"}}]]
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=answers):
@@ -520,7 +521,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_support_unchecked_leaves_flags_out(self) -> None:
         classes = self._classes()
-        cluster = types.SimpleNamespace(get_dashboard_pod_name=lambda: "")
+        cluster = types.SimpleNamespace(components=types.SimpleNamespace(get_dashboard_pod_name=lambda: ""))
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"):
             self.assertFalse(environment.apply_ceph_metrics_support(cluster, classes))
         self.assertNotIn("pool_metrics", classes[0].ceph)

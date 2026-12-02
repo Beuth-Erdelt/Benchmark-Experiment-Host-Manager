@@ -211,7 +211,7 @@ class SutManifestPerRunTest(unittest.TestCase):
             'namespace': 'bexhoma', 'service_sut': '{service}.{namespace}.svc.cluster.local',
         }
         self.stub_cluster.monitor_cluster_active = False
-        self.stub_cluster.monitor_cluster_exists = False
+        self.stub_cluster.components.monitor_cluster_exists = False
         self.already_running_deployments: list = []
         self.created_objects: list = []
         self.stub_cluster.get_deployments = lambda *a, **kw: self.already_running_deployments

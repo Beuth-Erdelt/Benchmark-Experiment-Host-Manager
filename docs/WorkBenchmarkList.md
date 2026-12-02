@@ -73,7 +73,7 @@ FUNCTION work_benchmark_list(intervals, stop_after_starting,
                               stop_after_loading, stop_after_benchmarking):
 
     # ── Pre-loop ──────────────────────────────────────────────────────────
-    _note_cluster_monitoring()      # cluster.monitor_cluster_exists
+    _note_cluster_monitoring()      # cluster.components.monitor_cluster_exists
     _store_experiment_dicts()       # experiment_dict of each config as JSON
 
     intervals_wait = 0              # first pass is immediate
