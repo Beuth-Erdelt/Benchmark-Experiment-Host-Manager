@@ -44,10 +44,10 @@ class LoadDataAsynchTimingTest(unittest.TestCase):
             mock.patch.object(loading.subprocess, 'Popen', side_effect=popen),
             mock.patch.object(loading, 'datetime', _fake_datetime(phase_start, phase_end)),
         ):
-            loading.load_data_asynch(
-                app='bexhoma', component='sut', experiment='42', configuration='PostgreSQL-1',
-                pod_sut='sut-pod', scriptfolder='/tmp/', commands=[], loadData='', path='/tmp',
-                volume='', context='ctx', service_name='svc', database=[], **kwargs)
+            loading.load_data_asynch(loading.LoadTask(
+                app='bexhoma', configuration='PostgreSQL-1', pod_sut='sut-pod', scriptfolder='/tmp/',
+                scripts=(), load_command='', path='/tmp', volume='', context='ctx', service_name='svc',
+                **kwargs))
         return commands
 
     @staticmethod

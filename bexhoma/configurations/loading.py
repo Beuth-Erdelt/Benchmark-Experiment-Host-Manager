@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import time
 import threading
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from math import ceil
 from timeit import default_timer
@@ -18,6 +19,7 @@ from ..clusters import exit_code_line, run_kubectl, script_end_line, start_proce
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
+from .manifest import JobSpec
 
 if TYPE_CHECKING:
     from .base import SutConfiguration
@@ -136,11 +138,57 @@ def read_pod_labels(pod: str, context: str) -> dict:
         raise LoaderThreadFailure(f"labels of pod {pod} could not be read (no JSON: {result.stdout[:80]!r})")
 
 
+@dataclass(frozen=True)
+class LoadTask:
+    """What one loader thread (:func:`load_data_asynch`) runs, where, and how it labels the SUT.
+
+    Built once per call of :meth:`LoadingCoordinator.load_data`; the threads of
+    the tenants differ only in ``scripts``, ``databases``, ``num_tenants`` and
+    ``id_tenant`` (:func:`dataclasses.replace`).
+
+    :param app: App label, part of the names of the log files.
+    :param configuration: DBMS configuration name.
+    :param pod_sut: Name of the SUT pod to execute the scripts in.
+    :param scriptfolder: Path inside the pod where the scripts reside.
+    :param scripts: Script filenames to execute, in order.
+    :param load_command: Shell command template of the DBMS (``loadData`` in
+        cluster.config) with ``{scriptname}``, ``{service_name}``,
+        ``{namespace}`` and ``{database}`` placeholders.
+    :param path: Local result folder for the log files.
+    :param volume: PVC to label (empty: no PVC labels).
+    :param context: Kubernetes context for kubectl.
+    :param service_name: Service name filled into ``load_command``.
+    :param namespace: Kubernetes namespace filled into ``load_command``.
+    :param databases: Databases the scripts run in, each in turn.
+    :param script_type: Label key written to pod/PVC (``'schema'``, ``'index'``, ``'tenants'``).
+    :param time_offset: Seconds of earlier phases, added to ``time_loading``.
+    :param time_start_int: Unix timestamp of the start of the whole load (0 = now).
+        Only written as ``time_loading_start``; ``time_<script_type>`` and the
+        part of ``time_loading`` added here are timed from this phase's own start.
+    :param num_tenants: Total number of tenants; 0 means single-tenant mode.
+    :param id_tenant: Index of this tenant (0-based).
+    """
+    app: str
+    configuration: str
+    pod_sut: str
+    scriptfolder: str
+    scripts: tuple
+    load_command: str
+    path: str
+    volume: str
+    context: str
+    service_name: str
+    namespace: str = ''
+    databases: tuple = ()
+    script_type: str = 'schema'
+    time_offset: int = 0
+    time_start_int: int = 0
+    num_tenants: int = 0
+    id_tenant: int = 0
+
+
 def load_data_asynch(
-    app, component, experiment, configuration, pod_sut, scriptfolder,
-    commands, loadData, path, volume, context, service_name,
-    time_offset=0, time_start_int=0, script_type='schema',
-    namespace='', num_tenants=0, id_tenant=0, database=None,
+    task: LoadTask,
     on_failure: Optional[Callable[[str, bool], None]] = None,
     stop: Optional[threading.Event] = None,
 ):
@@ -150,13 +198,12 @@ def load_data_asynch(
     could not be written or read) ended the thread without a trace, and the
     experiment loop waited for a label that never came.
 
+    :param task: What to run.
     :param on_failure: Called as ``on_failure(reason, fatal)`` from this thread.
         ``fatal`` is ``True`` when the SUT pod's labels are lost, so the load
         cannot finish. Without it, the exception is raised.
     :param stop: Set when the load was given up: the thread runs no further
         script and stops waiting for other tenants.
-
-    The other parameters are those of :func:`_run_loading_scripts`.
     """
     def report_volume_failure(reason: str) -> None:
         if on_failure is None:
@@ -164,27 +211,19 @@ def load_data_asynch(
         on_failure(reason, False)
 
     try:
-        _run_loading_scripts(
-            app, component, experiment, configuration, pod_sut, scriptfolder,
-            commands, loadData, path, volume, context, service_name,
-            time_offset=time_offset, time_start_int=time_start_int, script_type=script_type,
-            namespace=namespace, num_tenants=num_tenants, id_tenant=id_tenant, database=database,
-            report_volume_failure=report_volume_failure, stop=stop)
+        _run_loading_scripts(task, report_volume_failure=report_volume_failure, stop=stop)
     except Exception as exc:
         if on_failure is None:
             raise
-        reason = f"{script_type} scripts: {exc}"
+        reason = f"{task.script_type} scripts: {exc}"
         if not isinstance(exc, LoaderThreadFailure):
-            reason = f"{script_type} scripts: loader thread ended with {type(exc).__name__}: {exc}"
-        logging.getLogger('load_data_asynch').error(f"{configuration}: {reason}")
+            reason = f"{task.script_type} scripts: loader thread ended with {type(exc).__name__}: {exc}"
+        logging.getLogger('load_data_asynch').error(f"{task.configuration}: {reason}")
         on_failure(reason, True)
 
 
 def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
-    app, component, experiment, configuration, pod_sut, scriptfolder,
-    commands, loadData, path, volume, context, service_name,
-    time_offset=0, time_start_int=0, script_type='schema',
-    namespace='', num_tenants=0, id_tenant=0, database=None,
+    task: LoadTask,
     report_volume_failure: Optional[Callable[[str], None]] = None,
     stop: Optional[threading.Event] = None,
 ):
@@ -194,34 +233,17 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
     and its PVC with timing and completion metadata, and handles multi-tenant
     ordering via a count-down label on the pod.
 
-    :param app: App label for the SUT pod.
-    :param component: Component label (``'sut'``).
-    :param experiment: Experiment code.
-    :param configuration: DBMS configuration name.
-    :param pod_sut: Name of the SUT pod to execute commands in.
-    :param scriptfolder: Remote path inside the pod where scripts reside.
-    :param commands: List of script filenames to execute.
-    :param loadData: Shell command template with ``{scriptname}`` placeholder.
-    :param path: Local result folder path for log files.
-    :param volume: PVC name to label (empty string skips PVC labelling).
-    :param context: Kubernetes context string for kubectl.
-    :param service_name: Service name injected into ``loadData`` as ``{service_name}``.
-    :param time_offset: Previously elapsed seconds added to the total.
-    :param time_start_int: Unix timestamp of when loading started (0 = compute now).
-        Only written as ``time_loading_start``; ``time_<script_type>`` and the
-        part of ``time_loading`` added here are timed from this phase's own start.
-    :param script_type: Label key written to pod/PVC (``'schema'``, ``'index'``, ``'tenants'``).
-    :param namespace: Kubernetes namespace injected into ``loadData``.
-    :param num_tenants: Total number of tenants; 0 means single-tenant mode.
-    :param id_tenant: Index of this tenant (0-based).
-    :param database: List of database names to iterate scripts over.
+    :param task: What to run (:class:`LoadTask`).
     :param report_volume_failure: Called with the reason when the PVC's labels
         could not be written. The pod's labels drive the load, so it goes on.
     :param stop: Set when the load was given up (see :func:`load_data_asynch`).
     :raises LoaderThreadFailure: If the pod's labels could not be written or read.
     """
-    if database is None:
-        database = []
+    app, configuration, pod_sut, scriptfolder = task.app, task.configuration, task.pod_sut, task.scriptfolder
+    loadData, path, volume, context = task.load_command, task.path, task.volume, task.context
+    service_name, namespace, script_type = task.service_name, task.namespace, task.script_type
+    time_offset, time_start_int = task.time_offset, task.time_start_int
+    num_tenants, id_tenant = task.num_tenants, task.id_tenant
     logger = logging.getLogger('load_data_asynch')
 
     def stopped() -> bool:
@@ -292,8 +314,8 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
     # sh -e: the first failing command ends the script with its exit code, which kubectl
     # reports (script_failed); without it only the last command's exit code counts
     shellcommand = 'if [ -f {scriptname} ]; then sh -e {scriptname}; else exit 0; fi'
-    for db in database:
-        for c in commands:
+    for db in task.databases:
+        for c in task.scripts:
             if stopped():
                 logger.info(f"{configuration}: load given up, {script_type} script {c} not run")
                 return
@@ -571,11 +593,10 @@ class LoadingCoordinator:
             entry_env = dict(loader_entry.get('parameters', {}))
             entry_env['BEXHOMA_DATA_JOB'] = str(data_job)
             job = cfg.manifest.create_manifest_loading(
-                app=app, component='loading', experiment=experiment,
-                configuration=configuration, parallelism=entry_parallelism,
-                num_pods=entry_num_pods, benchmark_run=benchmark_run,
-                env=entry_env,
-                template_override=loader_entry.get('template', ''))
+                JobSpec(app=app, component='loading', experiment=experiment, configuration=configuration,
+                        parallelism=entry_parallelism, num_pods=entry_num_pods, benchmark_run=benchmark_run,
+                        template_override=loader_entry.get('template', '')),
+                env=entry_env)
             cfg.logger.debug("Deploy " + job)
             cfg.experiment.cluster.create_object_from_file(job)
 
@@ -1653,115 +1674,45 @@ class LoadingCoordinator:
         if 'loadData' not in cfg.dockertemplate:
             print(f"{cfg.configuration:30s}: no load command found in config")
             return
+        task = LoadTask(
+            app=cfg.appname, configuration=cfg.configuration, pod_sut=cfg.pod_sut,
+            scriptfolder=scriptfolder, scripts=tuple(commands),
+            load_command=cfg.dockertemplate['loadData'], path=cfg.experiment.path, volume=volume,
+            context=cfg.experiment.cluster.context, service_name=service_name,
+            namespace=cfg.experiment.cluster.namespace, databases=tuple(databases),
+            script_type=script_type, time_offset=time_offset, time_start_int=time_start_int)
         if cfg.num_tenants > 0:
             if cfg.tenant_per == 'schema':
                 for tenant in range(cfg.num_tenants):
-                    commands_tenants = [f'{tenant}-{c}' for c in commands]
-                    thread_args = {
-                        'app': cfg.appname, 'component': 'sut',
-                        'experiment': cfg.code, 'configuration': cfg.configuration,
-                        'pod_sut': cfg.pod_sut, 'scriptfolder': scriptfolder,
-                        'commands': commands_tenants,
-                        'loadData': cfg.dockertemplate['loadData'],
-                        'path': cfg.experiment.path, 'volume': volume,
-                        'context': cfg.experiment.cluster.context,
-                        'service_name': service_name,
-                        'time_offset': time_offset, 'script_type': script_type,
-                        'time_start_int': time_start_int,
-                        'namespace': cfg.experiment.cluster.namespace,
-                        'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
-                        'database': databases,
-                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
-                    }
-                    cfg.logger.debug(
-                        f"load_data_asynch - run schema-wise scripts {thread_args}")
-                    thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)
-                    thread.start()
+                    self._start_loader_thread('schema-wise', replace(
+                        task, scripts=tuple(f'{tenant}-{c}' for c in commands),
+                        num_tenants=cfg.num_tenants, id_tenant=tenant))
                     time.sleep(1)
             elif cfg.tenant_per == 'database':
                 if script_type == 'schema':
-                    thread_args = {
-                        'app': cfg.appname, 'component': 'sut',
-                        'experiment': cfg.code, 'configuration': cfg.configuration,
-                        'pod_sut': cfg.pod_sut, 'scriptfolder': scriptfolder,
-                        'commands': ["initdatabases.sql"],
-                        'loadData': cfg.dockertemplate['loadData'],
-                        'path': cfg.experiment.path, 'volume': volume,
-                        'context': cfg.experiment.cluster.context,
-                        'service_name': service_name,
-                        'time_offset': time_offset, 'script_type': "tenants",
-                        'time_start_int': time_start_int,
-                        'namespace': cfg.experiment.cluster.namespace,
-                        'num_tenants': 0, 'id_tenant': 0, 'database': databases,
-                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
-                    }
-                    cfg.logger.debug(
-                        f"load_data_asynch - run create database scripts {thread_args}")
-                    load_data_asynch(**thread_args)
+                    create_databases = replace(task, scripts=("initdatabases.sql",), script_type="tenants")
+                    cfg.logger.debug(f"load_data_asynch - run create database scripts {create_databases}")
+                    load_data_asynch(create_databases, on_failure=self.report_thread_failure, stop=self.stop_threads)
                     if self.stop_threads.is_set():
                         # the databases of the tenants could not be created
                         return
                 for tenant in range(cfg.num_tenants):
-                    tenant_databases = [f'tenant_{tenant}']
-                    thread_args = {
-                        'app': cfg.appname, 'component': 'sut',
-                        'experiment': cfg.code, 'configuration': cfg.configuration,
-                        'pod_sut': cfg.pod_sut, 'scriptfolder': scriptfolder,
-                        'commands': commands,
-                        'loadData': cfg.dockertemplate['loadData'],
-                        'path': cfg.experiment.path, 'volume': volume,
-                        'context': cfg.experiment.cluster.context,
-                        'service_name': service_name,
-                        'time_offset': time_offset, 'script_type': script_type,
-                        'time_start_int': time_start_int,
-                        'namespace': cfg.experiment.cluster.namespace,
-                        'num_tenants': cfg.num_tenants, 'id_tenant': tenant,
-                        'database': tenant_databases,
-                        'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
-                    }
-                    cfg.logger.debug(
-                        f"load_data_asynch - run database-wise scripts {thread_args}")
-                    thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)
-                    thread.start()
+                    self._start_loader_thread('database-wise', replace(
+                        task, databases=(f'tenant_{tenant}',), num_tenants=cfg.num_tenants, id_tenant=tenant))
                     time.sleep(1)
             elif cfg.tenant_per == 'container':
-                thread_args = {
-                    'app': cfg.appname, 'component': 'sut',
-                    'experiment': cfg.code, 'configuration': cfg.configuration,
-                    'pod_sut': cfg.pod_sut, 'scriptfolder': scriptfolder,
-                    'commands': commands,
-                    'loadData': cfg.dockertemplate['loadData'],
-                    'path': cfg.experiment.path, 'volume': volume,
-                    'context': cfg.experiment.cluster.context,
-                    'service_name': service_name,
-                    'time_offset': time_offset, 'script_type': script_type,
-                    'time_start_int': time_start_int,
-                    'namespace': cfg.experiment.cluster.namespace,
-                    'num_tenants': 0, 'id_tenant': 0, 'database': databases,
-                    'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
-                }
-                cfg.logger.debug(
-                    f"load_data_asynch - run container-wise scripts {thread_args}")
-                thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)
-                thread.start()
+                self._start_loader_thread('container-wise', task)
             print(f"{cfg.configuration:30s}: runs scripts {commands}")
         else:
-            thread_args = {
-                'app': cfg.appname, 'component': 'sut',
-                'experiment': cfg.code, 'configuration': cfg.configuration,
-                'pod_sut': cfg.pod_sut, 'scriptfolder': scriptfolder,
-                'commands': commands,
-                'loadData': cfg.dockertemplate['loadData'],
-                'path': cfg.experiment.path, 'volume': volume,
-                'context': cfg.experiment.cluster.context,
-                'service_name': service_name,
-                'time_offset': time_offset, 'script_type': script_type,
-                'time_start_int': time_start_int,
-                'namespace': cfg.experiment.cluster.namespace,
-                'num_tenants': 0, 'id_tenant': 0, 'database': databases,
-                'on_failure': self.report_thread_failure, 'stop': self.stop_threads,
-            }
-            cfg.logger.debug(f"load_data_asynch - run scripts {thread_args}")
-            thread = threading.Thread(target=load_data_asynch, kwargs=thread_args)
-            thread.start()
-            return
+            self._start_loader_thread('', task)
+
+    def _start_loader_thread(self, kind: str, task: LoadTask) -> None:
+        """Run a :class:`LoadTask` in a loader thread of its own (:func:`load_data_asynch`).
+
+        :param kind: How the scripts are split up, for the debug log (e.g. ``'schema-wise'``).
+        :param task: What the thread runs.
+        """
+        self._config.logger.debug(f"load_data_asynch - run {kind + ' ' if kind else ''}scripts {task}")
+        thread = threading.Thread(target=load_data_asynch, args=(task,),
+                                  kwargs={'on_failure': self.report_thread_failure, 'stop': self.stop_threads})
+        thread.start()

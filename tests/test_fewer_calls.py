@@ -839,8 +839,8 @@ class ParallelStepsTest(unittest.TestCase):
         with mock.patch('builtins.print'):
             experiment._submit_round(config, entries, '1', '3', 'key', 'batch')
         calls = config.runner.run_pod.call_args_list
-        self.assertEqual([call.kwargs['connection'] for call in calls], ['postgresql-1-1-3-1', 'postgresql-1-1-3-2'])
-        self.assertEqual(calls[1].kwargs['template_override'], 't.yml')
+        self.assertEqual([call.args[0].connection for call in calls], ['postgresql-1-1-3-1', 'postgresql-1-1-3-2'])
+        self.assertEqual(calls[1].args[0].template_override, 't.yml')
         self.assertEqual(calls[0].kwargs['fetch_batch'], 'batch')
         self.assertEqual(experiment._benchmark_rounds_starting['PostgreSQL-1'][0], 'key')
 

@@ -107,18 +107,22 @@ class WriteLoadingLabelsTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], 'label pvc vol --overwrite  data=True')
 
 
+def _task(**kwargs) -> loading.LoadTask:
+    """A load without scripts into the pod sut-pod."""
+    return loading.LoadTask(
+        app='bexhoma', configuration='PostgreSQL-1', pod_sut='sut-pod', scriptfolder='/tmp/', scripts=(),
+        load_command='', path='/tmp', context='ctx', service_name='svc', **kwargs)
+
+
 class LoadDataAsynchFailureTest(unittest.TestCase):
     """load_data_asynch(): failures are reported, not lost with the thread."""
 
-    def run_thread(self, kubectl, **kwargs):
+    def run_thread(self, kubectl, stop=None, **kwargs):
         reported = []
         with mock.patch.object(loading, 'run_kubectl', side_effect=kubectl), \
                 mock.patch.object(loading.time, 'sleep'):
             loading.load_data_asynch(
-                app='bexhoma', component='sut', experiment='42', configuration='PostgreSQL-1',
-                pod_sut='sut-pod', scriptfolder='/tmp/', commands=[], loadData='', path='/tmp',
-                context='ctx', service_name='svc', database=[],
-                on_failure=lambda reason, fatal: reported.append((reason, fatal)), **kwargs)
+                _task(**kwargs), on_failure=lambda reason, fatal: reported.append((reason, fatal)), stop=stop)
         return reported
 
     def test_rejected_pod_label_is_fatal(self):
@@ -185,10 +189,7 @@ class LoadDataAsynchFailureTest(unittest.TestCase):
         with mock.patch.object(loading, 'run_kubectl', return_value=rejected), \
                 mock.patch.object(loading.time, 'sleep'):
             with self.assertRaises(LoaderThreadFailure):
-                loading.load_data_asynch(
-                    app='bexhoma', component='sut', experiment='42', configuration='PostgreSQL-1',
-                    pod_sut='sut-pod', scriptfolder='/tmp/', commands=[], loadData='', path='/tmp',
-                    volume='', context='ctx', service_name='svc', database=[])
+                loading.load_data_asynch(_task(volume=''))
 
 
 class CoordinatorTest(unittest.TestCase):

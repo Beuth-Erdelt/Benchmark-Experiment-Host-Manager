@@ -190,7 +190,7 @@ print: pg-1                          : can be stopped, but we leave it running
 pg-1.lifecycle.generate_port_forward()
 pg-1.get_service_sut('pg-1')
 print: pg-1                          : Ready: kubectl port-forward pg-1
-pg-1.runner.run_pod(connection='pg-1-1', configuration='pg-1', client='1', parallelism=1, only_prepare=True)
+pg-1.runner.run_pod(JobSpec(component='benchmarker', configuration='pg-1', connection='pg-1-1', client='1', parallelism=1, num_pods=1, benchmark_run='', template_override='', app='', experiment='', experiment_run=''), only_prepare=True)
 pg-2.status.sut_running()
 pg-2.loader.check()
 _abort_loading_if_needed('pg-2', '2026-11-30T12:03:00')
@@ -209,7 +209,7 @@ print: pg-2                          : can be stopped, but we leave it running
 pg-2.lifecycle.generate_port_forward()
 pg-2.get_service_sut('pg-2')
 print: pg-2                          : Ready: kubectl port-forward pg-2
-pg-2.runner.run_pod(connection='pg-2-1', configuration='pg-2', client='1', parallelism=1, only_prepare=True)
+pg-2.runner.run_pod(JobSpec(component='benchmarker', configuration='pg-2', connection='pg-2-1', client='1', parallelism=1, num_pods=1, benchmark_run='', template_override='', app='', experiment='', experiment_run=''), only_prepare=True)
 _end_finished_jobs('pg-1')
 _end_finished_jobs('pg-2')
 _upload_ended_job_files(0)
