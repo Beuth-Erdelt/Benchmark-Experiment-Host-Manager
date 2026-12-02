@@ -30,7 +30,7 @@ class WaitForSchemaTest(unittest.TestCase):
         def get_pods_labels(**kwargs):
             calls.append(kwargs)
             return labels_sequence[min(len(calls), len(labels_sequence)) - 1]
-        cluster = types.SimpleNamespace(get_pods_labels=get_pods_labels)
+        cluster = types.SimpleNamespace(api=types.SimpleNamespace(get_pods_labels=get_pods_labels))
         cfg = types.SimpleNamespace(
             experiment=types.SimpleNamespace(cluster=cluster, max_loading_minutes=max_loading_minutes),
             loading_finished=loading_finished, loading_started_at=None)

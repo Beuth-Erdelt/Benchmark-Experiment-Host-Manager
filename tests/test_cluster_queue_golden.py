@@ -58,7 +58,7 @@ class ClusterQueueGoldenTest(unittest.TestCase):
                 return '', reply, ''
             return call
 
-        cluster.get_pods = get_pods
+        cluster.api = types.SimpleNamespace(get_pods=get_pods)   # reads (cluster.api)
         cluster.exec = types.SimpleNamespace()   # kubectl and commands in pods (cluster.exec)
         cluster.exec.execute_command_in_pod = exec_command('exec')
         cluster.exec.execute_command_in_pod_api = exec_command('exec_api')

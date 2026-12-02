@@ -18,6 +18,7 @@ from unittest import mock
 import pandas as pd
 
 from bexhoma import report_writer, sut_restarts
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.process import KubectlResult
@@ -234,6 +235,7 @@ class PreviousPodLogTest(unittest.TestCase):
     def _cluster(self) -> Kubernetes:
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.exec.kubectl = mock.Mock()
         cluster.exec.kubectl_result = mock.Mock()
         cluster.archive = ClusterArchive(cluster)
@@ -241,34 +243,34 @@ class PreviousPodLogTest(unittest.TestCase):
 
     def test_pod_log_previous_flag(self) -> None:
         cluster = self._cluster()
-        cluster.pod_log("sut-pod", "dbms", previous=True)
+        cluster.api.pod_log("sut-pod", "dbms", previous=True)
         cluster.exec.kubectl.assert_called_once_with("logs sut-pod --container=dbms --previous --tail=-1")
 
     def test_restart_counts_per_container(self) -> None:
         cluster = self._cluster()
         cluster.exec.kubectl_result.side_effect = [KubectlResult(True, "dbms monitor-application", "", 0),
                                               KubectlResult(True, "1 0", "", 0)]
-        self.assertEqual(cluster.get_pod_restart_counts("sut-pod"), {"dbms": 1, "monitor-application": 0})
+        self.assertEqual(cluster.api.get_pod_restart_counts("sut-pod"), {"dbms": 1, "monitor-application": 0})
 
     def test_restart_counts_of_vanished_pod(self) -> None:
         cluster = self._cluster()
         cluster.exec.kubectl_result.return_value = KubectlResult(
             False, "", 'Error from server (NotFound): pods "sut-pod" not found', 1)
-        self.assertEqual(cluster.get_pod_restart_counts("sut-pod"), {})
+        self.assertEqual(cluster.api.get_pod_restart_counts("sut-pod"), {})
 
     def test_unreadable_restart_counts_are_unknown(self) -> None:
         """A failed read is not "no restarts" (#1003)."""
         cluster = self._cluster()
         cluster.exec.kubectl_result.return_value = KubectlResult(False, "", "Unable to connect to the server", 1)
-        self.assertIsNone(cluster.get_pod_restart_counts("sut-pod"))
+        self.assertIsNone(cluster.api.get_pod_restart_counts("sut-pod"))
         cluster.archive.store_pod_log = mock.Mock()
         cluster.archive.store_previous_pod_logs("sut-pod", number=1)
         cluster.archive.store_pod_log.assert_not_called()
 
     def test_stores_only_restarted_containers(self) -> None:
         cluster = self._cluster()
-        cluster.get_pod_restart_counts = mock.Mock(return_value={"dbms": 1, "monitor-application": 0})
-        cluster.get_terminated_containers = mock.Mock(return_value=set())
+        cluster.api.get_pod_restart_counts = mock.Mock(return_value={"dbms": 1, "monitor-application": 0})
+        cluster.api.get_terminated_containers = mock.Mock(return_value=set())
         cluster.archive.store_pod_log = mock.Mock()
         cluster.archive.store_previous_pod_logs("sut-pod", number=3)
         cluster.archive.store_pod_log.assert_called_once_with("sut-pod", "dbms", number=3, previous=True)
@@ -277,26 +279,26 @@ class PreviousPodLogTest(unittest.TestCase):
         # a completed job pod (e.g. CockroachDB cluster-init) that restarted:
         # the kubelet has removed the previous instances, --previous is "not found"
         cluster = self._cluster()
-        cluster.get_pod_restart_counts = mock.Mock(return_value={"cluster-init": 2})
-        cluster.get_terminated_containers = mock.Mock(return_value={"cluster-init"})
+        cluster.api.get_pod_restart_counts = mock.Mock(return_value={"cluster-init": 2})
+        cluster.api.get_terminated_containers = mock.Mock(return_value={"cluster-init"})
         cluster.archive.store_pod_log = mock.Mock()
         cluster.archive.store_previous_pod_logs("init-pod", number=2)
         cluster.archive.store_pod_log.assert_not_called()
 
     def test_no_state_read_without_restarts(self) -> None:
         cluster = self._cluster()
-        cluster.get_terminated_containers = mock.Mock()
+        cluster.api.get_terminated_containers = mock.Mock()
         cluster.archive.store_pod_log = mock.Mock()
         cluster.archive.store_previous_pod_logs("sut-pod", counts={"dbms": 0})
-        cluster.get_terminated_containers.assert_not_called()
+        cluster.api.get_terminated_containers.assert_not_called()
         cluster.archive.store_pod_log.assert_not_called()
 
     def test_terminated_containers_by_kubectl(self) -> None:
         cluster = self._cluster()
         cluster.exec.kubectl.return_value = "cluster-init"
-        self.assertEqual(cluster.get_terminated_containers("init-pod"), {"cluster-init"})
+        self.assertEqual(cluster.api.get_terminated_containers("init-pod"), {"cluster-init"})
         cluster.exec.kubectl.return_value = None
-        self.assertEqual(cluster.get_terminated_containers("init-pod"), set())
+        self.assertEqual(cluster.api.get_terminated_containers("init-pod"), set())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1294 @@
+- step: get_deployments
+  result:
+  - dep-a
+  printed: []
+  calls:
+  - - v1apps.list_namespaced_deployment
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut,experiment=42,configuration=pg-1
+  answers left: 0
+- step: get_deployments default app
+  result: []
+  printed: []
+  calls:
+  - - v1apps.list_namespaced_deployment
+    - - perdelt
+    - label_selector: app=bexhoma,component=dashboard
+  answers left: 0
+- step: get_deployments after an error
+  result:
+  - dep-a
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_deployment, new access token'
+  calls:
+  - - v1apps.list_namespaced_deployment
+    - - perdelt
+    - label_selector: app=bexhoma,experiment=42
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1apps.list_namespaced_deployment
+    - - perdelt
+    - label_selector: app=bexhoma,experiment=42
+  answers left: 0
+- step: get_pods
+  result:
+  - pod-a
+  - pod-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut,experiment=42,configuration=pg-1,dbms=PostgreSQL
+      field_selector: status.phase=Running
+  answers left: 0
+- step: get_pods none
+  result: []
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=other
+      field_selector: ''
+  answers left: 0
+- step: get_pods after an error
+  result:
+  - pod-a
+  - pod-b
+  printed:
+  - 'Experiment                    : failure in connecting (unreachable) when calling list_namespaced_pod for get_pods, new access token'
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+      field_selector: ''
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+      field_selector: ''
+  answers left: 0
+- step: get_stateful_sets
+  result:
+  - ss-a
+  printed: []
+  calls:
+  - - v1apps.list_namespaced_stateful_set
+    - - perdelt
+    - label_selector: app=bexhoma,component=worker,configuration=pg-1
+  answers left: 0
+- step: get_stateful_sets after an error
+  result: []
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_stateful_set, new access token'
+  calls:
+  - - v1apps.list_namespaced_stateful_set
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1apps.list_namespaced_stateful_set
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pods_labels
+  result:
+    pod-a:
+      app: bexhoma
+      component: sut
+    pod-b:
+      app: bexhoma
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut,experiment=42
+  answers left: 0
+- step: get_pods_labels after an error
+  result: {}
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_pod for get_pods_labels, new access token'
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_services
+  result:
+  - svc-a
+  - svc-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut,configuration=pg-1
+  answers left: 0
+- step: get_services after an error
+  result:
+  - svc-a
+  - svc-b
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_service, new access token'
+  calls:
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_ports_of_service
+  result:
+  - '9091'
+  - '9300'
+  printed: []
+  calls:
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut
+  answers left: 0
+- step: get_ports_of_service none
+  result: []
+  printed: []
+  calls:
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut
+  answers left: 0
+- step: get_pvc
+  result:
+  - pvc-a
+  - pvc-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma,component=storage,experiment=42
+  answers left: 0
+- step: get_pvc by name
+  result:
+  - pvc-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc after an error
+  result:
+  - pvc-a
+  - pvc-b
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_persistent_volume_claim, new access token'
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: pvc_exists
+  result: true
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: pvc_exists not found
+  result: false
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: pvc_exists after an error
+  result: true
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling read_namespaced_persistent_volume_claim, new access token'
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_pvc_by_selector
+  result:
+  - pvc-a
+  - pvc-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=yb-tserver
+  answers left: 0
+- step: get_pvc_by_selector error
+  result: []
+  printed:
+  - 'WARN: could not list PVCs with selector app=x (403)'
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=x
+  answers left: 0
+- step: get_pvc_labels
+  result:
+  - app: bexhoma
+    volume: tpch
+  - app: bexhoma
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma,component=storage
+  answers left: 0
+- step: get_pvc_labels by name
+  result:
+  - app: bexhoma
+    volume: tpch
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_labels none
+  result: []
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_labels after an error
+  result:
+  - app: bexhoma
+    volume: tpch
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_persistent_volume_claim, new access token'
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_specs
+  result:
+  - size: 1Gi
+  - size: 2Gi
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_specs by name
+  result:
+  - size: 2Gi
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_specs after an error
+  result:
+  - size: 2Gi
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_persistent_volume_claim, new access token'
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_status
+  result:
+  - size: 1Gi
+  - size: 2Gi
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_status by name
+  result:
+  - phase: Bound
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pvc_status none
+  result: []
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: list_pods_full
+  result:
+  - metadata:
+      name: pod-a
+      labels:
+        app: bexhoma
+        component: sut
+      uid: uid-pod-a
+    status:
+      phase: Running
+    spec:
+      containers:
+      - name: dbms
+      - name: exporter
+      init_containers:
+      - name: init
+  - metadata:
+      name: pod-b
+      labels:
+        app: bexhoma
+      uid: uid-pod-b
+    status:
+      phase: Pending
+    spec:
+      containers:
+      - name: dbms
+      - name: exporter
+      init_containers:
+      - name: init
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=sut,experiment=42
+  answers left: 0
+- step: list_pods_full after an error
+  result:
+  - metadata:
+      name: pod-a
+      labels:
+        app: bexhoma
+        component: sut
+      uid: uid-pod-a
+    status:
+      phase: Running
+    spec:
+      containers:
+      - name: dbms
+      - name: exporter
+      init_containers:
+      - name: init
+  - metadata:
+      name: pod-b
+      labels:
+        app: bexhoma
+      uid: uid-pod-b
+    status:
+      phase: Pending
+    spec:
+      containers:
+      - name: dbms
+      - name: exporter
+      init_containers:
+      - name: init
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_pod for list_pods_full, new access token'
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: list_pvcs_full
+  result:
+  - metadata:
+      name: pvc-a
+      labels:
+        app: bexhoma
+        volume: tpch
+      uid: null
+    spec:
+      size: 1Gi
+    status:
+      phase: Bound
+  - metadata:
+      name: pvc-b
+      labels:
+        app: bexhoma
+      uid: null
+    spec:
+      size: 2Gi
+    status:
+      phase: Pending
+  printed: []
+  calls:
+  - - v1core.list_namespaced_persistent_volume_claim
+    - - perdelt
+    - label_selector: app=bexhoma,configuration=pg-1
+  answers left: 0
+- step: list_deployments_full
+  result:
+  - metadata:
+      name: d
+      labels: null
+      uid: null
+  printed: []
+  calls:
+  - - v1apps.list_namespaced_deployment
+    - - perdelt
+    - label_selector: app=app
+  answers left: 0
+- step: list_stateful_sets_full
+  result:
+  - metadata:
+      name: s
+      labels: null
+      uid: null
+  printed: []
+  calls:
+  - - v1apps.list_namespaced_stateful_set
+    - - perdelt
+    - label_selector: app=bexhoma,component=worker
+  answers left: 0
+- step: list_services_full
+  result:
+  - metadata:
+      name: svc-a
+      labels: null
+      uid: null
+    spec:
+      ports:
+      - port: 9091
+      - port: 9300
+  - metadata:
+      name: svc-b
+      labels: null
+      uid: null
+    spec:
+      ports:
+      - port: 1
+  printed: []
+  calls:
+  - - v1core.list_namespaced_service
+    - - perdelt
+    - label_selector: app=bexhoma,experiment=42
+  answers left: 0
+- step: list_jobs_full
+  result:
+  - metadata:
+      name: j
+      labels: null
+      uid: null
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+  answers left: 0
+- step: list_jobs_full after an error
+  result: []
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_job for list_jobs_full, new access token'
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_stateful_set_pods
+  result:
+  - worker-2
+  - worker-10
+  printed: []
+  calls:
+  - - v1apps.read_namespaced_stateful_set
+    - - worker
+      - perdelt
+    - {}
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=worker
+  answers left: 0
+- step: get_stateful_set_pods not found
+  result: []
+  printed: []
+  calls:
+  - - v1apps.read_namespaced_stateful_set
+    - - worker
+      - perdelt
+    - {}
+  answers left: 0
+- step: get_stateful_set_pods after an error
+  result:
+  - worker-2
+  - worker-10
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_pod for get_stateful_set_pods, new access token'
+  calls:
+  - - v1apps.read_namespaced_stateful_set
+    - - worker
+      - perdelt
+    - {}
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1apps.read_namespaced_stateful_set
+    - - worker
+      - perdelt
+    - {}
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=worker
+  answers left: 0
+- step: get_stateful_set_pods no name
+  result: []
+  printed: []
+  calls: []
+  answers left: 0
+- step: _call_api
+  result: answer
+  printed: []
+  calls: []
+  answers left: 0
+- step: _call_api definitive
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  answers left: 0
+- step: _call_api unreachable
+  result: <API_NOT_CALLED>
+  printed:
+  - 'Experiment                    : failure in connecting (cluster unreachable: refused) when calling X->read, falling back to kubectl'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  answers left: 0
+- step: _call_api retried and given up
+  result: <API_NOT_CALLED>
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling X->read, new access token'
+  - 'Experiment                    : failure in connecting (401 Unauthorized) when calling X->read, falling back to kubectl'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  answers left: 0
+- step: _call_api retried
+  result: answer
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling X->read, new access token'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  answers left: 0
+- step: _call_api connection error
+  result: <API_NOT_CALLED>
+  printed:
+  - 'Experiment                    : failure in connecting (reset) when calling X->read, falling back to kubectl'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: p
+  answers left: 0
+- step: _call_api other client
+  result: d
+  printed: []
+  calls:
+  - - v1apps.read_namespaced_deployment
+    - []
+    - name: d
+  answers left: 0
+- step: _call_api no client
+  result: <API_NOT_CALLED>
+  printed: []
+  calls: []
+  answers left: 0
+- step: get_pod_uid
+  result: uid-pod-a
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_uid gone
+  result: ''
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_uid by kubectl
+  result: uid-k
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get pod pod-a -o jsonpath="{.metadata.uid}"
+  answers left: 0
+- step: get_pod_uid no name
+  result: ''
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get pod  -o jsonpath="{.metadata.uid}"
+  answers left: 0
+- step: get_pod_status
+  result: Running
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_status other app
+  result: ''
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_status gone
+  result: ''
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_status by list
+  result: Pending
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, new access token'
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, new access token'
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, falling back to kubectl'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-b
+      namespace: perdelt
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-b
+      namespace: perdelt
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-b
+      namespace: perdelt
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: get_pod_status not in list
+  result: ''
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, new access token'
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, new access token'
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling CoreV1Api->read_namespaced_pod, falling back to kubectl'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-x
+      namespace: perdelt
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-x
+      namespace: perdelt
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-x
+      namespace: perdelt
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+  answers left: 0
+- step: is_pod_ready
+  result: true
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: is_pod_ready not ready
+  result: false
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: is_pod_ready no condition
+  result: false
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: is_pod_ready after an error
+  result: true
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling read_namespaced_pod for is_pod_ready, new access token'
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: pod_log
+  result: 'Größe
+
+    '
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod_log
+    - []
+    - name: pod-a
+      namespace: perdelt
+      previous: false
+      _preload_content: false
+      container: dbms
+  answers left: 0
+- step: pod_log previous
+  result: 'log
+
+    '
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod_log
+    - []
+    - name: pod-a
+      namespace: perdelt
+      previous: true
+      _preload_content: false
+  answers left: 0
+- step: pod_log none
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod_log
+    - []
+    - name: pod-a
+      namespace: perdelt
+      previous: true
+      _preload_content: false
+  answers left: 0
+- step: pod_log by kubectl
+  result: log
+  printed: []
+  calls:
+  - - exec.kubectl
+    - logs pod-a --container=dbms --previous --tail=-1
+  answers left: 0
+- step: pod_log of a pod by kubectl
+  result: log
+  printed: []
+  calls:
+  - - exec.kubectl
+    - logs pod-a --tail=-1
+  answers left: 0
+- step: get_pod_restart_counts
+  result:
+    dbms: 2
+    exporter: 0
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_restart_counts gone
+  result: {}
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_restart_counts by kubectl
+  result:
+    dbms: 3
+    exporter: 0
+  printed: []
+  calls:
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].name}"
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].restartCount}"
+  answers left: 0
+- step: get_pod_restart_counts by kubectl gone
+  result: {}
+  printed: []
+  calls:
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].name}"
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].restartCount}"
+  answers left: 0
+- step: get_pod_restart_counts by kubectl failed
+  result: null
+  printed: []
+  calls:
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].name}"
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].restartCount}"
+  answers left: 0
+- step: get_pod_restart_counts by kubectl not matching
+  result: null
+  printed: []
+  calls:
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].name}"
+  - - exec.kubectl_result
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].restartCount}"
+  answers left: 0
+- step: get_terminated_containers
+  result:
+  - exporter
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_terminated_containers gone
+  result: []
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_terminated_containers by kubectl
+  result:
+  - exporter
+  - init
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[?(@.state.terminated)].name}"
+  answers left: 0
+- step: get_pod_waiting_reasons
+  result:
+  - PodInitializing
+  - CrashLoopBackOff
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_waiting_reasons gone
+  result: []
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_waiting_reasons by kubectl
+  result:
+  - PodInitializing
+  - ImagePullBackOff
+  - ErrImagePull
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get pods pod-a -o jsonpath="{.status.initContainerStatuses[*].state.waiting.reason}"
+  - - exec.kubectl
+    - get pods pod-a -o jsonpath="{.status.containerStatuses[*].state.waiting.reason}"
+  answers left: 0
+- step: get_pod_unschedulable
+  result:
+  - '2026-12-02T10:00:00+00:00'
+  - '0/5 nodes are available: Too many pods.'
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-u
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_unschedulable scheduled
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_unschedulable no client
+  result: null
+  printed: []
+  calls: []
+  answers left: 0
+- step: get_pod_containers
+  result:
+  - dbms
+  - exporter
+  - init
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_containers gone
+  result: []
+  printed: []
+  calls:
+  - - v1core.read_namespaced_pod
+    - []
+    - name: pod-a
+      namespace: perdelt
+  answers left: 0
+- step: get_pod_containers by kubectl
+  result:
+  - dbms
+  - exporter
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get pods pod-a -o jsonpath="{.spec.containers[*].name}"
+  - - exec.kubectl
+    - get pods pod-a -o jsonpath="{.spec.initContainers[*].name}"
+  answers left: 0
+- step: get_pvc_storage_class
+  result: nvme
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_pvc_storage_class not found
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_pvc_storage_class after an error
+  result: null
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling read_namespaced_persistent_volume_claim, new access token'
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_storage_class_info
+  result:
+    provisioner: rook-ceph.rbd.csi.ceph.com
+    pool: nvme
+    kind: rbd
+  printed: []
+  calls:
+  - - v1storage.read_storage_class
+    - []
+    - name: nvme
+  answers left: 0
+- step: get_storage_class_info cached
+  result:
+    provisioner: rook-ceph.rbd.csi.ceph.com
+    pool: nvme
+    kind: rbd
+  printed: []
+  calls: []
+  answers left: 0
+- step: get_storage_class_info no name
+  result: {}
+  printed: []
+  calls: []
+  answers left: 0
+- step: get_storage_class_info error
+  result: {}
+  printed:
+  - 'WARN: could not read StorageClass local for storage monitoring (403)'
+  calls:
+  - - v1storage.read_storage_class
+    - []
+    - name: local
+  answers left: 0
+- step: get_storage_class_info new client
+  result:
+    provisioner: rook-ceph.cephfs.csi.ceph.com
+    pool: home-data0
+    kind: cephfs
+  printed: []
+  calls:
+  - - new_api_client
+  - - v1storage_new.read_storage_class
+    - []
+    - name: shared
+  answers left: 0
+- step: get_pvc_rbd_image
+  result: csi-vol-0123abcd-0000-1111-2222-333344445555
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  - - v1core.read_persistent_volume
+    - []
+    - name: pv-1
+  answers left: 0
+- step: get_pvc_rbd_image unbound
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_pvc_rbd_image not csi
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  - - v1core.read_persistent_volume
+    - []
+    - name: pv-1
+  answers left: 0
+- step: get_pvc_rbd_image unsafe name
+  result: null
+  printed: []
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  - - v1core.read_persistent_volume
+    - []
+    - name: pv-1
+  answers left: 0
+- step: get_pvc_rbd_image error
+  result: null
+  printed:
+  - 'WARN: could not read the volume of PVC pvc-a for storage monitoring (404)'
+  calls:
+  - - v1core.read_namespaced_persistent_volume_claim
+    - []
+    - namespace: perdelt
+      name: pvc-a
+  answers left: 0
+- step: get_ceph_metrics_support
+  result:
+    pool_metrics: true
+    volume_metrics: false
+  printed: []
+  calls:
+  - - environment._prometheus_url
+    - Kubernetes
+  - - dashboard_pod
+  - - environment._query_prometheus
+    - Kubernetes
+    - dash-1
+    - http://prometheus/api/v1/
+    - count by (name) (ceph_pool_metadata{name=~"nvme"})
+  - - environment._query_prometheus
+    - Kubernetes
+    - dash-1
+    - http://prometheus/api/v1/
+    - count by (pool) (ceph_rbd_write_bytes{pool=~"nvme"})
+  answers left: 0
+- step: get_ceph_metrics_support cached
+  result:
+    pool_metrics: true
+    volume_metrics: false
+  printed: []
+  calls: []
+  answers left: 0
+- step: get_ceph_metrics_support error
+  result: null
+  printed:
+  - 'WARN: could not check Ceph metrics of pool other in Prometheus (no answer)'
+  calls:
+  - - environment._prometheus_url
+    - Kubernetes
+  - - dashboard_pod
+  - - environment._query_prometheus
+    - Kubernetes
+    - dash-1
+    - http://prometheus/api/v1/
+    - count by (name) (ceph_pool_metadata{name=~"other"})
+  answers left: 0
+- step: get_ceph_metrics_support no Prometheus
+  result: null
+  printed: []
+  calls:
+  - - environment._prometheus_url
+    - Kubernetes
+  answers left: 0
+- step: get_service_endpoints
+  result:
+  - 10.0.0.1
+  - 10.0.0.2
+  printed: []
+  calls:
+  - - v1core.read_namespaced_endpoints
+    - []
+    - name: svc-monitoring
+      namespace: perdelt
+  answers left: 0
+- step: get_service_endpoints none
+  result: []
+  printed: []
+  calls:
+  - - v1core.read_namespaced_endpoints
+    - []
+    - name: bexhoma-service-monitoring-default
+      namespace: perdelt
+  answers left: 0
+- step: get_service_endpoints not found
+  result: []
+  printed: []
+  calls:
+  - - v1core.read_namespaced_endpoints
+    - []
+    - name: bexhoma-service-monitoring-default
+      namespace: perdelt
+  answers left: 0
+- step: get_service_endpoints by kubectl
+  result:
+  - 10.0.0.1
+  - 10.0.0.2
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get endpoints -o jsonpath="{range .items[*]}{.metadata.name},{.subsets[*].addresses[*].ip}{'\n'}{end}"
+  answers left: 0
+- step: get_service_endpoints by kubectl unknown
+  result: []
+  printed: []
+  calls:
+  - - exec.kubectl
+    - get endpoints -o jsonpath="{range .items[*]}{.metadata.name},{.subsets[*].addresses[*].ip}{'\n'}{end}"
+  answers left: 0
+- step: get_service_endpoints by kubectl failed
+  result: []
+  printed:
+  - 'Experiment                    : failure in reading endpoints of svc-c (''NoneType'' object has no attribute ''split'')'
+  calls:
+  - - exec.kubectl
+    - get endpoints -o jsonpath="{range .items[*]}{.metadata.name},{.subsets[*].addresses[*].ip}{'\n'}{end}"
+  answers left: 0

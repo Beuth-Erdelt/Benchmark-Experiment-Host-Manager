@@ -74,7 +74,7 @@ class ClusterComponents:
         pod_dashboard = self.get_dashboard_pod_name(app=self._cluster.appname, component='dashboard')
         if pod_dashboard:
             self._cluster.logger.debug('ClusterComponents.is_dashboard_running()=exists')
-            status = self._cluster.get_pod_status(pod_dashboard)
+            status = self._cluster.api.get_pod_status(pod_dashboard)
             if status == "Running":
                 self._cluster.logger.debug('ClusterComponents.is_dashboard_running() is running')
                 return True
@@ -164,7 +164,7 @@ class ClusterComponents:
             self.monitor_cluster_exists = self.is_monitoring_healthy()
             if self.monitor_cluster_exists:
                 return
-        endpoints = self._cluster.get_service_endpoints(service_name="bexhoma-service-monitoring-default")
+        endpoints = self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")
         if endpoints:
             self._cluster.logger.debug('ClusterComponents.start_monitoring_cluster()=exists')
             print(f"{'Cluster monitoring':30s}: is running")
@@ -173,7 +173,7 @@ class ClusterComponents:
         deployment = 'daemonsettemplate-monitoring.yml'
         self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
         print(f"{'Cluster monitoring':30s}: starting...")
-        while not len(self._cluster.get_service_endpoints(service_name="bexhoma-service-monitoring-default")):
+        while not len(self._cluster.api.get_service_endpoints(service_name="bexhoma-service-monitoring-default")):
             self._cluster.wait(10, silent=True)
         print("done")
 
@@ -184,11 +184,11 @@ class ClusterComponents:
         :param component: Component label to query.  Defaults to ``messagequeue``.
         :return: ``True`` if the message queue is running.
         """
-        pods_messagequeue = self._cluster.get_pods(component=component)
+        pods_messagequeue = self._cluster.api.get_pods(component=component)
         if pods_messagequeue:
             pod_messagequeue = pods_messagequeue[0]
             self._cluster.logger.debug('ClusterComponents.is_messagequeue_running()=exists')
-            status = self._cluster.get_pod_status(pod_messagequeue)
+            status = self._cluster.api.get_pod_status(pod_messagequeue)
             if status == "Running":
                 self._cluster.logger.debug('ClusterComponents.is_messagequeue_running() is running')
                 return True
@@ -203,7 +203,7 @@ class ClusterComponents:
         :param app: App name passed to :meth:`get_messagequeue_name`.
         :param component: Component label.  Defaults to ``messagequeue``.
         """
-        pods_messagequeue = self._cluster.get_pods(component=component)
+        pods_messagequeue = self._cluster.api.get_pods(component=component)
         if pods_messagequeue:
             self._cluster.logger.debug('ClusterComponents.start_messagequeue()=exists')
             print(f"{'Message Queue':30s}: is running")
@@ -225,14 +225,14 @@ class ClusterComponents:
         for reading.  Manifest template: ``pvc-bexhoma-data.yml``.
         """
         app = self._cluster.appname
-        pvcs = self._cluster.get_pvc(app=app, component='data-source', experiment='', configuration='')
+        pvcs = self._cluster.api.get_pvc(app=app, component='data-source', experiment='', configuration='')
         if pvcs:
             print(f"{'Data Directory':30s}: is running")
             return
         print(f"{'Data Directory':30s}: is starting...", end="", flush=True)
         deployment = 'pvc-bexhoma-data.yml'
         self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not len(self._cluster.get_pvc(app=app, component='data-source', experiment='', configuration='')):
+        while not len(self._cluster.api.get_pvc(app=app, component='data-source', experiment='', configuration='')):
             self._cluster.wait(10, silent=True)
         print("done")
 
@@ -245,14 +245,14 @@ class ClusterComponents:
         Manifest template: ``pvc-bexhoma-results.yml``.
         """
         app = self._cluster.appname
-        pvcs = self._cluster.get_pvc(app=app, component='results', experiment='', configuration='')
+        pvcs = self._cluster.api.get_pvc(app=app, component='results', experiment='', configuration='')
         if pvcs:
             print(f"{'Result Directory':30s}: is running")
             return
         print(f"{'Result Directory':30s}: is starting...", end="", flush=True)
         deployment = 'pvc-bexhoma-results.yml'
         self._cluster.create_object_from_file(self._cluster.yamlfolder + deployment)
-        while not len(self._cluster.get_pvc(app=app, component='results', experiment='', configuration='')):
+        while not len(self._cluster.api.get_pvc(app=app, component='results', experiment='', configuration='')):
             self._cluster.wait(10, silent=True)
         print("done")
 
@@ -260,11 +260,11 @@ class ClusterComponents:
         """
         Return the name of the dashboard Pod, or ``""`` if none exists.
 
-        :param app: App name (passed to :meth:`~bexhoma.clusters.Kubernetes.get_pods`; unused if empty).
+        :param app: App name (passed to :meth:`~bexhoma.cluster.api.ClusterApi.get_pods`; unused if empty).
         :param component: Component label.  Defaults to ``dashboard``.
         :return: Pod name string, or ``""`` if no dashboard Pod was found.
         """
-        pods_dashboard = self._cluster.get_pods(component=component)
+        pods_dashboard = self._cluster.api.get_pods(component=component)
         if pods_dashboard:
             self._cluster.logger.debug('ClusterComponents.get_dashboard_pod_name()=exists')
             return pods_dashboard[0]
@@ -295,9 +295,9 @@ class ClusterComponents:
             print(f"{'Dashboard':30s}: is not running")
             return
         print(f"{'Dashboard':30s}: is stopping...", end="", flush=True)
-        for deployment in self._cluster.get_deployments(app=app, component=component):
+        for deployment in self._cluster.api.get_deployments(app=app, component=component):
             self._cluster.delete_deployment(deployment)
-        for service in self._cluster.get_services(app=app, component=component):
+        for service in self._cluster.api.get_services(app=app, component=component):
             self._cluster.delete_service(service)
         while self.is_dashboard_running():
             self._cluster.wait(10, silent=True)
@@ -315,9 +315,9 @@ class ClusterComponents:
             print(f"{'Message Queue':30s}: is not running")
             return
         print(f"{'Message Queue':30s}: is stopping...", end="", flush=True)
-        for deployment in self._cluster.get_deployments(app=app, component=component):
+        for deployment in self._cluster.api.get_deployments(app=app, component=component):
             self._cluster.delete_deployment(deployment)
-        for service in self._cluster.get_services(app=app, component=component):
+        for service in self._cluster.api.get_services(app=app, component=component):
             self._cluster.delete_service(service)
         while self.is_messagequeue_running(component=component):
             self._cluster.wait(10, silent=True)
@@ -339,7 +339,7 @@ class ClusterComponents:
             self._cluster.jobs.delete_job(job)
         pods = self._cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
-            status = self._cluster.get_pod_status(pod)
+            status = self._cluster.api.get_pod_status(pod)
             print(pod, status)
             self._cluster.delete_pod(pod)
 
@@ -352,11 +352,11 @@ class ClusterComponents:
         :param experiment: Filter by experiment code (optional).
         :param configuration: Filter by DBMS configuration name (optional).
         """
-        for deployment in self._cluster.get_deployments(
+        for deployment in self._cluster.api.get_deployments(
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_deployment(deployment)
-        for service in self._cluster.get_services(
+        for service in self._cluster.api.get_services(
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_service(service)
@@ -372,15 +372,15 @@ class ClusterComponents:
         :param experiment: Filter by experiment code (optional).
         :param configuration: Filter by DBMS configuration name (optional).
         """
-        for deployment in self._cluster.get_deployments(
+        for deployment in self._cluster.api.get_deployments(
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_deployment(deployment)
-        for service in self._cluster.get_services(
+        for service in self._cluster.api.get_services(
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_service(service)
-        for stateful_set in self._cluster.get_stateful_sets(
+        for stateful_set in self._cluster.api.get_stateful_sets(
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_stateful_set(stateful_set)
@@ -404,7 +404,7 @@ class ClusterComponents:
             self._cluster.jobs.delete_job(job)
         pods = self._cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
-            status = self._cluster.get_pod_status(pod)
+            status = self._cluster.api.get_pod_status(pod)
             print(pod, status)
             self._cluster.delete_pod(pod)
 
@@ -457,7 +457,7 @@ class ClusterComponents:
             experiment = ''
         if configuration is None:
             configuration = ''
-        pods_master = self._cluster.get_services(
+        pods_master = self._cluster.api.get_services(
             component='sut', experiment=experiment, configuration=configuration
         )
         if pods_master:

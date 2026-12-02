@@ -357,7 +357,8 @@ class ExecResetScriptTest(unittest.TestCase):
         self.cfg = types.SimpleNamespace(
             dockertemplate={'loadData': 'psql < {scriptname}'}, configuration='PostgreSQL-1',
             path_experiment_docker='PostgreSQL',
-            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(), experiments_configfolder=tmp_dir.name))
+            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(api=types.SimpleNamespace()),
+                                         experiments_configfolder=tmp_dir.name))
 
     def test_all_missing(self):
         """A script the folder does not have means nothing to do: skipped without a message (#982)."""
@@ -384,7 +385,7 @@ class ExecResetScriptTest(unittest.TestCase):
         sent = []
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
-        cluster.get_pods = lambda **kw: ['sut-pod']
+        cluster.api.get_pods = lambda **kw: ['sut-pod']
         cluster.label_pod = lambda pod, labels: True
         self.cfg.experiment.path = self.cfg.experiment.experiments_configfolder
         self.cfg.__dict__.update(
@@ -408,7 +409,7 @@ class ExecResetScriptTest(unittest.TestCase):
         sent = []
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
-        cluster.get_pods = lambda **kw: ['sut-pod']
+        cluster.api.get_pods = lambda **kw: ['sut-pod']
         cluster.label_pod = lambda pod, labels: True
         self.cfg.experiment.path = self.cfg.experiment.experiments_configfolder
         self.cfg.__dict__.update(
@@ -533,7 +534,7 @@ class ResetFailedRecordedTest(unittest.TestCase):
                        'reset-flush.sh': ('', 'flush timeout\ncommand terminated with exit code 1\n')}
             cluster = types.SimpleNamespace(
                 namespace='ns',
-                get_pods=lambda **kw: ['sut-pod'], label_pod=lambda pod, labels: True)
+                api=types.SimpleNamespace(get_pods=lambda **kw: ['sut-pod']), label_pod=lambda pod, labels: True)
             cfg = types.SimpleNamespace(
                 configuration='MySQL-1', path_experiment_docker='MySQL', appname='bexhoma', code='1',
                 num_tenants=0, tenant_per='', script_target='sut',

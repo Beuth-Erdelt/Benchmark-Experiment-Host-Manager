@@ -15,6 +15,7 @@ import os
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.components import ClusterComponents
 from bexhoma.cluster.exec import ClusterExec
@@ -26,6 +27,14 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 #: attribute -> (class of the component, its methods that must not be on Kubernetes)
 COMPONENTS = {
+    'api': (ClusterApi, (
+        'get_deployments', 'get_pods', 'get_stateful_sets', '_call_api', '_read_pod', 'get_pod_uid', 'get_pod_status',
+        'is_pod_ready', 'get_pods_labels', 'get_services', 'get_ports_of_service', 'get_pvc', 'pvc_exists',
+        'get_pvc_by_selector', 'get_pvc_storage_class', 'get_storage_class_info', 'get_pvc_rbd_image',
+        'get_ceph_metrics_support', 'get_pvc_labels', 'get_pvc_specs', 'get_pvc_status', '_build_label_selector',
+        'list_pods_full', 'list_pvcs_full', 'list_deployments_full', 'list_stateful_sets_full', 'list_services_full',
+        'list_jobs_full', 'get_stateful_set_pods', 'pod_log', 'get_pod_restart_counts', 'get_terminated_containers',
+        'get_pod_waiting_reasons', 'get_pod_unschedulable', 'get_pod_containers', 'get_service_endpoints')),
     'archive': (ClusterArchive, (
         'set_code', 'copy_manifest', '_pod_label', 'store_pod_description', 'store_job_description',
         'job_description_exists', 'pod_description_exists', 'store_pod_log', 'store_previous_pod_logs',
@@ -76,12 +85,13 @@ class ComponentsTest(unittest.TestCase):
             with self.subTest(method=method):
                 cluster = Kubernetes.__new__(Kubernetes)
                 cluster.exec = ClusterExec(cluster)
+                cluster.api = ClusterApi(cluster)
                 cluster.appname = 'bexhoma'
                 cluster.jobs = mock.Mock()
                 cluster.jobs.get_jobs.return_value = ['job-1']
                 cluster.jobs.get_job_status.return_value = True
                 cluster.jobs.get_job_pods.return_value = ['pod-1']
-                cluster.get_pod_status = mock.Mock(return_value='Succeeded')
+                cluster.api.get_pod_status = mock.Mock(return_value='Succeeded')
                 cluster.delete_pod = mock.Mock()
                 cluster.components = ClusterComponents(cluster)
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -101,6 +111,9 @@ class ComponentsTest(unittest.TestCase):
         self.assertIs(cluster.jobs._cluster, cluster)
         self.assertIs(cluster.components._cluster, cluster)
         self.assertIs(cluster.exec._cluster, cluster)
+        self.assertIs(cluster.api._cluster, cluster)
+        self.assertFalse(hasattr(cluster, '_storage_class_info'))
+        self.assertEqual(cluster.api._storage_class_info, {})
         self.assertEqual(cluster.calls_failed, [])
         self.assertFalse(hasattr(cluster, 'code'))
         self.assertFalse(hasattr(cluster, 'monitor_cluster_exists'))

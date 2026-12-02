@@ -177,7 +177,7 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         def get_pods(*args, component='', **kwargs):
             return ['sut-pod'] if component == 'sut' else []
 
-        cluster.get_pods = get_pods
+        cluster.api.get_pods = get_pods
         cluster.queue = types.SimpleNamespace(
             set_pod_counter=record('queue.set_pod_counter'),
             fill_messagequeue=record('queue.fill_messagequeue'),

@@ -18,7 +18,7 @@ from kubernetes import client as k8s
 from kubernetes.client.rest import ApiException
 
 from bexhoma.cluster.process import decode_output
-from bexhoma.clusters import API_NOT_CALLED
+from bexhoma.cluster.api import API_NOT_CALLED
 from tests.test_fewer_calls import _bare_cluster
 
 __all__ = []
@@ -39,33 +39,33 @@ class CallApiTest(unittest.TestCase):
 
     def test_without_client_the_api_is_not_called(self) -> None:
         cluster = _bare_cluster()
-        self.assertIs(cluster._call_api('x', mock.Mock()), API_NOT_CALLED)
+        self.assertIs(cluster.api._call_api('x', mock.Mock()), API_NOT_CALLED)
 
     def test_definitive_status_is_not_retried(self) -> None:
         cluster = _api_cluster()
         call = mock.Mock(side_effect=ApiException(status=404))
-        self.assertIsNone(cluster._call_api('x', call))
+        self.assertIsNone(cluster.api._call_api('x', call))
         self.assertEqual(call.call_count, 1)
 
     def test_other_errors_are_retried_with_a_new_token(self) -> None:
         cluster = _api_cluster()
         call = mock.Mock(side_effect=[ApiException(status=500), 'reply'])
         with mock.patch('builtins.print'):
-            self.assertEqual(cluster._call_api('x', call), 'reply')
+            self.assertEqual(cluster.api._call_api('x', call), 'reply')
         cluster.cluster_access.assert_called_once()
 
     def test_a_failing_api_is_given_up(self) -> None:
         cluster = _api_cluster()
         call = mock.Mock(side_effect=ApiException(status=500))
         with mock.patch('builtins.print'):
-            self.assertIs(cluster._call_api('x', call), API_NOT_CALLED)
+            self.assertIs(cluster.api._call_api('x', call), API_NOT_CALLED)
         self.assertEqual(call.call_count, 3)
 
     def test_connection_error_goes_to_kubectl_at_once(self) -> None:
         cluster = _api_cluster()
         call = mock.Mock(side_effect=OSError('connection refused'))
         with mock.patch('builtins.print'):
-            self.assertIs(cluster._call_api('x', call), API_NOT_CALLED)
+            self.assertIs(cluster.api._call_api('x', call), API_NOT_CALLED)
         self.assertEqual(call.call_count, 1)
 
 
@@ -75,14 +75,14 @@ class PodLogTest(unittest.TestCase):
     def test_log_of_a_container(self) -> None:
         cluster = _api_cluster()
         cluster.v1core.read_namespaced_pod_log.return_value = mock.Mock(data=b'line 1\nline 2\n')
-        self.assertEqual(cluster.pod_log('sut-0', 'dbms', previous=True), 'line 1\nline 2\n')
+        self.assertEqual(cluster.api.pod_log('sut-0', 'dbms', previous=True), 'line 1\nline 2\n')
         cluster.v1core.read_namespaced_pod_log.assert_called_once_with(
             name='sut-0', namespace='benchmarks', previous=True, _preload_content=False, container='dbms')
 
     def test_log_of_a_pod_without_container(self) -> None:
         cluster = _api_cluster()
         cluster.v1core.read_namespaced_pod_log.return_value = mock.Mock(data=b'x')
-        cluster.pod_log('job-pod')
+        cluster.api.pod_log('job-pod')
         self.assertNotIn('container', cluster.v1core.read_namespaced_pod_log.call_args.kwargs)
 
     def test_log_that_is_not_utf8(self) -> None:
@@ -91,12 +91,12 @@ class PodLogTest(unittest.TestCase):
     def test_no_previous_instance_gives_none(self) -> None:
         cluster = _api_cluster()
         cluster.v1core.read_namespaced_pod_log.side_effect = ApiException(status=400)
-        self.assertIsNone(cluster.pod_log('sut-0', 'dbms', previous=True))
+        self.assertIsNone(cluster.api.pod_log('sut-0', 'dbms', previous=True))
 
     def test_fallback_to_kubectl(self) -> None:
         cluster = _bare_cluster()
         cluster.exec.kubectl = mock.Mock(return_value='log')
-        self.assertEqual(cluster.pod_log('sut-0', 'dbms'), 'log')
+        self.assertEqual(cluster.api.pod_log('sut-0', 'dbms'), 'log')
         cluster.exec.kubectl.assert_called_once_with('logs sut-0 --container=dbms --tail=-1')
 
 
@@ -171,14 +171,14 @@ class ServiceEndpointsTest(unittest.TestCase):
             k8s.V1EndpointSubset(addresses=[k8s.V1EndpointAddress(ip='10.0.0.1'),
                                             k8s.V1EndpointAddress(ip='10.0.0.2')]),
             k8s.V1EndpointSubset(addresses=None)])
-        self.assertEqual(cluster.get_service_endpoints('svc'), ['10.0.0.1', '10.0.0.2'])
+        self.assertEqual(cluster.api.get_service_endpoints('svc'), ['10.0.0.1', '10.0.0.2'])
 
     def test_service_without_endpoints(self) -> None:
         cluster = _api_cluster()
         cluster.v1core.read_namespaced_endpoints.return_value = k8s.V1Endpoints(subsets=None)
-        self.assertEqual(cluster.get_service_endpoints('svc'), [])
+        self.assertEqual(cluster.api.get_service_endpoints('svc'), [])
         cluster.v1core.read_namespaced_endpoints.side_effect = ApiException(status=404)
-        self.assertEqual(cluster.get_service_endpoints('svc'), [])
+        self.assertEqual(cluster.api.get_service_endpoints('svc'), [])
 
 
 class HostRestartsTest(unittest.TestCase):
@@ -187,11 +187,11 @@ class HostRestartsTest(unittest.TestCase):
     def test_reads_the_restart_counts_of_the_pod(self) -> None:
         from bexhoma.configurations.host import HostProbe
         from types import SimpleNamespace
-        cluster = SimpleNamespace(get_pod_restart_counts=mock.Mock(return_value={'dbms': 2, 'monitor': 0}))
+        cluster = SimpleNamespace(api=SimpleNamespace(get_pod_restart_counts=mock.Mock(return_value={'dbms': 2, 'monitor': 0})))
         config = SimpleNamespace(logger=mock.Mock(), pod_sut='sut-0', experiment=SimpleNamespace(cluster=cluster))
         self.assertEqual(HostProbe(config).get_host_restarts(), '2 0')
-        cluster.get_pod_restart_counts.assert_called_once_with('sut-0')
-        cluster.get_pod_restart_counts.return_value = {}
+        cluster.api.get_pod_restart_counts.assert_called_once_with('sut-0')
+        cluster.api.get_pod_restart_counts.return_value = {}
         self.assertEqual(HostProbe(config).get_host_restarts(), '')
 
 

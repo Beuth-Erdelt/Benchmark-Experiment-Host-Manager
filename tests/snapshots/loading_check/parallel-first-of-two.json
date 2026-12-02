@@ -41,7 +41,7 @@
    }
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",
@@ -91,7 +91,7 @@
    {}
   ],
   [
-   "get_pods",
+   "api.get_pods",
    [],
    {
     "app": "bexhoma",
@@ -115,7 +115,7 @@
    {}
   ],
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",

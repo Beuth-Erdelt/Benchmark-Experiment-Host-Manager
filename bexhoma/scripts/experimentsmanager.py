@@ -526,16 +526,16 @@ def _status(args) -> None:
     # single bulk fetch per resource kind: every Pod and PVC is read once
     # here and then filtered/grouped in memory below, instead of issuing
     # one Kubernetes API call per pod/pvc/component/configuration
-    all_pods = cluster.list_pods_full(app=app)
-    all_pvcs = cluster.list_pvcs_full(app=app)
+    all_pods = cluster.api.list_pods_full(app=app)
+    all_pvcs = cluster.api.list_pvcs_full(app=app)
     listed = None
     all_jobs = None
     if args.verbose:
         listed = SimpleNamespace(
-            deployments=cluster.list_deployments_full(app=app),
-            stateful_sets=cluster.list_stateful_sets_full(app=app),
-            services=cluster.list_services_full(app=app))
-        all_jobs = cluster.list_jobs_full(app=app)
+            deployments=cluster.api.list_deployments_full(app=app),
+            stateful_sets=cluster.api.list_stateful_sets_full(app=app),
+            services=cluster.api.list_services_full(app=app))
+        all_jobs = cluster.api.list_jobs_full(app=app)
     _print_cluster_components(cluster, all_pods, all_pvcs)
     _print_volume_table(_storage_volumes(all_pvcs), 'Volumes')
     # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)

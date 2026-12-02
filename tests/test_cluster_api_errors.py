@@ -14,6 +14,7 @@ from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
 from bexhoma.cluster import exec as exec_module
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
@@ -25,6 +26,7 @@ def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
     cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
@@ -85,7 +87,7 @@ class BoundedRetryTest(unittest.TestCase):
             ApiException(status=401, reason='Unauthorized'))
         with mock.patch.object(clusters, 'CLUSTER_OUTAGE_BUDGET_SECONDS', 0):
             with self.assertRaises(ApiException) as raised:
-                _printed(cluster.get_pvc)
+                _printed(cluster.api.get_pvc)
         self.assertEqual(raised.exception.status, 401)
         self.assertEqual(clusters._api_retry_deadlines(), {})
 
@@ -97,7 +99,7 @@ class BoundedRetryTest(unittest.TestCase):
         cluster.v1core.list_namespaced_persistent_volume_claim.side_effect = (
             [ClusterUnreachable('timeout')] * 5 + [reply])
         with mock.patch.object(clusters, 'CLUSTER_OUTAGE_BUDGET_SECONDS', 0):
-            result, _ = _printed(cluster.get_pvc)
+            result, _ = _printed(cluster.api.get_pvc)
         self.assertEqual(result, [])
         self.assertEqual(cluster.cluster_access.call_count, 5)
         self.assertEqual(clusters._api_retry_deadlines(), {})
@@ -152,7 +154,7 @@ class _FlakyClient:
 
 
 #: Where the handlers are: ``Kubernetes`` itself and its components (attribute of the cluster object).
-_HANDLER_OWNERS = {'': Kubernetes, 'jobs': ClusterJobs}
+_HANDLER_OWNERS = {'': Kubernetes, 'api': ClusterApi, 'jobs': ClusterJobs}
 
 
 def _bounded_handlers() -> list:
@@ -274,7 +276,7 @@ class KubectlFailureTest(unittest.TestCase):
         cluster.v1core = mock.Mock()
         cluster.v1core.read_namespaced_endpoints.side_effect = ClusterUnreachable('timeout')
         cluster.exec.kubectl = mock.Mock(return_value=None)
-        result, printed = _printed(cluster.get_service_endpoints, 'svc')
+        result, printed = _printed(cluster.api.get_service_endpoints, 'svc')
         self.assertEqual(result, [])
         self.assertIn('failure in reading endpoints of svc', printed)
 

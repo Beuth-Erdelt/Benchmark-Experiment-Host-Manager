@@ -62,6 +62,7 @@ class StubCluster:
         self.archive = ClusterArchive(self)
         self.components = StubComponents()
         self.exec = types.SimpleNamespace()   # kubectl and commands in pods: the tests set what they need
+        self.api = types.SimpleNamespace()    # reads of the cluster: the tests set what they need
         self.appname = 'bexhoma'
         self.namespace = 'bexhoma'
         self.context = 'stub-context'

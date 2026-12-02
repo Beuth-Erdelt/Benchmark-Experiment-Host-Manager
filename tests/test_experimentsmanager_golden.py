@@ -118,12 +118,13 @@ class RecordingCalls:
 
 
 class RecordingCluster(RecordingCalls):
-    """A cluster whose every call is recorded, including those of its components (``cluster.components``, ``cluster.exec``)."""
+    """A cluster whose every call is recorded, including those of its components (``cluster.components``, ``cluster.exec``, ``cluster.api``)."""
 
     def __init__(self, record, resultfolder, answers) -> None:
         super().__init__(record, answers, 'cluster.')
         self.components = RecordingCalls(record, answers, 'cluster.components.')
         self.exec = RecordingCalls(record, answers, 'cluster.exec.')
+        self.api = RecordingCalls(record, answers, 'cluster.api.')
         self.config = {'benchmarker': {'resultfolder': resultfolder}}
         self.resultfolder = resultfolder
         self.appname = 'bexhoma'

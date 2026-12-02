@@ -91,8 +91,9 @@ class ExperimentIdleCheckTest(unittest.TestCase):
         e.cluster = types.SimpleNamespace(
             namespace='ns',
             jobs=types.SimpleNamespace(get_jobs=lambda **kw: [], get_job_failed=lambda job: False),
-            get_pods=lambda **kw: {'sut': ['sut-pod'], 'loading': ['loader-pod']}.get(kw['component'], [])
-            if kw.get('status') is None else [])
+            api=types.SimpleNamespace(
+                get_pods=lambda **kw: {'sut': ['sut-pod'], 'loading': ['loader-pod']}.get(kw['component'], [])
+                if kw.get('status') is None else []))
         config = types.SimpleNamespace(
             configuration='PostgreSQL-1', appname='bexhoma', code='42', loading_failed_fatal='',
             loading_started=True, loading_finished=False, loading_started_at=None)

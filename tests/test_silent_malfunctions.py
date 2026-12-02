@@ -14,6 +14,7 @@ from bexhoma.benchmarks.benchbase.evaluator import BenchbaseEvaluator
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 from bexhoma.benchmarks.hardware.evaluator import HardwareEvaluator
 from bexhoma.benchmarks.ycsb.evaluator import YcsbEvaluator
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.process import exit_code_line, script_end_line, wrap_script
@@ -93,6 +94,7 @@ class ScriptOutcomeTest(unittest.TestCase):
     def test_pod_command_reports_exit_code(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.context, cluster.logger = 'test', mock.Mock()
         process = mock.Mock(returncode=1)
         process.communicate.return_value = (b'', b'error: unable to upgrade connection\n')
@@ -314,17 +316,18 @@ class RuntimeGapsTest(unittest.TestCase):
     def test_store_pod_log_gives_up(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.logger = mock.Mock()
         archive = ClusterArchive(cluster)
         archive.set_code('42')
         with tempfile.TemporaryDirectory() as folder:
             os.makedirs(os.path.join(folder, '42'))
             cluster.config = {'benchmarker': {'resultfolder': folder}}
-            with mock.patch.object(Kubernetes, 'pod_log', return_value=None):
+            with mock.patch.object(ClusterApi, 'pod_log', return_value=None):
                 archive.store_pod_log('bexhoma-loading-x', 'sensor')
             self.assertEqual(archive.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
             # an empty log (a container that prints nothing) is no gap
-            with mock.patch.object(Kubernetes, 'pod_log', return_value=''):
+            with mock.patch.object(ClusterApi, 'pod_log', return_value=''):
                 archive.store_pod_log('bexhoma-sut-x', 'exporter')
         self.assertEqual(archive.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
 

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
@@ -28,9 +29,9 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         self.experiment.cluster = mock.Mock()
         self.experiment.cluster.appname = "bexhoma"
         self.experiment.cluster.jobs.get_job_pods.return_value = ["pod-running", "pod-pending"]
-        self.experiment.cluster.get_pod_status.side_effect = (
+        self.experiment.cluster.api.get_pod_status.side_effect = (
             lambda pod: "Running" if pod == "pod-running" else "Pending")
-        self.experiment.cluster.get_pod_containers.return_value = ["dbmsbenchmarker"]
+        self.experiment.cluster.api.get_pod_containers.return_value = ["dbmsbenchmarker"]
         self.experiment._runtime_test_results = []
         self.experiment._benchmark_rounds_starting = {"PostgreSQL-1": (ROUND_KEY, SUBMITTED_AT)}
         self.config = SimpleNamespace(configuration="PostgreSQL-1")
@@ -90,8 +91,9 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         """A missing key or failed read must not look like a started round."""
         cluster = Kubernetes.__new__(Kubernetes)
         cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.logger = mock.Mock()
-        cluster.get_pods = mock.Mock(return_value=["bexhoma-messagequeue-1"])
+        cluster.api.get_pods = mock.Mock(return_value=["bexhoma-messagequeue-1"])
         cluster.exec.execute_command_in_pod = mock.Mock()
         cluster.queue = ClusterQueue(cluster)
         for reply, expected in (("3\n", 3), ("0\n", 0), ("-1\n", -1), ("(nil)\n", None), ("", None)):

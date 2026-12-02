@@ -46,7 +46,7 @@ class ClusterQueue:
 
     def _messagequeue_pod(self) -> str:
         """Name of the Redis (message queue) pod."""
-        pods_messagequeue = self._cluster.get_pods(component='messagequeue')
+        pods_messagequeue = self._cluster.api.get_pods(component='messagequeue')
         if pods_messagequeue:
             pod_messagequeue = pods_messagequeue[0]
         else:
