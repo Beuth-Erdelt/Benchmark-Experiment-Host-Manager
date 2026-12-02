@@ -2,8 +2,8 @@
 
 Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 is issue #1003; Q2 is #1014 and #959
 (`work_benchmark_list()`); Q3 is #1015; Q6 is #960; Q4-Q5 are not tracked yet. Order of work for Q1-Q3
-in section 3 (planned 2026-11-30). Steps 1-9 merged, step 10 in #1029 (2026-11-30); cluster runs and
-Q3 (steps 11-14) open; follow-ups in section 3.
+in section 3 (planned 2026-11-30). Steps 1-13 merged (2026-12-02); step 14 and the cluster runs open;
+follow-ups in section 3. The summary is not part of step 14: it is #1041.
 
 Purpose: every few months, audit design, readability, robustness and visibility of deviations in
 `bexhoma/`, compare with the previous audit (section 4), and turn the findings into issues. Section 1 is
@@ -132,29 +132,34 @@ One PR per step, each on its own branch from `dev`. Splits are refactorings only
 | 7 | Split `LoadingCoordinator.check` | #1014 | after step 1 (same file) | merged #1023 |
 | 8 | Split `prepare_testbed` | #1014 | | merged #1024 |
 | 9 | Split `work_benchmark_list()` | #959 | after step 3 (watchdog in the main loop) | merged #1025, without the removal of the legacy path (see follow-ups) |
-| 10 | Split `experimentsmanager.manage`, `hardware/cli.py main`; optionally `metrics.get_connection_config` | #1014 | CLI smoke test | #1029 in review; `get_connection_config` not done |
-| 11 | Q3: experiment state out of `Kubernetes` (`set_code`, `set_queryfile`, `set_workload`, ... duplicate `ExperimentBase`'s setters; benchmark packages call `cluster.set_experiments_configfolder`) | #1015 | independent, may come earlier | open |
-| 12 | Q3: frozen `LoadTask` for `load_data_asynch` (19 parameters), `JobSpec` shared by `run_pod` and `create_manifest_job` | #1015 | `LoadTask` after step 1 | open |
-| 13 | Q3: `Kubernetes` by composition (`api`, `exec`, `jobs`, `components`, `queue`, `archive`); no delegates, all callers in the repository switch (v0.x, breaking change named in the release notes); a test keeps methods off `Kubernetes`; one PR per component | #1015 | after step 4; cluster runs afterwards | open |
-| 14 | Q3: `ExperimentBase` by composition (`ResultStore`, `SummaryReporter`, main-loop handlers of #959); setters and the hooks overridden by benchmarks (`show_summary`, `prepare_testbed`, `evaluate_results`, `add_configuration`, `add_benchmark`) stay | #1015 | after steps 8 and 9; cluster runs afterwards | open |
+| 10 | Split `experimentsmanager.manage`, `hardware/cli.py main`; optionally `metrics.get_connection_config` | #1014 | CLI smoke test | merged #1029; `get_connection_config` not done |
+| 11 | Q3: experiment state out of `Kubernetes` (`set_code`, `set_queryfile`, `set_workload`, ... duplicate `ExperimentBase`'s setters; benchmark packages call `cluster.set_experiments_configfolder`) | #1015 | independent, may come earlier | merged #1033 |
+| 12 | Q3: frozen `LoadTask` for `load_data_asynch` (19 parameters), `JobSpec` shared by `run_pod` and `create_manifest_job` | #1015 | `LoadTask` after step 1 | merged #1034 |
+| 13 | Q3: `Kubernetes` by composition (`api`, `exec`, `jobs`, `components`, `queue`, `archive`); no delegates, all callers in the repository switch (v0.x, breaking change named in the release notes); a test keeps methods off `Kubernetes`; one PR per component | #1015 | after step 4; cluster runs afterwards | merged: `archive` #1035, `queue` #1036, `jobs` #1037, `components` #1038, `exec` #1039, `api` #1040; `Kubernetes` keeps the connection, the writes and `get_nodes()` |
+| 14 | Q3: `ExperimentBase` by composition (`ResultStore`, main-loop handlers of #959); setters and the hooks overridden by benchmarks (`show_summary`, `prepare_testbed`, `evaluate_results`, `add_configuration`, `add_benchmark`) stay. The summary stays where it is: #1041 restructures it (build, test, clean, export), so it is not moved twice | #1015 | after steps 8 and 9; cluster runs afterwards | open |
 
 Safety nets added for the splits (golden masters, regenerated with `BEXHOMA_UPDATE_SNAPSHOTS=1`):
 `tests/test_loading_check_golden.py` (step 7), `tests/test_dbms_snapshots.py` with the `experiment`
 section and the `testbed-*` and `hw-*` variants (steps 8, 10), `tests/test_main_loop_golden.py` (step 9,
 a simulated cluster), `tests/test_sut_manifest_golden.py` with `tests/snapshots/sut_start/` (steps 2, 5),
-`tests/test_experimentsmanager_golden.py` (step 10). ruff `--isolated` C901 on `dev` after step 9: 61
+`tests/test_experimentsmanager_golden.py` (step 10), `tests/test_job_manifest_golden.py` (step 12),
+`tests/test_cluster_<component>_golden.py` for `archive`, `queue`, `jobs`, `components`, `exec` and `api`
+(step 13; the snapshots of the other goldens changed only by the component prefix of the call names). ruff `--isolated` C901 on `dev` after step 9: 61
 (audit: 71).
 
 Follow-ups, not steps of this plan yet:
-- Cluster runs for steps 3 and 5-10 and #1027: TPC-H, YCSB, a tenancy run, `-nc 2` on `-rst nvme`, and a
-  distributed DBMS on the default storage class; only after the maintainer agrees.
+- Cluster runs for steps 3, 5-13 and #1027: TPC-H, YCSB, a tenancy run, `-nc 2` on `-rst nvme`, and a
+  distributed DBMS on the default storage class; for step 13 also `-m` (dashboard, monitoring) and `-rp`.
+  Before the next patch release; only after the maintainer agrees.
+- `cluster.api.get_pvc(pvc=...)` drops the name filter when it retries after an API error (recorded in
+  `tests/test_cluster_api_golden.py`); a fix of its own.
 - Remove the legacy `benchmark_list` path (#959, part 2): `benchmark_list` is never emptied on the
   `experiment_dict` path and still decides whether the loop waits for monitoring before loading and
   before the SUT stops, so removing it changes behaviour; a PR of its own.
 - 10 functions still above the gate with `# noqa: C901`: `run_pod`, `start_monitoring`,
   `_run_loading_scripts`, `create_manifest_job`, `get_connection_config`, `end_benchmarking`,
-  `show_summary_header`, `benchbase/cli.py main`, `tpch/catalog.py build_tpch_argv`, `agent/harness/agent.py
-  main`. `run_pod`/`create_manifest_job` go with the `JobSpec` of step 12.
+  `show_summary_header` (goes with #1041, E1), `benchbase/cli.py main`, `tpch/catalog.py build_tpch_argv`, `agent/harness/agent.py
+  main`. `run_pod`/`create_manifest_job` take the `JobSpec` of step 12 but are not split yet.
 - `bexperiments status -v` prints the lines per configuration in the order of a `set`, which differs
   between processes (the table itself is sorted).
 
