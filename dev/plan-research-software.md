@@ -70,6 +70,24 @@ Done last, by the user's choice. Order: 2a first (it shrinks every later archive
 the first archived release, the DOI badge, then the DOI in `CITATION.cff` and `codemeta.json`. Closes FAIR4RS
 F1, F1.2, F3 and A2. Step 20: a Zenodo community for experiment specifications, after the first DOI.
 
+**Licences (checked 2026-12-02 in the source of zenodo/zenodo-rdm).** Bexhoma has three licences: AGPL-3.0-or-later
+(code), CC-BY-4.0 (contracts, handbook, logo) and CC-BY-NC-SA-4.0 (ClickBench SQL in `experiments/clickbench/`).
+`codemeta.json` lists all three; the README's licence section and `THIRD_PARTY.md` describe them. The GitHub
+integration takes only one licence:
+- It reads `.zenodo.json` if it exists, else `CITATION.cff`, never both: with a `.zenodo.json`, everything
+  `CITATION.cff` gives (authors, title, abstract) must be in `.zenodo.json` too.
+- `license` in `.zenodo.json` must be a string or one object with `id`
+  (`legacy/deserializers/metadata.py`, `load_rights`); there is no key for more licences.
+- `license` in `CITATION.cff` is read as a single string (`vcs/schemas.py`, `CitationMetadataSchema`).
+- A list in either file fails the metadata load ("Extra metadata load failed." / "Citation metadata load
+  failed."), and the release is not archived. So both files keep `AGPL-3.0-or-later` only.
+
+After each archived release, add CC-BY-4.0 and CC-BY-NC-SA-4.0 to the record: by hand in the record's editor
+(metadata can be edited any time without a new version; a record holds several licences), or by a step in the
+release workflow through the Zenodo REST API (needs an API token as a GitHub secret). Decide which when the
+integration is set up. Published records cannot be deleted by the owner, only their metadata edited; the files
+of the archive are correct either way (`LICENSE`, `LICENSES/`, SPDX headers).
+
 ### Step 18: separate specifications (deferred)
 
 Recommended earlier, not decided: **option B**, a Zenodo upload per contract version from the release
