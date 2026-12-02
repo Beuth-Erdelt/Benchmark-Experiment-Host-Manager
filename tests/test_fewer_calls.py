@@ -627,18 +627,18 @@ class LoopTest(unittest.TestCase):
         experiment = _experiment()
         cluster = experiment.cluster
         cluster.get_pod_containers.return_value = ['dbmsbenchmarker', '']
-        cluster.pod_log_exists.return_value = False
-        cluster.pod_description_exists.return_value = False
+        cluster.archive.pod_log_exists.return_value = False
+        cluster.archive.pod_description_exists.return_value = False
         experiment._store_finished_job_pod('job', 'pod-1')
         self.assertNotIn('pod-1', stored_pods(cluster))
-        cluster.pod_log_exists.return_value = True
-        cluster.pod_description_exists.return_value = True
+        cluster.archive.pod_log_exists.return_value = True
+        cluster.archive.pod_description_exists.return_value = True
         experiment._store_finished_job_pod('job', 'pod-1')
         self.assertIn('pod-1', stored_pods(cluster))
         cluster.get_pod_containers.reset_mock()
         experiment._store_finished_job_pod('job', 'pod-1')
         cluster.get_pod_containers.assert_not_called()
-        cluster.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
+        cluster.archive.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
 
     def test_follow_up_waits_are_capped(self) -> None:
         experiment = _experiment()

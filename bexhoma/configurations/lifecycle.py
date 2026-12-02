@@ -633,8 +633,8 @@ scrape_configs:"""
 
         jobs = cluster.get_jobs(app, component, experiment, configuration) or []
         for job in jobs:
-            if not cluster.job_description_exists(job):
-                cluster.store_job_description(job)
+            if not cluster.archive.job_description_exists(job):
+                cluster.archive.store_job_description(job)
 
         loader_pods = cluster.get_job_pods(
             app, component, experiment, configuration
@@ -652,17 +652,17 @@ scrape_configs:"""
             for container in cluster.get_pod_containers(pod) or []:
                 if container and (
                     number is not None
-                    or not cluster.pod_log_exists(pod, container)
+                    or not cluster.archive.pod_log_exists(pod, container)
                 ):
-                    cluster.store_pod_log(
+                    cluster.archive.store_pod_log(
                         pod_name=pod, container=container, number=number
                     )
             if number is not None:
                 # A SUT that crashed during loading restarted empty; only the
                 # previous instance's log says why it crashed.
-                cluster.store_previous_pod_logs(pod_name=pod, number=number)
-            if number is not None or not cluster.pod_description_exists(pod):
-                cluster.store_pod_description(pod_name=pod, number=number)
+                cluster.archive.store_previous_pod_logs(pod_name=pod, number=number)
+            if number is not None or not cluster.archive.pod_description_exists(pod):
+                cluster.archive.store_pod_description(pod_name=pod, number=number)
 
     def stop_loading(
         self,

@@ -19,6 +19,7 @@ from __future__ import annotations
 import copy
 import os
 
+from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.system_descriptors import load_dockers
 
 __all__ = ["StubCluster"]
@@ -35,7 +36,7 @@ class StubCluster:
             the caller (a test) owns creating/cleaning it up (e.g. ``tempfile.TemporaryDirectory``).
         """
         self.resultfolder = resultfolder
-        self.code = None
+        self.archive = ClusterArchive(self)
         self.appname = 'bexhoma'
         self.namespace = 'bexhoma'
         self.context = 'stub-context'
@@ -73,10 +74,6 @@ class StubCluster:
             template = {key: docker['template'][key] for key in ('alias', 'dialect') if (docker.get('template') or {}).get(key)}
             if template:
                 self.dockers[name]['template'] = template
-
-    def set_code(self, code) -> None:
-        """Mirror ``Kubernetes.set_code``."""
-        self.code = code
 
     def get_available_storage_types(self) -> list:
         """Mirror ``Kubernetes.get_available_storage_types`` without cluster-context storage classes."""

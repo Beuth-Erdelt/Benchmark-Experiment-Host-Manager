@@ -22,6 +22,7 @@ import unittest
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.clusters import AWS, Kubernetes, KubectlResult
 
 from .test_cluster_outage import _bare_cluster
@@ -100,7 +101,8 @@ class CreateObjectTest(unittest.TestCase):
     def test_rejected_manifest_is_not_reported_as_run(self):
         cluster = _bare_cluster()
         cluster.calls_failed = []
-        cluster.code = '42'
+        cluster.archive = ClusterArchive(cluster)
+        cluster.archive.set_code('42')
         cluster.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'error: error validating', 1))
         with tempfile.TemporaryDirectory() as folder:
             cluster.config = {'benchmarker': {'resultfolder': folder}}

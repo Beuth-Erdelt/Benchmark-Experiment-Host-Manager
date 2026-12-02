@@ -1,0 +1,51 @@
+"""
+The cluster object is split by composition (#1015): the parts are components of
+their own, reached as attributes of :class:`bexhoma.clusters.Kubernetes`, and
+``Kubernetes`` has no delegates for them. A method moved to a component must
+not come back to ``Kubernetes``.
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+import os
+import unittest
+
+from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.clusters import AWS, Kubernetes
+
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+#: attribute -> (class of the component, its methods that must not be on Kubernetes)
+COMPONENTS = {
+    'archive': (ClusterArchive, (
+        'set_code', 'copy_manifest', '_pod_label', 'store_pod_description', 'store_job_description',
+        'job_description_exists', 'pod_description_exists', 'store_pod_log', 'store_previous_pod_logs',
+        'pod_log_exists')),
+}
+
+
+class ComponentsTest(unittest.TestCase):
+
+    def test_methods_live_on_their_component(self):
+        for attribute, (component, methods) in COMPONENTS.items():
+            for name in methods:
+                with self.subTest(component=attribute, method=name):
+                    self.assertTrue(callable(getattr(component, name, None)))
+                    self.assertFalse(hasattr(Kubernetes, name))
+                    self.assertFalse(hasattr(AWS, name))
+
+    def test_cluster_object_has_its_components(self):
+        cluster = Kubernetes(os.path.join(_REPO, 'k8s-cluster.config'), context='none', connect=False)
+        for attribute, (component, _) in COMPONENTS.items():
+            with self.subTest(component=attribute):
+                self.assertIsInstance(getattr(cluster, attribute), component)
+        self.assertIs(cluster.archive._cluster, cluster)
+        self.assertFalse(hasattr(cluster, 'code'))
+        self.assertIsNone(cluster.archive.code)
+        self.assertEqual(cluster.archive.logs_not_stored, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

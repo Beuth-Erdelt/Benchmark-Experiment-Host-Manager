@@ -63,14 +63,14 @@
    {}
   ],
   [
-   "job_description_exists",
+   "archive.job_description_exists",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"
    }
   ],
   [
-   "store_job_description",
+   "archive.store_job_description",
    [],
    {
     "jobname": "bexhoma-loading-postgresql-1-42-1"

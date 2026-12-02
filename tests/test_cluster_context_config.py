@@ -105,9 +105,10 @@ class ContextConfigTest(unittest.TestCase):
                      'instance', 'volume', 'docker', 'initscript'):
             with self.subTest(attribute=name):
                 self.assertFalse(hasattr(cluster, name))
-        self.assertIsNone(cluster.code)
-        cluster.set_code('42')
-        self.assertEqual(cluster.code, '42')
+        self.assertFalse(hasattr(cluster, 'code'))
+        self.assertIsNone(cluster.archive.code)
+        cluster.archive.set_code('42')
+        self.assertEqual(cluster.archive.code, '42')
         # the catalog of the cluster configuration stays
         self.assertIn('PostgreSQL', cluster.dockers)
         self.assertIn('tpch', cluster.volumes)

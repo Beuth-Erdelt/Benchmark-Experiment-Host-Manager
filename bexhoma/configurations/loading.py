@@ -987,15 +987,15 @@ class LoadingCoordinator:
             all_stored = len(containers) > 0
             for container in containers:
                 if len(container) > 0:
-                    if not cluster.pod_log_exists(pod_name=pod, container=container):
+                    if not cluster.archive.pod_log_exists(pod_name=pod, container=container):
                         cluster.logger.debug(f"Store logs of job {job} pod {pod} container {container}")
-                        cluster.store_pod_log(pod_name=pod, container=container)
-                    all_stored = all_stored and cluster.pod_log_exists(
+                        cluster.archive.store_pod_log(pod_name=pod, container=container)
+                    all_stored = all_stored and cluster.archive.pod_log_exists(
                         pod_name=pod, container=container) is True
-            if not cluster.pod_description_exists(pod_name=pod):
+            if not cluster.archive.pod_description_exists(pod_name=pod):
                 cluster.logger.debug(f"Store description of job {job} pod {pod}")
-                cluster.store_pod_description(pod_name=pod)
-            if all_stored and cluster.pod_description_exists(pod_name=pod) is True:
+                cluster.archive.store_pod_description(pod_name=pod)
+            if all_stored and cluster.archive.pod_description_exists(pod_name=pod) is True:
                 stored_pods(cluster).add(pod)
 
     def _finish_loading_job(self, job: str, pods: list) -> bool:
@@ -1108,19 +1108,19 @@ class LoadingCoordinator:
             containers = cluster.get_pod_containers(pod)
             for container in containers:
                 if len(container) > 0:
-                    cluster.store_pod_log(pod_name=pod, container=container)
-            if not cluster.pod_description_exists(pod_name=pod):
+                    cluster.archive.store_pod_log(pod_name=pod, container=container)
+            if not cluster.archive.pod_description_exists(pod_name=pod):
                 cluster.logger.debug(f"Store description of job {job} pod {pod}")
-                cluster.store_pod_description(pod_name=pod)
+                cluster.archive.store_pod_description(pod_name=pod)
             cluster.delete_pod(pod)
-        if not cluster.job_description_exists(jobname=job):
+        if not cluster.archive.job_description_exists(jobname=job):
             cluster.logger.debug(f"Store description of job {job}")
             # Captured just before deletion (not on an earlier poll) so the
             # Job's own Events include every Pod it ever spawned over its
             # full lifetime -- e.g. a failed Pod's replacement -- which
             # survives even after that failed Pod object itself has already
             # been garbage-collected and dropped out of `pods` above.
-            cluster.store_job_description(jobname=job)
+            cluster.archive.store_job_description(jobname=job)
         cfg.experiment.end_loading(job)
         cluster.delete_job(job)
 

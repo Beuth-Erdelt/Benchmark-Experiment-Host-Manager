@@ -108,10 +108,10 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobn
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
-cluster.store_pod_log('pg-1-init', '', number=None)
-cluster.pod_description_exists('pg-1-init')
+cluster.archive.store_pod_log('pg-1-init', '', number=None)
+cluster.archive.pod_description_exists('pg-1-init')
 debug: Store description of pod pg-1-init
-cluster.store_pod_description('pg-1-init', number=None)
+cluster.archive.store_pod_description('pg-1-init', number=None)
 print: pg-1                          : is loading
 pg-2.status.sut_running()
 pg-2.loader.check()
@@ -127,10 +127,10 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobn
 cluster.get_pod_status('pg-2-init')
 debug: Pod pg-2-init has status Succeeded
 debug: Store logs of starter job pod pg-2-init
-cluster.store_pod_log('pg-2-init', '', number=None)
-cluster.pod_description_exists('pg-2-init')
+cluster.archive.store_pod_log('pg-2-init', '', number=None)
+cluster.archive.pod_description_exists('pg-2-init')
 debug: Store description of pod pg-2-init
-cluster.store_pod_description('pg-2-init', number=None)
+cluster.archive.store_pod_description('pg-2-init', number=None)
 print: pg-2                          : is loading
 _end_finished_jobs('pg-1')
 _end_finished_jobs('pg-2')
@@ -149,8 +149,8 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobn
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
-cluster.store_pod_log('pg-1-init', '', number=None)
-cluster.pod_description_exists('pg-1-init')
+cluster.archive.store_pod_log('pg-1-init', '', number=None)
+cluster.archive.pod_description_exists('pg-1-init')
 print: pg-1                          : is loading
 pg-2.status.sut_running()
 pg-2.loader.check()
@@ -160,8 +160,8 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobn
 cluster.get_pod_status('pg-2-init')
 debug: Pod pg-2-init has status Succeeded
 debug: Store logs of starter job pod pg-2-init
-cluster.store_pod_log('pg-2-init', '', number=None)
-cluster.pod_description_exists('pg-2-init')
+cluster.archive.store_pod_log('pg-2-init', '', number=None)
+cluster.archive.pod_description_exists('pg-2-init')
 print: pg-2                          : is loading
 _end_finished_jobs('pg-1')
 _end_finished_jobs('pg-2')
@@ -180,8 +180,8 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-1', jobn
 cluster.get_pod_status('pg-1-init')
 debug: Pod pg-1-init has status Succeeded
 debug: Store logs of starter job pod pg-1-init
-cluster.store_pod_log('pg-1-init', '', number=None)
-cluster.pod_description_exists('pg-1-init')
+cluster.archive.store_pod_log('pg-1-init', '', number=None)
+cluster.archive.pod_description_exists('pg-1-init')
 pg-1.status.sut_running()
 pg-1.status.sut_healthy()
 pg-1.status.workers_healthy()
@@ -199,8 +199,8 @@ cluster.get_job_pods(app='bexhoma', component='init', configuration='pg-2', jobn
 cluster.get_pod_status('pg-2-init')
 debug: Pod pg-2-init has status Succeeded
 debug: Store logs of starter job pod pg-2-init
-cluster.store_pod_log('pg-2-init', '', number=None)
-cluster.pod_description_exists('pg-2-init')
+cluster.archive.store_pod_log('pg-2-init', '', number=None)
+cluster.archive.pod_description_exists('pg-2-init')
 pg-2.status.sut_running()
 pg-2.status.sut_healthy()
 pg-2.status.workers_healthy()

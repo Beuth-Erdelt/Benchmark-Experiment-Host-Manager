@@ -284,7 +284,7 @@ class ExperimentBase():
         self.path = self.cluster.resultfolder+"/"+self.code             # path to result folder (read from cluster.config)
         if not path.isdir(self.path):
             makedirs(self.path)
-        self.cluster.set_code(code=self.code)
+        self.cluster.archive.set_code(self.code)
         self.set_connection_management(
             numProcesses = 1,
             runsPerConnection = 0,
@@ -577,13 +577,13 @@ class ExperimentBase():
     def _record_runtime_gaps(self) -> None:
         """Record what the cluster layer gave up on while the experiment ran as failed tests.
 
-        So far: pod logs that could not be stored (:meth:`bexhoma.clusters.Kubernetes.store_pod_log`).
+        So far: pod logs that could not be stored (:meth:`bexhoma.cluster.archive.ClusterArchive.store_pod_log`).
         A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
         a missing loader log would otherwise go unnoticed. And kubectl commands
         that had to work and did not (:meth:`bexhoma.clusters.Kubernetes.kubectl_checked`),
         e.g. a ``create`` or a cleanup ``delete``.
         """
-        for filename in sorted(set(getattr(getattr(self, 'cluster', None), 'logs_not_stored', []) or [])):
+        for filename in sorted(set(getattr(getattr(getattr(self, 'cluster', None), 'archive', None), 'logs_not_stored', []) or [])):
             self._record_runtime_failure(f"Pod log stored: {filename}")
         for call in sorted(set(getattr(getattr(self, 'cluster', None), 'calls_failed', []) or [])):
             self._record_runtime_failure(f"Cluster call: {call}")
@@ -1780,7 +1780,7 @@ class ExperimentBase():
             #proc = subprocess.Popen(fullcommand, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
             #stdout, stderr = proc.communicate()
         # local:
-        #shutil.make_archive(self.cluster.resultfolder+"/"+str(self.cluster.code), 'zip', self.cluster.resultfolder, str(self.cluster.code))
+        #shutil.make_archive(self.cluster.resultfolder+"/"+str(self.cluster.archive.code), 'zip', self.cluster.resultfolder, str(self.cluster.archive.code))
     def set_experiment(self,
                        instance=None,
                        volume=None,
@@ -2767,13 +2767,13 @@ class ExperimentBase():
         # Descriptions of pending pods name the scheduler's reason, and the
         # job's own description lists pods it could not create.
         for job in jobs:
-            self.cluster.store_job_description(job)
+            self.cluster.archive.store_job_description(job)
         for pod in pods:
-            self.cluster.store_pod_description(pod_name=pod)
+            self.cluster.archive.store_pod_description(pod_name=pod)
             if self.cluster.get_pod_status(pod) in ('Running', 'Succeeded', 'Failed'):
                 for container in self.cluster.get_pod_containers(pod):
                     if container:
-                        self.cluster.store_pod_log(pod, container)
+                        self.cluster.archive.store_pod_log(pod, container)
         # The job goes first so that it cannot replace the pods deleted next.
         for job in jobs:
             self.cluster.delete_job(job)
@@ -2878,13 +2878,13 @@ class ExperimentBase():
         containers = [container for container in self.cluster.get_pod_containers(pod) if len(container) > 0]
         for container in containers:
             self.cluster.logger.debug(f"Store logs of job {job} pod {pod} container {container}")
-            self.cluster.store_pod_log(pod, container)
-        if not self.cluster.pod_description_exists(pod_name=pod):
+            self.cluster.archive.store_pod_log(pod, container)
+        if not self.cluster.archive.pod_description_exists(pod_name=pod):
             self.cluster.logger.debug(f"Store description of job {job} pod {pod}")
-            self.cluster.store_pod_description(pod_name=pod)
+            self.cluster.archive.store_pod_description(pod_name=pod)
         if (containers
-                and all(self.cluster.pod_log_exists(pod, container) is True for container in containers)
-                and self.cluster.pod_description_exists(pod_name=pod) is True):
+                and all(self.cluster.archive.pod_log_exists(pod, container) is True for container in containers)
+                and self.cluster.archive.pod_description_exists(pod_name=pod) is True):
             stored_pods(self.cluster).add(pod)
 
     def _upload_ended_job_files(self, filenames: list) -> None:
@@ -3198,7 +3198,7 @@ class ExperimentBase():
             running = True
             # status per pod
             for p in pods:
-                if p not in stored_pods(self.cluster) and not self.cluster.pod_log_exists(p):
+                if p not in stored_pods(self.cluster) and not self.cluster.archive.pod_log_exists(p):
                     status = self.cluster.get_pod_status(p)
                     self.cluster.logger.debug(f'job-pod {p} has status {status}')
                     if status == 'Succeeded' or status == 'Failed':
@@ -3574,10 +3574,10 @@ class ExperimentBase():
             self.cluster.logger.debug(f"Pod {pod} has status {status}")
             if status == "Succeeded":
                 self.cluster.logger.debug(f"Store logs of starter job pod {pod}")
-                self.cluster.store_pod_log(pod_name=pod)
-                if not self.cluster.pod_description_exists(pod_name=pod):
+                self.cluster.archive.store_pod_log(pod_name=pod)
+                if not self.cluster.archive.pod_description_exists(pod_name=pod):
                     self.cluster.logger.debug(f"Store description of pod {pod}")
-                    self.cluster.store_pod_description(pod_name=pod)
+                    self.cluster.archive.store_pod_description(pod_name=pod)
 
     def _start_tenant_phase(self, config) -> None:
         """Container tenancy: start loading, or indexing, of all tenants once every tenant is ready for it.
@@ -3801,14 +3801,14 @@ class ExperimentBase():
         pod_restarts: dict[str, dict] = {}
         for pod, info in self._sut_pods_with_containers(config):
             for container in info.get('containers', []) + info.get('init_containers', []):
-                self.cluster.store_pod_log(pod, container, number=number)
+                self.cluster.archive.store_pod_log(pod, container, number=number)
             # one read of the restart counts for the previous logs, the summary and the snapshot
             # None (unknown) is kept as unknown: "" and {} in the summary and snapshot
             per_container = self.cluster.get_pod_restart_counts(pod) or {}
-            self.cluster.store_previous_pod_logs(pod, number=number, counts=per_container)
-            if not self.cluster.pod_description_exists(pod_name=pod):
+            self.cluster.archive.store_previous_pod_logs(pod, number=number, counts=per_container)
+            if not self.cluster.archive.pod_description_exists(pod_name=pod):
                 self.cluster.logger.debug(f"Store description of pod {pod}")
-                self.cluster.store_pod_description(pod_name=pod, number=number)
+                self.cluster.archive.store_pod_description(pod_name=pod, number=number)
             restarts = config.host.get_host_restarts(pod, counts=per_container)
             pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
                 restarts, per_container, uid=self.cluster.get_pod_uid(pod))
