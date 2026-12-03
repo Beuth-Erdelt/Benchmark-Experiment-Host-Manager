@@ -25,6 +25,26 @@ pd.set_option('display.max_colwidth', None)
 __all__ = ["BenchbaseEvaluator"]
 
 
+def summary_json_from_block(block):
+    """
+    Returns the JSON object of a ``####BEXHOMA####`` result block.
+
+    The pod log merges stdout and stderr, so lines written to stderr (such
+    as the ``real``/``user``/``sys`` lines of ``time``) can land inside the
+    block. Only the text from the first ``{`` to the last ``}`` is parsed.
+
+    :param block: Text between the two ``####BEXHOMA####`` markers.
+    :type block: str
+    :return: The parsed summary.
+    :rtype: dict
+    """
+    start = block.find('{')
+    end = block.rfind('}')
+    if start < 0 or end < start:
+        raise ValueError("no JSON object between the ####BEXHOMA#### markers")
+    return json.loads(block[start:end+1])
+
+
 class BenchbaseEvaluator(LogEvaluator):
     """
     Evaluator for a Benchbase experiment.
@@ -143,7 +163,7 @@ class BenchbaseEvaluator(LogEvaluator):
             if True: # num_errors == 0:
                 log = re.findall('####BEXHOMA####(.+?)####BEXHOMA####', stdout, re.DOTALL)
                 if len(log) > 0:
-                    result = json.loads(log[0])
+                    result = summary_json_from_block(log[0])
                     df = pd.json_normalize(result)
                     df = pd.concat([df_header, df], axis=1)
                     df.index.name = connection #connection_name

@@ -287,11 +287,12 @@ ls -lh
 pwd
 
 ######################## Execute workload ###################
+# The output of time goes to stdout, so it cannot land inside the ####BEXHOMA#### block of the merged pod log
 if echo "$BENCHBASE_STATUS_INTERVAL" | grep -qE '^[0-9]+$'; then
     echo "Benchbase dump status"
-    time sh ./entrypoint.sh run --bench $BENCHBASE_BENCH -c $FILENAME --create=false --load=false --execute=true --interval-monitor $BENCHBASE_STATUS_INTERVAL
+    { time sh ./entrypoint.sh run --bench $BENCHBASE_BENCH -c $FILENAME --create=false --load=false --execute=true --interval-monitor $BENCHBASE_STATUS_INTERVAL ; } 2>&1
 else
-    time sh ./entrypoint.sh run --bench $BENCHBASE_BENCH -c $FILENAME --create=false --load=false --execute=true
+    { time sh ./entrypoint.sh run --bench $BENCHBASE_BENCH -c $FILENAME --create=false --load=false --execute=true ; } 2>&1
 fi
 
 
