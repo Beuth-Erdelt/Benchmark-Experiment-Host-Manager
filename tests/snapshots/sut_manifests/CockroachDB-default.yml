@@ -30,24 +30,6 @@ spec:
     experiment: '<code>'
     volume: tpch
 ---
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  labels:
-    app: bexhoma
-    component: worker
-    configuration: default
-    experiment: default
-  name: bexhoma-worker
-spec:
-  maxUnavailable: 1
-  selector:
-    matchLabels:
-      app: bexhoma
-      component: worker
-      configuration: default
-      experiment: default
----
 apiVersion: batch/v1
 kind: Job
 metadata:

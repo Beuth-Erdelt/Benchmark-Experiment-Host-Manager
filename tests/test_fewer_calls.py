@@ -459,6 +459,21 @@ class HostProbeTest(unittest.TestCase):
         probe._label_pvc('pvc-1', '100G', None)
         probe._config.experiment.cluster.label_pvc.assert_not_called()
 
+    def test_missing_data_path_is_no_data(self) -> None:
+        """A data path the pod does not have (placeholder SUT, data in workers) is no data, not a failed probe."""
+        probe, _ = _probe({})
+        missing = {'du ': "du: cannot access '/cockroach/cockroach-data': No such file or directory\n",
+                   'df ': 'df: /cockroach/cockroach-data: No such file or directory\n'}
+
+        def run(command='', pod='', **_):
+            for prefix, stderr in missing.items():
+                if command.startswith(prefix):
+                    return '', '', stderr
+            return '', '', ''
+        probe._config.execute_command_in_pod_sut = run
+        self.assertEqual(probe.get_host_diskspace_used_data('/cockroach/cockroach-data'), 0)
+        self.assertEqual(probe.get_host_volume(mount_path='/cockroach/cockroach-data'), ('', ''))
+
     def test_no_data_path_is_zero(self) -> None:
         """Without a known data path there is nothing to measure: 0, not a failed probe."""
         probe, commands = _probe({})
