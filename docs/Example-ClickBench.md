@@ -33,7 +33,7 @@ bexhoma clickbench \
   -xdt \
   -xqr 1 \
   -xbatch 10000000 \
-  -nlp 8 \
+  -nlp 4 \
   -ms 1 \
   -t 1800 \
   -rc 16 \
@@ -46,7 +46,7 @@ bexhoma clickbench \
 ```
 
 This
-* loads all rows of `hits` with 8 loading pods in parallel, each its eighth of the rows (`-nlp`), in load commands of at most 10 million rows, each committed on its own (`-xbatch`)
+* loads all rows of `hits` with 4 loading pods in parallel, each its quarter of the rows (`-nlp`), in load commands of at most 10 million rows, each committed on its own (`-xbatch`)
 * measures the data transfer volume of each query (`-xdt`)
 * runs each query once (`-xqr 1`), so the summary reports run 1 only, no hot run
 * runs one DBMS at a time (`-ms`), with a timeout of 1800 s per query (`-t`)
@@ -79,7 +79,7 @@ with the sum and geometric mean of the run times per connection, and `ClickBench
 MonetDB:
 
 ```bash
-bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 150Gi -ks no run
+bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 150Gi -ks no run
 ```
 
 <details>
@@ -95,7 +95,7 @@ bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 18
 MariaDB ColumnStore, with 128 GiB RAM:
 
 ```bash
-bexhoma clickbench -dbms MariaDBCS -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 128Gi -rr 128Gi -rss 100Gi -ks no run
+bexhoma clickbench -dbms MariaDBCS -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 128Gi -rr 128Gi -rss 100Gi -ks no run
 ```
 
 <details>
@@ -112,7 +112,7 @@ PgDuckDB, with statistics after loading (`-xis`) and the server settings upstrea
 32 GiB RAM; `duckdb.force_execution=on` runs the queries in DuckDB's engine:
 
 ```bash
-bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
+bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.max_memory=8GB \
   --set deployment[bexhoma-deployment-pg-duck].container[dbms].shared_buffers=8GB \
@@ -138,7 +138,7 @@ bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1
 PostgreSQL as a row-store baseline, with the same server settings:
 
 ```bash
-bexhoma clickbench -dbms PostgreSQL -xis -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
+bexhoma clickbench -dbms PostgreSQL -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
   --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=8GB \
   --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=24GB \
   --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=31 \
