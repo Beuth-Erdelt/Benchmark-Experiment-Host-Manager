@@ -229,6 +229,9 @@ echo "DBMSBENCHMARKER_SHUFFLE_QUERIES:$DBMSBENCHMARKER_SHUFFLE_QUERIES"
 echo "DBMSBENCHMARKER_RECREATE_PARAMETER:$DBMSBENCHMARKER_RECREATE_PARAMETER"
 echo "DBMSBENCHMARKER_VERBOSE_EXPLAIN:$DBMSBENCHMARKER_VERBOSE_EXPLAIN"
 echo "DBMSBENCHMARKER_STORE_EXPLAIN:$DBMSBENCHMARKER_STORE_EXPLAIN"
+# seconds to wait for the DBMS after a broken connection (e.g. the SUT restarted); 0 does not reconnect
+DBMSBENCHMARKER_RECONNECT_WAIT=${DBMSBENCHMARKER_RECONNECT_WAIT:-300}
+echo "DBMSBENCHMARKER_RECONNECT_WAIT:$DBMSBENCHMARKER_RECONNECT_WAIT"
 
 ######################## JDBC driver that is not part of the image ########################
 # BEXHOMA_JAR_URL (from the parameters of the DBMS in cluster.config): the driver is
@@ -297,6 +300,7 @@ done
 # -ssh     shuffle query order based on stream ID
 # -fixdb   override the database name
 # -fixs    override the schema name
+# -rw      seconds to wait for the DBMS after a broken connection, then reconnect (0: no reconnect)
 # -d / -vq / -vr / -vp / -vs  verbose output flags (verbose mode only)
 # -db      debug mode flag (dev mode only)
 # -ve      run and print configured EXPLAIN statements after each query (opt-in)
@@ -326,6 +330,7 @@ then
         $( (( DBMSBENCHMARKER_STORE_EXPLAIN == 1 )) && printf %s '-se' ) \
         -fixdb "${BEXHOMA_DATABASE:-""}" \
         -fixs "${BEXHOMA_SCHEMA:-""}" \
+        -rw "$DBMSBENCHMARKER_RECONNECT_WAIT" \
         | tee /tmp/dbmsbenchmarker.log
 else
     python -u ./benchmark.py run -b -w connection \
@@ -344,6 +349,7 @@ else
         $( (( DBMSBENCHMARKER_STORE_EXPLAIN == 1 )) && printf %s '-se' ) \
         -fixdb "${BEXHOMA_DATABASE:-""}" \
         -fixs "${BEXHOMA_SCHEMA:-""}" \
+        -rw "$DBMSBENCHMARKER_RECONNECT_WAIT" \
         | tee /tmp/dbmsbenchmarker.log
 fi
 

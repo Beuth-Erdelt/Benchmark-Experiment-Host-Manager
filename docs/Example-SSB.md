@@ -3487,9 +3487,283 @@ No warnings
 | `-xlit <table>` | load only this table |
 | `-xdt` | measure the data transfer volume per query |
 | `-xve`, `-xse` | print or store EXPLAIN output per query |
+| `-xrw <s>` | seconds the benchmarker waits for the DBMS after a broken connection (default 300) |
 | `-ne 1,2` | parallel query clients, each running the full query stream in one pod; `-nbp` and `-nbt` (split of one client over pods and threads in other benchmarks) are refused |
 
 Multi-tenancy (`-mtn`) is not supported for SSB.
+
+You maybe want to adjust some of the parameters that are set in the file: `python ssb.py -h`
+
+```bash
+usage: ssb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
+              [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
+              [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
+              [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT] [-et EXPERIMENT_TIMEOUT]
+              [-lt LOADING_TIMEOUT] [-lit LOADING_IDLE_TIMEOUT]
+              [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+              [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
+              [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
+              [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR] [-t TIMEOUT]
+              [-lr LIMIT_RAM] [-lc LIMIT_CPU] [-rr REQUEST_RAM]
+              [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
+              [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
+              [-rss REQUEST_STORAGE_SIZE] [-rsr] [-rsrp]
+              [-rnn [REQUEST_NODE_NAME]] [-rnl [REQUEST_NODE_LOADING]]
+              [-rnb [REQUEST_NODE_BENCHMARKING]] [-rnp [REQUEST_NODE_POOLING]]
+              [-rnw [REQUEST_NODE_WORKER]] [-mtn MULTI_TENANT_NUM]
+              [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [--set SETS]
+              [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...]]
+              [-xsv {normal,flat}] [-xdim {replicated,distributed}]
+              [-xqv {spec,random}] [-xlit LIMIT_IMPORT_TABLE] [-xdt]
+              [-xqr NUM_RUN] [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis]
+              [-xrcp] [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xdfe] [-xve]
+              [-xse] [-xrw RECONNECT_WAIT]
+              {profiling,run,start,load,empty,summary}
+
+Run the Star Schema Benchmark (SSB) queries against a DBMS in Kubernetes. Data
+is generated on a shared distributed filesystem and loaded in parallel. Star
+schema or flat table, queries with the constants of the specification or
+random parameters. Supports optional index, constraint, and statistics
+creation; multi-stream query ordering.
+
+positional arguments:
+  {profiling,run,start,load,empty,summary}
+                        experiment phase: profile import, run queries, start
+                        SUT only, load data, empty tables, or summarize
+                        results
+
+options:
+  -h, --help            show this help message and exit
+  -aws, --aws           pin components to AWS EKS node groups
+  -db, --debug          enable debug logging
+  -sl, --skip-loading   skip data loading and start benchmarking immediately
+  -ss, --skip-shutdown  keep SUT pods running after the experiment finishes;
+                        same as --keep-sut yes
+  -ks {auto,yes,no}, --keep-sut {auto,yes,no}
+                        keep the SUT of each configuration's last repetition
+                        running at the end: auto (default) keeps it in modes
+                        load and start and stops it otherwise; yes keeps it,
+                        no stops it. A kept SUT that another configuration
+                        waits for (-ms/-mse) is stopped
+  -xld {durable,relaxed,unsafe}, --load-durability {durable,relaxed,unsafe}
+                        durability of the DBMS during the load only
+                        (afterwards the configured state of template and --set
+                        is restored): durable makes the load crash-safe (e.g.
+                        PostgreSQL synchronous_commit/fsync on, MySQL
+                        innodb_flush_log_at_trx_commit=1); relaxed (default)
+                        commits without flushing and skips checks (e.g.
+                        PostgreSQL synchronous_commit=off, MySQL
+                        innodb_flush_log_at_trx_commit); unsafe uses the
+                        strongest lever of the DBMS (e.g. MySQL redo log off,
+                        PostgreSQL fsync=off), a crash during the load can
+                        lose data. Runs the scripts durability-<level>.* and
+                        restoredurability-<level>.* the DBMS folder has
+  -ar, --activate-reset
+                        activate configured reset scripts (e.g.
+                        CHECKPOINT/VACUUM) when set on a benchmarker entry;
+                        off by default
+  -cx CONTEXT, --context CONTEXT
+                        kubectl context to use (default: current context)
+  -e EXPERIMENT, --experiment EXPERIMENT
+                        resume an existing experiment by its code
+  -m, --monitoring      enable Prometheus monitoring for the SUT
+  -ma, --monitoring-app
+                        enable application-level metrics collection
+  -mc, --monitoring-cluster
+                        enable node-level monitoring for the entire cluster
+  -mm MONITORING_METRICS, --monitoring-metrics MONITORING_METRICS
+                        switch single cluster-wide hardware metrics of
+                        cluster.config on or off for this experiment,
+                        overriding their 'active' flag, e.g.
+                        total_gpu_util=on,total_network_rx=off; needs -m or
+                        -mc
+  -ms MAX_SUT, --max-sut MAX_SUT
+                        maximum number of DBMS configurations to run in
+                        parallel cluster-wide (default: no limit)
+  -mse MAX_SUT_EXPERIMENT, --max-sut-experiment MAX_SUT_EXPERIMENT
+                        maximum number of DBMS configurations in this
+                        experiment to run in parallel (default: no limit)
+  -et EXPERIMENT_TIMEOUT, --experiment-timeout EXPERIMENT_TIMEOUT
+                        maximum wall-clock duration of the experiment in
+                        minutes; when exceeded, the experiment is stopped and
+                        all its components are removed from the cluster
+                        (default: no limit)
+  -lt LOADING_TIMEOUT, --loading-timeout LOADING_TIMEOUT
+                        maximum loading duration per configuration in minutes;
+                        captures diagnostics and removes the experiment when
+                        exceeded (default: no limit)
+  -lit LOADING_IDLE_TIMEOUT, --loading-idle-timeout LOADING_IDLE_TIMEOUT
+                        minutes the SUT and loading pods of a configuration
+                        may stay idle (almost no CPU) before its loading is
+                        aborted; needs -m or -mc, 0 turns the check off
+                        (default: 15)
+  -nc NUM_CONFIG, --num-config NUM_CONFIG
+                        number of experiment repetitions per configuration
+  -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
+                        comma-separated list of parallel client counts to
+                        sweep
+  -nw NUM_WORKER, --num-worker NUM_WORKER
+                        number of worker nodes for distributed DBMS
+  -nwr NUM_WORKER_REPLICAS, --num-worker-replicas NUM_WORKER_REPLICAS
+                        number of replicas per worker node
+  -nws NUM_WORKER_SHARDS, --num-worker-shards NUM_WORKER_SHARDS
+                        number of shards per worker node
+  -xddl DDL_PARAMETERS, --ddl-parameter DDL_PARAMETERS
+                        DDL parameter KEY=VALUE filled into the schema scripts
+                        of every DBMS whose folder declares KEY in ddl-
+                        parameters.config (repeatable); a comma list KEY=V1,V2
+                        sweeps it, one configuration per value (several swept
+                        keys: one per combination)
+  -nlp NUM_LOADING_PODS, --num-loading-pods NUM_LOADING_PODS
+                        comma-separated list of total loader pod counts
+  -nlt NUM_LOADING_THREADS, --num-loading-threads NUM_LOADING_THREADS
+                        comma-separated list of total loader threads (split
+                        across pods)
+  -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
+                        scaling factor controlling dataset size
+  -t TIMEOUT, --timeout TIMEOUT
+                        per-query timeout in seconds
+  -lr LIMIT_RAM, --limit-ram LIMIT_RAM
+                        RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
+                        no limit); comma-separated to sweep several settings
+                        (e.g. 32Gi,64Gi), one configuration per entry
+  -lc LIMIT_CPU, --limit-cpu LIMIT_CPU
+                        CPU limit for the SUT and worker pods (e.g. 4; 0 = no
+                        limit); comma-separated to sweep, must then match the
+                        length of any other swept resource list
+  -rr REQUEST_RAM, --request-ram REQUEST_RAM
+                        RAM request for the SUT and worker pods (e.g. 16Gi);
+                        comma-separated to sweep several settings (e.g.
+                        32Gi,64Gi), one configuration per entry
+  -rc REQUEST_CPU, --request-cpu REQUEST_CPU
+                        CPU request for the SUT and worker pods (e.g. 4);
+                        comma-separated to sweep, must then match the length
+                        of any other swept resource list
+  -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
+                        require SUT node to carry label cpu=<value>
+  -rg REQUEST_GPU, --request-gpu REQUEST_GPU
+                        number of GPUs to request for the SUT pod
+  -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
+                        require SUT node to carry label gpu=<value>
+  -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE
+                        storage class for the SUT persistent volume ('' or
+                        unset = ephemeral, 'ramdisk' = in-memory; other values
+                        must be declared for the active cluster context, see
+                        cluster config 'storage_classes'); comma-separated to
+                        sweep the class, one configuration per entry and
+                        paired by position with -rc/-lc/-rr/-lr, an empty
+                        entry meaning ephemeral
+  -rss REQUEST_STORAGE_SIZE, --request-storage-size REQUEST_STORAGE_SIZE
+                        size of the SUT persistent volume (e.g. 10Gi)
+  -rsr, --request-storage-remove
+                        delete any existing PVC for the SUT before starting
+  -rsrp, --request-storage-remove-per-repetition
+                        delete the PVC of the SUT before every repetition
+                        (-nc), so each repetition loads into a fresh volume;
+                        implies -rsr
+  -rnn [REQUEST_NODE_NAME], --request-node-name [REQUEST_NODE_NAME]
+                        pin the SUT pod to this Kubernetes node
+  -rnl [REQUEST_NODE_LOADING], --request-node-loading [REQUEST_NODE_LOADING]
+                        pin loader pods to this Kubernetes node
+  -rnb [REQUEST_NODE_BENCHMARKING], --request-node-benchmarking [REQUEST_NODE_BENCHMARKING]
+                        pin benchmarker pods to this Kubernetes node
+  -rnp [REQUEST_NODE_POOLING], --request-node-pooling [REQUEST_NODE_POOLING]
+                        pin pooling pods to this Kubernetes node
+  -rnw [REQUEST_NODE_WORKER], --request-node-worker [REQUEST_NODE_WORKER]
+                        pin the worker pods (all StatefulSets of the SUT) to
+                        these Kubernetes nodes, joined by '+' and spread
+                        evenly (e.g. cl-worker37+cl-worker38+cl-worker39);
+                        'sut' stands for the -rnn node; comma-separated to
+                        sweep, one configuration per entry and paired by
+                        position with -rc/-lc/-rr/-lr/-rst
+  -mtn MULTI_TENANT_NUM, --multi-tenant-num MULTI_TENANT_NUM
+                        number of tenants for multi-tenant experiments
+  -mtb MULTI_TENANT_BY, --multi-tenant-by MULTI_TENANT_BY
+                        tenancy granularity: schema, database, or container
+  -mtv, --multi-tenant-volume
+                        allocate a separate persistent volume per tenant
+  -rp, --report         also write a tiered Markdown summary report
+                        (report/index.md + detail files) to the result folder
+  --set SETS            override a deployment parameter, e.g.
+                        deployment[bexhoma-deployment-
+                        postgres].container[dbms].max_worker_processes=128;
+                        the name in deployment[...] is metadata.name of the
+                        Deployment in the DBMS template (PostgreSQL -c
+                        key=value, MySQL/MariaDB --key=value, chosen by the
+                        template) or an environment variable via
+                        ...container[dbms].env.NAME=VALUE; an emptyDir volume
+                        of the SUT via
+                        deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
+                        .medium=Memory (empty: node disk)
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...]
+                        one or more DBMS engines to test (default: PostgreSQL,
+                        MonetDB, ClickHouse)
+  -xsv {normal,flat}, --xschema-variant {normal,flat}
+                        normal: star schema (4 dimensions + lineorder); flat:
+                        one denormalized table lineorder_flat, generated as
+                        flat files
+  -xdim {replicated,distributed}, --xdimensions {replicated,distributed}
+                        star schema on a multi-node DBMS (ClickHouseCluster,
+                        Citus): replicated = a full copy of each dimension on
+                        every node (Citus: reference tables), joins run
+                        locally per shard; distributed = dimensions spread
+                        over the nodes like lineorder, joined across nodes per
+                        query (ignored by single-node DBMS and with -xsv flat)
+  -xqv {spec,random}, --xquery-variant {spec,random}
+                        spec: the 13 queries with the constants of the SSB
+                        specification; random: random parameters that keep the
+                        filter factor of each query
+  -xlit LIMIT_IMPORT_TABLE, --xlimit-import-table LIMIT_IMPORT_TABLE
+                        import only this table (customer, supplier, part,
+                        dates, lineorder or lineorder_flat)
+  -xdt, --xdata-transfer
+                        also measure data transfer volume per query
+  -xqr NUM_RUN, --xnum-query-runs NUM_RUN
+                        number of times to repeat each query
+  -xnls NUM_LOADING_SPLIT, --xnum-loading-split NUM_LOADING_SPLIT
+                        number of parallel loader batches (total loaders ÷
+                        this = batch size)
+  -xii, --xinit-indexes
+                        create indexes after loading
+  -xic, --xinit-constraints
+                        add primary-key and foreign-key constraints after
+                        loading (star schema only)
+  -xis, --xinit-statistics
+                        run ANALYZE after loading
+  -xrcp, --xrecreate-parameter
+                        with -xqv random: draw new random query parameters for
+                        each stream
+  -xrd, --xrecreate-data
+                        generate the raw data again although it exists on the
+                        shared data volume, e.g. to measure the data generator
+                        (-mc); the new files replace the old ones atomically,
+                        so a loader of a parallel configuration keeps reading
+                        complete files
+  -xshq, --xshuffle-queries
+                        shuffle query execution order independently per stream
+  -xaq ACTIVE_QUERIES, --xactive-queries ACTIVE_QUERIES
+                        comma-separated 1-based query numbers to run, e.g.
+                        1,4,7 for Q1.1, Q2.1, Q3.1 (all other queries are set
+                        inactive in the query config uploaded to the cluster;
+                        unset = run all 13 queries)
+  -xdfe, --xduckdb-force-execution
+                        run queries on PostgreSQL tables in pg_duckdb's DuckDB
+                        engine (PgDuckDB only); off by default, so they run in
+                        PostgreSQL's own executor
+  -xve, --xverbose-explain
+                        run and print configured EXPLAIN statements after each
+                        benchmark query (requires an 'explain' key in the DBMS
+                        connection's JDBC config)
+  -xse, --xstore-explain
+                        run configured EXPLAIN statements after the first run
+                        of each benchmark query and store the result in the
+                        protocol (requires an 'explain' key in the DBMS
+                        connection's JDBC config)
+  -xrw RECONNECT_WAIT, --xreconnect-wait RECONNECT_WAIT
+                        seconds the benchmarker waits for the DBMS after a
+                        broken connection before it connects again (0: no
+                        reconnect)
+```
 
 ### Files
 

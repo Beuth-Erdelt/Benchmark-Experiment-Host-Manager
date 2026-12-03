@@ -101,6 +101,7 @@ def _build_prepare_testbed_parameter(spec: dict, tpch_module) -> dict:
     parameter['datatransfer'] = tpch_cfg.get('datatransfer', False)
     parameter['verbose_explain'] = tpch_cfg.get('verbose_explain', False)
     parameter['store_explain'] = tpch_cfg.get('store_explain', False)
+    parameter['reconnect_wait'] = tpch_cfg.get('reconnect_wait', 300)
     active_queries = tpch_cfg.get('active_queries') or []
     parameter['active_queries'] = ",".join(str(query) for query in active_queries)
     parameter['num_refresh_streams'] = tpch_cfg.get('refresh_streams', 0)
@@ -279,6 +280,7 @@ def build_experiment(spec: dict, spec_path: str) -> TpchExperiment:
         DBMSBENCHMARKER_DEV=0,
         DBMSBENCHMARKER_VERBOSE_EXPLAIN=tpch_cfg.get('verbose_explain', False),
         DBMSBENCHMARKER_STORE_EXPLAIN=tpch_cfg.get('store_explain', False),
+        DBMSBENCHMARKER_RECONNECT_WAIT=str(tpch_cfg.get('reconnect_wait', 300)),
     )
 
     num_refresh_streams = tpch_cfg.get('refresh_streams', 0)

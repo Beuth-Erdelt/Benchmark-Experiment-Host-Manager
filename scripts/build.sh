@@ -291,6 +291,36 @@ build_and_push_ssb() {
 
 
 ###########
+build_and_push_clickbench() {
+  local version="$1"
+
+  if [[ -z "$version" ]]; then
+    echo "Usage: build_and_push_clickbench <image_tag>"
+    return 1
+  fi
+
+  (
+    set -e
+    cd images/clickbench/generator
+    _build -f Dockerfile -t "bexhoma/generator_clickbench:$version" .
+    _push "bexhoma/generator_clickbench:$version"
+  ) >"$(_next_log)" 2>&1 &
+  _bg "bexhoma/generator_clickbench:$version"
+
+  # the loaders share loader-common.sh, so their build context is images/clickbench
+  local loader
+  for loader in postgresql clickhouse monetdb mariadb; do
+    (
+      set -e
+      cd images/clickbench
+      _build -f "loader_$loader/Dockerfile" -t "bexhoma/loader_clickbench_$loader:$version" .
+      _push "bexhoma/loader_clickbench_$loader:$version"
+    ) >"$(_next_log)" 2>&1 &
+    _bg "bexhoma/loader_clickbench_$loader:$version"
+  done
+}
+
+###########
 build_and_push_tpch() {
   local version="$1"
 
@@ -607,6 +637,7 @@ build_and_push_tpch "$version"
 build_and_push_tpch_refresh "$version"
 build_and_push_tpcds "$version"
 build_and_push_ssb "$version"
+build_and_push_clickbench "$version"
 build_and_push_monitoring "$version"
 build_and_push_hammerdb "$version"
 build_and_push_ycsb "$version"
@@ -624,6 +655,7 @@ build_and_push_tpch "$version"
 build_and_push_tpch_refresh "$version"
 build_and_push_tpcds "$version"
 build_and_push_ssb "$version"
+build_and_push_clickbench "$version"
 build_and_push_monitoring "$version"
 build_and_push_hammerdb "$version"
 build_and_push_ycsb "$version"

@@ -50,6 +50,7 @@ def main() -> None:
     parser.add_argument('-xaq',   '--xactive-queries', help='comma-separated 1-based query numbers to run, e.g. 3,5,6,7 (all other queries are set inactive in the query config uploaded to the cluster; unset = run all queries as defined in the query config file)', default='', dest='active_queries')
     parser.add_argument('-xve',   '--xverbose-explain', help='run and print configured EXPLAIN statements after each benchmark query (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='verbose_explain')
     parser.add_argument('-xse',   '--xstore-explain', help='run configured EXPLAIN statements after the first run of each benchmark query and store the result in the protocol (requires an \'explain\' key in the DBMS connection\'s JDBC config)', action='store_true', default=False, dest='store_explain')
+    parser.add_argument('-xrw',   '--xreconnect-wait', help='seconds the benchmarker waits for the DBMS after a broken connection before it connects again (0: no reconnect)', type=int, default=300, dest='reconnect_wait')
     # evaluate args
     args = parser.parse_args()
     reason = argument_error('tpcds', args)
@@ -162,6 +163,7 @@ def main() -> None:
         DBMSBENCHMARKER_DEV = debugging,
         DBMSBENCHMARKER_VERBOSE_EXPLAIN = verbose_explain,
         DBMSBENCHMARKER_STORE_EXPLAIN = store_explain,
+        DBMSBENCHMARKER_RECONNECT_WAIT = str(args.reconnect_wait),
     )
     ##############
     ### add configs of dbms to be tested

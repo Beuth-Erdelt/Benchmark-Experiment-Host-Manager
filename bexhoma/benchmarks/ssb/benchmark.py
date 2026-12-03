@@ -217,6 +217,7 @@ class SSB(DBMSBenchmarkerBenchmark):
                 experiment.workload['info'] += "\nEXPLAIN statements are run and printed after each query."
             if store_explain:
                 experiment.workload['info'] += "\nEXPLAIN statements are run and stored in the protocol after the first run of each query."
+            experiment.workload['info'] += self._reconnect_wait_note(args)
         experiment.set_experiment(script='Schema' if schema_variant == 'normal' else 'Schema_flat')
         if experiment.loading_is_active():
             # always a post-load list: its last script reports row counts and sizes

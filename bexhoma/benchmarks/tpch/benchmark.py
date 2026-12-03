@@ -175,6 +175,8 @@ class TPCH(DBMSBenchmarkerBenchmark):
                 experiment.workload['info'] += "\nEXPLAIN statements are run and printed after each query."
             if store_explain:
                 experiment.workload['info'] += "\nEXPLAIN statements are run and stored in the protocol after the first run of each query."
+            if getattr(args, 'reconnect_wait', 300) != 300:
+                experiment.workload['info'] += f"\nAfter a broken connection the benchmarker waits at most {args.reconnect_wait} s for the DBMS."
         experiment.set_experiment(script='Schema')
         if experiment.loading_is_active():
             # always a post-load list: its last script restores the load relaxations

@@ -1,0 +1,15 @@
+-- Benchmark-Experiment-Host-Manager | experiments/clickbench/MariaDBCS
+-- Authors: Patrick K. Erdelt
+-- Copyright (C) 2026 Patrick K. Erdelt
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- See LICENSE for details.
+-- Purpose: Pre-benchmark reset for ClickBench on MariaDB ColumnStore, run before each
+--          benchmarking round with -ar. Steps of the reset contract (docs/DBMS.md):
+--          1 statistics, 2 persist, 3 counters.
+
+-- step 1 (statistics)
+ANALYZE TABLE clickbench.hits;
+
+-- step 2 (persist): n/a - ColumnStore writes loads to its files, no dirty pages to flush
+
+-- step 3 (counters): n/a - the check scripts read no ColumnStore counter

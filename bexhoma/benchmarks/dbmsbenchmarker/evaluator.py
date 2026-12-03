@@ -253,6 +253,29 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                 begin, end = min(begin, windows[phase][0]), max(end, windows[phase][1])
             windows[phase] = (begin, end)
         return windows
+    def get_reconnects(self):
+        """
+        Returns the reconnects of the connections of this benchmark.
+
+        After a run found its connection broken (e.g. the SUT restarted),
+        DBMSBenchmarker connected again before the next query and waited for
+        the DBMS, at most ``-rw`` seconds. The wait is in no query time, only in
+        the time span of the stream. The queries after a reconnect ran against
+        a restarted DBMS. The time of a reconnect is the pod's local time, so it
+        is not given here; the phase places it.
+
+        :return: One row per reconnect: connection, phase, query (``Q19``),
+                 seconds waited, and the error if the DBMS did not come back in
+                 time (empty otherwise); no rows without reconnects.
+        :rtype: pandas.DataFrame
+        """
+        columns = ['connection', 'phase', 'query', 'waited [s]', 'error']
+        rows = []
+        for connection, phase in self.get_connection_phases().items():
+            times = self.evaluation.get_experiment_connection_properties(connection).get('times', {})
+            for record in times.get('total', {}).get(connection, {}).get('reconnects', []):
+                rows.append([connection, phase, f"Q{record['query']}", record['waited_s'], record.get('error', '')])
+        return pd.DataFrame(rows, columns=columns)
     def get_pooled_queries(self):
         """
         Returns the queries the experiment-wide totals are computed over.
@@ -758,7 +781,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         :param workflow_actual: Reconstructed actual workflow dict.
         :param workflow_planned: Planned workflow dict from workload config.
         :param extra: Must contain ``num_errors`` and ``num_warnings``, and
-                      ``num_active_queries``/``missing_queries``/``num_queries_with_explain`` from
+                      ``num_reconnects``/``num_active_queries``/``missing_queries``/``num_queries_with_explain`` from
                       :meth:`~bexhoma.benchmarks.dbmsbenchmarker.benchmark.DBMSBenchmarkerBenchmark._show_extra_sections`.
         """
         if experiment.benchmarking_is_active():
@@ -776,6 +799,15 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             experiment._record_test(
                 passed_warnings,
                 "No SQL warnings" if passed_warnings else "SQL warnings (result mismatch)"
+            )
+            # A broken connection (e.g. the SUT restarted, or the DBMS reset its
+            # backends without a container restart): the queries after a
+            # reconnect ran against a restarted DBMS.
+            num_reconnects = extra.get("num_reconnects", 0)
+            experiment._record_test(
+                num_reconnects == 0,
+                "No reconnects of the benchmarker" if num_reconnects == 0 else
+                f"Reconnects of the benchmarker after broken connections: {num_reconnects}"
             )
             # dbmsbenchmarker only folds a query into Geo Times/Power@Size/Throughput@Size
             # for a connection if every active connection sharing this experiment code

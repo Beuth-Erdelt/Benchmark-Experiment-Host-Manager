@@ -1,0 +1,169 @@
+#Requires -Version 5.1
+# Generates documentation summaries for ClickBench experiments.
+#
+# Runs a parameterised sequence of bexhoma experiments, waits for each to
+# complete, writes logs, and extracts summaries into separate files.
+#
+# Every run uses the resources of upstream ClickBench's reference machine
+# (c6a.4xlarge: 16 vCPU, 32 GiB RAM) and the settings upstream derives from them.
+# Exceptions: MariaDBCS and MonetDB get 128 GiB RAM, at 32 GiB they are OOMKilled
+# (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
+# Each query runs once (-xqr 1, upstream: 3): the runs illustrate, they do not compare.
+# CedarDB runs ClickBench in test-docs-cedardb.sh (results are kept internal).
+#
+# Author: Patrick K. Erdelt
+# Copyright (C) 2026 Patrick K. Erdelt
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# See LICENSE for details.
+
+
+. .\scripts\testfunctions.ps1
+
+
+
+
+###########################################
+############### ClickBench ################
+###########################################
+
+
+#### ClickBench ClickHouse (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms ClickHouse              <# DBMS under test #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rss 100Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_clickhouse.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench ClickHouse"
+
+
+#### ClickBench MonetDB (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms MonetDB                 <# DBMS under test #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 128Gi                     <# RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q29 with that) #> `
+  -rr 128Gi                     <# RAM requested for the SUT container #> `
+  -rss 150Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_monetdb.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench MonetDB"
+
+
+#### ClickBench MariaDB ColumnStore (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms MariaDBCS               <# DBMS under test #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 128Gi                     <# RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q18 with that) #> `
+  -rr 128Gi                     <# RAM requested for the SUT container #> `
+  -rss 100Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_mariadbcs.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench MariaDBCS"
+
+
+#### ClickBench PgDuckDB (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms PgDuckDB                <# DBMS under test #> `
+  -xis                          <# VACUUM ANALYZE after data load (as upstream) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rss 200Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on <# queries run in DuckDB's engine (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.max_memory=8GB <# DuckDB memory, a quarter of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].shared_buffers=8GB <# a quarter of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].effective_cache_size=24GB <# three quarters of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_worker_processes=31 <# threads + 15 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers=16 <# threads (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers_per_gather=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_maintenance_workers=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].work_mem=64MB <# per-operation sort/hash memory (as upstream) #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_pgduckdb.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench PgDuckDB"
+
+
+#### ClickBench PostgreSQL (Example-ClickBench.md), row-store baseline
+bexhoma clickbench `
+  -dbms PostgreSQL              <# DBMS under test #> `
+  -xis                          <# VACUUM ANALYZE after data load (as upstream) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -rss 200Gi                    <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=8GB <# a quarter of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=24GB <# three quarters of the RAM (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=31 <# threads + 15 (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=16 <# threads (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_maintenance_workers=8 <# threads / 2 (as upstream) #> `
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=64MB <# per-operation sort/hash memory (as upstream) #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_postgresql.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench PostgreSQL"
+
+
+###########################################
+############## Clean Folder ###############
+###########################################
+
+
+Write-ExperimentTotal
+Invoke-CleanLogs

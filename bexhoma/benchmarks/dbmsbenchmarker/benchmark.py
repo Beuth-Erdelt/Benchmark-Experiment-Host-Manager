@@ -72,6 +72,19 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         super().__init__(name=name, SF=SF)
         self._completion: pd.DataFrame | None = None
 
+    @staticmethod
+    def _reconnect_wait_note(args) -> str:
+        """Sentence for the workload description if ``-xrw`` differs from its default.
+
+        :param args: Parsed command line; entry scripts without ``-xrw`` have no ``reconnect_wait``.
+        :return: The sentence with a leading newline, or ``''`` for the default of 300 s.
+        :rtype: str
+        """
+        reconnect_wait = getattr(args, 'reconnect_wait', 300)
+        if reconnect_wait == 300:
+            return ''
+        return f"\nAfter a broken connection the benchmarker waits at most {reconnect_wait} s for the DBMS."
+
     def _query_completion(self) -> pd.DataFrame:
         """
         Return which active query each connection completed, computed once
@@ -258,7 +271,48 @@ class DBMSBenchmarkerBenchmark(Benchmark):
                     phase=str(phase), text="queries failed: " + "; ".join(failed),
                     see="[benchmarking.md](benchmarking.md)'s Query Completion per Phase and Errors",
                 ))
+        return events + self._reconnect_events()
+
+    def _reconnect_events(self) -> list[failure_timeline.FailureEvent]:
+        """
+        One failure event per reconnect of a benchmarker pod: its connection
+        broke, and it connected again before the next query (or the DBMS did
+        not come back in time). Placed in the phase's time window.
+
+        :return: Failure events, in phase order.
+        :rtype: list[failure_timeline.FailureEvent]
+        """
+        df = self.evaluator.get_reconnects()
+        events = []
+        for row in df.sort_values('phase', kind='stable').itertuples(index=False):
+            waited = row[3]
+            if row.error:
+                text = f"connection {row.connection} broken, no reconnect before {row.query} within {waited} s"
+            else:
+                text = f"connection {row.connection} broken, reconnected before {row.query} after {waited} s"
+            events.append(failure_timeline.FailureEvent(
+                phase=str(row.phase), text=text, see="[benchmarking.md](benchmarking.md)'s Reconnects"))
         return events
+
+    @staticmethod
+    def _build_reconnects_section(df: pd.DataFrame) -> Section | None:
+        """
+        Build ``### Reconnects (broken connections)``: the reconnects of the
+        benchmarker pods, or ``None`` if there were none.
+
+        :param df: Reconnects, from the evaluator's ``get_reconnects()``.
+        :return: The section, or ``None``.
+        :rtype: Section | None
+        """
+        if df.empty:
+            return None
+        return Section(
+            heading="Reconnects (broken connections)", level=3, dataframe=df.set_index('connection'),
+            lines=["", "A run found its connection broken (e.g. the SUT restarted); before the next query the "
+                       "benchmarker connected again, waiting for the DBMS at most `-rw` seconds. The wait is in no "
+                       "query time, only in the time span of the stream. The queries after a reconnect ran against "
+                       "a restarted DBMS (e.g. with empty caches); compare them with care. `error`: the DBMS did "
+                       "not come back in time, and the following queries tried once without waiting."])
 
     def create_evaluator(self, code: str, path: str, benchmark_run: int):
         """
@@ -366,6 +420,10 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         else:
             errors_section.lines = ["No errors"]
         sections.append(errors_section)
+        df_reconnects = self.evaluator.get_reconnects()
+        reconnects_section = self._build_reconnects_section(df_reconnects)
+        if reconnects_section is not None:
+            sections.append(reconnects_section)
 
         warnings_section = Section(heading="Warnings (result mismatch)", level=3)
         df_warnings = self.evaluator.get_total_warnings(query_titles=True)
@@ -403,6 +461,7 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         extra_context = {
             "num_errors": num_errors,
             "num_warnings": num_warnings,
+            "num_reconnects": len(df_reconnects),
             "num_active_queries": num_active_queries,
             "missing_queries": missing_queries,
             "num_queries_with_explain": num_queries_with_explain,

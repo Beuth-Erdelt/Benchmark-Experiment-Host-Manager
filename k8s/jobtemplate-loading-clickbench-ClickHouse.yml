@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+  name: bexhoma-sensor
+spec:
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+  template:
+    metadata:
+      labels: {app: bexhoma, component: loading, configuration: default, experiment: default, client: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: dockerhub
+      tolerations:
+      initContainers:
+      # downloads hits.tsv.gz once to the shared data volume and unpacks it (images/clickbench/generator)
+      - name: datagenerator
+        image: bexhoma/generator_clickbench:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        env:
+        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-clickhouse-1234567890'}
+        - {name: BEXHOMA_PORT, value: '9091'}
+        - {name: BEXHOMA_CONNECTION, value: 'clickhouse'}
+        - {name: BEXHOMA_EXPERIMENT, value: '1234567890'}
+        - {name: SF, value: '1'}
+        resources:
+          requests: {memory: 256Mi}
+          limits: {memory: 4Gi}
+        volumeMounts:
+        - name: datadir
+          mountPath: "/tmp/clickbench/"
+        - {mountPath: /data, name: benchmark-data-volume}
+      containers:
+      - name: sensor
+        image: bexhoma/loader_clickbench_clickhouse:BEXHOMA_PACKAGE_VERSION
+        imagePullPolicy: Always
+        env:
+        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-clickhouse-1234567890'}
+        - {name: BEXHOMA_PORT, value: '9091'}
+        - {name: BEXHOMA_CONNECTION, value: 'clickhouse'}
+        - {name: BEXHOMA_EXPERIMENT, value: '1234567890'}
+        - {name: SF, value: '1'}
+        resources:
+          requests: {memory: 256Mi}
+          limits: {memory: 4Gi}
+        volumeMounts:
+        - name: datadir
+          mountPath: "/tmp/clickbench/"
+        - {mountPath: /data, name: benchmark-data-volume}
+      restartPolicy: Never
+      volumes:
+      # child index from the generator to the loader
+      - name: datadir
+        emptyDir:
+          medium: Memory
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}
