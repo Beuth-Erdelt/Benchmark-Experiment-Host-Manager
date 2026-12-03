@@ -2688,9 +2688,11 @@ class ExperimentBase():
     def _note_image_pull_waits(self, config: "SutConfiguration") -> None:
         """Record a failed test when a loading pod of an active load waits for its image.
 
-        The load is not aborted (the pull may still succeed), but the wait
-        counts into this repetition's loading times, so they are flagged.
-        Each pod is reported once.
+        The load is not aborted (the pull may still succeed). Loading times are
+        taken inside the containers, so the wait itself is not measured; it only
+        lengthens the loading time (first start to last end over all pods) when
+        it delays this pod while other pods, or this pod's generator, already
+        run. Such loading times are flagged. Each pod is reported once.
 
         :param config: Configuration whose loading pods are checked.
         """
@@ -2708,8 +2710,9 @@ class ExperimentBase():
                 continue
             self._image_pull_waits_seen.add(pod)
             reason = (f"Loading pod {pod} of {config.configuration} waits for its image "
-                      f"({', '.join(sorted(set(reasons)))}); loading times of repetition "
-                      f"{config.num_experiment_to_apply_done + 1} include that wait")
+                      f"({', '.join(sorted(set(reasons)))}); the wait is not measured, but the "
+                      f"loading time of repetition {config.num_experiment_to_apply_done + 1} "
+                      f"includes it if other pods, or this pod's generator, already run")
             print(f"{config.configuration:30s}: {reason}")
             self._record_runtime_failure(reason)
 
