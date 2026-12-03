@@ -32,10 +32,12 @@ from unittest import mock
 import pandas as pd
 
 from bexhoma.benchmarks import registry
-from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, first_and_hot_runs,
+from bexhoma.benchmarks.base import Section
+from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, ClickBench, first_and_hot_runs,
                                                      resolve_indexing_key, resolve_queryfile, runs_totals,
                                                      storage_label)
 from bexhoma.benchmarks.clickbench.experiment import ClickBenchExperiment
+from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DBMSBenchmarkerBenchmark
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.system_descriptors import base_system, compatible_dockers, dialect, load_dockers
 
@@ -225,6 +227,124 @@ class RunsTest(unittest.TestCase):
         totals = runs_totals(first, None)
         self.assertEqual(list(totals.columns), ['queries run 1', 'run 1 sum [s]', 'run 1 geo [s]'])
         self.assertEqual(totals.loc['a', 'run 1 sum [s]'], 5.0)
+
+
+class _FakeEvaluation:
+    """Per-run execution times in ms per query number, one row per connection."""
+
+    def __init__(self, timers: dict):
+        self.timers = timers
+
+    def get_timer(self, number: int, timer: str):
+        assert timer == 'execution'
+        result = self.timers[number]
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+
+class _FakeEvaluator:
+    """Query labels Q1..Qn with titles, and an evaluation with timers."""
+
+    def __init__(self, timers: dict | None, labels: list[str]):
+        self.evaluation = None if timers is None else _FakeEvaluation(timers)
+        self.labels = labels
+
+    def get_total_errors(self, query_titles: bool):
+        columns = [f"{label} title" for label in self.labels] if query_titles else self.labels
+        return pd.DataFrame(columns=columns)
+
+
+def _times(*rows: list[float]) -> pd.DataFrame:
+    """Per-run times in ms, connections ``c1``, ``c2``, ... as rows."""
+    return pd.DataFrame(list(rows), index=[f"c{i + 1}" for i in range(len(rows))])
+
+
+class _FakeExperiment:
+    def __init__(self, active: bool = True):
+        self.active = active
+
+    def benchmarking_is_active(self) -> bool:
+        return self.active
+
+
+class RunsTableTest(unittest.TestCase):
+    """ClickBench.runs_table() and the summary sections built from it."""
+
+    def _bench(self, timers: dict | None, labels: list[str]) -> ClickBench:
+        bench = ClickBench()
+        bench.evaluator = _FakeEvaluator(timers, labels)
+        return bench
+
+    def test_no_evaluation(self):
+        self.assertIsNone(self._bench(None, ['Q1']).runs_table())
+
+    def test_hot_run(self):
+        bench = self._bench({1: _times([1000, 400, 600], [2000, 0, 800]), 2: _times([500, 300, 200], [100, 50, 70])},
+                            ['Q1', 'Q2'])
+        df_first, df_hot = bench.runs_table()
+        self.assertEqual(df_first.index.name, 'Queries')
+        self.assertEqual(list(df_first.index), ['Q1 title', 'Q2 title'])
+        self.assertEqual(list(df_first.columns), ['c1', 'c2'])
+        self.assertEqual(df_first.loc['Q1 title', 'c2'], 2.0)
+        self.assertEqual(df_hot.loc['Q1 title', 'c1'], 0.4)
+        # a failed run 2 leaves no hot run
+        self.assertTrue(math.isnan(df_hot.loc['Q1 title', 'c2']))
+        self.assertEqual(df_hot.loc['Q2 title', 'c2'], 0.05)
+
+    def test_fewer_than_three_runs(self):
+        df_first, df_hot = self._bench({1: _times([1000, 400])}, ['Q1']).runs_table()
+        self.assertEqual(df_first.loc['Q1 title', 'c1'], 1.0)
+        self.assertIsNone(df_hot)
+
+    def test_skips_queries_without_times(self):
+        # a timer that raises, one that is None and one that is empty are left out
+        bench = self._bench({1: KeyError('no timer'), 2: None, 3: pd.DataFrame(), 4: _times([1000, 400, 600])},
+                            ['Q1', 'Q2', 'Q3', 'Q4'])
+        df_first, df_hot = bench.runs_table()
+        self.assertEqual(list(df_first.index), ['Q4 title'])
+        self.assertEqual(list(df_hot.index), ['Q4 title'])
+
+    def test_no_query_with_times(self):
+        self.assertIsNone(self._bench({1: None}, ['Q1']).runs_table())
+
+    def _sections(self, bench: ClickBench, experiment: _FakeExperiment):
+        inherited = ([Section(heading="Errors", level=3)], {'num_errors': 0}, None)
+        with mock.patch.object(DBMSBenchmarkerBenchmark, '_show_extra_sections', return_value=inherited):
+            return bench._show_extra_sections(experiment, pd.DataFrame())
+
+    def test_sections_with_hot_run(self):
+        bench = self._bench({1: _times([1000, 400, 600]), 2: _times([2000, 300, 500])}, ['Q1', 'Q2'])
+        sections, context, explain = self._sections(bench, _FakeExperiment())
+        self.assertEqual([s.heading for s in sections],
+                         ["ClickBench Runs [s]", "ClickBench Runs per Query [s]", "Errors"])
+        self.assertEqual(context, {'num_errors': 0})
+        self.assertIsNone(explain)
+        totals, per_query = sections[0], sections[1]
+        self.assertEqual(len(totals.floatfmt), 7)
+        self.assertIn('hot = smaller of runs 2 and 3', totals.lines[1])
+        self.assertEqual(totals.dataframe.loc['c1', 'run 1 sum [s]'], 3.0)
+        self.assertEqual(totals.dataframe.loc['c1', 'hot sum [s]'], 0.7)
+        self.assertEqual(list(per_query.dataframe.columns), ['c1 run 1', 'c1 hot'])
+        self.assertEqual(per_query.dataframe.loc['Q2 title', 'c1 hot'], 0.3)
+
+    def test_sections_without_hot_run(self):
+        bench = self._bench({1: _times([1000], [500])}, ['Q1'])
+        sections, _, _ = self._sections(bench, _FakeExperiment())
+        totals, per_query = sections[0], sections[1]
+        self.assertEqual(len(totals.floatfmt), 4)
+        self.assertIn('no hot run', totals.lines[1])
+        self.assertNotIn('hot sum [s]', totals.dataframe.columns)
+        self.assertEqual(list(per_query.dataframe.columns), ['c1 run 1', 'c2 run 1'])
+
+    def test_sections_unchanged_without_runs(self):
+        # benchmarking inactive, or no times: only the inherited sections
+        bench = self._bench({1: _times([1000, 400, 600])}, ['Q1'])
+        sections, _, _ = self._sections(bench, _FakeExperiment(active=False))
+        self.assertEqual([s.heading for s in sections], ["Errors"])
+        bench = self._bench(None, ['Q1'])
+        sections, _, _ = self._sections(bench, _FakeExperiment())
+        self.assertEqual([s.heading for s in sections], ["Errors"])
 
 
 class EntryScriptTest(unittest.TestCase):

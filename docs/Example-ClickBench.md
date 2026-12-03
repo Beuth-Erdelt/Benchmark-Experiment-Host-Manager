@@ -66,6 +66,238 @@ At the end of a benchmark you will see a summary like
 ```markdown
 ## Show Summary
 
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 697s 
+* Code: 1796299246
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.4.
+  * Experiment is limited to DBMS ['ClickHouse'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 100Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+
+### Connections
+* clickhouse-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1080015
+  * datadisk:46872
+  * volume_size:1.8T
+  * volume_used:1.1T
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796299246
+
+### Ingestion
+* ClickHouse-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhouse-1-1796299246-559b8f99dc-sm68h: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS ClickHouse-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouse-1-1 |                1 |    1 |      453.00 |           1.00 |            7.00 |        188.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                7.95 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         24 |            0.12 |            31533.44 |           6450.00 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         24 |            0.12 |            31533.44 |           6450.00 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-----------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| clickhouse-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:---------------------|----------------:|----------------:|----------------:|
+| clickhouse-1-1-1-1-1 |              43 |          11.040 |           0.114 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   clickhouse-1-1-1-1-1 run 1 |
+|:---------------------|-----------------------------:|
+| Q1 (ClickBench Q0)   |                        0.044 |
+| Q2 (ClickBench Q1)   |                        0.006 |
+| Q3 (ClickBench Q2)   |                        0.033 |
+| Q4 (ClickBench Q3)   |                        0.043 |
+| Q5 (ClickBench Q4)   |                        0.251 |
+| Q6 (ClickBench Q5)   |                        0.214 |
+| Q7 (ClickBench Q6)   |                        0.020 |
+| Q8 (ClickBench Q7)   |                        0.018 |
+| Q9 (ClickBench Q8)   |                        0.298 |
+| Q10 (ClickBench Q9)  |                        0.358 |
+| Q11 (ClickBench Q10) |                        0.112 |
+| Q12 (ClickBench Q11) |                        0.118 |
+| Q13 (ClickBench Q12) |                        0.214 |
+| Q14 (ClickBench Q13) |                        0.267 |
+| Q15 (ClickBench Q14) |                        0.230 |
+| Q16 (ClickBench Q15) |                        0.134 |
+| Q17 (ClickBench Q16) |                        0.474 |
+| Q18 (ClickBench Q17) |                        0.178 |
+| Q19 (ClickBench Q18) |                        0.929 |
+| Q20 (ClickBench Q19) |                        0.016 |
+| Q21 (ClickBench Q20) |                        0.522 |
+| Q22 (ClickBench Q21) |                        0.416 |
+| Q23 (ClickBench Q22) |                        0.669 |
+| Q24 (ClickBench Q23) |                        0.225 |
+| Q25 (ClickBench Q24) |                        0.031 |
+| Q26 (ClickBench Q25) |                        0.092 |
+| Q27 (ClickBench Q26) |                        0.030 |
+| Q28 (ClickBench Q27) |                        0.061 |
+| Q29 (ClickBench Q28) |                        1.039 |
+| Q30 (ClickBench Q29) |                        0.035 |
+| Q31 (ClickBench Q30) |                        0.149 |
+| Q32 (ClickBench Q31) |                        0.220 |
+| Q33 (ClickBench Q32) |                        0.899 |
+| Q34 (ClickBench Q33) |                        1.145 |
+| Q35 (ClickBench Q34) |                        1.037 |
+| Q36 (ClickBench Q35) |                        0.278 |
+| Q37 (ClickBench Q36) |                        0.037 |
+| Q38 (ClickBench Q37) |                        0.037 |
+| Q39 (ClickBench Q38) |                        0.029 |
+| Q40 (ClickBench Q39) |                        0.078 |
+| Q41 (ClickBench Q40) |                        0.021 |
+| Q42 (ClickBench Q41) |                        0.016 |
+| Q43 (ClickBench Q42) |                        0.019 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   clickhouse-1-1-1-1-1 |
+|:---------------------|-----------------------:|
+| Q1 (ClickBench Q0)   |                  44.32 |
+| Q2 (ClickBench Q1)   |                   6.17 |
+| Q3 (ClickBench Q2)   |                  33.28 |
+| Q4 (ClickBench Q3)   |                  43.32 |
+| Q5 (ClickBench Q4)   |                 250.58 |
+| Q6 (ClickBench Q5)   |                 214.27 |
+| Q7 (ClickBench Q6)   |                  20.24 |
+| Q8 (ClickBench Q7)   |                  18.48 |
+| Q9 (ClickBench Q8)   |                 297.52 |
+| Q10 (ClickBench Q9)  |                 357.72 |
+| Q11 (ClickBench Q10) |                 112.14 |
+| Q12 (ClickBench Q11) |                 117.51 |
+| Q13 (ClickBench Q12) |                 213.59 |
+| Q14 (ClickBench Q13) |                 266.82 |
+| Q15 (ClickBench Q14) |                 230.49 |
+| Q16 (ClickBench Q15) |                 133.92 |
+| Q17 (ClickBench Q16) |                 473.78 |
+| Q18 (ClickBench Q17) |                 177.84 |
+| Q19 (ClickBench Q18) |                 928.98 |
+| Q20 (ClickBench Q19) |                  16.47 |
+| Q21 (ClickBench Q20) |                 521.55 |
+| Q22 (ClickBench Q21) |                 415.66 |
+| Q23 (ClickBench Q22) |                 668.54 |
+| Q24 (ClickBench Q23) |                 225.15 |
+| Q25 (ClickBench Q24) |                  30.69 |
+| Q26 (ClickBench Q25) |                  91.56 |
+| Q27 (ClickBench Q26) |                  30.09 |
+| Q28 (ClickBench Q27) |                  61.07 |
+| Q29 (ClickBench Q28) |                1038.77 |
+| Q30 (ClickBench Q29) |                  34.55 |
+| Q31 (ClickBench Q30) |                 148.60 |
+| Q32 (ClickBench Q31) |                 219.70 |
+| Q33 (ClickBench Q32) |                 898.89 |
+| Q34 (ClickBench Q33) |                1144.77 |
+| Q35 (ClickBench Q34) |                1037.26 |
+| Q36 (ClickBench Q35) |                 278.28 |
+| Q37 (ClickBench Q36) |                  37.12 |
+| Q38 (ClickBench Q37) |                  36.63 |
+| Q39 (ClickBench Q38) |                  29.46 |
+| Q40 (ClickBench Q39) |                  78.07 |
+| Q41 (ClickBench Q40) |                  20.77 |
+| Q42 (ClickBench Q41) |                  16.35 |
+| Q43 (ClickBench Q42) |                  18.98 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -88,6 +320,236 @@ bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 18
 ```markdown
 ## Show Summary
 
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 3408s 
+* Code: 1796304563
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.4.
+  * Experiment is limited to DBMS ['MonetDB'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 150Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 128Gi RAM. CPU limit is 16. RAM limit is 128Gi.
+
+### Connections
+* monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1077915
+  * datadisk:50687
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:128Gi
+  * limits_cpu:16
+  * limits_memory:128Gi
+  * resources_total: 16.0 CPU, 128.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 128.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796304563
+
+### Ingestion
+* MonetDB-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-monetdb-1-1796304563-7f66dc5fd8-47vbv: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS MonetDB-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS MonetDB-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| MonetDB-1-1 |                1 |    1 |     2948.00 |           1.00 |            8.00 |       2768.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                1.22 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |        259 |            1.77 |             2034.48 |            597.68 |          -1 |
+
+#### Per Phase
+
+| DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |        259 |            1.77 |             2034.48 |            597.68 |          -1 |
+
+#### Query Completion per Phase
+
+| phase         |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:--------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| monetdb-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection        |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:------------------|----------------:|----------------:|----------------:|
+| monetdb-1-1-1-1-1 |              43 |         251.497 |           1.769 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   monetdb-1-1-1-1-1 run 1 |
+|:---------------------|--------------------------:|
+| Q1 (ClickBench Q0)   |                     0.053 |
+| Q2 (ClickBench Q1)   |                     0.149 |
+| Q3 (ClickBench Q2)   |                     0.230 |
+| Q4 (ClickBench Q3)   |                     0.073 |
+| Q5 (ClickBench Q4)   |                     3.927 |
+| Q6 (ClickBench Q5)   |                     4.764 |
+| Q7 (ClickBench Q6)   |                     0.073 |
+| Q8 (ClickBench Q7)   |                     0.420 |
+| Q9 (ClickBench Q8)   |                     3.059 |
+| Q10 (ClickBench Q9)  |                     5.844 |
+| Q11 (ClickBench Q10) |                     0.687 |
+| Q12 (ClickBench Q11) |                     0.736 |
+| Q13 (ClickBench Q12) |                     3.124 |
+| Q14 (ClickBench Q13) |                     5.932 |
+| Q15 (ClickBench Q14) |                     3.113 |
+| Q16 (ClickBench Q15) |                     2.215 |
+| Q17 (ClickBench Q16) |                     8.638 |
+| Q18 (ClickBench Q17) |                     6.801 |
+| Q19 (ClickBench Q18) |                    17.739 |
+| Q20 (ClickBench Q19) |                     0.159 |
+| Q21 (ClickBench Q20) |                     1.423 |
+| Q22 (ClickBench Q21) |                     0.613 |
+| Q23 (ClickBench Q22) |                     0.681 |
+| Q24 (ClickBench Q23) |                    43.788 |
+| Q25 (ClickBench Q24) |                     0.644 |
+| Q26 (ClickBench Q25) |                     0.512 |
+| Q27 (ClickBench Q26) |                     0.450 |
+| Q28 (ClickBench Q27) |                     3.931 |
+| Q29 (ClickBench Q28) |                    24.438 |
+| Q30 (ClickBench Q29) |                    15.698 |
+| Q31 (ClickBench Q30) |                     2.191 |
+| Q32 (ClickBench Q31) |                     2.520 |
+| Q33 (ClickBench Q32) |                    18.194 |
+| Q34 (ClickBench Q33) |                    28.040 |
+| Q35 (ClickBench Q34) |                    24.039 |
+| Q36 (ClickBench Q35) |                     9.468 |
+| Q37 (ClickBench Q36) |                     0.881 |
+| Q38 (ClickBench Q37) |                     0.698 |
+| Q39 (ClickBench Q38) |                     0.868 |
+| Q40 (ClickBench Q39) |                     1.837 |
+| Q41 (ClickBench Q40) |                     1.054 |
+| Q42 (ClickBench Q41) |                     0.969 |
+| Q43 (ClickBench Q42) |                     0.824 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   monetdb-1-1-1-1-1 |
+|:---------------------|--------------------:|
+| Q1 (ClickBench Q0)   |               53.28 |
+| Q2 (ClickBench Q1)   |              148.87 |
+| Q3 (ClickBench Q2)   |              230.29 |
+| Q4 (ClickBench Q3)   |               73.29 |
+| Q5 (ClickBench Q4)   |             3927.37 |
+| Q6 (ClickBench Q5)   |             4763.97 |
+| Q7 (ClickBench Q6)   |               73.41 |
+| Q8 (ClickBench Q7)   |              419.54 |
+| Q9 (ClickBench Q8)   |             3058.54 |
+| Q10 (ClickBench Q9)  |             5843.63 |
+| Q11 (ClickBench Q10) |              687.05 |
+| Q12 (ClickBench Q11) |              736.05 |
+| Q13 (ClickBench Q12) |             3123.95 |
+| Q14 (ClickBench Q13) |             5932.26 |
+| Q15 (ClickBench Q14) |             3112.57 |
+| Q16 (ClickBench Q15) |             2215.37 |
+| Q17 (ClickBench Q16) |             8638.25 |
+| Q18 (ClickBench Q17) |             6800.76 |
+| Q19 (ClickBench Q18) |            17738.51 |
+| Q20 (ClickBench Q19) |              158.87 |
+| Q21 (ClickBench Q20) |             1422.87 |
+| Q22 (ClickBench Q21) |              612.87 |
+| Q23 (ClickBench Q22) |              681.41 |
+| Q24 (ClickBench Q23) |            43787.77 |
+| Q25 (ClickBench Q24) |              643.85 |
+| Q26 (ClickBench Q25) |              511.97 |
+| Q27 (ClickBench Q26) |              450.25 |
+| Q28 (ClickBench Q27) |             3931.16 |
+| Q29 (ClickBench Q28) |            24438.46 |
+| Q30 (ClickBench Q29) |            15698.38 |
+| Q31 (ClickBench Q30) |             2191.11 |
+| Q32 (ClickBench Q31) |             2520.20 |
+| Q33 (ClickBench Q32) |            18193.96 |
+| Q34 (ClickBench Q33) |            28039.70 |
+| Q35 (ClickBench Q34) |            24038.61 |
+| Q36 (ClickBench Q35) |             9467.91 |
+| Q37 (ClickBench Q36) |              881.13 |
+| Q38 (ClickBench Q37) |              697.83 |
+| Q39 (ClickBench Q38) |              868.15 |
+| Q40 (ClickBench Q39) |             1837.04 |
+| Q41 (ClickBench Q40) |             1054.27 |
+| Q42 (ClickBench Q41) |              968.52 |
+| Q43 (ClickBench Q42) |              823.96 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -104,6 +566,237 @@ bexhoma clickbench -dbms MariaDBCS -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 
 ```markdown
 ## Show Summary
 
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 3632s 
+* Code: 1796299308
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.4.
+  * Experiment is limited to DBMS ['MariaDBCS'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 100Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 16 CPU and 128Gi RAM. CPU limit is 16. RAM limit is 128Gi.
+
+### Connections
+* mariadbcs-1-1-1-1-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1252419
+  * datadisk:18037
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin']
+  * requests_cpu:16
+  * requests_memory:128Gi
+  * limits_cpu:16
+  * limits_memory:128Gi
+  * resources_total: 16.0 CPU, 128.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 128.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796299308
+
+### Ingestion
+* MariaDBCS-1: 1 of 1 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-mariadbcs-1-1796299308-6455ff8c8b-nnrvj: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS MariaDBCS-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS MariaDBCS-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| MariaDBCS-1-1 |                1 |    1 |     2124.00 |           3.00 |            0.00 |       2117.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |                1.69 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| mariadbcs-1-1-1-1-1 | mariadbcs-1-1-1 | mariadbcs-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1334 |            7.76 |              464.63 |            116.04 |          -1 |
+
+#### Per Phase
+
+| DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| mariadbcs-1-1-1 | mariadbcs-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1334 |            7.76 |              464.63 |            116.04 |          -1 |
+
+#### Query Completion per Phase
+
+| phase           |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:----------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| mariadbcs-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection          |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:--------------------|----------------:|----------------:|----------------:|
+| mariadbcs-1-1-1-1-1 |              43 |        1328.013 |           7.748 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   mariadbcs-1-1-1-1-1 run 1 |
+|:---------------------|----------------------------:|
+| Q1 (ClickBench Q0)   |                       0.875 |
+| Q2 (ClickBench Q1)   |                       0.321 |
+| Q3 (ClickBench Q2)   |                       1.036 |
+| Q4 (ClickBench Q3)   |                       0.908 |
+| Q5 (ClickBench Q4)   |                       2.809 |
+| Q6 (ClickBench Q5)   |                       3.257 |
+| Q7 (ClickBench Q6)   |                       0.762 |
+| Q8 (ClickBench Q7)   |                       0.369 |
+| Q9 (ClickBench Q8)   |                       6.638 |
+| Q10 (ClickBench Q9)  |                      31.340 |
+| Q11 (ClickBench Q10) |                      10.982 |
+| Q12 (ClickBench Q11) |                      12.512 |
+| Q13 (ClickBench Q12) |                      72.212 |
+| Q14 (ClickBench Q13) |                      73.731 |
+| Q15 (ClickBench Q14) |                      80.023 |
+| Q16 (ClickBench Q15) |                       4.428 |
+| Q17 (ClickBench Q16) |                       8.998 |
+| Q18 (ClickBench Q17) |                       3.997 |
+| Q19 (ClickBench Q18) |                      20.288 |
+| Q20 (ClickBench Q19) |                       0.540 |
+| Q21 (ClickBench Q20) |                      17.905 |
+| Q22 (ClickBench Q21) |                      78.150 |
+| Q23 (ClickBench Q22) |                      48.423 |
+| Q24 (ClickBench Q23) |                     152.916 |
+| Q25 (ClickBench Q24) |                      77.306 |
+| Q26 (ClickBench Q25) |                      72.597 |
+| Q27 (ClickBench Q26) |                      67.859 |
+| Q28 (ClickBench Q27) |                      22.460 |
+| Q29 (ClickBench Q28) |                     175.843 |
+| Q30 (ClickBench Q29) |                      60.736 |
+| Q31 (ClickBench Q30) |                      68.313 |
+| Q32 (ClickBench Q31) |                      79.572 |
+| Q33 (ClickBench Q32) |                      26.768 |
+| Q34 (ClickBench Q33) |                      15.226 |
+| Q35 (ClickBench Q34) |                      13.439 |
+| Q36 (ClickBench Q35) |                       4.458 |
+| Q37 (ClickBench Q36) |                       1.655 |
+| Q38 (ClickBench Q37) |                       6.112 |
+| Q39 (ClickBench Q38) |                       0.278 |
+| Q40 (ClickBench Q39) |                       0.998 |
+| Q41 (ClickBench Q40) |                       0.355 |
+| Q42 (ClickBench Q41) |                       0.278 |
+| Q43 (ClickBench Q42) |                       0.341 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   mariadbcs-1-1-1-1-1 |
+|:---------------------|----------------------:|
+| Q1 (ClickBench Q0)   |                875.41 |
+| Q2 (ClickBench Q1)   |                321.42 |
+| Q3 (ClickBench Q2)   |               1035.81 |
+| Q4 (ClickBench Q3)   |                907.85 |
+| Q5 (ClickBench Q4)   |               2808.56 |
+| Q6 (ClickBench Q5)   |               3257.35 |
+| Q7 (ClickBench Q6)   |                762.11 |
+| Q8 (ClickBench Q7)   |                369.01 |
+| Q9 (ClickBench Q8)   |               6638.41 |
+| Q10 (ClickBench Q9)  |              31339.53 |
+| Q11 (ClickBench Q10) |              10982.11 |
+| Q12 (ClickBench Q11) |              12512.31 |
+| Q13 (ClickBench Q12) |              72211.91 |
+| Q14 (ClickBench Q13) |              73730.61 |
+| Q15 (ClickBench Q14) |              80022.68 |
+| Q16 (ClickBench Q15) |               4428.15 |
+| Q17 (ClickBench Q16) |               8998.12 |
+| Q18 (ClickBench Q17) |               3996.57 |
+| Q19 (ClickBench Q18) |              20287.80 |
+| Q20 (ClickBench Q19) |                540.00 |
+| Q21 (ClickBench Q20) |              17904.94 |
+| Q22 (ClickBench Q21) |              78149.61 |
+| Q23 (ClickBench Q22) |              48423.46 |
+| Q24 (ClickBench Q23) |             152915.66 |
+| Q25 (ClickBench Q24) |              77305.69 |
+| Q26 (ClickBench Q25) |              72597.11 |
+| Q27 (ClickBench Q26) |              67859.19 |
+| Q28 (ClickBench Q27) |              22460.41 |
+| Q29 (ClickBench Q28) |             175842.60 |
+| Q30 (ClickBench Q29) |              60736.09 |
+| Q31 (ClickBench Q30) |              68312.90 |
+| Q32 (ClickBench Q31) |              79572.43 |
+| Q33 (ClickBench Q32) |              26767.77 |
+| Q34 (ClickBench Q33) |              15225.83 |
+| Q35 (ClickBench Q34) |              13438.63 |
+| Q36 (ClickBench Q35) |               4458.00 |
+| Q37 (ClickBench Q36) |               1654.70 |
+| Q38 (ClickBench Q37) |               6111.63 |
+| Q39 (ClickBench Q38) |                278.04 |
+| Q40 (ClickBench Q39) |                998.43 |
+| Q41 (ClickBench Q40) |                354.56 |
+| Q42 (ClickBench Q41) |                278.47 |
+| Q43 (ClickBench Q42) |                341.26 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -131,6 +824,241 @@ bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1
 ```markdown
 ## Show Summary
 
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 4572s 
+* Code: 1796299339
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Import sets statistics recomputation after loading.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.4.
+  * Experiment is limited to DBMS ['PgDuckDB'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 200Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'duckdb.force_execution', 'target': 'container'}, 'on'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'duckdb.max_memory', 'target': 'container'}, '8GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '8GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '24GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '31'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '16'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '8'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'max_parallel_maintenance_workers', 'target': 'container'}, '8'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-pg-duck', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '64MB')].
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+
+### Connections
+* pgduckdb-1-1-1-1-1 uses docker image pgduckdb/pgduckdb:18-v1.1.1
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1237812
+  * datadisk:99906
+  * volume_size:1.8T
+  * volume_used:1.2T
+  * cpu_list:0-223
+  * args:['-c', 'shared_preload_libraries=pg_duckdb', '-c', 'max_connections=640', '-c', 'max_worker_processes=31', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=8', '-c', 'shared_buffers=8GB', '-c', 'effective_cache_size=24GB', '-c', 'work_mem=64MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'duckdb.force_execution=on', '-c', 'duckdb.max_memory=8GB']
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796299339
+
+### Ingestion
+* PgDuckDB-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS PgDuckDB-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS PgDuckDB-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS         |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:-------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PgDuckDB-1-1 |                1 |    1 |     1343.00 |           3.00 |            7.00 |        512.00 |          587.00 |              4 |         0 |             | None           |             0 | False         |                2.68 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| pgduckdb-1-1-1-1-1 | pgduckdb-1-1-1 | pgduckdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+
+#### Per Phase
+
+| DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| pgduckdb-1-1-1 | pgduckdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+
+#### Query Completion per Phase
+
+| phase          |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:---------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| pgduckdb-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection         |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:-------------------|----------------:|----------------:|----------------:|
+| pgduckdb-1-1-1-1-1 |              43 |        2967.761 |          67.885 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   pgduckdb-1-1-1-1-1 run 1 |
+|:---------------------|---------------------------:|
+| Q1 (ClickBench Q0)   |                     79.417 |
+| Q2 (ClickBench Q1)   |                     87.508 |
+| Q3 (ClickBench Q2)   |                     84.208 |
+| Q4 (ClickBench Q3)   |                     77.765 |
+| Q5 (ClickBench Q4)   |                     59.108 |
+| Q6 (ClickBench Q5)   |                     65.744 |
+| Q7 (ClickBench Q6)   |                     66.232 |
+| Q8 (ClickBench Q7)   |                     63.605 |
+| Q9 (ClickBench Q8)   |                     65.279 |
+| Q10 (ClickBench Q9)  |                     65.729 |
+| Q11 (ClickBench Q10) |                     72.374 |
+| Q12 (ClickBench Q11) |                     70.896 |
+| Q13 (ClickBench Q12) |                     70.258 |
+| Q14 (ClickBench Q13) |                     70.014 |
+| Q15 (ClickBench Q14) |                     65.733 |
+| Q16 (ClickBench Q15) |                     62.530 |
+| Q17 (ClickBench Q16) |                     64.795 |
+| Q18 (ClickBench Q17) |                     67.088 |
+| Q19 (ClickBench Q18) |                     64.654 |
+| Q20 (ClickBench Q19) |                     99.415 |
+| Q21 (ClickBench Q20) |                    104.058 |
+| Q22 (ClickBench Q21) |                     99.622 |
+| Q23 (ClickBench Q22) |                     76.739 |
+| Q24 (ClickBench Q23) |                     94.613 |
+| Q25 (ClickBench Q24) |                     62.443 |
+| Q26 (ClickBench Q25) |                     58.031 |
+| Q27 (ClickBench Q26) |                     57.547 |
+| Q28 (ClickBench Q27) |                     58.036 |
+| Q29 (ClickBench Q28) |                     64.592 |
+| Q30 (ClickBench Q29) |                     57.689 |
+| Q31 (ClickBench Q30) |                     56.866 |
+| Q32 (ClickBench Q31) |                     56.490 |
+| Q33 (ClickBench Q32) |                     57.572 |
+| Q34 (ClickBench Q33) |                     56.414 |
+| Q35 (ClickBench Q34) |                     56.865 |
+| Q36 (ClickBench Q35) |                     55.769 |
+| Q37 (ClickBench Q36) |                     55.657 |
+| Q38 (ClickBench Q37) |                     56.164 |
+| Q39 (ClickBench Q38) |                     81.947 |
+| Q40 (ClickBench Q39) |                     57.001 |
+| Q41 (ClickBench Q40) |                     82.007 |
+| Q42 (ClickBench Q41) |                     82.460 |
+| Q43 (ClickBench Q42) |                     56.828 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   pgduckdb-1-1-1-1-1 |
+|:---------------------|---------------------:|
+| Q1 (ClickBench Q0)   |             79416.68 |
+| Q2 (ClickBench Q1)   |             87507.99 |
+| Q3 (ClickBench Q2)   |             84208.01 |
+| Q4 (ClickBench Q3)   |             77765.00 |
+| Q5 (ClickBench Q4)   |             59107.87 |
+| Q6 (ClickBench Q5)   |             65744.16 |
+| Q7 (ClickBench Q6)   |             66231.98 |
+| Q8 (ClickBench Q7)   |             63605.16 |
+| Q9 (ClickBench Q8)   |             65279.47 |
+| Q10 (ClickBench Q9)  |             65728.83 |
+| Q11 (ClickBench Q10) |             72373.90 |
+| Q12 (ClickBench Q11) |             70895.75 |
+| Q13 (ClickBench Q12) |             70257.60 |
+| Q14 (ClickBench Q13) |             70013.54 |
+| Q15 (ClickBench Q14) |             65733.09 |
+| Q16 (ClickBench Q15) |             62529.97 |
+| Q17 (ClickBench Q16) |             64795.26 |
+| Q18 (ClickBench Q17) |             67088.15 |
+| Q19 (ClickBench Q18) |             64653.82 |
+| Q20 (ClickBench Q19) |             99414.98 |
+| Q21 (ClickBench Q20) |            104057.86 |
+| Q22 (ClickBench Q21) |             99622.23 |
+| Q23 (ClickBench Q22) |             76739.41 |
+| Q24 (ClickBench Q23) |             94613.23 |
+| Q25 (ClickBench Q24) |             62442.66 |
+| Q26 (ClickBench Q25) |             58031.30 |
+| Q27 (ClickBench Q26) |             57547.08 |
+| Q28 (ClickBench Q27) |             58036.16 |
+| Q29 (ClickBench Q28) |             64592.11 |
+| Q30 (ClickBench Q29) |             57688.77 |
+| Q31 (ClickBench Q30) |             56865.70 |
+| Q32 (ClickBench Q31) |             56489.60 |
+| Q33 (ClickBench Q32) |             57572.36 |
+| Q34 (ClickBench Q33) |             56413.67 |
+| Q35 (ClickBench Q34) |             56864.60 |
+| Q36 (ClickBench Q35) |             55768.67 |
+| Q37 (ClickBench Q36) |             55657.28 |
+| Q38 (ClickBench Q37) |             56164.33 |
+| Q39 (ClickBench Q38) |             81946.54 |
+| Q40 (ClickBench Q39) |             57001.28 |
+| Q41 (ClickBench Q40) |             82006.50 |
+| Q42 (ClickBench Q41) |             82460.41 |
+| Q43 (ClickBench Q42) |             56828.42 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -155,6 +1083,241 @@ bexhoma clickbench -dbms PostgreSQL -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms
 ```markdown
 ## Show Summary
 
+### Workload
+ClickBench Queries (hits (all rows))
+* Type: clickbench
+* Duration: 2858s 
+* Code: 1796299979
+* This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
+* This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
+  * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
+  * Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
+  * ClickBench data is loaded and benchmark is executed.
+  * Queries use the constants of upstream ClickBench (-xqv fixed).
+  * Each query runs 1 time(s) in one stream (upstream: 3), so only run 1 is reported, no hot run. No caches are dropped before run 1.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Import sets statistics recomputation after loading.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.4.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 4 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 200Gi.
+  * Loading is tested with [1] threads, split into [4] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '8GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '24GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '31'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '16'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '8'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_maintenance_workers', 'target': 'container'}, '8'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '64MB')].
+  * SUT requests 16 CPU and 32Gi RAM. CPU limit is 16. RAM limit is 32Gi.
+
+### Connections
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1243287
+  * datadisk:99899
+  * volume_size:1.8T
+  * volume_used:1.2T
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=31', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=8', '-c', 'shared_buffers=8GB', '-c', 'effective_cache_size=24GB', '-c', 'work_mem=64MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
+  * requests_cpu:16
+  * requests_memory:32Gi
+  * limits_cpu:16
+  * limits_memory:32Gi
+  * resources_total: 16.0 CPU, 32.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796299979
+
+### Ingestion
+* PostgreSQL-1: 4 of 4 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+#### Planned
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: clickbench (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    1 |     1060.00 |           3.00 |            9.00 |        581.00 |          340.00 |              4 |         0 |             | None           |             0 | False         |                3.40 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | Q1 (ClickBench Q0)   | Q2 (ClickBench Q1)   | Q3 (ClickBench Q2)   | Q4 (ClickBench Q3)   | Q5 (ClickBench Q4)   | Q6 (ClickBench Q5)   | Q7 (ClickBench Q6)   | Q8 (ClickBench Q7)   | Q9 (ClickBench Q8)   | Q10 (ClickBench Q9)   | Q11 (ClickBench Q10)   | Q12 (ClickBench Q11)   | Q13 (ClickBench Q12)   | Q14 (ClickBench Q13)   | Q15 (ClickBench Q14)   | Q16 (ClickBench Q15)   | Q17 (ClickBench Q16)   | Q18 (ClickBench Q17)   | Q19 (ClickBench Q18)   | Q20 (ClickBench Q19)   | Q21 (ClickBench Q20)   | Q22 (ClickBench Q21)   | Q23 (ClickBench Q22)   | Q24 (ClickBench Q23)   | Q25 (ClickBench Q24)   | Q26 (ClickBench Q25)   | Q27 (ClickBench Q26)   | Q28 (ClickBench Q27)   | Q29 (ClickBench Q28)   | Q30 (ClickBench Q29)   | Q31 (ClickBench Q30)   | Q32 (ClickBench Q31)   | Q33 (ClickBench Q32)   | Q34 (ClickBench Q33)   | Q35 (ClickBench Q34)   | Q36 (ClickBench Q35)   | Q37 (ClickBench Q36)   | Q38 (ClickBench Q37)   | Q39 (ClickBench Q38)   | Q40 (ClickBench Q39)   | Q41 (ClickBench Q40)   | Q42 (ClickBench Q41)   | Q43 (ClickBench Q42)   | complete   |
+|:-----------------|-------:|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|:----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                  | 1/1                   | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | 1/1                    | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### ClickBench Runs [s]
+
+| connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
+|:---------------------|----------------:|----------------:|----------------:|
+| postgresql-1-1-1-1-1 |              43 |        1497.811 |          29.465 |
+
+Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
+
+### ClickBench Runs per Query [s]
+
+| Queries              |   postgresql-1-1-1-1-1 run 1 |
+|:---------------------|-----------------------------:|
+| Q1 (ClickBench Q0)   |                       22.003 |
+| Q2 (ClickBench Q1)   |                       22.587 |
+| Q3 (ClickBench Q2)   |                       22.252 |
+| Q4 (ClickBench Q3)   |                       22.956 |
+| Q5 (ClickBench Q4)   |                       33.225 |
+| Q6 (ClickBench Q5)   |                       38.881 |
+| Q7 (ClickBench Q6)   |                       21.667 |
+| Q8 (ClickBench Q7)   |                       21.875 |
+| Q9 (ClickBench Q8)   |                       37.574 |
+| Q10 (ClickBench Q9)  |                       38.113 |
+| Q11 (ClickBench Q10) |                       23.633 |
+| Q12 (ClickBench Q11) |                       25.194 |
+| Q13 (ClickBench Q12) |                       27.353 |
+| Q14 (ClickBench Q13) |                       27.735 |
+| Q15 (ClickBench Q14) |                       32.299 |
+| Q16 (ClickBench Q15) |                       30.506 |
+| Q17 (ClickBench Q16) |                      174.879 |
+| Q18 (ClickBench Q17) |                       24.478 |
+| Q19 (ClickBench Q18) |                       54.406 |
+| Q20 (ClickBench Q19) |                       22.013 |
+| Q21 (ClickBench Q20) |                       22.155 |
+| Q22 (ClickBench Q21) |                       21.950 |
+| Q23 (ClickBench Q22) |                       23.019 |
+| Q24 (ClickBench Q23) |                       22.977 |
+| Q25 (ClickBench Q24) |                       22.895 |
+| Q26 (ClickBench Q25) |                       23.098 |
+| Q27 (ClickBench Q26) |                       23.670 |
+| Q28 (ClickBench Q27) |                       23.812 |
+| Q29 (ClickBench Q28) |                       49.930 |
+| Q30 (ClickBench Q29) |                       22.664 |
+| Q31 (ClickBench Q30) |                       30.514 |
+| Q32 (ClickBench Q31) |                       33.873 |
+| Q33 (ClickBench Q32) |                      170.763 |
+| Q34 (ClickBench Q33) |                       49.684 |
+| Q35 (ClickBench Q34) |                       47.569 |
+| Q36 (ClickBench Q35) |                       25.439 |
+| Q37 (ClickBench Q36) |                       25.151 |
+| Q38 (ClickBench Q37) |                       25.289 |
+| Q39 (ClickBench Q38) |                       22.312 |
+| Q40 (ClickBench Q39) |                       22.100 |
+| Q41 (ClickBench Q40) |                       22.023 |
+| Q42 (ClickBench Q41) |                       21.611 |
+| Q43 (ClickBench Q42) |                       21.683 |
+
+### Latency of Timer Execution [ms]
+| Queries              |   postgresql-1-1-1-1-1 |
+|:---------------------|-----------------------:|
+| Q1 (ClickBench Q0)   |               22003.39 |
+| Q2 (ClickBench Q1)   |               22587.22 |
+| Q3 (ClickBench Q2)   |               22252.47 |
+| Q4 (ClickBench Q3)   |               22956.44 |
+| Q5 (ClickBench Q4)   |               33225.15 |
+| Q6 (ClickBench Q5)   |               38881.10 |
+| Q7 (ClickBench Q6)   |               21667.44 |
+| Q8 (ClickBench Q7)   |               21874.77 |
+| Q9 (ClickBench Q8)   |               37574.44 |
+| Q10 (ClickBench Q9)  |               38113.19 |
+| Q11 (ClickBench Q10) |               23632.62 |
+| Q12 (ClickBench Q11) |               25193.99 |
+| Q13 (ClickBench Q12) |               27352.81 |
+| Q14 (ClickBench Q13) |               27735.06 |
+| Q15 (ClickBench Q14) |               32298.91 |
+| Q16 (ClickBench Q15) |               30506.10 |
+| Q17 (ClickBench Q16) |              174878.98 |
+| Q18 (ClickBench Q17) |               24477.81 |
+| Q19 (ClickBench Q18) |               54405.52 |
+| Q20 (ClickBench Q19) |               22013.19 |
+| Q21 (ClickBench Q20) |               22155.19 |
+| Q22 (ClickBench Q21) |               21949.52 |
+| Q23 (ClickBench Q22) |               23019.08 |
+| Q24 (ClickBench Q23) |               22977.26 |
+| Q25 (ClickBench Q24) |               22894.94 |
+| Q26 (ClickBench Q25) |               23097.57 |
+| Q27 (ClickBench Q26) |               23670.29 |
+| Q28 (ClickBench Q27) |               23812.29 |
+| Q29 (ClickBench Q28) |               49930.32 |
+| Q30 (ClickBench Q29) |               22663.99 |
+| Q31 (ClickBench Q30) |               30514.10 |
+| Q32 (ClickBench Q31) |               33872.86 |
+| Q33 (ClickBench Q32) |              170762.66 |
+| Q34 (ClickBench Q33) |               49683.78 |
+| Q35 (ClickBench Q34) |               47569.42 |
+| Q36 (ClickBench Q35) |               25438.51 |
+| Q37 (ClickBench Q36) |               25150.68 |
+| Q38 (ClickBench Q37) |               25289.42 |
+| Q39 (ClickBench Q38) |               22312.27 |
+| Q40 (ClickBench Q39) |               22099.63 |
+| Q41 (ClickBench Q40) |               22022.65 |
+| Q42 (ClickBench Q41) |               21611.10 |
+| Q43 (ClickBench Q42) |               21682.88 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
