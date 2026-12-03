@@ -33,6 +33,7 @@ bexhoma clickbench \
   -xdt \
   -xqr 1 \
   -xbatch 10000000 \
+  -nlp 8 \
   -ms 1 \
   -t 1800 \
   -rc 16 \
@@ -45,7 +46,7 @@ bexhoma clickbench \
 ```
 
 This
-* loads all rows of `hits`, in load commands of 10 million rows, each committed on its own (`-xbatch`)
+* loads all rows of `hits` with 8 loading pods in parallel, each its eighth of the rows (`-nlp`), in load commands of at most 10 million rows, each committed on its own (`-xbatch`)
 * measures the data transfer volume of each query (`-xdt`)
 * runs each query once (`-xqr 1`), so the summary reports run 1 only, no hot run
 * runs one DBMS at a time (`-ms`), with a timeout of 1800 s per query (`-t`)
@@ -54,6 +55,109 @@ This
 
 The runs on this page illustrate how the DBMS run ClickBench; they are not set up for a comparison.
 MariaDBCS gets 128 GiB RAM there, since at 32 GiB it is OOMKilled at ClickBench Q18.
+
+## Evaluate Results
+
+At the end of a benchmark you will see a summary like
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_clickhouse_summary.md" target="_blank" rel="noopener">docs_clickbench_clickhouse.log</a></summary>
+
+```markdown
+## Show Summary
+
+```
+
+</details>
+
+Besides the sections of the other DBMSBenchmarker workloads (workload, connections, loading, per-query
+latencies, errors, warnings and tests), the summary has two sections of ClickBench: `ClickBench Runs [s]`
+with the sum and geometric mean of the run times per connection, and `ClickBench Runs per Query [s]`.
+
+## Other DBMS
+
+MonetDB:
+
+```bash
+bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 150Gi -ks no run
+```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_monetdb_summary.md" target="_blank" rel="noopener">docs_clickbench_monetdb.log</a></summary>
+
+```markdown
+## Show Summary
+
+```
+
+</details>
+
+MariaDB ColumnStore, with 128 GiB RAM:
+
+```bash
+bexhoma clickbench -dbms MariaDBCS -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 128Gi -rr 128Gi -rss 100Gi -ks no run
+```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_mariadbcs_summary.md" target="_blank" rel="noopener">docs_clickbench_mariadbcs.log</a></summary>
+
+```markdown
+## Show Summary
+
+```
+
+</details>
+
+PgDuckDB, with statistics after loading (`-xis`) and the server settings upstream derives from 16 vCPU and
+32 GiB RAM; `duckdb.force_execution=on` runs the queries in DuckDB's engine:
+
+```bash
+bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.max_memory=8GB \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].shared_buffers=8GB \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].effective_cache_size=24GB \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_worker_processes=31 \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers=16 \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers_per_gather=8 \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_maintenance_workers=8 \
+  --set deployment[bexhoma-deployment-pg-duck].container[dbms].work_mem=64MB \
+  run
+```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_pgduckdb_summary.md" target="_blank" rel="noopener">docs_clickbench_pgduckdb.log</a></summary>
+
+```markdown
+## Show Summary
+
+```
+
+</details>
+
+PostgreSQL as a row-store baseline, with the same server settings:
+
+```bash
+bexhoma clickbench -dbms PostgreSQL -xis -xdt -xqr 1 -xbatch 10000000 -nlp 8 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 200Gi -ks no \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=8GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=24GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=31 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=16 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=8 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_maintenance_workers=8 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=64MB \
+  run
+```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_clickbench_postgresql_summary.md" target="_blank" rel="noopener">docs_clickbench_postgresql.log</a></summary>
+
+```markdown
+## Show Summary
+
+```
+
+</details>
 
 ## Adjust Parameters
 
