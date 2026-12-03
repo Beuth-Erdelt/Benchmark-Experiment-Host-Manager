@@ -6,7 +6,8 @@
 #
 # Every run uses the resources of upstream ClickBench's reference machine
 # (c6a.4xlarge: 16 vCPU, 32 GiB RAM) and the settings upstream derives from them.
-# Exception: MariaDBCS gets 128 GiB RAM, at 32 GiB it is OOMKilled at ClickBench Q18.
+# Exceptions: MariaDBCS and MonetDB get 128 GiB RAM, at 32 GiB they are OOMKilled
+# (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
 # Each query runs once (-xqr 1, upstream: 3): the runs illustrate, they do not compare.
 # CedarDB runs ClickBench in test-docs-cedardb.sh (results are kept internal).
 #
@@ -60,8 +61,8 @@ bexhoma clickbench `
   -t 1800                       <# query timeout in seconds #> `
   -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
   -lc 16                        <# CPU limit for the SUT container #> `
-  -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
-  -rr 32Gi                      <# RAM requested for the SUT container #> `
+  -lr 128Gi                     <# RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q29 with that) #> `
+  -rr 128Gi                     <# RAM requested for the SUT container #> `
   -rss 150Gi                    <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `

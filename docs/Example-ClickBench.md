@@ -54,7 +54,7 @@ This
 * removes the SUT at the end (`-ks no`)
 
 The runs on this page illustrate how the DBMS run ClickBench; they are not set up for a comparison.
-MariaDBCS gets 128 GiB RAM there, since at 32 GiB it is OOMKilled at ClickBench Q18.
+MariaDBCS and MonetDB get 128 GiB RAM there, since at 32 GiB they are OOMKilled (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
 
 ## Evaluate Results
 
@@ -76,10 +76,10 @@ with the sum and geometric mean of the run times per connection, and `ClickBench
 
 ## Other DBMS
 
-MonetDB:
+MonetDB, with 128 GiB RAM:
 
 ```bash
-bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 32Gi -rr 32Gi -rss 150Gi -ks no run
+bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 1800 -rc 16 -lc 16 -lr 128Gi -rr 128Gi -rss 150Gi -ks no run
 ```
 
 <details>
