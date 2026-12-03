@@ -1062,6 +1062,8 @@ scrape_configs:"""
             self._patch_service(start, result, key)
         elif kind == 'Deployment':
             self._patch_deployment(start, result, key)
+        elif kind == 'PodDisruptionBudget':
+            self._patch_pod_disruption_budget(start, result, key)
 
     def _set_labels(self, start: SutStart, metadata: dict, configuration: str, experiment: str,
                     component: str = None) -> None:
@@ -1240,6 +1242,30 @@ scrape_configs:"""
                 {key: dep['metadata']['labels'][key]
                  for key in ('app', 'component', 'configuration', 'experiment')
                  if key in dep['metadata']['labels']})
+
+    def _patch_pod_disruption_budget(self, start: SutStart, result: list, key: int) -> None:
+        """Name, label and select a PodDisruptionBudget of a StatefulSet; drop it without workers.
+
+        It gets the name and labels of its StatefulSet, so it selects that
+        StatefulSet's pods and is removed with it by
+        :meth:`~bexhoma.cluster.components.ClusterComponents.stop_sut`.
+
+        :param start: The values of this start.
+        :param result: All documents of the template.
+        :param key: Index of the PodDisruptionBudget.
+        """
+        cfg = self._config
+        dep = result[key]
+        statefulset_type = dep['metadata']['labels']['component']
+        if statefulset_type not in cfg.deployment_infos['statefulset']:
+            return
+        if cfg.num_worker == 0:
+            del result[key]
+            return
+        dep['metadata']['name'] = cfg.deployment_infos['statefulset'][statefulset_type]['name']
+        self._set_labels(start, dep['metadata'], start.configuration, start.experiment)
+        self._set_additional_labels(dep['metadata']['labels'])
+        dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
 
     def _patch_worker_dbms_container(self, start: SutStart, container: dict, statefulset_type: str) -> None:
         """Note args and data path of a worker's ``dbms`` container and set its resources.

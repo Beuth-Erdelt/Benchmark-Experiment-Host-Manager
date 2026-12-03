@@ -69,19 +69,29 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   labels:
+    SF: '1'
     app: bexhoma
     component: worker
-    configuration: default
-    experiment: default
-  name: bexhoma-worker
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bx-w-<configuration>-nvme-tpch-1
 spec:
   maxUnavailable: 1
   selector:
     matchLabels:
+      SF: '1'
       app: bexhoma
       component: worker
-      configuration: default
-      experiment: default
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      usecase: tpc-h
+      volume: tpch
 ---
 apiVersion: apps/v1
 kind: StatefulSet

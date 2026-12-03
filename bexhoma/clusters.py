@@ -111,6 +111,7 @@ class Kubernetes():
         self.v1apps = None
         self.v1batches = None
         self.v1storage = None
+        self.v1policy = None
 
         # Context metadata defaults; overwritten below if a context is found
         self.yamlfolder = yamlfolder
@@ -186,8 +187,8 @@ class Kubernetes():
         """
         Initialise Kubernetes API clients using the configured context.
 
-        Sets ``self.v1core``, ``self.v1apps``, ``self.v1batches`` and
-        ``self.v1storage``. Prints a warning if the cluster cannot be reached.
+        Sets ``self.v1core``, ``self.v1apps``, ``self.v1batches``,
+        ``self.v1storage`` and ``self.v1policy``. Prints a warning if the cluster cannot be reached.
         """
         self.logger.debug(f'Kubernetes.cluster_access({self.context})')
         try:
@@ -196,6 +197,7 @@ class Kubernetes():
             self.v1apps = kubernetes_client.AppsV1Api(api_client=self._new_api_client())
             self.v1batches = kubernetes_client.BatchV1Api(api_client=self._new_api_client())
             self.v1storage = kubernetes_client.StorageV1Api(api_client=self._new_api_client())
+            self.v1policy = kubernetes_client.PolicyV1Api(api_client=self._new_api_client())
             # exec swaps the request method of its client while it runs, so it
             # gets clients of its own, one per exec at a time (see _take_exec_client())
             self.v1exec = kubernetes_client.CoreV1Api(api_client=self._new_api_client())
@@ -319,6 +321,21 @@ class Kubernetes():
                 namespace=self.namespace, label_selector=label_selector))
         if result is API_NOT_CALLED:
             self.exec.kubectl_checked('delete secret -l ' + label_selector, missing_ok=True)
+
+    def delete_pod_disruption_budgets(self, label_selector):
+        """
+        Delete all PodDisruptionBudgets matching a label selector.
+
+        :param label_selector: Label selector, e.g. ``app=bexhoma,component=worker,experiment=123``.
+        """
+        self.logger.debug(f'Kubernetes.delete_pod_disruption_budgets({label_selector})')
+        result = self.api._call_api(
+            'PolicyV1Api->delete_collection_namespaced_pod_disruption_budget',
+            lambda: self.v1policy.delete_collection_namespaced_pod_disruption_budget(
+                namespace=self.namespace, label_selector=label_selector),
+            client='v1policy')
+        if result is API_NOT_CALLED:
+            self.exec.kubectl_checked('delete pdb -l ' + label_selector, missing_ok=True)
 
     def label_pod(self, pod, labels):
         """
