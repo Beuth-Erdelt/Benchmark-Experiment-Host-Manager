@@ -42,7 +42,7 @@ UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
 #: Methods of the cluster object the components call, with their default answer.
 CLUSTER_CALLS = {
     'delete_deployment': None, 'delete_service': None, 'delete_stateful_set': None, 'delete_pod': None,
-    'create_object_from_file': None, 'wait': None,
+    'create_object_from_file': None, 'wait': None, 'delete_pod_disruption_budgets': None,
 }
 #: Reads of the cluster (``cluster.api``) the components call, with their default answer.
 API_CALLS = {

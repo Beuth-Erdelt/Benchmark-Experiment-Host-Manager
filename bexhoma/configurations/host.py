@@ -37,6 +37,19 @@ def _field(output: str, line: int, field: int) -> str:
         return ''
 
 
+def _path_missing(stderr: str) -> bool:
+    """Return whether ``du``/``df`` answered that the probed path does not exist.
+
+    A component without a data directory of its own (e.g. a placeholder SUT
+    of a distributed DBMS whose data lives in the workers) has no data and
+    no volume there; that is not a failed probe.
+
+    :param stderr: stderr of the probe command.
+    :return: True if the path does not exist in the pod.
+    """
+    return 'No such file or directory' in (stderr or '')
+
+
 class HostProbe:
     """Runs shell commands inside the SUT pod to collect host-level metrics.
 
@@ -134,7 +147,7 @@ class HostProbe:
         :param pod: Optional pod name override; defaults to current SUT pod.
         :param mount_path: Optional mount path of the volume inside the pod.
         :return: Tuple (size, used) as human-readable strings; ``("", "")``
-            without a volume, ``(None, None)`` if ``df`` gave no answer.
+            without a volume (also if the path does not exist in the pod), ``(None, None)`` if ``df`` gave no answer.
         :rtype: tuple
         """
         self._config.logger.debug('HostProbe.get_host_volume()')
@@ -144,10 +157,13 @@ class HostProbe:
         if mount_path:
             try:
                 command = "df -hP " + mount_path
-                _, stdout, _ = self._run(command, pod=pod)
+                _, stdout, stderr = self._run(command, pod=pod)
                 lines = [x for x in stdout.split('\n') if x.strip() != '']
                 parts = lines[-1].split() if len(lines) > 1 else []
                 if len(parts) <= 5:
+                    if _path_missing(stderr):
+                        # no such path in this pod: no volume there
+                        return "", ""
                     # no df line for the path: the probe failed
                     return None, None
                 # mounted on "/" means the path is not on a volume
@@ -383,7 +399,7 @@ class HostProbe:
 
         :param data_path: Directory to measure; defaults to the SUT's data
             path (:meth:`get_data_paths`).
-        :return: Size in megabytes; 0 if no data path is known, ``None`` if the probe failed.
+        :return: Size in megabytes; 0 if no data path is known or it does not exist in the pod, ``None`` if the probe failed.
         :rtype: int | None
         """
         self._config.logger.debug('HostProbe.get_host_diskspace_used_data()')
@@ -396,10 +412,14 @@ class HostProbe:
         # it (bexhoma-data at .../extern/data) are not database data
         command = "du --block-size=1M -xLs " + datadir
         try:
-            _, stdout, _ = self._run(command)
-            return int(_field(stdout, -1, 0))
+            _, stdout, stderr = self._run(command)
         except Exception:
             return None
+        try:
+            return int(_field(stdout, -1, 0))
+        except ValueError:
+            # no such directory in this pod: no data there
+            return 0 if _path_missing(stderr) else None
 
     def get_host_diskspace_used(self) -> Optional[int]:
         """Return disk space used on the root filesystem in megabytes.

@@ -790,6 +790,9 @@
   - - delete_stateful_set
     - - ss-sut
     - {}
+  - - delete_pod_disruption_budgets
+    - - app=bexhoma,component=sut,experiment=42,configuration=pg-1
+    - {}
   - - api.get_deployments
     - []
     - app: bexhoma
@@ -817,6 +820,9 @@
   - - delete_stateful_set
     - - ss-worker-2
     - {}
+  - - delete_pod_disruption_budgets
+    - - app=bexhoma,component=worker,experiment=42,configuration=pg-1
+    - {}
   - - api.get_deployments
     - []
     - app: bexhoma
@@ -838,6 +844,9 @@
       component: pool
       experiment: '42'
       configuration: pg-1
+  - - delete_pod_disruption_budgets
+    - - app=bexhoma,component=pool,experiment=42,configuration=pg-1
+    - {}
 - step: stop_sut worker
   result: null
   printed: []
@@ -862,6 +871,9 @@
       configuration: pg-1
   - - delete_stateful_set
     - - ss-worker-1
+    - {}
+  - - delete_pod_disruption_budgets
+    - - component=worker,configuration=pg-1
     - {}
 - step: stop_loading
   result: null

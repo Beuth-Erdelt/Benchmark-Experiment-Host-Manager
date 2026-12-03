@@ -363,7 +363,7 @@ class ClusterComponents:
 
     def stop_sut(self, app='', component='sut', experiment='', configuration=''):
         """
-        Stop all SUT Deployments, StatefulSets, and Services in the cluster.
+        Stop all SUT Deployments, StatefulSets, Services and PodDisruptionBudgets in the cluster.
 
         When ``component='sut'``, worker and pool sub-components are recursively stopped.
 
@@ -384,6 +384,9 @@ class ClusterComponents:
             app=app, component=component, experiment=experiment, configuration=configuration
         ):
             self._cluster.delete_stateful_set(stateful_set)
+        labels = {'app': app, 'component': component, 'experiment': experiment, 'configuration': configuration}
+        self._cluster.delete_pod_disruption_budgets(
+            ",".join(f"{key}={value}" for key, value in labels.items() if value))
         if component == 'sut':
             self.stop_sut(app=app, component='worker', experiment=experiment, configuration=configuration)
             self.stop_sut(app=app, component='pool', experiment=experiment, configuration=configuration)
