@@ -599,17 +599,18 @@ class UploadTest(unittest.TestCase):
             f.write("{'num_worker_shards': {'default': 32, 'type': 'int'}}")
 
     def coordinator(self, dbms, ddl):
-        cluster = types.SimpleNamespace(experiments_configfolder=self.experiments, upload_file=mock.Mock())
+        cluster = types.SimpleNamespace(exec=types.SimpleNamespace(upload_file=mock.Mock()))
         cfg = types.SimpleNamespace(
             path_experiment_docker=dbms, ddl_parameters=ddl, pod_sut='pod',
-            experiment=types.SimpleNamespace(cluster=cluster), execute_command_in_pod_sut=mock.Mock())
+            experiment=types.SimpleNamespace(cluster=cluster, experiments_configfolder=self.experiments),
+            execute_command_in_pod_sut=mock.Mock())
         return LoadingCoordinator(cfg), cluster
 
     def upload(self, dbms, ddl):
         coordinator, cluster = self.coordinator(dbms, ddl)
         target = os.path.join(self.tmp, f'{dbms}.log')
         self.assertTrue(coordinator.upload_script('init.sql', coordinator.ddl_fill_values(), '/tmp/init.sql', target))
-        cluster.upload_file.assert_called_once_with(
+        cluster.exec.upload_file.assert_called_once_with(
             filename_remote='/tmp/init.sql', filename_local=target, pod='pod', container='dbms')
         with open(target) as f:
             return f.read()
@@ -626,7 +627,7 @@ class UploadTest(unittest.TestCase):
     def test_missing_script_is_skipped(self):
         coordinator, cluster = self.coordinator('Citus', {})
         self.assertFalse(coordinator.upload_script('missing.sql', {}, '/tmp/x', os.path.join(self.tmp, 'x')))
-        cluster.upload_file.assert_not_called()
+        cluster.exec.upload_file.assert_not_called()
 
 
 class _ExperimentTestBase(unittest.TestCase):

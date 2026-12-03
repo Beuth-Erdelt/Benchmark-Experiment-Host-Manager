@@ -37,12 +37,12 @@ class ComponentStatus:
         component = 'sut'
         configuration = self._config.configuration
         status_pending = False
-        pods = self._config.experiment.cluster.get_pods(
+        pods = self._config.experiment.cluster.api.get_pods(
             app, component, self._config.experiment.code, configuration)
         if len(pods) > 0:
             for pod_sut in pods:
                 self._config.logger.debug(f"Testing {pod_sut} for pending")
-                status = self._config.experiment.cluster.get_pod_status(pod_sut)
+                status = self._config.experiment.cluster.api.get_pod_status(pod_sut)
                 if status == "Pending":
                     status_pending = True
         return status_pending
@@ -57,12 +57,12 @@ class ComponentStatus:
         component = 'sut'
         configuration = self._config.configuration
         status_running = True
-        pods = self._config.experiment.cluster.get_pods(
+        pods = self._config.experiment.cluster.api.get_pods(
             app, component, self._config.experiment.code, configuration)
         if len(pods) > 0:
             for pod_sut in pods:
                 self._config.logger.debug(f"Testing {pod_sut} for running")
-                status = self._config.experiment.cluster.get_pod_status(pod_sut)
+                status = self._config.experiment.cluster.api.get_pod_status(pod_sut)
                 if status != "Running":
                     status_running = False
             return status_running
@@ -80,14 +80,14 @@ class ComponentStatus:
         component = 'sut'
         configuration = self._config.configuration
         status_healthy = True
-        pods = self._config.experiment.cluster.get_pods(
+        pods = self._config.experiment.cluster.api.get_pods(
             app, component, self._config.experiment.code, configuration)
         if len(pods) > 0:
             for pod_sut in pods:
                 self._config.logger.debug(f"Testing {pod_sut} for healthy")
-                status = self._config.experiment.cluster.get_pod_status(pod_sut)
+                status = self._config.experiment.cluster.api.get_pod_status(pod_sut)
                 if status == "Running":
-                    ready = self._config.experiment.cluster.is_pod_ready(pod_sut)
+                    ready = self._config.experiment.cluster.api.is_pod_ready(pod_sut)
                     if not ready:
                         status_healthy = False
                 else:
@@ -117,9 +117,9 @@ class ComponentStatus:
                     pods_worker = self._config.get_worker_pods(
                         component=component, only_stateful=True)
                     for pod in pods_worker:
-                        status = self._config.experiment.cluster.get_pod_status(pod)
+                        status = self._config.experiment.cluster.api.get_pod_status(pod)
                         if status == "Running":
-                            ready = self._config.experiment.cluster.is_pod_ready(pod)
+                            ready = self._config.experiment.cluster.api.is_pod_ready(pod)
                             if ready:
                                 num_ready = num_ready + 1
                     print(f"{self._config.configuration:30s}: found {num_ready} / {num_expected} running workers (component {component})")
@@ -133,13 +133,13 @@ class ComponentStatus:
                 app = self._config.appname
                 configuration = self._config.configuration
                 num_pool = self._config.resources.get('replicas_pooling', 1)
-                pods_pool = self._config.experiment.cluster.get_pods(
+                pods_pool = self._config.experiment.cluster.api.get_pods(
                     app, 'pool', self._config.experiment.code, configuration)
                 num_ready = 0
                 for pod in pods_pool:
-                    status = self._config.experiment.cluster.get_pod_status(pod)
+                    status = self._config.experiment.cluster.api.get_pod_status(pod)
                     if status == "Running":
-                        ready = self._config.experiment.cluster.is_pod_ready(pod)
+                        ready = self._config.experiment.cluster.api.is_pod_ready(pod)
                         if ready:
                             num_ready = num_ready + 1
                 print(f"{self._config.configuration:30s}: found {num_ready} / {num_pool} running pool pods")
@@ -158,13 +158,13 @@ class ComponentStatus:
         # deployment_infos is filled when the SUT starts; a configuration that has not started yet has no SUT
         components = list(self._config.deployment_infos.get('deployment', {}).keys())
         for component in components:
-            pods = self._config.experiment.cluster.get_pods(
+            pods = self._config.experiment.cluster.api.get_pods(
                 app, component, self._config.experiment.code, configuration)
             if len(pods) > 0:
                 return True
         components = list(self._config.deployment_infos.get('statefulset', {}).keys())
         for component in components:
-            pods = self._config.experiment.cluster.get_pods(
+            pods = self._config.experiment.cluster.api.get_pods(
                 app, component, self._config.experiment.code, configuration)
             if len(pods) > 0:
                 return True
@@ -176,17 +176,17 @@ class ComponentStatus:
         :return: True if monitoring is active and running.
         :rtype: bool
         """
-        if (self._config.experiment.cluster.monitor_cluster_exists
+        if (self._config.experiment.cluster.components.monitor_cluster_exists
                 and not self._config.monitor_app_active):
             return True
         app = self._config.appname
         component = 'monitoring'
         configuration = self._config.configuration
-        pods = self._config.experiment.cluster.get_pods(
+        pods = self._config.experiment.cluster.api.get_pods(
             app, component, self._config.experiment.code, configuration)
         if len(pods) > 0:
             pod_sut = pods[0]
-            status = self._config.experiment.cluster.get_pod_status(pod_sut)
+            status = self._config.experiment.cluster.api.get_pod_status(pod_sut)
             if status == "Running":
                 return True
         return False
@@ -200,11 +200,11 @@ class ComponentStatus:
         app = self._config.appname
         component = 'monitoring'
         configuration = self._config.configuration
-        pods = self._config.experiment.cluster.get_pods(
+        pods = self._config.experiment.cluster.api.get_pods(
             app, component, self._config.experiment.code, configuration)
         if len(pods) > 0:
             pod_sut = pods[0]
-            status = self._config.experiment.cluster.get_pod_status(pod_sut)
+            status = self._config.experiment.cluster.api.get_pod_status(pod_sut)
             if status == "Pending":
                 return True
         return False

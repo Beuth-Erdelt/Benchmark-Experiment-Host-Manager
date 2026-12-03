@@ -30,7 +30,7 @@ class WaitForSchemaTest(unittest.TestCase):
         def get_pods_labels(**kwargs):
             calls.append(kwargs)
             return labels_sequence[min(len(calls), len(labels_sequence)) - 1]
-        cluster = types.SimpleNamespace(get_pods_labels=get_pods_labels)
+        cluster = types.SimpleNamespace(api=types.SimpleNamespace(get_pods_labels=get_pods_labels))
         cfg = types.SimpleNamespace(
             experiment=types.SimpleNamespace(cluster=cluster, max_loading_minutes=max_loading_minutes),
             loading_finished=loading_finished, loading_started_at=None)
@@ -97,7 +97,7 @@ class WaitForSchemaTest(unittest.TestCase):
         with mock.patch.object(LoadingCoordinator, 'wait_for_schema', return_value=False):
             LoadingCoordinator(cfg).start_pod()
         cfg.experiment.cluster.create_object_from_file.assert_not_called()
-        cfg.experiment.cluster.set_pod_counter.assert_not_called()
+        cfg.experiment.cluster.queue.set_pod_counter.assert_not_called()
 
     def test_start_pod_waits_before_creating_jobs(self):
         order = []
@@ -107,7 +107,7 @@ class WaitForSchemaTest(unittest.TestCase):
         cfg.loading_failed_fatal = ''
         cfg.experiment_dict = {'loader': [{'parallelism': 1, 'num_pods': 1}]}
         cfg.manifest.create_manifest_loading.return_value = 'loading-job.yml'
-        cfg.experiment.cluster.set_pod_counter.side_effect = lambda **kw: order.append('counter')
+        cfg.experiment.cluster.queue.set_pod_counter.side_effect = lambda **kw: order.append('counter')
         cfg.experiment.cluster.create_object_from_file.side_effect = lambda job: order.append('job')
         with mock.patch.object(LoadingCoordinator, 'wait_for_schema',
                                side_effect=lambda **kw: order.append('wait') or True):

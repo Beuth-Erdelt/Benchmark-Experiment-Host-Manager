@@ -244,7 +244,7 @@ def build_snapshot(script: str, extra_argv: list, dbms: list = None, mode: str =
             raise AssertionError(f'{script} {extra_argv} did not reach process()')
         experiment = captured[0]
         text = json.dumps({
-            'configfolder': cluster.experiments_configfolder,
+            'configfolder': experiment.experiments_configfolder,
             # sorted by name: the file then changes only where a configuration changes
             'configurations': sorted((dump_configuration(c) for c in experiment.configurations),
                                      key=lambda c: c.get('configuration', '')),

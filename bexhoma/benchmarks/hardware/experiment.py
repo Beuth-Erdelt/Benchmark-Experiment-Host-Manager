@@ -68,10 +68,10 @@ class HardwareExperiment(MixedExperiment):
         self.set_experiment(volume='hardware')
         self.set_experiment(script='Schema')
         # BenchmarkRunner.run_pod() reads seed connections.config/queries.config
-        # from cluster.experiments_configfolder before the real job runs (used
+        # from experiment.experiments_configfolder before the real job runs (used
         # to bootstrap dbmsbenchmarker's config object even though Hardware
         # never queries through dbmsbenchmarker) — see experiments/hardware/.
-        self.cluster.set_experiments_configfolder('experiments/hardware')
+        self.set_experiments_configfolder('experiments/hardware')
         self.set_queryfile('queries.config')
         self.storage_label = 'hardware'
         self.set_workload(

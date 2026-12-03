@@ -1,5 +1,5 @@
 print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     
 Kubernetes('cluster.config',){'context': None}
-cluster.get_dashboard_pod_name(){}
+cluster.components.get_dashboard_pod_name(){}
 --- exit None

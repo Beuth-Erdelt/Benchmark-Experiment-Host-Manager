@@ -1,0 +1,200 @@
+calls:
+- 'benchmarker {''batch'': True, ''code'': ''<code>'', ''fixedConnection'': ''<configuration>-1-1-1'', ''fixedQuery'': None, ''query_template'': {''numWarmup'': 0, ''numCooldown'': 0, ''numRun'': 1, ''delay'': 0, ''timer'': {''connection'': {''active'': True, ''delay'': 10}, ''datatransfer'': {''active'': False, ''sorted'': True, ''compare'': ''result'', ''store'': [], ''precision'': 0}}}, ''working'': ''connection''}'
+- 'queue.fill_messagequeue [] {''length'': 2, ''queue'': ''bexhoma-benchmarker-<configuration>-1-1-1-<code>''}'
+- 'queue.set_messagequeue_values [{''bexhoma-benchmarker-<configuration>-1-1-1-<code>-config-1'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''bexhoma-benchmarker-<configuration>-1-1-1-<code>-config-2'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''bexhoma-benchmarker-podcount-job-<configuration>-1-1-1-<code>'': 2}] {}'
+- create_object_from_file ['<result>/bexhoma-benchmarker-<configuration>-<code>-1-1.yml'] {}
+printed:
+- '<configuration>: benchmarking results in folder <result>/<code>'
+- '<configuration>: submitted benchmarker job'
+manifests:
+  bexhoma-benchmarker-<configuration>-<code>-1-1.yml:
+  - apiVersion: batch/v1
+    kind: Job
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        client: '1'
+        component: benchmarker
+        configuration: <configuration>
+        connection: <configuration>-1-1-1
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        start_time: '1796126400'
+        usecase: tpc-h
+        volume: tpch
+      name: bexhoma-benchmarker-<configuration>-<code>-1-1
+    spec:
+      backoffLimit: 1
+      completions: 2
+      parallelism: 2
+      template:
+        metadata:
+          labels:
+            SF: '1'
+            app: bexhoma
+            client: '1'
+            component: benchmarker
+            configuration: <configuration>
+            connection: <configuration>-1-1-1
+            dbms: PostgreSQL
+            experiment: '<code>'
+            experiment_design: parallel-loading
+            experiment_run: '1'
+            start_time: '1796126400'
+            usecase: tpc-h
+            volume: tpch
+        spec:
+          automountServiceAccountToken: false
+          containers:
+          - env:
+            - name: MPLCONFIGDIR
+              value: /tmp/
+            - name: DBMSBENCHMARKER_CLIENT
+              value: '2'
+            - name: DBMSBENCHMARKER_CODE
+              value: '<code>'
+            - name: DBMSBENCHMARKER_SLEEP
+              value: '60'
+            - name: DBMSBENCHMARKER_CONNECTION
+              value: <configuration>-1-1-1
+            - name: DBMSBENCHMARKER_ALIAS
+              value: ''
+            - name: DBMSBENCHMARKER_DEV
+              value: '0'
+            - name: BEXHOMA_HOST
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_CLIENT
+              value: '0'
+            - name: BEXHOMA_BENCHMARK_RUN
+              value: '1'
+            - name: BEXHOMA_EXPERIMENT
+              value: '<code>'
+            - name: BEXHOMA_CONNECTION
+              value: <configuration>-1-1-1
+            - name: BEXHOMA_CONFIGURATION
+              value: <configuration>
+            - name: BEXHOMA_SLEEP
+              value: '60'
+            - name: BEXHOMA_VOLUME
+              value: tpch
+            - name: BEXHOMA_EXPERIMENT_RUN
+              value: '1'
+            - name: BEXHOMA_PARALLEL
+              value: '2'
+            - name: BEXHOMA_NUM_PODS
+              value: '2'
+            - name: BEXHOMA_DBMS
+              value: PostgreSQL
+            - name: BEXHOMA_NUM_PODS_TOTAL
+              value: '4'
+            - name: PARALLEL
+              value: '2'
+            - name: NUM_PODS
+              value: '2'
+            - name: BEXHOMA_WORKER_LIST
+              value: ''
+            - name: BEXHOMA_WORKER_LIST_SPACE
+              value: ''
+            - name: BEXHOMA_SUT_NAME
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_URL
+              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_URL_LIST
+              value: jdbc:postgresql://:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_USER
+              value: postgres
+            - name: BEXHOMA_PASSWORD
+              value: ''
+            - name: BEXHOMA_DRIVER
+              value: org.postgresql.Driver
+            - name: BEXHOMA_DATABASE
+              value: postgres
+            - name: BEXHOMA_SCHEMA
+              value: public
+            - name: BEXHOMA_JAR
+              value: postgresql-42.5.0.jar
+            - name: BEXHOMA_TIME_NOW
+              value: '2026-12-01 12:00:00'
+            - name: BEXHOMA_TIME_START
+              value: '0'
+            - name: DBMSBENCHMARKER_PODS
+              value: '2'
+            - name: SF
+              value: '1'
+            - name: STORE_RAW_DATA
+              value: '1'
+            - name: STORE_RAW_DATA_RECREATE
+              value: '0'
+            - name: BEXHOMA_SYNCH_LOAD
+              value: '1'
+            - name: BEXHOMA_SYNCH_GENERATE
+              value: '1'
+            - name: TRANSFORM_RAW_DATA
+              value: '1'
+            - name: TPCH_TABLE
+              value: ''
+            - name: PODS_TOTAL
+              value: '1'
+            - name: PODS_PARALLEL
+              value: '1'
+            - name: DBMSBENCHMARKER_RECREATE_PARAMETER
+              value: 'False'
+            - name: DBMSBENCHMARKER_SHUFFLE_QUERIES
+              value: 'False'
+            - name: DBMSBENCHMARKER_VERBOSE_EXPLAIN
+              value: 'False'
+            - name: DBMSBENCHMARKER_STORE_EXPLAIN
+              value: 'False'
+            image: bexhoma/benchmarker_dbmsbenchmarker:BEXHOMA_PACKAGE_VERSION
+            imagePullPolicy: Always
+            name: dbmsbenchmarker
+            resources:
+              limits:
+                cpu: 16000m
+                memory: 16Gi
+              requests:
+                cpu: 1000m
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+            volumeMounts:
+            - mountPath: /results
+              name: bexhoma-results
+          imagePullSecrets:
+          - name: dockerhub
+          restartPolicy: Never
+          tolerations: null
+          volumes:
+          - name: bexhoma-results
+            persistentVolumeClaim:
+              claimName: bexhoma-results
+files:
+  connections.config: '[{''name'': ''<configuration>-1-1-1'', ''alias'': '''', ''dialect'': ''PostgreSQL'', ''hostsystem'': {''loading_timespans'': {}, ''benchmarking_timespans'': {}}, ''info'': {''serverip'': ''bexhoma-sut-<configuration>-<code>.bexhoma.svc.cluster.local'', ''monitoring_host'': ''bexhoma-monitoring-<configuration>-<code>'', ''job_pods'': {''metrics_benchmarker'': ''bexhoma-benchmarker-<configuration>-<code>-1-1-[a-z0-9]{5}'', ''metrics_loading'': ''bexhoma-loading-<configuration>-<code>-1-.+''}}, ''time_reset'': 0.0, ''reset_failed'': None, ''parameter'': {''code'': ''<code>'', ''parallelism'': 2, ''client'': ''1'', ''numExperiment'': ''1'', ''numBenchmark'': '''', ''num_worker'': 0, ''dockerimage'': '''', ''connection_parameter'': {''loading_parameters'': {''SF'': ''1'', ''STORE_RAW_DATA'': 1, ''STORE_RAW_DATA_RECREATE'': 0, ''BEXHOMA_SYNCH_LOAD'': 1, ''BEXHOMA_SYNCH_GENERATE'': 1, ''TRANSFORM_RAW_DATA'': 1, ''TPCH_TABLE'': '''', ''PODS_TOTAL'': ''1'', ''PODS_PARALLEL'': ''1''}, ''benchmarking_parameters'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''eval_parameters'': {''code'': ''<code>''}}}}]'
+  experiment.yaml: "cluster:\n  aws: false\n  context: null\nexperiment:\n  code: null\n  num_config: 1\n  scaling_factor: '1'\n  timeout: 600\nloading:\n  pods:\n  - 1\n  split: 1\n  threads:\n  - 1\nmode: run\nmonitoring:\n  app: false\n  cluster: false\n  sut: true\nrounds:\n- 1\nsystems:\n- dbms: PostgreSQL\ntpch:\n  active_queries: []\n  datatransfer: false\n  duckdb_force_execution: false\n  init_columns: false\n  init_constraints: false\n  init_indexes: false\n  init_statistics: false\n  recreate_parameter: false\n  refresh_stream_offset: 0\n  refresh_streams: 0\n  shuffle_queries: false\nworkload: tpch\n"
+  <configuration>-1-1-1.config: '[{''name'': ''<configuration>-1-1-1'', ''alias'': '''', ''dialect'': ''PostgreSQL'', ''hostsystem'': {''loading_timespans'': {}, ''benchmarking_timespans'': {}}, ''info'': {''serverip'': ''bexhoma-sut-<configuration>-<code>.bexhoma.svc.cluster.local'', ''monitoring_host'': ''bexhoma-monitoring-<configuration>-<code>'', ''job_pods'': {''metrics_benchmarker'': ''bexhoma-benchmarker-<configuration>-<code>-1-1-[a-z0-9]{5}'', ''metrics_loading'': ''bexhoma-loading-<configuration>-<code>-1-.+''}}, ''time_reset'': 0.0, ''reset_failed'': None, ''parameter'': {''code'': ''<code>'', ''parallelism'': 2, ''client'': ''1'', ''numExperiment'': ''1'', ''numBenchmark'': '''', ''num_worker'': 0, ''dockerimage'': '''', ''connection_parameter'': {''loading_parameters'': {''SF'': ''1'', ''STORE_RAW_DATA'': 1, ''STORE_RAW_DATA_RECREATE'': 0, ''BEXHOMA_SYNCH_LOAD'': 1, ''BEXHOMA_SYNCH_GENERATE'': 1, ''TRANSFORM_RAW_DATA'': 1, ''TPCH_TABLE'': '''', ''PODS_TOTAL'': ''1'', ''PODS_PARALLEL'': ''1''}, ''benchmarking_parameters'': {''SF'': ''1'', ''DBMSBENCHMARKER_RECREATE_PARAMETER'': False, ''DBMSBENCHMARKER_SHUFFLE_QUERIES'': False, ''DBMSBENCHMARKER_DEV'': 0, ''DBMSBENCHMARKER_VERBOSE_EXPLAIN'': False, ''DBMSBENCHMARKER_STORE_EXPLAIN'': False}, ''eval_parameters'': {''code'': ''<code>''}}}}]'
+  queries.config: '{''queries'': [{}, {}], ''monitoring_components'': {}, ''optional_monitoring_components'': [], ''name'': ''TPC-H Queries SF=1'', ''info'': "This experiment compares run time and resource consumption of TPC-H queries in different DBMS.\nTPC-H (SF=1) data is loaded and benchmark is executed.\nQuery ordering is Q1 - Q22.\nAll instances use the same query parameters.\nTimeout per query is 600.\nLoad durability is relaxed (-xld; restored after the load).\nExperiment uses bexhoma version <version>.\nSystem metrics are monitored by a cluster-wide installation for the SUT.\nExperiment is limited to DBMS [''PostgreSQL''].\nImport is handled by 1 processes (pods).\nLoading is tested with [1] threads, split into [1] pods.\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run once.\nLoading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.\nSUT requests 4 CPU and 16Gi RAM.", ''type'': ''tpch'', ''defaultParameters'': {''SF'': ''1''}, ''num_run'': 1, ''load_durability'': ''relaxed'', ''num_tenants'': 0, ''tenant_per'': '''', ''multi_tenant_volume'': False, ''benchmarking_active'': True, ''loading_active'': True}'
+client: 1
+current_benchmark_connection: <configuration>-1-1-1
+connection_parameter:
+  loading_parameters:
+    SF: '1'
+    STORE_RAW_DATA: 1
+    STORE_RAW_DATA_RECREATE: 0
+    BEXHOMA_SYNCH_LOAD: 1
+    BEXHOMA_SYNCH_GENERATE: 1
+    TRANSFORM_RAW_DATA: 1
+    TPCH_TABLE: ''
+    PODS_TOTAL: '1'
+    PODS_PARALLEL: '1'
+  benchmarking_parameters:
+    SF: '1'
+    DBMSBENCHMARKER_RECREATE_PARAMETER: false
+    DBMSBENCHMARKER_SHUFFLE_QUERIES: false
+    DBMSBENCHMARKER_DEV: 0
+    DBMSBENCHMARKER_VERBOSE_EXPLAIN: false
+    DBMSBENCHMARKER_STORE_EXPLAIN: false
+  eval_parameters:
+    code: '<code>'

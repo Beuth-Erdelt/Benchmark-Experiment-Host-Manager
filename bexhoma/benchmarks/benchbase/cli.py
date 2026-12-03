@@ -183,9 +183,6 @@ def main() -> None:  # noqa: C901 - existing, not split yet (#1014)
         cluster = clusters.Kubernetes(context=args.context)
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    # set experiment
-    if code is None:
-        code = cluster.code
     # summary mode resumes an existing experiment: use its own persisted SF
     # instead of the -sf CLI default (see resolve_scaling_factor docstring)
     SF = resolve_scaling_factor(cluster, code, mode, args.scaling_factor)

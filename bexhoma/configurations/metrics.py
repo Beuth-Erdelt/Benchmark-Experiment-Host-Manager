@@ -158,7 +158,7 @@ class MetricsCollector:
         c['script_times'] = cfg.times_scripts
         c['priceperhourdollar'] = 0.0 + cfg.dockertemplate['priceperhourdollar']
         # collect host information
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         pod_sut = cfg.pod_sut
@@ -205,7 +205,7 @@ class MetricsCollector:
                 worker_infos = cfg.host.get_host_all(component=component, kind='deployment')
                 c['worker'][component].append(worker_infos)
         c['sut'] = []
-        pods = cfg.experiment.cluster.get_pods(
+        pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         if len(pods) > 1:
             for pod in pods:
@@ -442,7 +442,7 @@ class MetricsCollector:
             f' -com {component} -cn {container} -c {connection} -cf {connection_file}'
             f' -f {config_folder} -e {experiment} -ts {time_start} -te {time_end}'
         )
-        _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
+        _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
             command=cmd, pod=pod_dashboard, container="dashboard")
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)
@@ -537,7 +537,7 @@ class MetricsCollector:
         script = cfg.experiment.ensure_copy_metrics_script()
         cmd = 'sh /results/{code}/{script} /results/{code} {source} {target} {types}'.format(
             code=cfg.code, script=script, source=source, target=target, types=' '.join(component_types))
-        _, stdout, stderr = cfg.experiment.cluster.execute_command_in_pod(
+        _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
             command=cmd, pod=pod_dashboard, container="dashboard")
         cfg.logger.debug(stdout)
         cfg.logger.debug(stderr)

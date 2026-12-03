@@ -133,7 +133,7 @@ moment.
 created or scheduled would keep the others waiting forever. The host therefore
 records each submitted round (`ExperimentBase._benchmark_rounds_starting`) and,
 on every pass of `work_benchmark_list()`, reads the round counter via
-`Kubernetes.get_pod_counter()`. Once it is `<= 0` the round has started and is
+`cluster.queue.get_pod_counter()`. Once it is `<= 0` the round has started and is
 no longer checked, however long the benchmark then runs. If it is still above 0
 `BENCHMARK_START_TIMEOUT_MINUTES` (15) after submission,
 `_skip_benchmark_round_if_not_started()` saves the job description and every
@@ -147,7 +147,7 @@ cross-configuration experiment counter of container tenancy.
 ## 4. Log retrieval: `clusters.py::store_pod_log()`
 
 In `work_benchmark_list()`, whenever a pod transitions to `Succeeded` or
-`Failed`, `cluster.store_pod_log(pod, container)` is called for every
+`Failed`, `cluster.archive.store_pod_log(pod, container)` is called for every
 container in the pod (via `kubectl logs`).
 
 The log is saved to:

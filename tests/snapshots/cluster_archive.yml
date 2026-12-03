@@ -1,0 +1,194 @@
+steps:
+- - create without code
+  - true
+- - code
+  - '1796000000'
+- - create with code
+  - true
+- - 'log exists before bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz '
+  - false
+- - log exists before bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz dbms
+  - false
+- - log exists before bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde datagenerator
+  - false
+- - 'log exists after bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz '
+  - false
+- - log exists after bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz dbms
+  - true
+- - 'log exists after bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde '
+  - true
+- - log exists after bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde silent
+  - false
+- - description exists before
+  - false
+- - description exists after
+  - true
+- - job description exists before
+  - false
+- - job description exists after
+  - true
+printed:
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : gave up storing log <result>/1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : no data error for log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+- 'Bexhoma                       : gave up storing log <result>/1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log'
+logs_not_stored:
+- bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.unreadable.log
+- bexhoma-loading-postgresql-1-1796000000-1-1-1-1-abcde.unreadable.log
+pod_log calls:
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - dbms
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - dbms
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - datagenerator
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - ''
+  - previous: false
+- - pod-without-code
+  - dbms
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - silent
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+  - unreadable
+  - previous: false
+- - bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+  - dbms
+  - previous: true
+restart count reads: 2
+kubectl:
+- create -f <result>/deploymenttemplate-bexhoma-dashboard.yml
+- create -f <result>/1796000000/deploymenttemplate-bexhoma-dashboard.yml
+files:
+  1796000000/bexhoma-benchmarker-postgresql-1-1796000000-1-1-1.describe.job.log: 'describe job bexhoma-benchmarker-postgresql-1-1796000000-1-1-1
+
+    '
+  1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde.describe.log: 'describe pod bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde
+
+    '
+  1796000000/bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde.log: 'log of bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde -
+
+    '
+  1796000000/bexhoma-loading-postgresql-1-1796000000-2-1-1-1-abcde.datagenerator.log: 'log of bexhoma-loading-postgresql-1-1796000000-1-1-1-abcde datagenerator
+
+    '
+  1796000000/bexhoma-sut-postgresql-1-1796000000-3-7bd45c7b95-pwzkz.dbms.log: 'log of bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz dbms
+
+    '
+  1796000000/bexhoma-sut-postgresql-1-1796000000-3-7bd45c7b95-pwzkz.dbms.previous.log: 'log of bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz dbms previous
+
+    '
+  1796000000/bexhoma-sut-postgresql-1-1796000000-3-7bd45c7b95-pwzkz.describe.log: 'describe pod bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+
+    '
+  1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.dbms.log: 'log of bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz dbms
+
+    '
+  1796000000/bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz.describe.log: 'describe pod bexhoma-sut-postgresql-1-1796000000-7bd45c7b95-pwzkz
+
+    '
+  1796000000/deploymenttemplate-bexhoma-dashboard.yml: 'image: bexhoma/dashboard:<version>
+
+    '
+  1796000000/pod-without-code-4.dbms.log: 'log of pod-without-code dbms
+
+    '
+  deploymenttemplate-bexhoma-dashboard.yml: 'image: bexhoma/dashboard:<version>
+
+    '

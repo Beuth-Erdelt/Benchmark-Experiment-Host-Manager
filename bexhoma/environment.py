@@ -89,7 +89,7 @@ _IMPLIED_SECTIONS = {"nodes": ("limits",), "occupancy": ("limits",)}
 
 #: Values of ``monitoring.collector``: which collector serves the cluster-wide
 #: metrics. bexhoma installs its own cAdvisor daemonset when the Prometheus at
-#: ``service_monitoring`` does not answer (``Kubernetes.start_monitoring_cluster``).
+#: ``service_monitoring`` does not answer (``cluster.components.start_monitoring_cluster()``).
 COLLECTOR_CLUSTER = "cluster_prometheus"
 COLLECTOR_BEXHOMA = "bexhoma_cadvisor"
 COLLECTOR_UNKNOWN = "unknown"
@@ -645,7 +645,7 @@ def _prometheus_amounts_by_node(
 def _prometheus_url(cluster: Any) -> Optional[str]:
     """Return the cluster's Prometheus API base URL from ``cluster.config``, or ``None``.
 
-    Formatted the same way as ``Kubernetes.is_monitoring_healthy()``.
+    Formatted the same way as ``cluster.components.is_monitoring_healthy()``.
 
     :param cluster: A ``bexhoma.clusters.Kubernetes`` instance.
     :return: URL ending in ``/api/v1/``, or ``None`` when no Prometheus is configured.
@@ -712,7 +712,7 @@ def query_prometheus(cluster: Any, query: str) -> list[dict[str, Any]]:
     url = _prometheus_url(cluster)
     if not url:
         raise EnvironmentError("no Prometheus in cluster.config")
-    pod = cluster.get_dashboard_pod_name()
+    pod = cluster.components.get_dashboard_pod_name()
     if not pod:
         raise EnvironmentError("no dashboard pod to reach Prometheus from")
     return _query_prometheus(cluster, pod, url, query)
@@ -735,7 +735,7 @@ def collect_node_usage_prometheus(cluster: Any, nodes: list[NodeInfo]) -> bool:
     if not url:
         _progress("Occupancy", "no Prometheus in cluster.config")
         return False
-    pod = cluster.get_dashboard_pod_name()
+    pod = cluster.components.get_dashboard_pod_name()
     if not pod:
         print("WARN: no dashboard pod to reach Prometheus from - falling back to the pod listing")
         return False
@@ -803,7 +803,7 @@ def _available_series(cluster: Any, series_names: list[str]) -> tuple[Optional[s
     url = _prometheus_url(cluster)
     if not url:
         return None, COLLECTOR_BEXHOMA
-    pod = cluster.get_dashboard_pod_name()
+    pod = cluster.components.get_dashboard_pod_name()
     if not pod:
         return None, COLLECTOR_UNKNOWN
     pattern = "|".join(re.escape(name) for name in series_names) or "up"
@@ -1015,7 +1015,7 @@ def collect_current_load(cluster: Any, nodes: list[NodeInfo]) -> bool:
     :rtype: bool
     """
     url = _prometheus_url(cluster)
-    pod = cluster.get_dashboard_pod_name() if url else ""
+    pod = cluster.components.get_dashboard_pod_name() if url else ""
     if not (url and pod):
         print("WARN: current load needs the cluster's Prometheus and a dashboard pod - not collected")
         return False
@@ -1146,7 +1146,7 @@ def apply_ceph_metrics_support(cluster: Any, storage_classes: list[StorageClassI
     if not pools:
         return None
     url = _prometheus_url(cluster)
-    pod = cluster.get_dashboard_pod_name() if url else ""
+    pod = cluster.components.get_dashboard_pod_name() if url else ""
     if not (url and pod):
         return False
     try:

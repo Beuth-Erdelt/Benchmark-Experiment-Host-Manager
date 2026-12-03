@@ -11,8 +11,21 @@ It provides two public classes:
 
 | Class | Role |
 |---|---|
-| `Kubernetes` | K8s cluster manager: API wrappers, component lifecycle, experiment bookkeeping, pod/job log persistence |
+| `Kubernetes` | K8s cluster manager: API wrappers, component lifecycle, kubectl and pod exec |
 | `AWS` | Extends `Kubernetes` with EKS nodegroup scaling via `eksctl` |
+
+Parts of the cluster object are components of their own (package `cluster/`),
+reached as attributes of the `Kubernetes` object. Callers use the component
+directly; `Kubernetes` has no delegates for them.
+
+| Attribute | Class | Role |
+|---|---|---|
+| `cluster.components` | `cluster.components.ClusterComponents` | Dashboard, message queue (its deployment), cluster-wide monitoring (`monitor_cluster_exists`), data and result directories: find, start, stop; stopping the SUT, monitoring, loading and benchmarking of an experiment; port forwards to the dashboard and the SUT |
+| `cluster.api` | `cluster.api.ClusterApi` | Reads through the Kubernetes API, kubectl as fallback: names, labels and full objects (`list_*_full()`) of pods, deployments, StatefulSets, services, PVCs and jobs; pod phase, readiness, restart counts, containers, waiting reasons, scheduling; pod logs; storage classes, Ceph RBD images and Ceph metrics (cached per run); service endpoints; one request with the kubectl fallback (`_call_api()`, `API_NOT_CALLED`). `Kubernetes` keeps the connection, the writes and `get_nodes()` (overridden by `AWS`) |
+| `cluster.exec` | `cluster.exec.ClusterExec` | kubectl in the context of the cluster (`kubectl()`, `kubectl_result()`, `kubectl_checked()`), commands in pods (`execute_command_in_pod()`, `execute_command_in_pod_api()` with its exec clients), uploads and downloads of files and folders, `kubectl describe` of pods and jobs, port forwards. The process helpers (`start_process()`, `run_kubectl()`, timeouts, outage handling) are module functions in `cluster/process.py` |
+| `cluster.jobs` | `cluster.jobs.ClusterJobs` | Jobs of the experiments: list them and their labels and pods, read their status and terminal failure, delete them and their pods |
+| `cluster.queue` | `cluster.queue.ClusterQueue` | Chunk queues, per-pod configurations and pod counters in the Redis of the cluster; the deployment of the message queue itself is `cluster.components.start_messagequeue()` |
+| `cluster.archive` | `cluster.archive.ClusterArchive` | Pod/job descriptions, pod logs and manifest copies in the result folder of the experiment; bound to the experiment's code by `set_code()` |
 
 Module-level helper: `to_unc(path)` — converts Windows drive paths to UNC
 administrative share paths for `kubectl cp` on Windows.
@@ -39,7 +52,7 @@ All instance attributes are declared in `Kubernetes.__init__`.  Key groups:
 | Experiment selection | `change_instance`, `instance_key`, `volume_key`, `volume`, `docker_key`, `docker`, `script_key`, `initscript` |
 | Experiment catalog | `instance`, `instances`, `volumes`, `dockers` (set by `set_experiments()`) |
 | Workload params | `resources`, `ddl_parameters`, `connectionmanagement`, `querymanagement`, `workload` |
-| Monitoring flags | `monitoring_active`, `monitor_app_active`, `monitor_cluster_active`, `monitor_cluster_exists` |
+| Monitoring flags | `monitoring_active`, `monitor_app_active`, `monitor_cluster_active` (`monitor_cluster_exists` is on `cluster.components`) |
 | Experiment bookkeeping | `code`, `experiments`, `benchmark`, `queryfile`, `timeLoading`, `max_sut` |
 
 ### Key design decisions
@@ -52,10 +65,10 @@ All instance attributes are declared in `Kubernetes.__init__`.  Key groups:
 | Cluster outages are waited out for `CLUSTER_OUTAGE_BUDGET_SECONDS` (5 min) on every path to the cluster: the API clients get a urllib3 `Retry` (exponential backoff, idempotent methods only for read errors), and `kubectl()`, `execute_command_in_pod()` and `run_kubectl()` (used by `load_data_asynch()` for its labels) retry on `is_cluster_connection_error()` | The API server is only reachable over a VPN that drops for a minute or so, and a flaky VPN also makes it reject permitted requests as `Forbidden`; pods inside the cluster keep running meanwhile. Unguarded, an unreachable server raised a urllib3 error none of the `ApiException` handlers catch (crashing the experiment loop), and failed `kubectl` calls were swallowed (a job never created, a "phase done" label or pod counter never written). Errors meaning the command never ran (including `create -f` failing to download the OpenAPI schema for validation) are always retried; a connection broken mid-command only where the command is safe to repeat — reset scripts pass `retry_interrupted=False`. A retried `create` answered with `AlreadyExists` counts as success, since manifests use fixed names. Not covered: the init/index scripts `load_data_asynch()` runs over `kubectl exec`, whose session ending is taken as the script finishing |
 | `to_unc()` for Windows paths | `kubectl cp` on Windows requires UNC paths when the source is a drive-lettered path |
 | `upload_file()`/`download_file()` pass `--retries {KUBECTL_CP_INTERNAL_RETRIES}` to `kubectl cp` itself, on top of their own outer cold-retry loop | kubectl's exec-based tar transport can truncate its own stdout stream mid-copy on larger payloads (`error: unexpected EOF` with kubectl's default of zero retries — see [kubectl#1425](https://github.com/kubernetes/kubectl/issues/1425)); kubectl's own `--retries` resumes the tar stream at the last byte offset instead of restarting the whole transfer, which the outer loop's fresh `kubectl cp` invocation does not do |
-| `container = ''` override in `store_pod_description` / `pod_description` | `kubectl describe pod` is not container-scoped; the parameter is kept for API symmetry |
+| `container = ''` override in `archive.store_pod_description` / `pod_description` | `kubectl describe pod` is not container-scoped; the parameter is kept for API symmetry |
 | Double-retry pattern on `ApiException` | Reconnects token and retries once; no infinite loop risk because the retry passes the same explicit arguments |
-| `_pod_label()` splices `number` (experiment_run) right after the experiment `code` in `store_pod_log()`/`store_pod_description()` filenames, not appended as a trailing suffix | Keeps the long-lived SUT pod's per-run log/describe captures on the same `<configuration>-<code>-<experiment_run>-...` positional convention job manifests and benchmarker/loader logs already use, instead of trailing the run number after Kubernetes' own pod-hash/random suffix — see `docs/AgentResultContract.md` |
-| `store_job_description()`/`job_description()` alongside `store_pod_description()`/`pod_description()`; called from `LoadingCoordinator.check()` right before `delete_job()` | A Job's own `kubectl describe` Events list every Pod it ever spawned over its full lifetime (e.g. one that failed and was replaced under `backoffLimit`), which per-pod describes alone can miss if the failed Pod object is already garbage-collected by the time `check()` looks for it. `jobname` already encodes `experiment_run`/`data_job` via `generate_component_name()`, so unlike the pod-side methods no separate `number` splicing is needed |
+| `archive._pod_label()` splices `number` (experiment_run) right after the experiment `code` in `store_pod_log()`/`store_pod_description()` filenames, not appended as a trailing suffix | Keeps the long-lived SUT pod's per-run log/describe captures on the same `<configuration>-<code>-<experiment_run>-...` positional convention job manifests and benchmarker/loader logs already use, instead of trailing the run number after Kubernetes' own pod-hash/random suffix — see `docs/AgentResultContract.md` |
+| `archive.store_job_description()`/`job_description()` alongside `archive.store_pod_description()`/`pod_description()`; called from `LoadingCoordinator.check()` right before `jobs.delete_job()` | A Job's own `kubectl describe` Events list every Pod it ever spawned over its full lifetime (e.g. one that failed and was replaced under `backoffLimit`), which per-pod describes alone can miss if the failed Pod object is already garbage-collected by the time `check()` looks for it. `jobname` already encodes `experiment_run`/`data_job` via `generate_component_name()`, so unlike the pod-side methods no separate `number` splicing is needed |
 | The API clients' token refresh hook is wrapped in `ThrottledTokenRefresh` (`cluster_calls.py`): it is passed on at most every 60 s, or when the token's JWT `exp` is less than 30 s away | The client treats a token as expired 5 minutes before its expiry, and the cluster's OIDC tokens live about 5 minutes, so the exec plugin (`kubectl oidc-login`) ran before every request: 0.55-0.8 s per request instead of 0.08 s (measured 2026-10-18). The client's hook registers itself again on each reload; the wrapper puts itself back in front. A token rejected anyway (401) is renewed by `cluster_access()` as before |
 | Pod reads (`get_pod_status()`, `get_pod_containers()`, `get_pod_restart_counts()`, `get_pod_waiting_reasons()`) use one `read_namespaced_pod()` (`_read_pod()`) | Instead of listing every `app=bexhoma` pod of the namespace, or two kubectl jsonpath calls (1.6 s each). Same return values; without an API client, or when the API keeps failing (`POD_NOT_READ`), the old kubectl path runs |
 | `execute_command_in_pod_api()`: exec through `kubernetes.stream` with its own client (`v1exec`) and a lock; only for commands safe to repeat (host probes, Redis `set`/`mset`/refill, `get`) | 0.26 s instead of 1.6 s per call, and no local shell: `$` reaches the pod as `$`. `stream()` swaps the client's request method while it runs, hence the separate client. Any failure (rejected handshake, broken connection, timeout) runs the command once more through `execute_command_in_pod()` with its outage handling; a 401 handshake renews the token and tries the API once more first |
@@ -150,7 +163,7 @@ Redis limits hostnames); the storage name starts with the DBMS abbreviation of t
 cluster config (`dockers.<DBMS>.abbreviation`).
 
 `statefulset_name` (declared in `__init__`, not new) causes `get_worker_pods()` to call
-`cluster.get_stateful_set_pods()` and `get_worker_endpoints()` to return bare pod names.
+`cluster.api.get_stateful_set_pods()` and `get_worker_endpoints()` to return bare pod names.
 
 Entry scripts set these attributes instead of defining `types.MethodType` monkey patches.
 
@@ -188,7 +201,8 @@ Key attribute groups:
 | `storageConfiguration` local variable in several methods | Dict key `self.storage['storageConfiguration']` is a string; the local variable of the same camelCase name is intentional to match the dict key — do **not** rename the local variable without also renaming the dict key everywhere |
 | YAML patching via `hiyapyco` | Deep-merges experiment-level patches onto the base job template without rewriting the template |
 | `load_data_asynch` is a module-level function | It is executed in threads; making it a standalone function avoids holding a reference to `self` across thread boundaries |
-| `kubectl()` returns output or `None`; `kubectl_result()` and `kubectl_checked()` say whether a command worked | `kubectl()` is for reads, where `None` is handled by each caller. A command that changes the cluster (`create -f`, a cleanup `delete`) goes through `kubectl_checked()`: a failure is printed and kept in `calls_failed`, which `ExperimentBase._record_runtime_gaps()` turns into the failed test `Cluster call: ...`; with `missing_ok`, deleting what is already gone counts as success. `get_pod_restart_counts()` returns `None` when kubectl cannot read the counts (unknown), `{}` only for a pod that is gone. Port forwards run without the kubectl timeout (`_port_forward()`), which would end them after 10 minutes |
+| `load_data_asynch` takes a frozen `LoadTask`; `run_pod()`, `create_manifest_job()` and its wrappers take a frozen `JobSpec` | The same group of values (pod, scripts, labels; component, configuration, client, pod counts) was passed through by hand, 16–19 parameters each. `LoadingCoordinator.load_data()` builds one `LoadTask` and derives the tenants' tasks with `dataclasses.replace()`; frozen, so a thread cannot change what another one runs |
+| `cluster.exec.kubectl()` returns output or `None`; `kubectl_result()` and `kubectl_checked()` say whether a command worked | `kubectl()` is for reads, where `None` is handled by each caller. A command that changes the cluster (`create -f`, a cleanup `delete`) goes through `kubectl_checked()`: a failure is printed and kept in `calls_failed`, which `ExperimentBase._record_runtime_gaps()` turns into the failed test `Cluster call: ...`; with `missing_ok`, deleting what is already gone counts as success. `get_pod_restart_counts()` returns `None` when kubectl cannot read the counts (unknown), `{}` only for a pod that is gone. Port forwards run without the kubectl timeout (`_port_forward()`), which would end them after 10 minutes |
 | `load_data_asynch` reports failures through `on_failure`, and stops on `stop` | The labels of the SUT pod are its only way to report to the experiment loop. A label write kubectl rejects is retried `LABEL_WRITE_ATTEMPTS` times; after that, and on any exception, the thread calls `LoadingCoordinator.report_thread_failure()` instead of dying silently. `check()` and `wait_for_schema()` take the failure over (`take_thread_failures()`): lost pod labels end the load with `fail_loading_fatally()`, so the experiment aborts with that reason instead of waiting for `<phase>=True` for good; lost PVC labels are a loading failure, and the load goes on. `fail_loading_fatally()` sets `stop_threads`, so other loader threads of that load run no further script and stop waiting for earlier tenants |
 
 ### `OLD_*` methods
@@ -327,10 +341,10 @@ independent processes and therefore need Redis's atomic `decr`.
 Each loader entry's parallel pods also need a *unique* 1..`entry_parallelism` chunk index
 (which physical data partition/pod each one loads), handed out via a Redis list at
 `bexhoma-loading-{CONFIGURATION}-{EXPERIMENT}-{EXPERIMENT_RUN}-{DATA_JOB}`
-(`LoadingCoordinator.start_pod()`, populated with `RPUSH` via `Kubernetes.add_to_messagequeue()`;
+(`LoadingCoordinator.start_pod()`, populated with `RPUSH` via `cluster.queue.fill_messagequeue()`;
 each pod's `generator.sh` claims its index with `LPOP`). A same-keyed
 `...-config-{i}` entry per pod (`SutConfiguration._push_pod_configs()` /
-`Kubernetes.set_pod_config()`) optionally carries per-pod parameter overrides.
+`cluster.queue.set_messagequeue_values()`) optionally carries per-pod parameter overrides.
 
 Unlike the podcount counters above, this queue is populated with `RPUSH` (append), not `SET`
 (overwrite) — so it is **not** naturally idempotent across repeated calls with the same key.
@@ -338,15 +352,13 @@ The key **must** include `EXPERIMENT_RUN`, unlike the round/job counters, becaus
 redone from scratch for every `experiment_run` in a repeat-run sweep (a fresh SUT pod is
 deployed per run — the counters' "loading has exactly one round per (CONFIGURATION,
 EXPERIMENT)" assumption above does not hold across runs). `start_pod()` fills the queue via
-`Kubernetes.fill_messagequeue()`, which clears any leftover entries with
-`delete_messagequeue_key()`, pushes 1..`entry_parallelism`, and verifies
-`add_to_messagequeue()`'s returned list length matches exactly. A wrong length is retried
-from a cleared queue (`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` attempts,
-`MESSAGEQUEUE_FILL_RETRY_SECONDS` apart) before raising `RuntimeError` — a
-silently-swallowed `kubectl exec` failure (anything other than the literal
-`"error dialing backend"`, which `add_to_messagequeue()` itself retries), e.g. from a brief
-VPN drop, would otherwise leave the queue short by one entry, and the unlucky pod's `LPOP`
-would come back empty. The benchmarker queue
+`cluster.queue.fill_messagequeue()`, which clears any leftover entries and pushes
+1..`entry_parallelism` in one exec (`refill_messagequeue()`), and verifies that the
+returned list length matches exactly. A wrong length is retried from a cleared queue
+(`MESSAGEQUEUE_FILL_MAX_ATTEMPTS` attempts, `MESSAGEQUEUE_FILL_RETRY_SECONDS` apart,
+`cluster/queue.py`) before raising `RuntimeError` — a failed exec whose reply was lost,
+e.g. from a brief VPN drop, would otherwise leave the queue short by one entry, and the
+unlucky pod's `LPOP` would come back empty. The benchmarker queue
 (`bexhoma-benchmarker-{CONNECTION}-{EXPERIMENT}`, filled by `BenchmarkRunner.run_pod()`)
 goes through the same method. `generator.sh` treats that
 as fatal (`exit 1`) rather than defaulting `BEXHOMA_CHILD` to a fixed value, which used to

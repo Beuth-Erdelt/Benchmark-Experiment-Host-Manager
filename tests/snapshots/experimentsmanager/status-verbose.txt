@@ -1,14 +1,14 @@
 print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     
 Kubernetes('cluster.config',){'context': None}
-cluster.list_pods_full(){'app': 'bexhoma'}
-cluster.list_pvcs_full(){'app': 'bexhoma'}
-cluster.list_deployments_full(){'app': 'bexhoma'}
-cluster.list_stateful_sets_full(){'app': 'bexhoma'}
-cluster.list_services_full(){'app': 'bexhoma'}
-cluster.list_jobs_full(){'app': 'bexhoma'}
+cluster.api.list_pods_full(){'app': 'bexhoma'}
+cluster.api.list_pvcs_full(){'app': 'bexhoma'}
+cluster.api.list_deployments_full(){'app': 'bexhoma'}
+cluster.api.list_stateful_sets_full(){'app': 'bexhoma'}
+cluster.api.list_services_full(){'app': 'bexhoma'}
+cluster.api.list_jobs_full(){'app': 'bexhoma'}
 print: Dashboard: Running
-cluster.is_monitoring_healthy(){}
+cluster.components.is_monitoring_healthy(){}
 print: Cluster Prometheus: Not running
 print: Message Queue: Running
 print: Agent Model Server: Pending

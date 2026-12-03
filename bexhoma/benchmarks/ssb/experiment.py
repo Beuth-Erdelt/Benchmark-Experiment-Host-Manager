@@ -58,7 +58,7 @@ class SsbExperiment(DbmsBenchmarkerExperiment):
         self.SF = SF
         self.use_distributed_datasource = False
         self.set_experiment(volume='ssb')
-        self.cluster.set_experiments_configfolder('experiments/ssb')
+        self.set_experiments_configfolder('experiments/ssb')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile(queryfile)
         self.set_additional_labels(SF=SF)

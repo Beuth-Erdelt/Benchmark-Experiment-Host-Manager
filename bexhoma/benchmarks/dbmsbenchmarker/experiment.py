@@ -97,35 +97,35 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         if self.monitoring_active:
             cmd = {}
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct loading -e {self.code}'
-            _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct stream -e {self.code}'
-            _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct loader -e {self.code}'
-            _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
             self.cluster.logger.debug(stdout)
             cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct benchmarker -e {self.code}'
-            _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
             self.cluster.logger.debug(stdout)
             for component_type in self.workload['monitoring_components']:
                 cmd['transform_benchmarking_metrics'] = f'python metrics.evaluation.py -r /results/ -db -ct {component_type} -e {self.code}'
-                _, stdout, _ = self.cluster.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
+                _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['transform_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
                 self.cluster.logger.debug(stdout)
         # specific to dbmsbenchmarker
         cmd = {}
         cmd['update_dbmsbenchmarker'] = 'git pull'#/'+str(self.code)
-        self.cluster.execute_command_in_pod(command=cmd['update_dbmsbenchmarker'], pod=pod_dashboard, container="dashboard")
+        self.cluster.exec.execute_command_in_pod(command=cmd['update_dbmsbenchmarker'], pod=pod_dashboard, container="dashboard")
         if self.benchmarking_is_active():
             #print("Join results ", end="", flush=True)
             print("{:30s}: join results...".format("Experiment"), end="", flush=True)
             cmd['merge_results'] = 'python merge.py -r /results/ -c '+str(self.code)
-            self.cluster.execute_command_in_pod(command=cmd['merge_results'], pod=pod_dashboard, container="dashboard")
+            self.cluster.exec.execute_command_in_pod(command=cmd['merge_results'], pod=pod_dashboard, container="dashboard")
             print("done!")
         #print("Build evaluation cube ", end="", flush=True)
         print("{:30s}: build evaluation cube...".format("Experiment"), end="", flush=True)
         cmd['evaluate_results'] = 'python benchmark.py read -e yes -scm -r /results/'+str(self.code)
-        _, stdout, stderr = self.cluster.execute_command_in_pod(command=cmd['evaluate_results'], pod=pod_dashboard, container="dashboard")
+        _, stdout, stderr = self.cluster.exec.execute_command_in_pod(command=cmd['evaluate_results'], pod=pod_dashboard, container="dashboard")
         self.cluster.logger.debug(stdout)
         filename_log = f"{self.cluster.resultfolder}/{self.code}/evaluate_results.log"
         with open(filename_log, "w", encoding="utf-8") as f:

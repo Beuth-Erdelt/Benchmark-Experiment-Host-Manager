@@ -1,7 +1,7 @@
 {
  "calls": [
   [
-   "get_pods_labels",
+   "api.get_pods_labels",
    [],
    {
     "app": "bexhoma",

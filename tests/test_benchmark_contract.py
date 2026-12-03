@@ -161,7 +161,7 @@ class BenchmarkContractTest(unittest.TestCase):
                     cluster = _stub_cluster(tmp_dir)
                     experiment = experiment_class(cluster=cluster, code='1')
                     # the scripts and configs of the benchmark, per DBMS
-                    folder = cluster.experiments_configfolder
+                    folder = experiment.experiments_configfolder
                     self.assertTrue(folder.startswith('experiments/'), folder)
                     self.assertTrue(os.path.isdir(os.path.join(_REPO, folder)), folder)
                     # the job templates of its loader and benchmarker entries

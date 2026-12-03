@@ -1,0 +1,263 @@
+- step: get_jobs all selectors
+  result:
+  - job-a
+  - job-b
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading,experiment=42,configuration=pg-1,client=1
+- step: get_jobs default app
+  result: []
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=benchmarker
+- step: get_jobs not found
+  result: null
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma
+- step: get_jobs after an error
+  result:
+  - job-a
+  - job-b
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling list_namespaced_job, new access token'
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,experiment=42
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,experiment=42
+- step: get_jobs_labels
+  result:
+    job-a:
+      component: loading
+      client: '1'
+    job-b: {}
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading,experiment=42
+- step: get_jobs_labels none
+  result: []
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma
+- step: get_jobs_labels not found
+  result: null
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma
+- step: get_job_status completions reached
+  result: true
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status running
+  result: 0
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status complete condition
+  result: true
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status other condition
+  result: false
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status by selector
+  result: true
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading,experiment=42
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status no job
+  result: no job
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+- step: get_job_status not found
+  result: 0
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_status after an error
+  result: true
+  printed:
+  - 'Experiment                    : failure in connecting (500 Internal Server Error) when calling read_namespaced_job_status, new access token'
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_failed
+  result: true
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_failed not terminal
+  result: false
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_failed no conditions
+  result: false
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: get_job_failed not found
+  result: false
+  printed: []
+  calls:
+  - - v1batches.read_namespaced_job_status
+    - - job-a
+      - perdelt
+    - {}
+- step: delete_job by name
+  result: true
+  printed: []
+  calls:
+  - - v1batches.delete_namespaced_job
+    - - job-a
+      - perdelt
+    - propagation_policy: Background
+- step: delete_job by selector
+  result: true
+  printed: []
+  calls:
+  - - v1batches.list_namespaced_job
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading,experiment=42
+  - - v1batches.delete_namespaced_job
+    - - job-a
+      - perdelt
+    - propagation_policy: Background
+- step: delete_job not found
+  result: null
+  printed: []
+  calls:
+  - - v1batches.delete_namespaced_job
+    - - job-a
+      - perdelt
+    - propagation_policy: Background
+- step: delete_job_pods by name
+  result: null
+  printed: []
+  calls:
+  - - v1core.delete_namespaced_pod
+    - - pod-a
+      - perdelt
+    - body: V1DeleteOptions
+- step: delete_job_pods by selector
+  result: null
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+  - - v1core.delete_namespaced_pod
+    - - job-a
+      - perdelt
+    - body: V1DeleteOptions
+  - - v1core.delete_namespaced_pod
+    - - job-b
+      - perdelt
+    - body: V1DeleteOptions
+- step: delete_job_pods no pods
+  result: null
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+  - - v1core.delete_namespaced_pod
+    - - ''
+      - perdelt
+    - body: V1DeleteOptions
+- step: get_job_pods
+  result:
+  - job-a
+  - job-b
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=benchmarker,experiment=42,configuration=pg-1,client=2,job-name=job-a
+- step: get_job_pods none
+  result: []
+  printed: []
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma
+- step: get_job_pods after an error
+  result:
+  - job-a
+  - job-b
+  printed:
+  - 'Experiment                    : failure in connecting (unreachable) when calling list_namespaced_pod for getJobPods, new access token'
+  calls:
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading
+  - - cluster_access
+  - - wait
+    - 2
+  - - v1core.list_namespaced_pod
+    - - perdelt
+    - label_selector: app=bexhoma,component=loading

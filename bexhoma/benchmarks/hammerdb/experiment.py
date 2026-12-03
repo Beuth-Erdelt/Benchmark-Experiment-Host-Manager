@@ -52,7 +52,7 @@ class HammerdbExperiment(MixedExperiment):
         self.set_experiment(volume='hammerdb')
         self.set_experiment(script='Schema')
         self.set_experiment(indexing='Checks')
-        self.cluster.set_experiments_configfolder('experiments/hammerdb')
+        self.set_experiments_configfolder('experiments/hammerdb')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile('queries.config')
         self.set_workload(

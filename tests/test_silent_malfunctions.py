@@ -14,7 +14,11 @@ from bexhoma.benchmarks.benchbase.evaluator import BenchbaseEvaluator
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 from bexhoma.benchmarks.hardware.evaluator import HardwareEvaluator
 from bexhoma.benchmarks.ycsb.evaluator import YcsbEvaluator
-from bexhoma.clusters import Kubernetes, exit_code_line, script_end_line, wrap_script
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.process import exit_code_line, script_end_line, wrap_script
+from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.loading import script_failed
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
@@ -89,15 +93,17 @@ class ScriptOutcomeTest(unittest.TestCase):
 
     def test_pod_command_reports_exit_code(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.context, cluster.logger = 'test', mock.Mock()
         process = mock.Mock(returncode=1)
         process.communicate.return_value = (b'', b'error: unable to upgrade connection\n')
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            _, _, stderr = cluster.execute_command_in_pod('sh -e x.sh', pod='sut', retry_interrupted=False,
+            _, _, stderr = cluster.exec.execute_command_in_pod('sh -e x.sh', pod='sut', retry_interrupted=False,
                                                           report_exit=True)
         self.assertTrue(script_failed('', stderr))
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            _, _, stderr = cluster.execute_command_in_pod('ls', pod='sut', retry_interrupted=False)
+            _, _, stderr = cluster.exec.execute_command_in_pod('ls', pod='sut', retry_interrupted=False)
         self.assertNotIn('bexhoma: kubectl exit code', stderr)
 
 
@@ -295,33 +301,35 @@ class RuntimeGapsTest(unittest.TestCase):
 
     def test_logs_not_stored(self) -> None:
         e = experiment()
-        e.cluster = mock.Mock(logs_not_stored=['b.log', 'a.log', 'a.log'], calls_failed=[])
+        e.cluster = mock.Mock(archive=mock.Mock(logs_not_stored=['b.log', 'a.log', 'a.log']), calls_failed=[])
         e._record_runtime_gaps()
         self.assertEqual(e._runtime_test_results, [(False, 'Pod log stored: a.log'), (False, 'Pod log stored: b.log')])
 
     def test_cluster_calls_failed(self) -> None:
         """A create or cleanup delete that kubectl rejected is a failed test (#1003)."""
         e = experiment()
-        e.cluster = mock.Mock(logs_not_stored=[], calls_failed=['kubectl delete all -l experiment=42: Forbidden'])
+        e.cluster = mock.Mock(archive=mock.Mock(logs_not_stored=[]), calls_failed=['kubectl delete all -l experiment=42: Forbidden'])
         e._record_runtime_gaps()
         self.assertEqual(e._runtime_test_results,
                          [(False, 'Cluster call: kubectl delete all -l experiment=42: Forbidden')])
 
     def test_store_pod_log_gives_up(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
-        cluster.code, cluster.logger = '42', mock.Mock()
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
+        cluster.logger = mock.Mock()
+        archive = ClusterArchive(cluster)
+        archive.set_code('42')
         with tempfile.TemporaryDirectory() as folder:
             os.makedirs(os.path.join(folder, '42'))
             cluster.config = {'benchmarker': {'resultfolder': folder}}
-            with mock.patch.object(Kubernetes, 'pod_log', return_value=None), \
-                    mock.patch.object(Kubernetes, '_pod_label', return_value='bexhoma-loading-x'):
-                cluster.store_pod_log('bexhoma-loading-x', 'sensor')
-            self.assertEqual(cluster.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
+            with mock.patch.object(ClusterApi, 'pod_log', return_value=None):
+                archive.store_pod_log('bexhoma-loading-x', 'sensor')
+            self.assertEqual(archive.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
             # an empty log (a container that prints nothing) is no gap
-            with mock.patch.object(Kubernetes, 'pod_log', return_value=''), \
-                    mock.patch.object(Kubernetes, '_pod_label', return_value='bexhoma-sut-x'):
-                cluster.store_pod_log('bexhoma-sut-x', 'exporter')
-        self.assertEqual(cluster.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
+            with mock.patch.object(ClusterApi, 'pod_log', return_value=''):
+                archive.store_pod_log('bexhoma-sut-x', 'exporter')
+        self.assertEqual(archive.logs_not_stored, ['bexhoma-loading-x.sensor.log'])
 
 
 class AbortedSummaryScriptsTest(unittest.TestCase):

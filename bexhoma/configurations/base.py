@@ -116,7 +116,7 @@ class SutConfiguration:
             self.num_experiment_to_apply = self.experiment.num_experiment_to_apply  #: Number of benchmarking runs to perform.
         self.num_experiment_to_apply_done = 0                                   #: Number of benchmarking runs completed so far.
         self.appname = self.experiment.cluster.appname                          #: Kubernetes app label used to identify bexhoma resources.
-        self.code = self.experiment.cluster.code                                 #: Unique experiment run code shared across all configurations in this run.
+        self.code = self.experiment.code                                 #: Unique experiment run code shared across all configurations in this run.
         self.path = self.experiment.path                                         #: Filesystem path to the experiment's working directory.
         self.resources = {}                                                      #: Dict of Kubernetes resource requests/limits for the SUT pod.
         self.ddl_parameters = {}                                                 #: DDL schema parameters for init scripts.
@@ -731,7 +731,7 @@ class SutConfiguration:
         """
         if self.load_durability_scripts is not None:
             return self.load_durability_scripts
-        folder = os.path.join(self.experiment.cluster.experiments_configfolder, self.path_experiment_docker)
+        folder = os.path.join(self.experiment.experiments_configfolder, self.path_experiment_docker)
         before = set(self.initscript) | set(self.indexscript)
         self.initscript = expand_durability_placeholders(self.initscript, self.load_durability, folder)
         self.indexscript = expand_durability_placeholders(self.indexscript, self.load_durability, folder)
@@ -762,7 +762,7 @@ class SutConfiguration:
         :param parameters: Default parameter dict shared by all pods.
         :param pod_parameters: Per-pod override dicts.
         """
-        self.experiment.cluster.set_messagequeue_values(self._pod_configs(queue_key, num_pods, parameters, pod_parameters))
+        self.experiment.cluster.queue.set_messagequeue_values(self._pod_configs(queue_key, num_pods, parameters, pod_parameters))
 
     @staticmethod
     def _pod_configs(queue_key: str, num_pods: int, parameters: dict, pod_parameters: list) -> dict:
@@ -927,8 +927,8 @@ class SutConfiguration:
         if self.statefulset_name:
             name = (self.deployment_infos.get('statefulset', {}).get(component, {}).get('name')
                     or self.statefulset_name)
-            return self.experiment.cluster.get_stateful_set_pods(name)
-        pods_worker = self.experiment.cluster.get_pods(
+            return self.experiment.cluster.api.get_stateful_set_pods(name)
+        pods_worker = self.experiment.cluster.api.get_pods(
             app=self.appname,
             component=component,
             experiment=self.code,
@@ -1221,10 +1221,10 @@ class SutConfiguration:
             cluster connection broke mid-command; ``False`` for commands that
             are not safe to repeat.
         :param api: Run it through the Python client
-            (``cluster.execute_command_in_pod_api()``, falls back to kubectl);
+            (``cluster.exec.execute_command_in_pod_api()``, falls back to kubectl);
             only for read-only commands that are safe to repeat.
         :param report_exit: Append kubectl's non-zero exit code to stderr
-            (see :func:`bexhoma.clusters.exit_code_line`).
+            (see :func:`bexhoma.cluster.process.exit_code_line`).
         :return: stdout of the shell command.
         """
         if len(pod) == 0:
@@ -1233,10 +1233,10 @@ class SutConfiguration:
             container = self.sut_container_name
         if self.pod_sut == '':
             self.check_sut()
-        if api and hasattr(self.experiment.cluster, 'execute_command_in_pod_api'):
-            return self.experiment.cluster.execute_command_in_pod_api(
+        if api and hasattr(self.experiment.cluster.exec, 'execute_command_in_pod_api'):
+            return self.experiment.cluster.exec.execute_command_in_pod_api(
                 command=command, pod=pod, container=container)
-        return self.experiment.cluster.execute_command_in_pod(
+        return self.experiment.cluster.exec.execute_command_in_pod(
             command=command, pod=pod, container=container, params=params,
             retry_interrupted=retry_interrupted, report_exit=report_exit)
 
@@ -1267,7 +1267,7 @@ class SutConfiguration:
                 and 'attachWorker' in self.dockertemplate
                 and len(self.dockertemplate['attachWorker']) > 0):
             print(f"{self.configuration:30s}: try to attach workers to master")
-            pods = self.experiment.cluster.get_pods(
+            pods = self.experiment.cluster.api.get_pods(
                 component='sut', configuration=self.configuration, experiment=self.code)
             name_worker = self.get_worker_name()
             if len(pods) > 0:
@@ -1280,7 +1280,7 @@ class SutConfiguration:
                     num_worker = 0
                     pods_worker = self.get_worker_pods()
                     for pod in pods_worker:
-                        status = self.experiment.cluster.get_pod_status(pod)
+                        status = self.experiment.cluster.api.get_pod_status(pod)
                         if status == "Running":
                             num_worker += 1
                             print(f"{self.configuration:30s}: found running worker {num_worker}")
@@ -1313,7 +1313,7 @@ class SutConfiguration:
         :return: True if at least one SUT pod was found.
         :rtype: bool
         """
-        pods = self.experiment.cluster.get_pods(
+        pods = self.experiment.cluster.api.get_pods(
             app=self.appname,
             component='sut',
             configuration=self.configuration,
@@ -1383,13 +1383,13 @@ class SutConfiguration:
         pvc_selector = getattr(self, 'pvc_selector', '')
         if pvc_selector:
             # volumes bexhoma did not create (e.g. a Helm chart's tservers)
-            pvcs = pvcs + [pvc for pvc in cluster.get_pvc_by_selector(pvc_selector) if pvc not in pvcs]
+            pvcs = pvcs + [pvc for pvc in cluster.api.get_pvc_by_selector(pvc_selector) if pvc not in pvcs]
         storage_class = configured_class
         if pvcs:
-            storage_class = cluster.get_pvc_storage_class(pvcs[0]) or configured_class
+            storage_class = cluster.api.get_pvc_storage_class(pvcs[0]) or configured_class
         if not storage_class:
             return ceph_storage.storage_monitoring_record(reason='no PVC found to resolve the default storage class')
-        info = cluster.get_storage_class_info(storage_class)
+        info = cluster.api.get_storage_class_info(storage_class)
         provisioner, pool, kind = info.get('provisioner', ''), info.get('pool', ''), info.get('kind', '')
         if not info:
             return ceph_storage.storage_monitoring_record(
@@ -1400,8 +1400,8 @@ class SutConfiguration:
         images = ''
         if kind == 'rbd':
             images = ceph_storage.rbd_images_pattern(
-                [image for image in (cluster.get_pvc_rbd_image(pvc) for pvc in pvcs) if image])
-        support = cluster.get_ceph_metrics_support(pool)
+                [image for image in (cluster.api.get_pvc_rbd_image(pvc) for pvc in pvcs) if image])
+        support = cluster.api.get_ceph_metrics_support(pool)
         if support is None:
             return ceph_storage.storage_monitoring_record(
                 storage_class, provisioner, pool, kind, images,
@@ -1568,7 +1568,7 @@ class SutConfiguration:
         :return: One message per conflicting ``--set`` operation; empty if none.
         :rtype: list[str]
         """
-        folder = os.path.join(self.experiment.cluster.experiments_configfolder, self.path_experiment_docker)
+        folder = os.path.join(self.experiment.experiments_configfolder, self.path_experiment_docker)
         required = server_wide_settings(self.load_durability_scripts or [], folder)
         if not required:
             return []

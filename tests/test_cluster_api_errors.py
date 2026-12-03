@@ -13,6 +13,10 @@ from unittest import mock
 from kubernetes.client.rest import ApiException
 
 from bexhoma import clusters
+from bexhoma.cluster import exec as exec_module
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.clusters import ClusterUnreachable, Kubernetes
 
 __all__ = []
@@ -21,12 +25,15 @@ __all__ = []
 def _bare_cluster() -> Kubernetes:
     """Build a cluster object without reading a config or contacting a cluster."""
     cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.context = 'test'
     cluster.namespace = 'benchmarks'
     cluster.appname = 'bexhoma'
     cluster.logger = mock.Mock()
     cluster.cluster_access = mock.Mock()
     cluster.wait = mock.Mock()
+    cluster.jobs = ClusterJobs(cluster)
     return cluster
 
 
@@ -61,7 +68,7 @@ class StatusLineTest(unittest.TestCase):
                   b'Error from server (NotFound): pods "x" not found\n')
         failure = subprocess.CalledProcessError(1, 'kubectl', output=b'', stderr=output)
         with mock.patch.object(clusters.subprocess, 'run', side_effect=failure):
-            result, printed = _printed(cluster.kubectl, 'delete pod x')
+            result, printed = _printed(cluster.exec.kubectl, 'delete pod x')
         self.assertIsNone(result)
         self.assertEqual(
             printed,
@@ -80,7 +87,7 @@ class BoundedRetryTest(unittest.TestCase):
             ApiException(status=401, reason='Unauthorized'))
         with mock.patch.object(clusters, 'CLUSTER_OUTAGE_BUDGET_SECONDS', 0):
             with self.assertRaises(ApiException) as raised:
-                _printed(cluster.get_pvc)
+                _printed(cluster.api.get_pvc)
         self.assertEqual(raised.exception.status, 401)
         self.assertEqual(clusters._api_retry_deadlines(), {})
 
@@ -92,7 +99,7 @@ class BoundedRetryTest(unittest.TestCase):
         cluster.v1core.list_namespaced_persistent_volume_claim.side_effect = (
             [ClusterUnreachable('timeout')] * 5 + [reply])
         with mock.patch.object(clusters, 'CLUSTER_OUTAGE_BUDGET_SECONDS', 0):
-            result, _ = _printed(cluster.get_pvc)
+            result, _ = _printed(cluster.api.get_pvc)
         self.assertEqual(result, [])
         self.assertEqual(cluster.cluster_access.call_count, 5)
         self.assertEqual(clusters._api_retry_deadlines(), {})
@@ -103,16 +110,18 @@ class BoundedRetryTest(unittest.TestCase):
         cluster.v1batches = mock.Mock()
         cluster.v1batches.read_namespaced_job_status.side_effect = (
             ApiException(status=404, reason='Not Found'))
-        result, printed = _printed(cluster.get_job_failed, 'job')
+        result, printed = _printed(cluster.jobs.get_job_failed, 'job')
         self.assertFalse(result)
         self.assertEqual(printed, '')
         cluster.cluster_access.assert_not_called()
 
     def test_every_retrying_handler_is_bounded(self) -> None:
         """A handler calling itself again after an error must be decorated."""
-        tree = ast.parse(Path(clusters.__file__).read_text(encoding='utf-8'))
         unbounded = []
-        for cls in (node for node in tree.body if isinstance(node, ast.ClassDef)):
+        sources = [Path(clusters.__file__)] + sorted(Path(clusters.__file__).with_name('cluster').glob('*.py'))
+        classes = [node for source in sources for node in ast.parse(source.read_text(encoding='utf-8')).body
+                   if isinstance(node, ast.ClassDef)]
+        for cls in classes:
             for function in (node for node in cls.body if isinstance(node, ast.FunctionDef)):
                 retries = any(
                     isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
@@ -144,11 +153,15 @@ class _FlakyClient:
         return call
 
 
+#: Where the handlers are: ``Kubernetes`` itself and its components (attribute of the cluster object).
+_HANDLER_OWNERS = {'': Kubernetes, 'api': ClusterApi, 'jobs': ClusterJobs}
+
+
 def _bounded_handlers() -> list:
-    """Names of the ``Kubernetes`` methods decorated with :func:`clusters.bounded_api_retry`."""
+    """``(component, name)`` of the methods decorated with :func:`clusters.bounded_api_retry`."""
     wrapper_code = clusters.bounded_api_retry(lambda self: None).__code__
     return sorted(
-        name for name, member in vars(Kubernetes).items()
+        (owner, name) for owner, cls in _HANDLER_OWNERS.items() for name, member in vars(cls).items()
         if getattr(member, '__code__', None) is wrapper_code)
 
 
@@ -159,14 +172,14 @@ class HandlerRetryTest(unittest.TestCase):
         """One 500 leads to a new access token and a second call that is answered."""
         handlers = _bounded_handlers()
         self.assertGreater(len(handlers), 20)
-        for name in handlers:
-            with self.subTest(handler=name):
+        for owner, name in handlers:
+            with self.subTest(handler=f'{owner}.{name}' if owner else name):
                 cluster = _bare_cluster()
                 client = _FlakyClient()
                 for attribute in ('v1core', 'v1apps', 'v1batches', 'v1beta', 'v1storage'):
                     setattr(cluster, attribute, client)
-                cluster.kubectl = mock.Mock(return_value='')
-                method = getattr(cluster, name)
+                cluster.exec.kubectl = mock.Mock(return_value='')
+                method = getattr(getattr(cluster, owner) if owner else cluster, name)
                 parameters = inspect.signature(method).parameters.values()
                 # required parameters, and names without which a handler returns early
                 kwargs = {parameter.name: 'x' for parameter in parameters
@@ -226,8 +239,8 @@ class KubectlFailureTest(unittest.TestCase):
         cluster = _bare_cluster()
         timeout = subprocess.TimeoutExpired('kubectl', 1)
         with mock.patch.object(clusters.subprocess, 'run', side_effect=timeout), \
-                mock.patch.object(clusters, 'wait_for_cluster', return_value=False):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+                mock.patch.object(exec_module, 'wait_for_cluster', return_value=False):
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (timed out after', printed)
 
@@ -237,7 +250,7 @@ class KubectlFailureTest(unittest.TestCase):
             1, 'kubectl', output=b'', stderr=b'error: You must be logged in (Unauthorized)\n')
         answer = mock.Mock(stdout=b'pod-1\n')
         with mock.patch.object(clusters.subprocess, 'run', side_effect=[failure, answer]):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertEqual(result, 'pod-1\n')
         cluster.cluster_access.assert_called_once()
         self.assertIn('failure in connecting (Unauthorized) when calling kubectl', printed)
@@ -245,7 +258,7 @@ class KubectlFailureTest(unittest.TestCase):
     def test_unexpected_error(self) -> None:
         cluster = _bare_cluster()
         with mock.patch.object(clusters.subprocess, 'run', side_effect=OSError('broken')):
-            result, printed = _printed(cluster.kubectl, 'get pods')
+            result, printed = _printed(cluster.exec.kubectl, 'get pods')
         self.assertIsNone(result)
         self.assertIn('kubectl failed (OSError: broken)', printed)
 
@@ -254,7 +267,7 @@ class KubectlFailureTest(unittest.TestCase):
         process = mock.Mock()
         process.communicate.return_value = (b'\xff\xfe', b'')
         with mock.patch.object(clusters.subprocess, 'Popen', return_value=process):
-            result, printed = _printed(cluster.execute_command_in_pod, 'ls', pod='p')
+            result, printed = _printed(cluster.exec.execute_command_in_pod, 'ls', pod='p')
         self.assertEqual(result, ('', b'\xff\xfe', b''))
         self.assertIn('output not in UTF-8', printed)
 
@@ -262,8 +275,8 @@ class KubectlFailureTest(unittest.TestCase):
         cluster = _bare_cluster()
         cluster.v1core = mock.Mock()
         cluster.v1core.read_namespaced_endpoints.side_effect = ClusterUnreachable('timeout')
-        cluster.kubectl = mock.Mock(return_value=None)
-        result, printed = _printed(cluster.get_service_endpoints, 'svc')
+        cluster.exec.kubectl = mock.Mock(return_value=None)
+        result, printed = _printed(cluster.api.get_service_endpoints, 'svc')
         self.assertEqual(result, [])
         self.assertIn('failure in reading endpoints of svc', printed)
 

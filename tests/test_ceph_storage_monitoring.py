@@ -31,6 +31,8 @@ from kubernetes.client.rest import ApiException
 
 from bexhoma import ceph_storage, clusters, environment, report_writer
 from bexhoma import spec as catalog_spec
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.collectors.base import CollectorBase, metric_is_active
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.metrics import switch_off_unresolved, uses_storage_placeholders, apply_metric_override
@@ -120,12 +122,15 @@ class PureHelpersTest(unittest.TestCase):
 
 def _cluster() -> clusters.Kubernetes:
     cluster = object.__new__(clusters.Kubernetes)
+    cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
     cluster.logger = logging.getLogger("test")
     cluster.namespace = "perdelt"
     cluster.v1core = mock.MagicMock()
     cluster.v1storage = mock.MagicMock()
-    cluster._storage_class_info = {}
-    cluster._ceph_metrics_support = {}
+    cluster.api._storage_class_info = {}
+    cluster.api._ceph_metrics_support = {}
+    cluster.components = types.SimpleNamespace()
     return cluster
 
 
@@ -139,21 +144,21 @@ class ClusterLookupTest(unittest.TestCase):
     def test_storage_class_info(self) -> None:
         cluster = _cluster()
         cluster.v1storage.read_storage_class.return_value = _storage_class(_RBD, {"pool": "nvme"})
-        self.assertEqual(cluster.get_storage_class_info("nvme"), {"provisioner": _RBD, "pool": "nvme", "kind": "rbd"})
-        cluster.get_storage_class_info("nvme")
+        self.assertEqual(cluster.api.get_storage_class_info("nvme"), {"provisioner": _RBD, "pool": "nvme", "kind": "rbd"})
+        cluster.api.get_storage_class_info("nvme")
         cluster.v1storage.read_storage_class.assert_called_once()  # cached
         cluster.v1storage.read_storage_class.return_value = _storage_class("ceph.rook.io/block", {"blockPool": "x"})
-        self.assertEqual(cluster.get_storage_class_info("ceph"), {"provisioner": "ceph.rook.io/block", "pool": "", "kind": ""})
+        self.assertEqual(cluster.api.get_storage_class_info("ceph"), {"provisioner": "ceph.rook.io/block", "pool": "", "kind": ""})
 
     def test_storage_class_errors_give_empty(self) -> None:
         for status in (403, 404, 500):
             with self.subTest(status):
                 cluster = _cluster()
                 cluster.v1storage.read_storage_class.side_effect = ApiException(status=status)
-                self.assertEqual(cluster.get_storage_class_info("nvme"), {})
+                self.assertEqual(cluster.api.get_storage_class_info("nvme"), {})
                 cluster.v1storage.read_storage_class.side_effect = RuntimeError("down")
-                self.assertEqual(cluster.get_storage_class_info("other"), {})
-        self.assertEqual(_cluster().get_storage_class_info(""), {})
+                self.assertEqual(cluster.api.get_storage_class_info("other"), {})
+        self.assertEqual(_cluster().api.get_storage_class_info(""), {})
 
     def _pvc(self, cluster, volume_name, csi):
         cluster.v1core.read_namespaced_persistent_volume_claim.return_value = types.SimpleNamespace(
@@ -173,31 +178,31 @@ class ClusterLookupTest(unittest.TestCase):
             with self.subTest(volume_name=volume_name, csi=csi):
                 cluster = _cluster()
                 self._pvc(cluster, volume_name, csi)
-                self.assertEqual(cluster.get_pvc_rbd_image("pvc"), expected)
+                self.assertEqual(cluster.api.get_pvc_rbd_image("pvc"), expected)
         cluster = _cluster()
         cluster.v1core.read_namespaced_persistent_volume_claim.side_effect = ApiException(status=404)
-        self.assertIsNone(cluster.get_pvc_rbd_image("pvc"))
+        self.assertIsNone(cluster.api.get_pvc_rbd_image("pvc"))
 
     def test_ceph_metrics_support(self) -> None:
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: "dashboard"
+        cluster.components.get_dashboard_pod_name = lambda: "dashboard"
         answers = [[{"metric": {"name": "nvme"}}], [{"metric": {"pool": "nvme"}}]]
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=answers) as query:
-            self.assertEqual(cluster.get_ceph_metrics_support("nvme"), {"pool_metrics": True, "volume_metrics": True})
-            cluster.get_ceph_metrics_support("nvme")
+            self.assertEqual(cluster.api.get_ceph_metrics_support("nvme"), {"pool_metrics": True, "volume_metrics": True})
+            cluster.api.get_ceph_metrics_support("nvme")
             self.assertEqual(query.call_count, 2)  # cached
 
     def test_ceph_metrics_support_unknown(self) -> None:
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: ""
+        cluster.components.get_dashboard_pod_name = lambda: ""
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"):
-            self.assertIsNone(cluster.get_ceph_metrics_support("nvme"))
+            self.assertIsNone(cluster.api.get_ceph_metrics_support("nvme"))
         cluster = _cluster()
-        cluster.get_dashboard_pod_name = lambda: "dashboard"
+        cluster.components.get_dashboard_pod_name = lambda: "dashboard"
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=RuntimeError("boom")):
-            self.assertIsNone(cluster.get_ceph_metrics_support("nvme"))
+            self.assertIsNone(cluster.api.get_ceph_metrics_support("nvme"))
 
 
 class _FakeCluster:
@@ -209,6 +214,7 @@ class _FakeCluster:
         self.images = images if images is not None else {"pvc-1": "csi-vol-a"}
         self.support = {"pool_metrics": True, "volume_metrics": True} if support is None else support
         self.calls = []
+        self.api = self   # the lookups are reads of the cluster (cluster.api)
 
     def get_pvc_storage_class(self, name):
         self.calls.append("pvc_class")
@@ -508,7 +514,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_support_checked(self) -> None:
         classes = self._classes()
-        cluster = types.SimpleNamespace(get_dashboard_pod_name=lambda: "dashboard")
+        cluster = types.SimpleNamespace(components=types.SimpleNamespace(get_dashboard_pod_name=lambda: "dashboard"))
         answers = [[{"metric": {"name": "nvme"}}, {"metric": {"name": "home-data0"}}], [{"metric": {"pool": "nvme"}}]]
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"), \
                 mock.patch.object(environment, "_query_prometheus", side_effect=answers):
@@ -520,7 +526,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_support_unchecked_leaves_flags_out(self) -> None:
         classes = self._classes()
-        cluster = types.SimpleNamespace(get_dashboard_pod_name=lambda: "")
+        cluster = types.SimpleNamespace(components=types.SimpleNamespace(get_dashboard_pod_name=lambda: ""))
         with mock.patch.object(environment, "_prometheus_url", return_value="http://p/api/v1/"):
             self.assertFalse(environment.apply_ceph_metrics_support(cluster, classes))
         self.assertNotIn("pool_metrics", classes[0].ceph)

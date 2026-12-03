@@ -209,7 +209,7 @@ class StartSutClusterManifestTest(naming.SutManifestPerRunTest):
         self.cfg.num_worker = num_worker
         self.cfg.storage = {'storageClassName': 'nvme', 'storageSize': '50Gi', 'keep': True}
         self.cfg.experiment.cluster.storage_classes = ['nvme']
-        self.cfg.experiment.cluster.get_pvc_storage_class = lambda *a, **kw: None
+        self.cfg.experiment.cluster.api.get_pvc_storage_class = lambda *a, **kw: None
         self.cfg.resources['requests'] = {'cpu': '8', 'memory': '16Gi', 'gpu': 0}
         self.cfg.resources['limits'] = {'cpu': '8', 'memory': '16Gi'}
         self.cfg.num_experiment_to_apply_done = 0
@@ -375,13 +375,13 @@ class PvcSelectorTest(unittest.TestCase):
 
     def test_selector_adds_pvcs(self):
         calls = {}
-        cluster = types.SimpleNamespace(
+        cluster = types.SimpleNamespace(api=types.SimpleNamespace(
             get_pvc_by_selector=lambda selector: calls.setdefault('selector', selector) and ['yb-1', 'yb-2'],
             get_pvc_storage_class=lambda pvc: 'cephcsi',
             get_storage_class_info=lambda name: {'provisioner': 'rbd.csi.ceph.com', 'pool': 'p', 'kind': 'rbd'},
             get_pvc_rbd_image=lambda pvc: {'helper': 'csi-vol-a', 'yb-1': 'csi-vol-b', 'yb-2': 'csi-vol-c'}[pvc],
             get_ceph_metrics_support=lambda pool: {'pool_metrics': True, 'volume_metrics': True},
-        )
+        ))
         cfg = types.SimpleNamespace(
             experiment=types.SimpleNamespace(cluster=cluster), pvc_selector='app=yb-tserver',
             get_list_of_pvc=lambda: ['helper'])

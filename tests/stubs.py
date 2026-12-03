@@ -18,12 +18,36 @@ from __future__ import annotations
 
 import copy
 import os
+import types
 
+from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.system_descriptors import load_dockers
 
 __all__ = ["StubCluster"]
 
 _MAIN_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'k8s-cluster.config')
+
+
+class StubComponents:
+    """Minimal fake standing in for ``cluster.components`` (:class:`bexhoma.cluster.components.ClusterComponents`)."""
+
+    def __init__(self) -> None:
+        self.monitor_cluster_exists = False
+
+    def start_datadir(self) -> None:
+        """No-op: real implementation provisions a Kubernetes PVC."""
+
+    def start_resultdir(self) -> None:
+        """No-op: real implementation provisions a Kubernetes PVC."""
+
+    def start_dashboard(self) -> None:
+        """No-op: real implementation deploys the dashboard pod."""
+
+    def start_messagequeue(self) -> None:
+        """No-op: real implementation deploys the message-queue pod."""
+
+    def start_monitoring_cluster(self) -> None:
+        """No-op: real implementation finds a cluster Prometheus or deploys the cAdvisor daemonset."""
 
 
 class StubCluster:
@@ -35,14 +59,15 @@ class StubCluster:
             the caller (a test) owns creating/cleaning it up (e.g. ``tempfile.TemporaryDirectory``).
         """
         self.resultfolder = resultfolder
-        self.code = None
+        self.archive = ClusterArchive(self)
+        self.components = StubComponents()
+        self.exec = types.SimpleNamespace()   # kubectl and commands in pods: the tests set what they need
+        self.api = types.SimpleNamespace()    # reads of the cluster: the tests set what they need
         self.appname = 'bexhoma'
         self.namespace = 'bexhoma'
         self.context = 'stub-context'
         self.max_sut = None
         self.storage_classes: list = []
-        self.experiments: list = []
-        self.experiments_configfolder = ''
         # Minimal 'tpch' volume/init-script catalog: covers every script key
         # TPCH.configure_workload() can select (Schema, and every
         # init_indexes/init_constraints/init_statistics combination via
@@ -76,33 +101,7 @@ class StubCluster:
             if template:
                 self.dockers[name]['template'] = template
 
-    def set_code(self, code) -> None:
-        """Mirror ``Kubernetes.set_code`` without the ``experiments.config`` file check."""
-        self.code = code
-
-    def add_experiment(self, experiment) -> None:
-        """Mirror ``Kubernetes.add_experiment``."""
-        self.experiments.append(experiment)
-
-    def set_experiments_configfolder(self, experiments_configfolder: str) -> None:
-        """Mirror ``Kubernetes.set_experiments_configfolder``."""
-        self.experiments_configfolder = experiments_configfolder
-
     def get_available_storage_types(self) -> list:
         """Mirror ``Kubernetes.get_available_storage_types`` without cluster-context storage classes."""
         return [None, '', 'ramdisk'] + list(self.storage_classes)
 
-    def start_datadir(self) -> None:
-        """No-op: real implementation provisions a Kubernetes PVC."""
-
-    def start_resultdir(self) -> None:
-        """No-op: real implementation provisions a Kubernetes PVC."""
-
-    def start_dashboard(self) -> None:
-        """No-op: real implementation deploys the dashboard pod."""
-
-    def start_messagequeue(self) -> None:
-        """No-op: real implementation deploys the message-queue pod."""
-
-    def start_monitoring_cluster(self) -> None:
-        """No-op: real implementation finds a cluster Prometheus or deploys the cAdvisor daemonset."""

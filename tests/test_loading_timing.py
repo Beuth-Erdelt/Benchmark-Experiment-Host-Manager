@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 from bexhoma.configurations import loading
 from bexhoma.experiments.base import ExperimentBase
@@ -44,10 +46,10 @@ class LoadDataAsynchTimingTest(unittest.TestCase):
             mock.patch.object(loading.subprocess, 'Popen', side_effect=popen),
             mock.patch.object(loading, 'datetime', _fake_datetime(phase_start, phase_end)),
         ):
-            loading.load_data_asynch(
-                app='bexhoma', component='sut', experiment='42', configuration='PostgreSQL-1',
-                pod_sut='sut-pod', scriptfolder='/tmp/', commands=[], loadData='', path='/tmp',
-                volume='', context='ctx', service_name='svc', database=[], **kwargs)
+            loading.load_data_asynch(loading.LoadTask(
+                app='bexhoma', configuration='PostgreSQL-1', pod_sut='sut-pod', scriptfolder='/tmp/',
+                scripts=(), load_command='', path='/tmp', volume='', context='ctx', service_name='svc',
+                **kwargs))
         return commands
 
     @staticmethod
@@ -89,8 +91,8 @@ class ImagePullWaitTest(unittest.TestCase):
         experiment._runtime_test_results = []
         experiment._image_pull_waits_seen = set()
         experiment.cluster = mock.Mock()
-        experiment.cluster.get_job_pods.return_value = ['loader-pod']
-        experiment.cluster.get_pod_waiting_reasons.return_value = reasons
+        experiment.cluster.jobs.get_job_pods.return_value = ['loader-pod']
+        experiment.cluster.api.get_pod_waiting_reasons.return_value = reasons
         config = SimpleNamespace(
             appname='bexhoma', code='42', configuration='PostgreSQL-1',
             loading_started=True, loading_finished=False, num_experiment_to_apply_done=0)
@@ -112,19 +114,21 @@ class ImagePullWaitTest(unittest.TestCase):
         experiment, config = self.make_experiment(['ContainerCreating'])
         experiment._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
-        experiment.cluster.get_pod_waiting_reasons.return_value = ['ErrImagePull']
-        experiment.cluster.get_job_pods.reset_mock()
+        experiment.cluster.api.get_pod_waiting_reasons.return_value = ['ErrImagePull']
+        experiment.cluster.jobs.get_job_pods.reset_mock()
         config.loading_finished = True
         experiment._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
-        experiment.cluster.get_job_pods.assert_not_called()
+        experiment.cluster.jobs.get_job_pods.assert_not_called()
 
     def test_cluster_reads_waiting_reasons_of_all_containers(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
-        cluster.kubectl = mock.Mock(side_effect=['', 'ImagePullBackOff'])
-        self.assertEqual(cluster.get_pod_waiting_reasons('loader-pod'), ['ImagePullBackOff'])
-        cluster.kubectl = mock.Mock(return_value=None)
-        self.assertEqual(cluster.get_pod_waiting_reasons('gone-pod'), [])
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
+        cluster.exec.kubectl = mock.Mock(side_effect=['', 'ImagePullBackOff'])
+        self.assertEqual(cluster.api.get_pod_waiting_reasons('loader-pod'), ['ImagePullBackOff'])
+        cluster.exec.kubectl = mock.Mock(return_value=None)
+        self.assertEqual(cluster.api.get_pod_waiting_reasons('gone-pod'), [])
 
 
 if __name__ == '__main__':
