@@ -11,6 +11,7 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import types
 import unittest
 from unittest import mock
 
@@ -76,6 +77,13 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(section.heading, "Reconnects (broken connections)")
         self.assertEqual(list(section.dataframe.index), ["c-1-2-1-1", "c-1-2-1-2"])
         self.assertIn("ran against a restarted DBMS", section.lines[1])
+
+    def test_reconnect_wait_note_only_for_a_changed_wait(self) -> None:
+        note = TPCH._reconnect_wait_note
+        self.assertEqual(note(types.SimpleNamespace()), '')
+        self.assertEqual(note(types.SimpleNamespace(reconnect_wait=300)), '')
+        self.assertEqual(note(types.SimpleNamespace(reconnect_wait=0)),
+                         "\nAfter a broken connection the benchmarker waits at most 0 s for the DBMS.")
 
     def test_no_section_without_reconnects(self) -> None:
         evaluator = _evaluator()

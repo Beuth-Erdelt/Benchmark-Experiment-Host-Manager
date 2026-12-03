@@ -72,6 +72,19 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         super().__init__(name=name, SF=SF)
         self._completion: pd.DataFrame | None = None
 
+    @staticmethod
+    def _reconnect_wait_note(args) -> str:
+        """Sentence for the workload description if ``-xrw`` differs from its default.
+
+        :param args: Parsed command line; entry scripts without ``-xrw`` have no ``reconnect_wait``.
+        :return: The sentence with a leading newline, or ``''`` for the default of 300 s.
+        :rtype: str
+        """
+        reconnect_wait = getattr(args, 'reconnect_wait', 300)
+        if reconnect_wait == 300:
+            return ''
+        return f"\nAfter a broken connection the benchmarker waits at most {reconnect_wait} s for the DBMS."
+
     def _query_completion(self) -> pd.DataFrame:
         """
         Return which active query each connection completed, computed once
