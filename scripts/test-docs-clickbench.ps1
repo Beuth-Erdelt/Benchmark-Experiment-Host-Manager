@@ -8,7 +8,8 @@
 # (c6a.4xlarge: 16 vCPU, 32 GiB RAM) and the settings upstream derives from them.
 # Exceptions: MariaDBCS and MonetDB get 128 GiB RAM, at 32 GiB they are OOMKilled
 # (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
-# Each query runs once (-xqr 1, upstream: 3): the runs illustrate, they do not compare.
+# Each query runs once (-xqr 1, upstream: 3), ClickHouse three times (-xqr 3) to show the hot run:
+# the runs illustrate, they do not compare.
 # CedarDB runs ClickBench in test-docs-cedardb.sh (results are kept internal).
 #
 # Author: Patrick K. Erdelt
@@ -31,7 +32,7 @@
 bexhoma clickbench `
   -dbms ClickHouse              <# DBMS under test #> `
   -xdt                          <# also measure data transfer volume per query #> `
-  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xqr 3                        <# each query runs three times (as upstream) #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
   -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `

@@ -31,7 +31,7 @@ A typical run, as in `scripts/test-docs-clickbench.sh`:
 bexhoma clickbench \
   -dbms ClickHouse \
   -xdt \
-  -xqr 1 \
+  -xqr 3 \
   -xbatch 10000000 \
   -nlp 4 \
   -ms 1 \
@@ -48,12 +48,13 @@ bexhoma clickbench \
 This
 * loads all rows of `hits` with 4 loading pods in parallel, each its quarter of the rows (`-nlp`), in load commands of at most 10 million rows, each committed on its own (`-xbatch`)
 * measures the data transfer volume of each query (`-xdt`)
-* runs each query once (`-xqr 1`), so the summary reports run 1 only, no hot run
+* runs each query three times (`-xqr 3`), as upstream, so the summary reports run 1 and the hot run
 * runs one DBMS at a time (`-ms`), with a timeout of 1800 s per query (`-t`)
 * gives the SUT 16 CPU and 32 GiB RAM (`-rc`, `-lc`, `-rr`, `-lr`), the resources of upstream's reference machine (c6a.4xlarge), with a 100 GiB volume (`-rss`)
 * removes the SUT at the end (`-ks no`)
 
 The runs on this page illustrate how the DBMS run ClickBench; they are not set up for a comparison.
+The other DBMS run each query once (`-xqr 1`), so their summaries report run 1 only, no hot run.
 MariaDBCS and MonetDB get 128 GiB RAM there, since at 32 GiB they are OOMKilled (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
 
 ## Evaluate Results
