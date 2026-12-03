@@ -57,6 +57,13 @@ The runs on this page illustrate how the DBMS run ClickBench; they are not set u
 The other DBMS run each query once (`-xqr 1`), so their summaries report run 1 only, no hot run.
 MariaDBCS and MonetDB get 128 GiB RAM there, since at 32 GiB they are OOMKilled (MariaDBCS at ClickBench Q18, MonetDB at ClickBench Q29).
 
+PostgreSQL and PgDuckDB store `hits` as a PostgreSQL table (row store), which is larger than the 32 GiB RAM.
+So nearly every query reads the whole table from disk, and most query times are scan times:
+PostgreSQL scans with 8 parallel workers per query, PgDuckDB reads the table through pg_duckdb's PostgreSQL scan.
+More accurate testing of these two would need further settings (for example more scan workers,
+`max_parallel_workers_per_gather` and `duckdb.max_workers_per_postgres_scan`) or a different file format,
+such as Parquet files read by PgDuckDB.
+
 ## Evaluate Results
 
 At the end of a benchmark you will see a summary like
