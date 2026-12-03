@@ -90,12 +90,15 @@ foreach ($entry in $images.GetEnumerator()) {
         continue
     }
     $body = $serializer.Serialize(@{ full_description = [string]$readme })
+    # PowerShell 5.1 encodes a string -Body as ISO-8859-1, turning non-Latin-1
+    # characters (box drawing, em dash, arrows) into '?'; send UTF-8 bytes instead
+    $body = [System.Text.Encoding]::UTF8.GetBytes($body)
     $uri = "https://hub.docker.com/v2/repositories/bexhoma/$repo/"
     try {
         Invoke-RestMethod -Method Patch `
             -Uri $uri `
             -Headers @{ Authorization = "Bearer $token" } `
-            -ContentType 'application/json' `
+            -ContentType 'application/json; charset=utf-8' `
             -Body $body | Out-Null
         Write-Host "  OK  $repo"
         $ok++
