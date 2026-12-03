@@ -47,7 +47,7 @@ _EXTRA_NAMES = {'postgres', 'psql', 'mysql', 'mysqld', 'mariadb', 'redis-cli', '
 #: Names that are not DBMS-specific code in a given file: bexhoma's own message queue is
 #: a Redis pod (``bexhoma-messagequeue``), driven with its client; it is infrastructure,
 #: not a system under test, so it is no adjustment to a DBMS.
-_INFRASTRUCTURE = {'bexhoma/clusters.py': {'redis-cli'}}
+_INFRASTRUCTURE = {'bexhoma/cluster/queue.py': {'redis-cli'}}
 #: Directories (relative to the repository) whose Python files are scanned.
 _SCAN_ROOTS = ('bexhoma',)
 

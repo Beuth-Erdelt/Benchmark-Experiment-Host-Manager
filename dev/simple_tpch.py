@@ -138,7 +138,7 @@ if __name__ == '__main__':
         storageSize = request_storage_size,#'100Gi',
         keep = False
         )
-    cluster.start_dashboard()
+    cluster.components.start_dashboard()
     # add configs
     config = configurations.default(experiment=experiment, docker='MonetDB', configuration='MonetDB-{}'.format(cluster_name), alias='DBMS A')
     config = configurations.default(experiment=experiment, docker='PostgreSQL', configuration='PostgreSQL-{}'.format(cluster_name), alias='DBMS D')
@@ -186,7 +186,7 @@ if __name__ == '__main__':
         experiment.evaluate_results()
         experiment.stop_benchmarker()
         experiment.stop_sut()
-        cluster.restart_dashboard()
+        cluster.components.restart_dashboard()
         # OOM? exit code 137
         #experiment.zip()
     exit()

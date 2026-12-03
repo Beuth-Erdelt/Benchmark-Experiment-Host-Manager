@@ -1,0 +1,251 @@
+- step: refill
+  result: 3
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-1 > /dev/null && redis-cli rpush q-1 1 2 3
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: refill, several lines
+  result: 2
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-1 > /dev/null && redis-cli rpush q-1 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: refill, no reply
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-1 > /dev/null && redis-cli rpush q-1 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: refill, garbage
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-1 > /dev/null && redis-cli rpush q-1 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: fill at once
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: fill after a short queue
+  result: null
+  printed:
+  - 'fill_messagequeue: queue q-2 has length 1 after pushing 2 entries (attempt 1/3), retrying in 10s ...'
+  - 'fill_messagequeue: queue q-2 has length None after pushing 2 entries (attempt 2/3), retrying in 10s ...'
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: fill never complete
+  result: 'raised RuntimeError: Chunk-assignment queue q-2 has length 1 after pushing 2 entries in 3 attempts; refusing to start its job, as its pods would race on a corrupted chunk assignment.'
+  printed:
+  - 'fill_messagequeue: queue q-2 has length 1 after pushing 2 entries (attempt 1/3), retrying in 10s ...'
+  - 'fill_messagequeue: queue q-2 has length 1 after pushing 2 entries (attempt 2/3), retrying in 10s ...'
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - wait
+    - 10
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - redis-cli del q-2 > /dev/null && redis-cli rpush q-2 1 2
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: values
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli mset q-config-1 ''{"SF": "1''\''''0", "NAME": "a \"b\""}'' q-podcount ''2'' q-name ''it''\''''s'''
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: values not confirmed
+  result: null
+  printed:
+  - 'set_messagequeue_values: MSET of 2 keys not confirmed (''(error) ERR''), setting them one by one'
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli mset q-config-1 ''{"SF": "3"}'' q-podcount ''4'''
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - exec
+    - 'redis-cli set q-config-1 ''{"SF": "3"}'''
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+  - - exec
+    - redis-cli set q-podcount '4'
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: no values
+  result: null
+  printed: []
+  calls: []
+- step: set counter
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli set q-counter 5 '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: set counter default
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli set q-counter 0 '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter '3\n'
+  result: 3
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter '0\n'
+  result: 0
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter '-1\n'
+  result: -1
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter '(nil)\n'
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter ''
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: get counter None
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli get q-counter '
+    - bexhoma-messagequeue-7d9f8-abcde
+    - {}
+- step: no Redis pod found
+  result: null
+  printed: []
+  calls:
+  - - get_pods
+    - []
+    - component: messagequeue
+  - - exec_api
+    - 'redis-cli set q-counter 1 '
+    - bexhoma-messagequeue-5ff94984ff-mv9zn
+    - {}

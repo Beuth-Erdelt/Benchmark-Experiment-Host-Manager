@@ -73,7 +73,7 @@ FUNCTION work_benchmark_list(intervals, stop_after_starting,
                               stop_after_loading, stop_after_benchmarking):
 
     # ── Pre-loop ──────────────────────────────────────────────────────────
-    _note_cluster_monitoring()      # cluster.monitor_cluster_exists
+    _note_cluster_monitoring()      # cluster.components.monitor_cluster_exists
     _store_experiment_dicts()       # experiment_dict of each config as JSON
 
     intervals_wait = 0              # first pass is immediate
@@ -245,7 +245,7 @@ collected before its first pod is scheduled.
 ### `benchmark_submitted` guard
 
 After submitting a job, the Kubernetes API may not yet return it from
-`get_jobs()`. The `benchmark_submitted` flag of the pass forces at least one more
+`cluster.jobs.get_jobs()`. The `benchmark_submitted` flag of the pass forces at least one more
 loop iteration before `_loop_goes_on()` can end the loop.
 
 ### SUT pod-count gating

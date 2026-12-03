@@ -32,7 +32,7 @@ def _notices(script: str, *argv: str, configfolder: str = None) -> tuple:
     """
     folder, configurations = _run_script(script, *argv)
     experiment = configurations[0].experiment
-    experiment.cluster.experiments_configfolder = configfolder or folder
+    experiment.experiments_configfolder = configfolder or folder
     for config in configurations:
         # the harness knows every volume with empty script lists; use the real ones
         config.indexscript = _VOLUMES[experiment.volume]['initscripts'][config.indexing]

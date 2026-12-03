@@ -40,8 +40,8 @@ def _experiment(configs: list) -> ExperimentBase:
     experiment.code = '123'
     experiment.client = 1
     counters = {}
-    experiment.cluster = SimpleNamespace(
-        set_pod_counter=lambda queue, value: counters.__setitem__(queue, value))
+    experiment.cluster = SimpleNamespace(queue=SimpleNamespace(
+        set_pod_counter=lambda queue, value: counters.__setitem__(queue, value)))
     experiment.counters = counters
     return experiment
 

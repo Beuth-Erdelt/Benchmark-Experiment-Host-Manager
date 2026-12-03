@@ -17,6 +17,9 @@ from types import SimpleNamespace
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.jobs import ClusterJobs
 from bexhoma.configurations.loading import LoadingCoordinator
 
 __all__ = []
@@ -26,16 +29,19 @@ class JobPodsSelectorTest(unittest.TestCase):
 
     def test_jobname_adds_the_job_name_label(self) -> None:
         cluster = object.__new__(clusters.Kubernetes)
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.appname = 'bexhoma'
         cluster.namespace = 'ns'
         cluster.logger = mock.Mock()
         cluster.v1core = mock.Mock()
+        cluster.jobs = ClusterJobs(cluster)
         cluster.v1core.list_namespaced_pod.return_value = SimpleNamespace(
             items=[SimpleNamespace(metadata=SimpleNamespace(name='job-2-abcde'))])
-        self.assertEqual(cluster.get_job_pods(component='loading', experiment='1', jobname='job-2'), ['job-2-abcde'])
+        self.assertEqual(cluster.jobs.get_job_pods(component='loading', experiment='1', jobname='job-2'), ['job-2-abcde'])
         self.assertEqual(cluster.v1core.list_namespaced_pod.call_args.kwargs['label_selector'],
                          'app=bexhoma,component=loading,experiment=1,job-name=job-2')
-        cluster.get_job_pods(component='loading', experiment='1')
+        cluster.jobs.get_job_pods(component='loading', experiment='1')
         self.assertEqual(cluster.v1core.list_namespaced_pod.call_args.kwargs['label_selector'],
                          'app=bexhoma,component=loading,experiment=1')
 
@@ -52,11 +58,13 @@ class CheckUsesOwnPodsTest(unittest.TestCase):
 
         cluster = SimpleNamespace(
             appname='bexhoma', logger=mock.Mock(),
-            get_job_status=lambda *args, **kwargs: 0,
-            get_jobs=lambda *args: ['job-1', 'job-2'],
-            get_job_pods=get_job_pods,
-            get_pod_status=lambda pod: 'Running',
-            get_pods_labels=lambda **kwargs: {},
+            jobs=SimpleNamespace(
+                get_job_status=lambda *args, **kwargs: 0,
+                get_jobs=lambda *args: ['job-1', 'job-2'],
+                get_job_pods=get_job_pods),
+            api=SimpleNamespace(
+                get_pod_status=lambda pod: 'Running',
+                get_pods_labels=lambda **kwargs: {}),
         )
         cfg = SimpleNamespace(
             loading_deactivated=False, loading_active=True, code='1', configuration='pg-1',

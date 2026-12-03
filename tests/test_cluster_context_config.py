@@ -11,6 +11,9 @@ import unittest
 from unittest import mock
 
 from bexhoma import clusters
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.components import ClusterComponents
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 
 __all__ = []
@@ -92,6 +95,27 @@ class ContextConfigTest(unittest.TestCase):
         self.assertEqual(cluster.contextdata, {})
         self.assertIn('No current Kubernetes context found in kubeconfig', out)
 
+    def test_no_experiment_state(self) -> None:
+        """The experiment owns its state; the cluster keeps only the code its log archive writes under (#1015)."""
+        cluster, _ = self.cluster('other')
+        for name in ('set_queryfile', 'set_experiments_configfolder', 'set_workload', 'set_query_management',
+                     'set_connection_management', 'set_resources', 'set_ddl_parameters', 'set_experiment',
+                     'set_experiments', 'log_experiment', 'add_experiment'):
+            with self.subTest(method=name):
+                self.assertFalse(hasattr(Kubernetes, name))
+        for name in ('queryfile', 'experiments_configfolder', 'workload', 'query_management',
+                     'connection_management', 'resources', 'ddl_parameters', 'experiments', 'benchmark',
+                     'instance', 'volume', 'docker', 'initscript'):
+            with self.subTest(attribute=name):
+                self.assertFalse(hasattr(cluster, name))
+        self.assertFalse(hasattr(cluster, 'code'))
+        self.assertIsNone(cluster.archive.code)
+        cluster.archive.set_code('42')
+        self.assertEqual(cluster.archive.code, '42')
+        # the catalog of the cluster configuration stays
+        self.assertIn('PostgreSQL', cluster.dockers)
+        self.assertIn('tpch', cluster.volumes)
+
 
 class PortForwardTest(unittest.TestCase):
     """The context's ``port`` is the local base port, the remote port is ``port-dbms`` (#946)."""
@@ -101,22 +125,25 @@ class PortForwardTest(unittest.TestCase):
             s.bind(('0.0.0.0', 0))
             s.listen()
             busy = s.getsockname()[1]
-            self.assertEqual(Kubernetes.find_free_local_port(busy), busy + 1)
+            self.assertEqual(ClusterComponents.find_free_local_port(busy), busy + 1)
 
     def test_no_free_port(self) -> None:
-        with mock.patch.object(clusters.socket.socket, 'bind', side_effect=OSError):
-            self.assertIsNone(Kubernetes.find_free_local_port(9091, tries=3))
+        with mock.patch.object(socket.socket, 'bind', side_effect=OSError):
+            self.assertIsNone(ClusterComponents.find_free_local_port(9091, tries=3))
 
     def test_forward_sut_port(self) -> None:
         cluster = Kubernetes.__new__(Kubernetes)
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
         cluster.port = 9191
-        cluster.get_services = mock.Mock(return_value=['bexhoma-sut-pg-1'])
-        cluster._port_forward = mock.Mock(return_value=True)
-        with mock.patch.object(Kubernetes, 'find_free_local_port', return_value=9192) as free, \
+        cluster.api.get_services = mock.Mock(return_value=['bexhoma-sut-pg-1'])
+        cluster.exec._port_forward = mock.Mock(return_value=True)
+        cluster.components = ClusterComponents(cluster)
+        with mock.patch.object(ClusterComponents, 'find_free_local_port', return_value=9192) as free, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
-            cluster.forward_sut_port(experiment='1', configuration='pg')
+            cluster.components.forward_sut_port(experiment='1', configuration='pg')
         free.assert_called_once_with(9191)
-        cluster._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
+        cluster.exec._port_forward.assert_called_once_with('port-forward svc/bexhoma-sut-pg-1 9192:port-dbms --address 0.0.0.0')
         self.assertIn('localhost:9192', out.getvalue())
 
     def test_summary_command(self) -> None:

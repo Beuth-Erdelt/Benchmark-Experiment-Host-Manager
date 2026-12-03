@@ -1,0 +1,255 @@
+calls:
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-round-<configuration>-<code>'', ''value'': 1}'
+- 'queue.fill_messagequeue [] {''length'': 1, ''queue'': ''bexhoma-loading-<configuration>-<code>-1-1''}'
+- 'queue.set_messagequeue_values [{''bexhoma-loading-<configuration>-<code>-1-1-config-1'': {''SF'': ''1'', ''STORE_RAW_DATA'': 1, ''STORE_RAW_DATA_RECREATE'': 0, ''BEXHOMA_SYNCH_LOAD'': 1, ''BEXHOMA_SYNCH_GENERATE'': 1, ''TRANSFORM_RAW_DATA'': 1, ''TPCH_TABLE'': '''', ''PODS_TOTAL'': ''1'', ''PODS_PARALLEL'': ''1''}}] {}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-generator-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
+- 'queue.set_pod_counter [] {''queue'': ''bexhoma-loader-podcount-job-<configuration>-<code>-1'', ''value'': 1}'
+- create_object_from_file ['<result>/bexhoma-loading-<configuration>-<code>-1-1-1.yml'] {}
+printed: []
+manifests:
+  bexhoma-loading-<configuration>-<code>-1-1-1.yml:
+  - apiVersion: batch/v1
+    kind: Job
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        client: '1'
+        component: loading
+        configuration: <configuration>
+        connection: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        start_time: '1796126400'
+        usecase: tpc-h
+        volume: tpch
+      name: bexhoma-loading-<configuration>-<code>-1-1-1
+    spec:
+      backoffLimit: 0
+      completions: 1
+      parallelism: 1
+      template:
+        metadata:
+          labels:
+            SF: '1'
+            app: bexhoma
+            client: '1'
+            component: loading
+            configuration: <configuration>
+            connection: <configuration>
+            dbms: PostgreSQL
+            experiment: '<code>'
+            experiment_design: parallel-loading
+            experiment_run: '1'
+            start_time: '1796126400'
+            usecase: tpc-h
+            volume: tpch
+        spec:
+          automountServiceAccountToken: false
+          containers:
+          - env:
+            - name: BEXHOMA_HOST
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_PORT
+              value: '9091'
+            - name: BEXHOMA_CONNECTION
+              value: <configuration>
+            - name: BEXHOMA_EXPERIMENT
+              value: '<code>'
+            - name: BEXHOMA_SCHEMA
+              value: public
+            - name: PARALLEL
+              value: '1'
+            - name: CHILD
+              value: '1'
+            - name: SF
+              value: '1'
+            - name: RNGSEED
+              value: '123'
+            - name: BEXHOMA_CLIENT
+              value: '0'
+            - name: BEXHOMA_BENCHMARK_RUN
+              value: '1'
+            - name: BEXHOMA_CONFIGURATION
+              value: <configuration>
+            - name: BEXHOMA_SLEEP
+              value: '60'
+            - name: BEXHOMA_VOLUME
+              value: tpch
+            - name: BEXHOMA_EXPERIMENT_RUN
+              value: '1'
+            - name: BEXHOMA_PARALLEL
+              value: '1'
+            - name: BEXHOMA_NUM_PODS
+              value: '1'
+            - name: BEXHOMA_DBMS
+              value: PostgreSQL
+            - name: BEXHOMA_NUM_PODS_TOTAL
+              value: '2'
+            - name: NUM_PODS
+              value: '1'
+            - name: BEXHOMA_WORKER_LIST
+              value: ''
+            - name: BEXHOMA_WORKER_LIST_SPACE
+              value: ''
+            - name: BEXHOMA_SUT_NAME
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_URL
+              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_URL_LIST
+              value: jdbc:postgresql://:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_USER
+              value: postgres
+            - name: BEXHOMA_PASSWORD
+              value: ''
+            - name: BEXHOMA_DRIVER
+              value: org.postgresql.Driver
+            - name: BEXHOMA_DATABASE
+              value: postgres
+            - name: BEXHOMA_JAR
+              value: postgresql-42.5.0.jar
+            - name: BEXHOMA_TIME_NOW
+              value: '2026-12-01 12:00:00'
+            - name: BEXHOMA_TIME_START
+              value: '0'
+            - name: STORE_RAW_DATA
+              value: '1'
+            - name: STORE_RAW_DATA_RECREATE
+              value: '0'
+            - name: BEXHOMA_SYNCH_LOAD
+              value: '1'
+            - name: BEXHOMA_SYNCH_GENERATE
+              value: '1'
+            - name: TRANSFORM_RAW_DATA
+              value: '1'
+            - name: TPCH_TABLE
+              value: ''
+            - name: PODS_TOTAL
+              value: '1'
+            - name: PODS_PARALLEL
+              value: '1'
+            - name: BEXHOMA_DATA_JOB
+              value: '1'
+            image: bexhoma/loader_tpch_postgresql:BEXHOMA_PACKAGE_VERSION
+            imagePullPolicy: Always
+            name: sensor
+            resources:
+              limits:
+                memory: 16Gi
+              requests:
+                memory: 256Mi
+            volumeMounts:
+            - mountPath: /tmp/tpch/
+              name: datadir
+            - mountPath: /data
+              name: benchmark-data-volume
+          imagePullSecrets:
+          - name: dockerhub
+          initContainers:
+          - env:
+            - name: BEXHOMA_HOST
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_PORT
+              value: '9091'
+            - name: BEXHOMA_CONNECTION
+              value: <configuration>
+            - name: BEXHOMA_EXPERIMENT
+              value: '<code>'
+            - name: BEXHOMA_SCHEMA
+              value: public
+            - name: PARALLEL
+              value: '1'
+            - name: CHILD
+              value: '1'
+            - name: SF
+              value: '1'
+            - name: RNGSEED
+              value: '123'
+            - name: BEXHOMA_CLIENT
+              value: '0'
+            - name: BEXHOMA_BENCHMARK_RUN
+              value: '1'
+            - name: BEXHOMA_CONFIGURATION
+              value: <configuration>
+            - name: BEXHOMA_SLEEP
+              value: '60'
+            - name: BEXHOMA_VOLUME
+              value: tpch
+            - name: BEXHOMA_EXPERIMENT_RUN
+              value: '1'
+            - name: BEXHOMA_PARALLEL
+              value: '1'
+            - name: BEXHOMA_NUM_PODS
+              value: '1'
+            - name: BEXHOMA_DBMS
+              value: PostgreSQL
+            - name: BEXHOMA_NUM_PODS_TOTAL
+              value: '2'
+            - name: NUM_PODS
+              value: '1'
+            - name: BEXHOMA_WORKER_LIST
+              value: ''
+            - name: BEXHOMA_WORKER_LIST_SPACE
+              value: ''
+            - name: BEXHOMA_SUT_NAME
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_URL
+              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_URL_LIST
+              value: jdbc:postgresql://:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+            - name: BEXHOMA_USER
+              value: postgres
+            - name: BEXHOMA_PASSWORD
+              value: ''
+            - name: BEXHOMA_DRIVER
+              value: org.postgresql.Driver
+            - name: BEXHOMA_DATABASE
+              value: postgres
+            - name: BEXHOMA_JAR
+              value: postgresql-42.5.0.jar
+            - name: BEXHOMA_TIME_NOW
+              value: '2026-12-01 12:00:00'
+            - name: BEXHOMA_TIME_START
+              value: '0'
+            - name: STORE_RAW_DATA
+              value: '1'
+            - name: STORE_RAW_DATA_RECREATE
+              value: '0'
+            - name: BEXHOMA_SYNCH_LOAD
+              value: '1'
+            - name: BEXHOMA_SYNCH_GENERATE
+              value: '1'
+            - name: TRANSFORM_RAW_DATA
+              value: '1'
+            - name: TPCH_TABLE
+              value: ''
+            - name: PODS_TOTAL
+              value: '1'
+            - name: PODS_PARALLEL
+              value: '1'
+            - name: BEXHOMA_DATA_JOB
+              value: '1'
+            image: bexhoma/generator_tpch:BEXHOMA_PACKAGE_VERSION
+            imagePullPolicy: Always
+            name: datagenerator
+            resources:
+              limits:
+                memory: 16Gi
+              requests:
+                memory: 1Gi
+            volumeMounts:
+            - mountPath: /tmp/tpch/
+              name: datadir
+            - mountPath: /data
+              name: benchmark-data-volume
+          restartPolicy: Never
+          tolerations: null
+          volumes:
+          - emptyDir:
+              medium: Memory
+            name: datadir
+          - name: benchmark-data-volume
+            persistentVolumeClaim:
+              claimName: bexhoma-data

@@ -61,37 +61,15 @@ NOW = str(int(FixedDatetime.now().timestamp()))
 NOW_PLACEHOLDER = '1999999999'
 
 
-class RecordingCluster:
-    """A stub cluster that answers from a state and records every call."""
+class RecordingArchive:
+    """The log archive of the stub cluster (``cluster.archive``), recording into the cluster's calls."""
 
-    def __init__(self, state: dict) -> None:
-        self.state = state
-        self.calls: list = []
-        self.logger = logging.getLogger('stub-cluster')
-        self.appname = 'bexhoma'
+    def __init__(self, cluster) -> None:
+        self._cluster = cluster
+        self.state = cluster.state
 
     def _record(self, name, *args, **kwargs):
-        self.calls.append([name, list(args), kwargs])
-
-    def get_job_status(self, jobname='', **kwargs):
-        self._record('get_job_status', jobname, **kwargs)
-        return self.state.get('job_success', {}).get(jobname, False)
-
-    def get_jobs(self, *args, **kwargs):
-        self._record('get_jobs', *args, **kwargs)
-        return list(self.state.get('jobs', []))
-
-    def get_job_pods(self, jobname='', **kwargs):
-        self._record('get_job_pods', jobname=jobname, **kwargs)
-        return list(self.state.get('job_pods', {}).get(jobname, []))
-
-    def get_pod_status(self, pod):
-        self._record('get_pod_status', pod)
-        return self.state.get('pod_status', {}).get(pod, 'Running')
-
-    def get_pod_containers(self, pod):
-        self._record('get_pod_containers', pod)
-        return ['datagenerator', 'sensor']
+        self._cluster._record(f'archive.{name}', *args, **kwargs)
 
     def pod_log_exists(self, **kwargs):
         self._record('pod_log_exists', **kwargs)
@@ -116,11 +94,50 @@ class RecordingCluster:
     def store_job_description(self, **kwargs):
         self._record('store_job_description', **kwargs)
 
-    def delete_pod(self, pod):
-        self._record('delete_pod', pod)
+
+class RecordingJobs:
+    """The jobs of the stub cluster (``cluster.jobs``), recording into the cluster's calls."""
+
+    def __init__(self, cluster) -> None:
+        self._cluster = cluster
+        self.state = cluster.state
+
+    def _record(self, name, *args, **kwargs):
+        self._cluster._record(f'jobs.{name}', *args, **kwargs)
+
+    def get_job_status(self, jobname='', **kwargs):
+        self._record('get_job_status', jobname, **kwargs)
+        return self.state.get('job_success', {}).get(jobname, False)
+
+    def get_jobs(self, *args, **kwargs):
+        self._record('get_jobs', *args, **kwargs)
+        return list(self.state.get('jobs', []))
+
+    def get_job_pods(self, jobname='', **kwargs):
+        self._record('get_job_pods', jobname=jobname, **kwargs)
+        return list(self.state.get('job_pods', {}).get(jobname, []))
 
     def delete_job(self, job):
         self._record('delete_job', job)
+
+
+class RecordingApi:
+    """The reads of the stub cluster (``cluster.api``), recording into the cluster's calls."""
+
+    def __init__(self, cluster) -> None:
+        self._cluster = cluster
+        self.state = cluster.state
+
+    def _record(self, name, *args, **kwargs):
+        self._cluster._record(f'api.{name}', *args, **kwargs)
+
+    def get_pod_status(self, pod):
+        self._record('get_pod_status', pod)
+        return self.state.get('pod_status', {}).get(pod, 'Running')
+
+    def get_pod_containers(self, pod):
+        self._record('get_pod_containers', pod)
+        return ['datagenerator', 'sensor']
 
     def get_pods(self, *args, **kwargs):
         self._record('get_pods', *args, **kwargs)
@@ -129,6 +146,25 @@ class RecordingCluster:
     def get_pods_labels(self, **kwargs):
         self._record('get_pods_labels', **kwargs)
         return copy.deepcopy(self.state.get('pod_labels', {}))
+
+
+class RecordingCluster:
+    """A stub cluster that answers from a state and records every call."""
+
+    def __init__(self, state: dict) -> None:
+        self.state = state
+        self.calls: list = []
+        self.logger = logging.getLogger('stub-cluster')
+        self.appname = 'bexhoma'
+        self.archive = RecordingArchive(self)
+        self.jobs = RecordingJobs(self)
+        self.api = RecordingApi(self)
+
+    def _record(self, name, *args, **kwargs):
+        self.calls.append([name, list(args), kwargs])
+
+    def delete_pod(self, pod):
+        self._record('delete_pod', pod)
 
     def label_pod(self, pod, labels):
         self._record('label_pod', pod, labels)

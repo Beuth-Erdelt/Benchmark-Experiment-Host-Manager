@@ -392,7 +392,7 @@ class LifecycleManager:
         """
         cfg = self._config
         if not cfg.experiment.monitoring_active or (
-                cfg.experiment.cluster.monitor_cluster_exists
+                cfg.experiment.cluster.components.monitor_cluster_exists
                 and not cfg.monitor_app_active):
             return
         if len(app) == 0:
@@ -413,7 +413,7 @@ class LifecycleManager:
             app, name_monitor_application_component, experiment, configuration)
         if cfg.experiment.cluster.monitor_cluster_active:
             print(f"{configuration:30s}: wants to monitor all components in cluster")
-        if not cfg.experiment.cluster.monitor_cluster_exists:
+        if not cfg.experiment.cluster.components.monitor_cluster_exists:
             print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
         print(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
@@ -505,9 +505,9 @@ scrape_configs:"""
                                             app_label=cfg.docker.lower() + '-app',
                                             prometheus_interval=cfg.prometheus_interval,
                                             prometheus_timeout=cfg.prometheus_timeout)
-                        if not cfg.experiment.cluster.monitor_cluster_exists:
+                        if not cfg.experiment.cluster.components.monitor_cluster_exists:
                             # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
-                            endpoints_cluster = cfg.experiment.cluster.get_service_endpoints(
+                            endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
                                 service_name="bexhoma-service-monitoring-default")
                             for endpoint in endpoints_cluster:
                                 print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
@@ -564,11 +564,11 @@ scrape_configs:"""
             configuration = cfg.configuration
         if len(experiment) == 0:
             experiment = cfg.code
-        deployments = cfg.experiment.cluster.get_deployments(
+        deployments = cfg.experiment.cluster.api.get_deployments(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for deployment in deployments:
             cfg.experiment.cluster.delete_deployment(deployment)
-        services = cfg.experiment.cluster.get_services(
+        services = cfg.experiment.cluster.api.get_services(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for service in services:
             cfg.experiment.cluster.delete_service(service)
@@ -594,18 +594,18 @@ scrape_configs:"""
             configuration = cfg.configuration
         if len(experiment) == 0:
             experiment = cfg.code
-        jobs = cfg.experiment.cluster.get_jobs(app, component, experiment, configuration)
+        jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = cfg.experiment.cluster.get_job_status(job)
+            success = cfg.experiment.cluster.jobs.get_job_status(job)
             print(job, success)
-            cfg.experiment.cluster.delete_job(job)
-        pods = cfg.experiment.cluster.get_job_pods(app, component, experiment, configuration)
+            cfg.experiment.cluster.jobs.delete_job(job)
+        pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
-            status = cfg.experiment.cluster.get_pod_status(pod)
+            status = cfg.experiment.cluster.api.get_pod_status(pod)
             print(pod, status)
-            containers = cfg.experiment.cluster.get_pod_containers(pod)
+            containers = cfg.experiment.cluster.api.get_pod_containers(pod)
             for container in containers:
-                stdout = cfg.experiment.cluster.pod_log(pod=pod, container=container)
+                stdout = cfg.experiment.cluster.api.pod_log(pod=pod, container=container)
                 filename_log = cfg.path + '/' + pod + '.' + container + '.log'
                 with open(filename_log, "w", encoding='utf-8') as log_file:
                     log_file.write(stdout)
@@ -631,15 +631,15 @@ scrape_configs:"""
         experiment = experiment or cfg.code
         cluster = cfg.experiment.cluster
 
-        jobs = cluster.get_jobs(app, component, experiment, configuration) or []
+        jobs = cluster.jobs.get_jobs(app, component, experiment, configuration) or []
         for job in jobs:
-            if not cluster.job_description_exists(job):
-                cluster.store_job_description(job)
+            if not cluster.archive.job_description_exists(job):
+                cluster.archive.store_job_description(job)
 
-        loader_pods = cluster.get_job_pods(
+        loader_pods = cluster.jobs.get_job_pods(
             app, component, experiment, configuration
         ) or []
-        sut_pods = cluster.get_pods(
+        sut_pods = cluster.api.get_pods(
             app=app, component='sut', experiment=experiment,
             configuration=configuration,
         ) or []
@@ -649,20 +649,20 @@ scrape_configs:"""
             + [(pod, run_number) for pod in sut_pods]
         )
         for pod, number in diagnostic_pods:
-            for container in cluster.get_pod_containers(pod) or []:
+            for container in cluster.api.get_pod_containers(pod) or []:
                 if container and (
                     number is not None
-                    or not cluster.pod_log_exists(pod, container)
+                    or not cluster.archive.pod_log_exists(pod, container)
                 ):
-                    cluster.store_pod_log(
+                    cluster.archive.store_pod_log(
                         pod_name=pod, container=container, number=number
                     )
             if number is not None:
                 # A SUT that crashed during loading restarted empty; only the
                 # previous instance's log says why it crashed.
-                cluster.store_previous_pod_logs(pod_name=pod, number=number)
-            if number is not None or not cluster.pod_description_exists(pod):
-                cluster.store_pod_description(pod_name=pod, number=number)
+                cluster.archive.store_previous_pod_logs(pod_name=pod, number=number)
+            if number is not None or not cluster.archive.pod_description_exists(pod):
+                cluster.archive.store_pod_description(pod_name=pod, number=number)
 
     def stop_loading(
         self,
@@ -689,14 +689,14 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment,
             configuration=configuration,
         )
-        jobs = cfg.experiment.cluster.get_jobs(app, component, experiment, configuration)
+        jobs = cfg.experiment.cluster.jobs.get_jobs(app, component, experiment, configuration)
         for job in jobs:
-            success = cfg.experiment.cluster.get_job_status(job)
+            success = cfg.experiment.cluster.jobs.get_job_status(job)
             print(job, success)
-            cfg.experiment.cluster.delete_job(job)
-        pods = cfg.experiment.cluster.get_job_pods(app, component, experiment, configuration)
+            cfg.experiment.cluster.jobs.delete_job(job)
+        pods = cfg.experiment.cluster.jobs.get_job_pods(app, component, experiment, configuration)
         for pod in pods:
-            status = cfg.experiment.cluster.get_pod_status(pod)
+            status = cfg.experiment.cluster.api.get_pod_status(pod)
             print(pod, status)
             cfg.experiment.cluster.delete_pod(pod)
 
@@ -771,7 +771,7 @@ scrape_configs:"""
             app=app, component='pool',
             experiment=cfg.get_experiment_name(), configuration=configuration)
         cfg.logger.debug(f'LifecycleManager.start_sut(name={start.name})')
-        deployments = cfg.experiment.cluster.get_deployments(
+        deployments = cfg.experiment.cluster.api.get_deployments(
             app=app, component=component,
             experiment=cfg.get_experiment_name(), configuration=configuration)
         # Deliberately not an early return: the SUT keeps running (same live
@@ -862,11 +862,11 @@ scrape_configs:"""
             print(f"{configuration:30s}: storage {pvc} should be removed")
             cfg.experiment.cluster.delete_pvc(pvc)
             cfg.wait(10)
-            pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
+            pvcs_remaining = cfg.experiment.cluster.api.get_pvc(pvc=pvc)
             while len(pvcs_remaining) > 0:
                 print(f"{configuration:30s}: storage {pvc} still exists")
                 cfg.wait(10)
-                pvcs_remaining = cfg.experiment.cluster.get_pvc(pvc=pvc)
+                pvcs_remaining = cfg.experiment.cluster.api.get_pvc(pvc=pvc)
             print(f"{configuration:30s}: storage {pvc} is gone")
 
     def _check_storage_class_of_existing_pvc(self, configuration: str, volume: str) -> None:
@@ -885,7 +885,7 @@ scrape_configs:"""
         requested = cfg.storage.get('storageClassName')
         if not requested:
             return
-        found = cfg.experiment.cluster.get_pvc_storage_class(volume)
+        found = cfg.experiment.cluster.api.get_pvc_storage_class(volume)
         if found is not None and found != requested:
             raise ValueError(
                 f"{configuration}: existing storage {volume} is on storage class {found!r}, "
@@ -911,7 +911,7 @@ scrape_configs:"""
                 print(f"{configuration:30s}: template has no volume, runs without storage")
                 return []
             volume = list_of_pvc[0]
-            pvcs_labels = cfg.experiment.cluster.get_pvc_labels(pvc=volume)
+            pvcs_labels = cfg.experiment.cluster.api.get_pvc_labels(pvc=volume)
             cfg.logger.debug(pvcs_labels)
             if len(pvcs_labels) > 0:
                 print(f"{configuration:30s}: storage {volume} exists")
@@ -1125,7 +1125,7 @@ scrape_configs:"""
                 del result[key]['spec']['storageClassName']
             if len(cfg.storage['storageSize']) > 0:
                 dep['spec']['resources']['requests']['storage'] = cfg.storage['storageSize']
-            pvcs = cfg.experiment.cluster.get_pvc(
+            pvcs = cfg.experiment.cluster.api.get_pvc(
                 app=start.app, component='storage',
                 experiment=cfg.storage_label, configuration=start.storage_configuration)
             if len(pvcs) > 0:
@@ -1343,7 +1343,7 @@ scrape_configs:"""
         remove_old_pvcs = cfg.removes_storage_now()
         old_pvc_exist = False
         for statefulset_name_pvc in pvcs:
-            pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+            pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
             if pvc_exists > 0:
                 print(f"{configuration:30s}: storage {statefulset_name_pvc} exists")
                 old_pvc_exist = True
@@ -1353,11 +1353,11 @@ scrape_configs:"""
         if old_pvc_exist and remove_old_pvcs:
             cfg.wait(10)
             for statefulset_name_pvc in pvcs:
-                pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+                pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
                 while pvc_exists:
                     print(f"{configuration:30s}: storage {statefulset_name_pvc} still exists")
                     cfg.wait(10)
-                    pvc_exists = cfg.experiment.cluster.pvc_exists(statefulset_name_pvc)
+                    pvc_exists = cfg.experiment.cluster.api.pvc_exists(statefulset_name_pvc)
                 print(f"{configuration:30s}: storage {statefulset_name_pvc} is gone")
 
     # ------------------------------------------------------------------
@@ -1735,24 +1735,24 @@ scrape_configs:"""
                     app=app, component='storage',
                     experiment=cfg.storage_label, configuration=storageConfiguration)
                 cfg.experiment.cluster.delete_pvc(name_pvc)
-                worker_pvcs = cfg.experiment.cluster.get_pvc(
+                worker_pvcs = cfg.experiment.cluster.api.get_pvc(
                     app=app, component='worker',
                     experiment=experiment, configuration=storageConfiguration)
                 for pvc_name in worker_pvcs:
                     cfg.experiment.cluster.delete_pvc(pvc_name)
-        deployments = cfg.experiment.cluster.get_deployments(
+        deployments = cfg.experiment.cluster.api.get_deployments(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for deployment in deployments:
             cfg.experiment.cluster.delete_deployment(deployment)
-        stateful_sets = cfg.experiment.cluster.get_stateful_sets(
+        stateful_sets = cfg.experiment.cluster.api.get_stateful_sets(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for stateful_set in stateful_sets:
             cfg.experiment.cluster.delete_stateful_set(stateful_set)
-        jobs = cfg.experiment.cluster.get_jobs(
+        jobs = cfg.experiment.cluster.jobs.get_jobs(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for job in jobs:
-            cfg.experiment.cluster.delete_job(job)
-        services = cfg.experiment.cluster.get_services(
+            cfg.experiment.cluster.jobs.delete_job(job)
+        services = cfg.experiment.cluster.api.get_services(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for service in services:
             cfg.experiment.cluster.delete_service(service)

@@ -158,7 +158,7 @@ def _run_script(script: str, *argv: str) -> tuple:
             except SystemExit:
                 pass
     assert len(captured) == 1, f'{script} did not reach process()'
-    return cluster.experiments_configfolder, captured[0].configurations
+    return captured[0].experiments_configfolder, captured[0].configurations
 
 
 def _resets(config) -> dict:
@@ -357,7 +357,8 @@ class ExecResetScriptTest(unittest.TestCase):
         self.cfg = types.SimpleNamespace(
             dockertemplate={'loadData': 'psql < {scriptname}'}, configuration='PostgreSQL-1',
             path_experiment_docker='PostgreSQL',
-            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(experiments_configfolder=tmp_dir.name)))
+            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(api=types.SimpleNamespace()),
+                                         experiments_configfolder=tmp_dir.name))
 
     def test_all_missing(self):
         """A script the folder does not have means nothing to do: skipped without a message (#982)."""
@@ -379,14 +380,14 @@ class ExecResetScriptTest(unittest.TestCase):
 
     def test_newline_in_load_data_is_escaped(self):
         """MonetDB's loadData holds a newline; a raw one breaks the sh -c command."""
-        os.makedirs(os.path.join(self.cfg.experiment.cluster.experiments_configfolder, 'MonetDB'))
-        open(os.path.join(self.cfg.experiment.cluster.experiments_configfolder, 'MonetDB', 'reset-tpch.sql'), 'w').close()
+        os.makedirs(os.path.join(self.cfg.experiment.experiments_configfolder, 'MonetDB'))
+        open(os.path.join(self.cfg.experiment.experiments_configfolder, 'MonetDB', 'reset-tpch.sql'), 'w').close()
         sent = []
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
-        cluster.get_pods = lambda **kw: ['sut-pod']
+        cluster.api.get_pods = lambda **kw: ['sut-pod']
         cluster.label_pod = lambda pod, labels: True
-        self.cfg.experiment.path = self.cfg.experiment.cluster.experiments_configfolder
+        self.cfg.experiment.path = self.cfg.experiment.experiments_configfolder
         self.cfg.__dict__.update(
             path_experiment_docker='MonetDB', appname='bexhoma', code='1', num_tenants=0, tenant_per='',
             script_target='sut', dockertemplate={
@@ -408,9 +409,9 @@ class ExecResetScriptTest(unittest.TestCase):
         sent = []
         cluster = self.cfg.experiment.cluster
         cluster.namespace = 'ns'
-        cluster.get_pods = lambda **kw: ['sut-pod']
+        cluster.api.get_pods = lambda **kw: ['sut-pod']
         cluster.label_pod = lambda pod, labels: True
-        self.cfg.experiment.path = cluster.experiments_configfolder
+        self.cfg.experiment.path = self.cfg.experiment.experiments_configfolder
         self.cfg.__dict__.update(
             appname='bexhoma', code='1', num_tenants=3, tenant_per=tenant_per, script_target='sut',
             dockertemplate={'loadData': 'psql -d {database} < {scriptname}',
@@ -532,13 +533,14 @@ class ResetFailedRecordedTest(unittest.TestCase):
             outputs = {'reset-ycsb.sql': ('', ''),
                        'reset-flush.sh': ('', 'flush timeout\ncommand terminated with exit code 1\n')}
             cluster = types.SimpleNamespace(
-                experiments_configfolder=tmp_dir, namespace='ns',
-                get_pods=lambda **kw: ['sut-pod'], label_pod=lambda pod, labels: True)
+                namespace='ns',
+                api=types.SimpleNamespace(get_pods=lambda **kw: ['sut-pod']), label_pod=lambda pod, labels: True)
             cfg = types.SimpleNamespace(
                 configuration='MySQL-1', path_experiment_docker='MySQL', appname='bexhoma', code='1',
                 num_tenants=0, tenant_per='', script_target='sut',
                 dockertemplate={'loadData': 'mysql < {scriptname}', 'template': {'JDBC': {'database': 'ycsb'}}},
-                experiment=types.SimpleNamespace(cluster=cluster, path=tmp_dir, volume='ycsb'),
+                experiment=types.SimpleNamespace(cluster=cluster, path=tmp_dir, volume='ycsb',
+                                                 experiments_configfolder=tmp_dir),
                 get_service_sut=lambda configuration: 'svc',
                 execute_command_in_pod_sut=lambda cmd, retry_interrupted=True, report_exit=False: (
                     '', *outputs['reset-flush.sh' if 'reset-flush.sh' in cmd else 'reset-ycsb.sql']))
@@ -628,7 +630,7 @@ class WarnMissingResetScriptsTest(unittest.TestCase):
                     experiment_dict={'benchmarker': [[{'name': 'b', 'resetscript': scripts}],
                                                      [{'name': 'b', 'resetscript': scripts}]]})
             experiment = types.SimpleNamespace(
-                resetscript_active=True, cluster=types.SimpleNamespace(experiments_configfolder=tmp_dir),
+                resetscript_active=True, cluster=types.SimpleNamespace(), experiments_configfolder=tmp_dir,
                 configurations=[config('ok', 'PostgreSQL', ['reset-ycsb.sql']),
                                 config('none', 'DatabaseService', []),
                                 config('missing', 'PostgreSQL', ['reset-ycsb.sql', 'gone.sh']),

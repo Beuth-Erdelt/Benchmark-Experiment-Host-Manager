@@ -22,7 +22,11 @@ import unittest
 from unittest import mock
 
 from bexhoma import clusters
-from bexhoma.clusters import AWS, Kubernetes, KubectlResult
+from bexhoma.cluster.api import ClusterApi
+from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.exec import ClusterExec
+from bexhoma.cluster.process import KubectlResult
+from bexhoma.clusters import AWS, Kubernetes
 
 from .test_cluster_outage import _bare_cluster
 
@@ -37,7 +41,7 @@ class KubectlResultTest(unittest.TestCase):
         cluster = _bare_cluster()
         with mock.patch.object(clusters.subprocess, 'run', side_effect=list(outcomes)), \
                 mock.patch.object(clusters.time, 'sleep'), contextlib.redirect_stdout(io.StringIO()):
-            return cluster, cluster.kubectl_result('get pods')
+            return cluster, cluster.exec.kubectl_result('get pods')
 
     def test_success(self):
         _, result = self.run_with(mock.Mock(stdout=b'pod-1', stderr=b''))
@@ -53,7 +57,7 @@ class KubectlResultTest(unittest.TestCase):
         cluster = _bare_cluster()
         with mock.patch.object(clusters.subprocess, 'run', side_effect=_rejected('error: bad', 1)), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertIsNone(cluster.kubectl('get pods'))
+            self.assertIsNone(cluster.exec.kubectl('get pods'))
 
 
 class KubectlCheckedTest(unittest.TestCase):
@@ -61,10 +65,10 @@ class KubectlCheckedTest(unittest.TestCase):
     def check(self, result, missing_ok=False):
         cluster = _bare_cluster()
         cluster.calls_failed = []
-        cluster.kubectl_result = mock.Mock(return_value=result)
+        cluster.exec.kubectl_result = mock.Mock(return_value=result)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            ok = cluster.kubectl_checked('delete all -l experiment=42', missing_ok=missing_ok)
+            ok = cluster.exec.kubectl_checked('delete all -l experiment=42', missing_ok=missing_ok)
         return cluster, ok, out.getvalue()
 
     def test_success(self):
@@ -89,9 +93,11 @@ class KubectlCheckedTest(unittest.TestCase):
 
     def test_stand_in_without_init(self):
         cluster = Kubernetes.__new__(Kubernetes)
-        cluster.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'x', 1))
+        cluster.exec = ClusterExec(cluster)
+        cluster.api = ClusterApi(cluster)
+        cluster.exec.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'x', 1))
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertFalse(cluster.kubectl_checked('delete pod p'))
+            self.assertFalse(cluster.exec.kubectl_checked('delete pod p'))
         self.assertEqual(cluster.calls_failed, ['kubectl delete pod p: x'])
 
 
@@ -100,8 +106,9 @@ class CreateObjectTest(unittest.TestCase):
     def test_rejected_manifest_is_not_reported_as_run(self):
         cluster = _bare_cluster()
         cluster.calls_failed = []
-        cluster.code = '42'
-        cluster.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'error: error validating', 1))
+        cluster.archive = ClusterArchive(cluster)
+        cluster.archive.set_code('42')
+        cluster.exec.kubectl_result = mock.Mock(return_value=KubectlResult(False, '', 'error: error validating', 1))
         with tempfile.TemporaryDirectory() as folder:
             cluster.config = {'benchmarker': {'resultfolder': folder}}
             source = os.path.join(folder, 'job.yml')
@@ -110,7 +117,7 @@ class CreateObjectTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertFalse(cluster.create_object_from_file(source))
             self.assertEqual(len(cluster.calls_failed), 1)
-            cluster.kubectl_result.return_value = KubectlResult(True, 'job.batch/x created', '', 0)
+            cluster.exec.kubectl_result.return_value = KubectlResult(True, 'job.batch/x created', '', 0)
             self.assertTrue(cluster.create_object_from_file(source))
 
 
@@ -118,6 +125,8 @@ class EksctlTest(unittest.TestCase):
 
     def aws(self):
         aws = AWS.__new__(AWS)
+        aws.exec = ClusterExec(aws)
+        aws.api = ClusterApi(aws)
         aws.logger = mock.Mock()
         aws.calls_failed = []
         return aws
@@ -153,7 +162,7 @@ class PortForwardTest(unittest.TestCase):
         out = io.StringIO()
         with mock.patch.object(clusters.subprocess, 'run', return_value=failed) as run, \
                 contextlib.redirect_stdout(out):
-            self.assertFalse(cluster._port_forward('port-forward svc/x 9091:port-dbms'))
+            self.assertFalse(cluster.exec._port_forward('port-forward svc/x 9091:port-dbms'))
         self.assertNotIn('timeout', run.call_args.kwargs)
         self.assertIn('unable to listen', out.getvalue())
 

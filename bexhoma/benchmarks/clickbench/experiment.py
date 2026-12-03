@@ -55,7 +55,7 @@ class ClickBenchExperiment(DbmsBenchmarkerExperiment):
         self.SF = SF
         self.use_distributed_datasource = False
         self.set_experiment(volume='clickbench')
-        self.cluster.set_experiments_configfolder('experiments/clickbench')
+        self.set_experiments_configfolder('experiments/clickbench')
         parameter.defaultParameters = {'SF': str(SF)}
         self.set_queryfile(queryfile)
         self.set_additional_labels(SF=SF)
