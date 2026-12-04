@@ -208,10 +208,16 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         folder = self.tmp_dir.name
         for spelling in (folder.replace('\\', '/'), folder.replace('\\', '\\\\'), folder):
             text = text.replace(spelling, '<result>')
-        # not followed by a digit: postgresql-4 is also the start of postgresql-42.5.0.jar
+        # driver files keep their names: the configuration may be postgresql-42 of postgresql-42.5.0.jar
+        jars = re.findall(r'[\w.-]+\.jar', text)
+        for index, jar in enumerate(jars):
+            text = text.replace(jar, f'<jar-{index}>', 1)
+        # not followed by a digit: postgresql-4 is also the start of postgresql-4x
         for value, placeholder in ((str(self.cfg.code), '<code>'),
                                    (self.cfg.configuration, '<configuration>')):
             text = re.sub(rf'(?:{re.escape(value)}|{re.escape(value.lower())})(?!\d)', placeholder, text)
+        for index, jar in enumerate(jars):
+            text = text.replace(f'<jar-{index}>', jar, 1)
         # os.path.join's separator after the result folder
         text = text.replace('<result>\\\\', '<result>/').replace('<result>\\', '<result>/')
         return text.replace(__version__, '<version>')

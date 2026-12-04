@@ -11,7 +11,7 @@ connection:
     - postgres
     - ''
     url: jdbc:postgresql://sut-service:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
-    jar: <configuration>.5.0.jar
+    jar: postgresql-42.5.0.jar
     database: postgres
     schema: public
     explain:
