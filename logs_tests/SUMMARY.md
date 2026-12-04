@@ -4,14 +4,12 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**426 passed, 0 failed, 2 warn, 2 unchecked** (430 runs)
+**428 passed, 0 failed, 2 warn, 0 unchecked** (430 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
 | warn | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-03 | 0.13.4 | 169s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_ycsb_dragonfly_cluster.log | Example-Dragonfly.md | 2026-11-07 | 0.11.13 | 416s | Monitoring metrics missing (Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped; Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped) |
-| unchecked | docs_clickbench_clickhouse_clients.log (missing) | Example-Clients.md | — | — | — |  |
-| unchecked | docs_ssb_monetdb_clients.log (missing) | Example-Clients.md | — | — | — |  |
 | passed | docs_benchbase_citus.log | Example-Citus.md | 2026-10-31 | 0.11.11 | 1301s |  |
 | passed | docs_benchbase_citus_keytime.log | Example-Citus.md | 2026-11-04 | 0.11.12 | 12705s |  |
 | passed | docs_benchbase_citus_scale.log | Example-Citus.md | 2026-10-31 | 0.11.11 | 7549s |  |
@@ -40,7 +38,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_auctionmark_simple.log | Example-Benchbase-Others.md | 2026-11-26 | 0.12.4 | 406s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_scale.log | Example-Benchbase-Others.md | 2026-11-25 | 0.12.4 | 7197s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_simple.log | Example-Benchbase-Others.md | 2026-11-25 | 0.12.4 | 2455s |  |
-| passed | docs_benchbase_postgresql_clients.log | Example-Clients.md | 2026-11-27 | 0.12.4 | 1693s |  |
+| passed | docs_benchbase_postgresql_clients.log | Example-Benchbase.md | 2026-11-27 | 0.12.4 | 1693s |  |
 | passed | docs_benchbase_postgresql_collector_1.log | Example-Collectors.md | 2026-11-01 | 0.11.12 | 1850s |  |
 | passed | docs_benchbase_postgresql_collector_2.log | Example-Collectors.md | 2026-11-01 | 0.11.12 | 1880s |  |
 | passed | docs_benchbase_postgresql_collector_3.log | Example-Collectors.md | 2026-11-01 | 0.11.12 | 1992s |  |
@@ -90,6 +88,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 3408s |  |
 | passed | docs_clickbench_pgduckdb.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 4572s |  |
 | passed | docs_clickbench_postgresql.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 2858s |  |
+| passed | docs_clickbench_starrocks.log | Example-ClickBench.md | 2026-12-04 | 0.13.5 | 711s |  |
+| passed | docs_clickbench_starrockscluster.log | Example-ClickBench.md | 2026-12-04 | 0.13.5 | 786s |  |
 | passed | docs_durability_benchbase_citus_relaxed.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 837s |  |
 | passed | docs_durability_benchbase_mysql_relaxed.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 605s |  |
 | passed | docs_durability_benchbase_mysql_unsafe.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 563s |  |
@@ -134,7 +134,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hammerdb_mysql_scale.log | Example-MySQL.md | 2026-11-26 | 0.12.4 | 2965s |  |
 | passed | docs_hammerdb_orioledb.log | Example-OrioleDB.md | 2026-11-23 | 0.12.3 | 765s |  |
 | passed | docs_hammerdb_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-03 | 0.13.4 | 1202s |  |
-| passed | docs_hammerdb_postgresql_clients.log | Example-Clients.md | 2026-11-27 | 0.12.4 | 2133s |  |
+| passed | docs_hammerdb_postgresql_clients.log | Example-HammerDB.md | 2026-11-27 | 0.12.4 | 2133s |  |
 | passed | docs_hammerdb_postgresql_collector_1.log | Example-Collectors.md | 2026-11-04 | 0.11.12 | 2414s |  |
 | passed | docs_hammerdb_postgresql_collector_2.log | Example-Collectors.md | 2026-11-04 | 0.11.12 | 2438s |  |
 | passed | docs_hammerdb_postgresql_collector_3.log | Example-Collectors.md | 2026-11-04 | 0.11.12 | 2555s |  |
@@ -240,7 +240,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_mariadb_storage.log | Example-MariaDB.md | 2026-11-26 | 0.12.4 | 2416s |  |
 | passed | docs_tpcds_mariadbcs.log | Example-MariaDBCS.md | 2026-11-04 | 0.11.12 | 1708s |  |
 | passed | docs_tpcds_monetdb.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 682s |  |
-| passed | docs_tpcds_monetdb_clients.log | Example-Clients.md | 2026-11-27 | 0.12.4 | 4740s |  |
+| passed | docs_tpcds_monetdb_clients.log | Example-TPC-DS.md | 2026-11-27 | 0.12.4 | 4740s |  |
 | passed | docs_tpcds_monetdb_monitoring.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 673s |  |
 | passed | docs_tpcds_monetdb_sf30.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 2705s |  |
 | passed | docs_tpcds_monetdb_sf30_repeated.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 3502s |  |
@@ -291,7 +291,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_mariadbcs_refresh.log | Example-MariaDBCS.md | 2026-11-16 | 0.11.18 | 324s |  |
 | passed | docs_tpch_mariadbcs_storage.log | Example-MariaDBCS.md | 2026-11-16 | 0.11.18 | 1155s |  |
 | passed | docs_tpch_monetdb.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 301s |  |
-| passed | docs_tpch_monetdb_clients.log | Example-Clients.md | 2026-11-27 | 0.12.4 | 5650s |  |
+| passed | docs_tpch_monetdb_clients.log | Example-TPC-H.md | 2026-11-27 | 0.12.4 | 5650s |  |
 | passed | docs_tpch_monetdb_monitoring.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 1669s |  |
 | passed | docs_tpch_monetdb_refresh.log | Example-MonetDB.md | 2026-11-26 | 0.12.4 | 302s |  |
 | passed | docs_tpch_monetdb_sf100.log | Example-MonetDB.md | 2026-11-14 | 0.11.17 | 4554s |  |
@@ -395,7 +395,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ycsb_pgbouncer_storage.log | Example-PGBouncer.md | 2026-12-03 | 0.13.4 | 1205s |  |
 | passed | docs_ycsb_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-03 | 0.13.4 | 802s |  |
 | passed | docs_ycsb_postgresql_benchmarking.log | Example-YCSB.md | 2026-12-03 | 0.13.4 | 559s |  |
-| passed | docs_ycsb_postgresql_clients.log | Example-Clients.md | 2026-12-03 | 0.13.4 | 833s |  |
+| passed | docs_ycsb_postgresql_clients.log | Example-YCSB.md | 2026-12-03 | 0.13.4 | 833s |  |
 | passed | docs_ycsb_postgresql_collector_1.log | Example-Collectors.md | 2026-11-02 | 0.11.12 | 874s |  |
 | passed | docs_ycsb_postgresql_collector_2.log | Example-Collectors.md | 2026-11-02 | 0.11.12 | 958s |  |
 | passed | docs_ycsb_postgresql_collector_3.log | Example-Collectors.md | 2026-11-02 | 0.11.12 | 1519s |  |

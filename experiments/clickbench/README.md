@@ -1,7 +1,8 @@
 # ClickBench Experiments
 
 This folder contains the query files and the DDL scripts of ClickBench for PostgreSQL, MonetDB,
-ClickHouse, MariaDB ColumnStore and CedarDB (PgDuckDB uses the PostgreSQL scripts). The entry
+ClickHouse, MariaDB ColumnStore, CedarDB and StarRocks (PgDuckDB uses the PostgreSQL scripts,
+StarRocksCluster those of StarRocks). The entry
 script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `images/clickbench/`.
 
 ## Sources
@@ -9,7 +10,7 @@ script is `clickbench.py` (`bexhoma clickbench run ...`), the images are in `ima
 | What | Source |
 |---|---|
 | Benchmark | ClickBench, <https://github.com/ClickHouse/ClickBench>, commit `44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43` (2026-11-30) |
-| Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`) |
+| Queries | `<system>/queries.sql` of that commit: `postgresql` (also the text of `clickhouse`, `monetdb`, `pg_duckdb`), `mariadb-columnstore` (dialect `MySQL`), `cedardb` (dialect `CedarDB`), `starrocks` (key `StarRocks`, picked by the connection name) |
 | Table definitions | `<system>/create.sql` of that commit |
 | Data | <https://datasets.clickhouse.com/hits_compatible/hits.tsv.gz>, downloaded by the generator image |
 
@@ -25,9 +26,9 @@ CC BY-NC-SA 4.0 as well ([licence text](../../LICENSES/CC-BY-NC-SA-4.0.txt)):
 
 | File | Taken from upstream | Changes |
 |---|---|---|
-| `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql` | Python strings; variants keyed by query number and dialect |
+| `queries_upstream.py` | `postgresql/queries.sql`, `mariadb-columnstore/queries.sql`, `cedardb/queries.sql`, `starrocks/queries.sql` | Python strings; variants keyed by query number and dialect |
 | `queries-clickbench.config` (written by `make_queries.py`) | the same queries | numbered Q1-Q43 (upstream Q0-Q42), no trailing semicolons, dialect variants as DBMS-specific queries |
-| `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database |
+| `<DBMS>/initschema-clickbench.sql` | `<system>/create.sql` | header comments; MariaDBCS: table name qualified with the database; StarRocks: `"replication_num" = "1"` is the DDL parameter `replication_num`, by default left out |
 
 Each file names the upstream commit and carries `SPDX-License-Identifier: CC-BY-NC-SA-4.0`. The
 NonCommercial term applies to these files only: they may not be used primarily for commercial
@@ -60,10 +61,11 @@ cannot hold one load command of all rows at 32 GiB RAM (CedarDB runs out of work
 | `queries-clickbench.config` | 43 queries, constants of upstream ClickBench, 3 runs each (mode `run`) |
 | `queries-clickbench-empty.config` | `select 1` (mode `empty`) |
 | `<DBMS>/initschema-clickbench.sql` | table `hits` as upstream |
+| `StarRocks/ddl-parameters.config` | DDL parameter `replication_num` (`-xddl replication_num=1`), as in the other StarRocks benchmarks |
 | `<DBMS>/initindexes-clickbench.sql` | `-xii`; upstream uses no secondary indexes, so these are placeholders |
-| `<DBMS>/initstatistics-clickbench.sql` | `-xis`: `ANALYZE` (ClickHouse: `OPTIMIZE TABLE hits FINAL`) |
+| `<DBMS>/initstatistics-clickbench.sql` | `-xis`: `ANALYZE` (ClickHouse: `OPTIMIZE TABLE hits FINAL`; StarRocks: `ANALYZE FULL TABLE hits WITH SYNC MODE`) |
 | `<DBMS>/checkschema-clickbench.sql` | last post-load script: row count and size |
-| `<DBMS>/reset-clickbench.sql` | `-ar`: reset before each benchmarking round |
+| `<DBMS>/reset-clickbench.sql` | `-ar`: reset before each benchmarking round (ClickHouse, StarRocks: `reset-flush.sh`) |
 | `PostgreSQL/durability-*.sql`, `restoredurability-*` | `-xld`, as for SSB |
 
 Upstream numbers the queries Q0 to Q42; DBMSBenchmarker numbers them Q1 to Q43. The title of each
@@ -90,7 +92,8 @@ rows are equal. Rows can differ, too, without an error of the DBMS:
   results are not compared;
 * integer aggregates: ClickHouse sums `Int64` with wrap-around, e.g. Q4 `AVG(UserID)`;
 * Q29: the regular expression keeps the backslashes of upstream (`'\1'`); MonetDB reads them as
-  escapes in string literals.
+  escapes in string literals. StarRocks does, too, so its variant (as upstream `starrocks/queries.sql`)
+  writes `'\1'`.
 
 ## Differences to upstream
 
@@ -99,5 +102,7 @@ rows are equal. Rows can differ, too, without an error of the DBMS:
 | ClickHouse loads the partitioned Parquet files | all DBMS load `hits.tsv` | one download for all DBMS; ClickHouse writes the TSV itself |
 | CedarDB loads `hits.parquet` | `hits.tsv` via `\copy` | as PostgreSQL |
 | MariaDB ColumnStore loads with `cpimport` | `LOAD DATA LOCAL INFILE` | the loader runs in its own pod, not in the SUT container |
+| StarRocks: one Stream Load of `hits.tsv` to the frontend | one Stream Load per batch (`-xbatch`) and loading pod | a Stream Load is capped at `streaming_load_max_mb` of the backend (10 GB by default); `hits.tsv` is about 75 GB, a batch of 10M rows about 7.5 GB |
+| StarRocks: `"replication_num" = "1"` | `default_replication_num` of the frontend (1 copy on a single node, 3 on a cluster); `-xddl replication_num=N` sets it | as in the other StarRocks benchmarks |
 | PostgreSQL: `TRUNCATE` + `\copy ... FREEZE` in one transaction | the same with one loading pod; plain `\copy` with several pods (`-nlp`); no `FREEZE` with `-xbatch` | |
 | PgDuckDB sets `duckdb.force_execution` for the database | off by default; `--set deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution=on` sets it for the server | a server setting of the DBMS, not an option of the benchmark |

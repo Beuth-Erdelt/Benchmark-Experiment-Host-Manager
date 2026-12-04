@@ -26,7 +26,8 @@ from bexhoma import ddl_parameters
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SCHEMAS = (('tpch', 'initschema-tpch.sql'), ('tpcds', 'initschema-tpcds.sql'),
-            ('ssb', 'initschema-ssb.sql'), ('ssb', 'initschema-ssb-flat.sql'))
+            ('ssb', 'initschema-ssb.sql'), ('ssb', 'initschema-ssb-flat.sql'),
+            ('clickbench', 'initschema-clickbench.sql'))
 
 
 def _config():
@@ -101,7 +102,7 @@ class StarRocksTemplateTest(unittest.TestCase):
         # kept without monitoring: the loaders need them
         self.assertEqual(ports['port-sut-be-http'], (8040, 8040))
         self.assertEqual(ports['port-sut-fe-http'], (8030, 8030))
-        for benchmark in ('tpch', 'tpcds', 'ssb'):
+        for benchmark in ('tpch', 'tpcds', 'ssb', 'clickbench'):
             self.assertEqual(self.docker['benchmarks'][benchmark]['loading_parameters'], {'STARROCKS_HTTP_PORT': '8040'})
 
 
@@ -225,6 +226,35 @@ class StarRocksScriptsTest(unittest.TestCase):
         self.assertIn('"=nullif(tmp_" + .name + "," + $empty + ")"', loader)
         self.assertIn('--arg empty "\'\'"', loader)
 
+    def test_clickbench_columns_and_file_order(self):
+        """hits has the columns of PostgreSQL's (file order), the key columns first; the loader names the file order."""
+        starrocks = _tables(_script('clickbench', 'initschema-clickbench.sql'))['hits']
+        file_order = _tables_of('clickbench', 'PostgreSQL', 'initschema-clickbench.sql')['hits']
+        self.assertEqual(sorted(starrocks), sorted(file_order))
+        self.assertEqual(starrocks[:5], ['CounterID', 'EventDate', 'UserID', 'EventTime', 'WatchID'])
+        with open(os.path.join(_REPO, 'images', 'clickbench', 'loader_starrocks', 'loader.sh'), encoding='utf-8') as f:
+            columns = re.search(r'STARROCKS_COLUMNS="([\w,]+)"', f.read()).group(1)
+        self.assertEqual(columns.split(','), file_order)
+        # the number of copies is the default of the frontend unless -xddl replication_num=N, as in the
+        # other StarRocks benchmarks; ClickBench declares no other DDL parameter
+        declarations = ddl_parameters.load_declarations(os.path.join(_REPO, 'experiments', 'clickbench'), 'StarRocks')
+        self.assertEqual(list(declarations), ['replication_num'])
+        self.assertEqual(declarations['replication_num']['default'], 'default')
+        sql = re.sub(r'--.*', '', _script('clickbench', 'initschema-clickbench.sql'))
+        self.assertEqual(re.findall(r'\{(\w+)\}', sql), ['replication_num'])
+        filled = ddl_parameters.fill(sql, ddl_parameters.fill_values(declarations, ddl_parameters.resolve(declarations, {})))
+        self.assertTrue(filled.rstrip().endswith('DISTRIBUTED BY HASH(UserID) BUCKETS 192;'))
+
+    def test_clickbench_loader_checks_every_batch(self):
+        with open(os.path.join(_REPO, 'images', 'clickbench', 'loader_starrocks', 'loader.sh'), encoding='utf-8') as f:
+            loader = f.read()
+        self.assertIn('--location-trusted', loader)
+        self.assertIn('-T - ', loader)
+        self.assertIn("jq -r '.NumberLoadedRows // empty'", loader)
+        self.assertIn('[ "$loaded" = "$BATCH_LINES" ]', loader)
+        self.assertIn(':$loaded:ok"', loader)
+        self.assertIn(':$loaded:failed"', loader)
+
     def test_loaders_check_the_answer(self):
         for benchmark in ('tpch', 'tpcds', 'ssb'):
             with open(os.path.join(_REPO, 'images', benchmark, 'loader_starrocks', 'loader.sh'), encoding='utf-8') as f:
@@ -267,14 +297,14 @@ class StarRocksQueriesTest(unittest.TestCase):
 
     def test_no_variant_key_is_a_prefix_of_starrocks(self):
         """DBMS-Benchmarker picks every variant whose key starts the connection name."""
-        for benchmark in ('tpch', 'tpcds', 'ssb'):
+        for benchmark in ('tpch', 'tpcds', 'ssb', 'clickbench'):
             keys = {k for q in _queries(benchmark) for k in q.get('DBMS', {})}
             self.assertEqual({k for k in keys if 'starrockscluster-1'.startswith(k.lower())}, {'StarRocks'} & keys)
 
     def test_not_part_of_the_default_runs(self):
         from bexhoma.system_descriptors import compatible_dockers, default_dockers, load_dockers
         dockers = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
-        for docker, benchmark in itertools.product(('StarRocks', 'StarRocksCluster'), ('tpch', 'tpcds', 'ssb')):
+        for docker, benchmark in itertools.product(('StarRocks', 'StarRocksCluster'), ('tpch', 'tpcds', 'ssb', 'clickbench')):
             with self.subTest(docker=docker, benchmark=benchmark):
                 self.assertIn(docker, compatible_dockers(dockers, benchmark))
                 self.assertNotIn(docker, default_dockers(dockers, benchmark))
