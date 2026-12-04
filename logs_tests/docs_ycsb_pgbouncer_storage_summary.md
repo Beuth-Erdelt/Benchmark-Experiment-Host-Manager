@@ -3,8 +3,8 @@
 ### Workload
 YCSB SF=16
 * Type: ycsb
-* Duration: 1205s 
-* Code: 1796318758
+* Duration: 1443s 
+* Code: 1796409280
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'C'.
@@ -17,7 +17,7 @@ YCSB SF=16
   * Factors for benchmarking are [11].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['PGBouncer'].
   * Import is handled by 16 processes (pods).
@@ -41,8 +41,8 @@ YCSB SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:874801
-  * datadisk:38200
+  * disk:873870
+  * datadisk:38199
   * volume_size:98G
   * volume_used:38G
   * cpu_list:0-223
@@ -54,7 +54,7 @@ YCSB SF=16
     * RAM:None
     * Cores:None
     * host:None
-    * node:cl-worker39
+    * node:cl-worker29
     * disk:None
     * datadisk:None
     * volume_size:None
@@ -67,7 +67,7 @@ YCSB SF=16
     * RAM:None
     * Cores:None
     * host:None
-    * node:cl-worker27
+    * node:cl-worker37
     * disk:None
     * datadisk:None
     * volume_size:None
@@ -80,7 +80,7 @@ YCSB SF=16
     * RAM:None
     * Cores:None
     * host:None
-    * node:cl-worker29
+    * node:cl-worker27
     * disk:None
     * datadisk:None
     * volume_size:None
@@ -106,15 +106,15 @@ YCSB SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796318758
+    * code:1796409280
 * pgbouncer-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:846305
-  * datadisk:38200
+  * disk:873874
+  * datadisk:38199
   * volume_size:98G
   * volume_used:38G
   * cpu_list:0-223
@@ -123,19 +123,6 @@ YCSB SF=16
   * requests_memory:64Gi
   * limits_memory:64Gi
   * pool 0
-    * RAM:None
-    * Cores:None
-    * host:None
-    * node:cl-worker27
-    * disk:None
-    * datadisk:None
-    * volume_size:None
-    * volume_used:None
-    * hugepages_total:None
-    * hugepages_free:None
-    * cpu_list:None
-    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 1
     * RAM:None
     * Cores:None
     * host:None
@@ -148,11 +135,24 @@ YCSB SF=16
     * hugepages_free:None
     * cpu_list:None
     * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 1
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker37
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * pool 2
     * RAM:None
     * Cores:None
     * host:None
-    * node:cl-worker39
+    * node:cl-worker27
     * disk:None
     * datadisk:None
     * volume_size:None
@@ -178,7 +178,7 @@ YCSB SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796318758
+    * code:1796409280
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PGBouncer-1-2
@@ -191,16 +191,16 @@ YCSB SF=16
 * PGBouncer-1: 16 of 16 units ok
 
 ### SUT Container Restarts
-* bexhoma-pool-pgbouncer-1-1796318758-5dbf8745b6-8r22r: 0
-* bexhoma-pool-pgbouncer-1-1796318758-5dbf8745b6-k9wp9: 0
-* bexhoma-pool-pgbouncer-1-1796318758-5dbf8745b6-lt4n4: 0
-* bexhoma-pool-pgbouncer-1-1796318758-5dbf8745b6-xzx9c: 0
-* bexhoma-sut-pgbouncer-1-1796318758-56c8488785-flck8: 0
-* bexhoma-pool-pgbouncer-1-1796318758-78c9795d94-f8wdn: 0
-* bexhoma-pool-pgbouncer-1-1796318758-78c9795d94-f957f: 0
-* bexhoma-pool-pgbouncer-1-1796318758-78c9795d94-jxwht: 0
-* bexhoma-pool-pgbouncer-1-1796318758-78c9795d94-w2v72: 0
-* bexhoma-sut-pgbouncer-1-1796318758-79d6b8995c-qsqjc: 0
+* bexhoma-pool-pgbouncer-1-1796409280-766cb6c45-6q2qd: 0
+* bexhoma-pool-pgbouncer-1-1796409280-766cb6c45-759np: 0
+* bexhoma-pool-pgbouncer-1-1796409280-766cb6c45-lpl74: 0
+* bexhoma-pool-pgbouncer-1-1796409280-766cb6c45-rfs7f: 0
+* bexhoma-sut-pgbouncer-1-1796409280-7f65fbc84d-lf9dh: 0
+* bexhoma-pool-pgbouncer-1-1796409280-7d476986cc-hk8jg: 0
+* bexhoma-pool-pgbouncer-1-1796409280-7d476986cc-l9hpt: 0
+* bexhoma-pool-pgbouncer-1-1796409280-7d476986cc-rdsm8: 0
+* bexhoma-pool-pgbouncer-1-1796409280-7d476986cc-sbpxg: 0
+* bexhoma-sut-pgbouncer-1-1796409280-656b4f4596-twpds: 0
 
 ### Workflow
 
@@ -220,28 +220,28 @@ YCSB SF=16
 
 | connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |    SF |   Throughput [SF/h] |
 |:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|------:|--------------------:|
-| pgbouncer-1-1-0-1-1  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5813.35 |               172018.00 |           1000000.00 |                              1886.00 | 16.00 |              334.85 |
-| pgbouncer-1-1-0-1-2  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5808.15 |               172172.00 |           1000000.00 |                              1991.00 | 16.00 |              334.55 |
-| pgbouncer-1-1-0-1-3  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5812.30 |               172049.00 |           1000000.00 |                              2231.00 | 16.00 |              334.79 |
-| pgbouncer-1-1-0-1-4  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5804.34 |               172285.00 |           1000000.00 |                              2253.00 | 16.00 |              334.33 |
-| pgbouncer-1-1-0-1-5  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5837.13 |               171317.00 |           1000000.00 |                              2035.00 | 16.00 |              336.22 |
-| pgbouncer-1-1-0-1-6  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5840.44 |               171220.00 |           1000000.00 |                              2015.00 | 16.00 |              336.41 |
-| pgbouncer-1-1-0-1-7  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5796.46 |               172519.00 |           1000000.00 |                              1912.00 | 16.00 |              333.88 |
-| pgbouncer-1-1-0-1-8  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5882.01 |               170010.00 |           1000000.00 |                              2171.00 | 16.00 |              338.80 |
-| pgbouncer-1-1-0-1-9  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5881.04 |               170038.00 |           1000000.00 |                              1958.00 | 16.00 |              338.75 |
-| pgbouncer-1-1-0-1-10 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6912.19 |               144672.00 |           1000000.00 |                              2077.00 | 16.00 |              398.14 |
-| pgbouncer-1-1-0-1-11 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5897.13 |               169574.00 |           1000000.00 |                              2183.00 | 16.00 |              339.67 |
-| pgbouncer-1-1-0-1-12 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6898.88 |               144951.00 |           1000000.00 |                              1988.00 | 16.00 |              397.38 |
-| pgbouncer-1-1-0-1-13 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5875.89 |               170187.00 |           1000000.00 |                              2145.00 | 16.00 |              338.45 |
-| pgbouncer-1-1-0-1-14 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6933.61 |               144225.00 |           1000000.00 |                              1943.00 | 16.00 |              399.38 |
-| pgbouncer-1-1-0-1-15 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5794.35 |               172582.00 |           1000000.00 |                              2189.00 | 16.00 |              333.75 |
-| pgbouncer-1-1-0-1-16 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5837.40 |               171309.00 |           1000000.00 |                              2053.00 | 16.00 |              336.23 |
+| pgbouncer-1-1-0-1-1  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4992.24 |               200311.00 |           1000000.00 |                              2047.00 | 16.00 |              287.55 |
+| pgbouncer-1-1-0-1-2  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4972.70 |               201098.00 |           1000000.00 |                              2465.00 | 16.00 |              286.43 |
+| pgbouncer-1-1-0-1-3  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4822.72 |               207352.00 |           1000000.00 |                              2543.00 | 16.00 |              277.79 |
+| pgbouncer-1-1-0-1-4  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4916.76 |               203386.00 |           1000000.00 |                              2567.00 | 16.00 |              283.21 |
+| pgbouncer-1-1-0-1-5  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5120.17 |               195306.00 |           1000000.00 |                              2725.00 | 16.00 |              294.92 |
+| pgbouncer-1-1-0-1-6  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5212.87 |               191833.00 |           1000000.00 |                              2513.00 | 16.00 |              300.26 |
+| pgbouncer-1-1-0-1-7  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         9903.34 |               100976.00 |           1000000.00 |                              1304.00 | 16.00 |              570.43 |
+| pgbouncer-1-1-0-1-8  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         7800.86 |               128191.00 |           1000000.00 |                              1703.00 | 16.00 |              449.33 |
+| pgbouncer-1-1-0-1-9  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4849.00 |               206228.00 |           1000000.00 |                              2651.00 | 16.00 |              279.30 |
+| pgbouncer-1-1-0-1-10 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5329.69 |               187628.00 |           1000000.00 |                              2024.00 | 16.00 |              306.99 |
+| pgbouncer-1-1-0-1-11 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4845.97 |               206357.00 |           1000000.00 |                              2559.00 | 16.00 |              279.13 |
+| pgbouncer-1-1-0-1-12 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5567.90 |               179601.00 |           1000000.00 |                              2141.00 | 16.00 |              320.71 |
+| pgbouncer-1-1-0-1-13 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5132.47 |               194838.00 |           1000000.00 |                              2037.00 | 16.00 |              295.63 |
+| pgbouncer-1-1-0-1-14 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4966.20 |               201361.00 |           1000000.00 |                              2191.00 | 16.00 |              286.05 |
+| pgbouncer-1-1-0-1-15 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         4765.49 |               209842.00 |           1000000.00 |                              2811.00 | 16.00 |              274.49 |
+| pgbouncer-1-1-0-1-16 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5043.91 |               198259.00 |           1000000.00 |                              2018.00 | 16.00 |              290.53 |
 
 #### Per Run
 
 | DBMS          |   experiment_run |   threads |    target |   pod_count |   errors |    SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:--------------|-----------------:|----------:|----------:|------------:|---------:|------:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| PGBouncer-1-1 |             1.00 |     64.00 | 180224.00 |       16.00 |     0.00 | 16.00 |              333.75 |                        96624.66 |               172582.00 |          16000000.00 |                              2064.38 |
+| PGBouncer-1-1 |             1.00 |     64.00 | 180224.00 |       16.00 |     0.00 | 16.00 |              274.49 |                        88242.29 |               209842.00 |          16000000.00 |                              2268.69 |
 
 ### Benchmarking
 
@@ -249,45 +249,45 @@ YCSB SF=16
 
 | connection           | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
 |:---------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
-| pgbouncer-1-1-1-1-1  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |    11264 |        0 |                         7117.69 |               140495.00 |            1000000 |                            1379.00 |
-| pgbouncer-1-1-1-1-2  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |    11264 |        0 |                         7137.30 |               140109.00 |            1000000 |                            1365.00 |
-| pgbouncer-1-1-1-1-3  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |    11264 |        0 |                         8306.41 |               120389.00 |            1000000 |                            1289.00 |
-| pgbouncer-1-1-1-1-4  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |    11264 |        0 |                         7111.72 |               140613.00 |            1000000 |                            1390.00 |
-| pgbouncer-1-1-1-1-5  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |    11264 |        0 |                         7019.81 |               142454.00 |            1000000 |                            1448.00 |
-| pgbouncer-1-1-1-1-6  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |    11264 |        0 |                         7048.31 |               141878.00 |            1000000 |                            1394.00 |
-| pgbouncer-1-1-1-1-7  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |    11264 |        0 |                         7118.30 |               140483.00 |            1000000 |                            1373.00 |
-| pgbouncer-1-1-1-1-8  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |    11264 |        0 |                         6954.59 |               143790.00 |            1000000 |                            1444.00 |
-| pgbouncer-1-1-1-1-9  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       9 |         8 |    11264 |        0 |                         7089.73 |               141049.00 |            1000000 |                            1419.00 |
-| pgbouncer-1-1-1-1-10 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      10 |         8 |    11264 |        0 |                         7024.25 |               142364.00 |            1000000 |                            1452.00 |
-| pgbouncer-1-1-1-1-11 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      11 |         8 |    11264 |        0 |                         6994.18 |               142976.00 |            1000000 |                            1490.00 |
-| pgbouncer-1-1-1-1-12 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      12 |         8 |    11264 |        0 |                         7121.54 |               140419.00 |            1000000 |                            1297.00 |
-| pgbouncer-1-1-1-1-13 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      13 |         8 |    11264 |        0 |                         6981.29 |               143240.00 |            1000000 |                            1433.00 |
-| pgbouncer-1-1-1-1-14 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      14 |         8 |    11264 |        0 |                         8196.52 |               122003.00 |            1000000 |                            1413.00 |
-| pgbouncer-1-1-1-1-15 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      15 |         8 |    11264 |        0 |                         7192.43 |               139035.00 |            1000000 |                            1307.00 |
-| pgbouncer-1-1-1-1-16 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      16 |         8 |    11264 |        0 |                         7074.09 |               141361.00 |            1000000 |                            1443.00 |
-| pgbouncer-1-2-1-1-1  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       1 |         8 |    11264 |        0 |                         7374.69 |               135599.00 |            1000000 |                            1766.00 |
-| pgbouncer-1-2-1-1-2  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       2 |         8 |    11264 |        0 |                         7218.50 |               138533.00 |            1000000 |                            1812.00 |
-| pgbouncer-1-2-1-1-3  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       3 |         8 |    11264 |        0 |                         7296.29 |               137056.00 |            1000000 |                            1750.00 |
-| pgbouncer-1-2-1-1-4  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       4 |         8 |    11264 |        0 |                         7087.07 |               141102.00 |            1000000 |                            1766.00 |
-| pgbouncer-1-2-1-1-5  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       5 |         8 |    11264 |        0 |                         7366.54 |               135749.00 |            1000000 |                            1698.00 |
-| pgbouncer-1-2-1-1-6  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       6 |         8 |    11264 |        0 |                         7424.02 |               134698.00 |            1000000 |                            1737.00 |
-| pgbouncer-1-2-1-1-7  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       7 |         8 |    11264 |        0 |                         7310.90 |               136782.00 |            1000000 |                            1752.00 |
-| pgbouncer-1-2-1-1-8  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       8 |         8 |    11264 |        0 |                         6972.87 |               143413.00 |            1000000 |                            1843.00 |
-| pgbouncer-1-2-1-1-9  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       9 |         8 |    11264 |        0 |                         7168.92 |               139491.00 |            1000000 |                            1837.00 |
-| pgbouncer-1-2-1-1-10 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      10 |         8 |    11264 |        0 |                         7157.02 |               139723.00 |            1000000 |                            1779.00 |
-| pgbouncer-1-2-1-1-11 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      11 |         8 |    11264 |        0 |                         7125.96 |               140332.00 |            1000000 |                            1734.00 |
-| pgbouncer-1-2-1-1-12 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      12 |         8 |    11264 |        0 |                         6988.12 |               143100.00 |            1000000 |                            1859.00 |
-| pgbouncer-1-2-1-1-13 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      13 |         8 |    11264 |        0 |                         7238.72 |               138146.00 |            1000000 |                            1766.00 |
-| pgbouncer-1-2-1-1-14 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      14 |         8 |    11264 |        0 |                         7248.79 |               137954.00 |            1000000 |                            1714.00 |
-| pgbouncer-1-2-1-1-15 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      15 |         8 |    11264 |        0 |                         7209.29 |               138710.00 |            1000000 |                            1692.00 |
-| pgbouncer-1-2-1-1-16 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      16 |         8 |    11264 |        0 |                         7241.44 |               138094.00 |            1000000 |                            1839.00 |
+| pgbouncer-1-1-1-1-1  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |    11264 |        0 |                         6829.02 |               146434.00 |            1000000 |                            1482.00 |
+| pgbouncer-1-1-1-1-2  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |    11264 |        0 |                         6778.88 |               147517.00 |            1000000 |                            1488.00 |
+| pgbouncer-1-1-1-1-3  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |    11264 |        0 |                         6795.69 |               147152.00 |            1000000 |                            1499.00 |
+| pgbouncer-1-1-1-1-4  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |    11264 |        0 |                         8157.41 |               122588.00 |            1000000 |                            1244.00 |
+| pgbouncer-1-1-1-1-5  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |    11264 |        0 |                         6980.80 |               143250.00 |            1000000 |                            1395.00 |
+| pgbouncer-1-1-1-1-6  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |    11264 |        0 |                         7046.72 |               141910.00 |            1000000 |                            1400.00 |
+| pgbouncer-1-1-1-1-7  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |    11264 |        0 |                         6767.37 |               147768.00 |            1000000 |                            1481.00 |
+| pgbouncer-1-1-1-1-8  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |    11264 |        0 |                         7013.56 |               142581.00 |            1000000 |                            1332.00 |
+| pgbouncer-1-1-1-1-9  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       9 |         8 |    11264 |        0 |                         6800.22 |               147054.00 |            1000000 |                            1533.00 |
+| pgbouncer-1-1-1-1-10 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      10 |         8 |    11264 |        0 |                         6823.70 |               146548.00 |            1000000 |                            1511.00 |
+| pgbouncer-1-1-1-1-11 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      11 |         8 |    11264 |        0 |                         6803.55 |               146982.00 |            1000000 |                            1486.00 |
+| pgbouncer-1-1-1-1-12 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      12 |         8 |    11264 |        0 |                         6747.59 |               148201.00 |            1000000 |                            1546.00 |
+| pgbouncer-1-1-1-1-13 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      13 |         8 |    11264 |        0 |                         6859.70 |               145779.00 |            1000000 |                            1443.00 |
+| pgbouncer-1-1-1-1-14 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      14 |         8 |    11264 |        0 |                         6709.70 |               149038.00 |            1000000 |                            1507.00 |
+| pgbouncer-1-1-1-1-15 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      15 |         8 |    11264 |        0 |                         8116.42 |               123207.00 |            1000000 |                            1288.00 |
+| pgbouncer-1-1-1-1-16 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      16 |         8 |    11264 |        0 |                         6904.36 |               144836.00 |            1000000 |                            1432.00 |
+| pgbouncer-1-2-1-1-1  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       1 |         8 |    11264 |        0 |                         5349.68 |               186927.00 |            1000000 |                            1889.00 |
+| pgbouncer-1-2-1-1-2  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       2 |         8 |    11264 |        0 |                         5283.12 |               189282.00 |            1000000 |                            1969.00 |
+| pgbouncer-1-2-1-1-3  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       3 |         8 |    11264 |        0 |                         5392.23 |               185452.00 |            1000000 |                            1924.00 |
+| pgbouncer-1-2-1-1-4  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       4 |         8 |    11264 |        0 |                         5415.12 |               184668.00 |            1000000 |                            1801.00 |
+| pgbouncer-1-2-1-1-5  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       5 |         8 |    11264 |        0 |                         5356.65 |               186684.00 |            1000000 |                            1938.00 |
+| pgbouncer-1-2-1-1-6  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       6 |         8 |    11264 |        0 |                         5284.04 |               189249.00 |            1000000 |                            2008.00 |
+| pgbouncer-1-2-1-1-7  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       7 |         8 |    11264 |        0 |                         5380.63 |               185852.00 |            1000000 |                            1881.00 |
+| pgbouncer-1-2-1-1-8  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       8 |         8 |    11264 |        0 |                         5499.34 |               181840.00 |            1000000 |                            1703.00 |
+| pgbouncer-1-2-1-1-9  | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |       9 |         8 |    11264 |        0 |                         5407.80 |               184918.00 |            1000000 |                            1870.00 |
+| pgbouncer-1-2-1-1-10 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      10 |         8 |    11264 |        0 |                         5256.10 |               190255.00 |            1000000 |                            2004.00 |
+| pgbouncer-1-2-1-1-11 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      11 |         8 |    11264 |        0 |                         5373.48 |               186099.00 |            1000000 |                            1944.00 |
+| pgbouncer-1-2-1-1-12 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      12 |         8 |    11264 |        0 |                         5317.42 |               188061.00 |            1000000 |                            1989.00 |
+| pgbouncer-1-2-1-1-13 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      13 |         8 |    11264 |        0 |                         5447.66 |               183565.00 |            1000000 |                            1758.00 |
+| pgbouncer-1-2-1-1-14 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      14 |         8 |    11264 |        0 |                         5288.60 |               189086.00 |            1000000 |                            1990.00 |
+| pgbouncer-1-2-1-1-15 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      15 |         8 |    11264 |        0 |                         5395.75 |               185331.00 |            1000000 |                            1803.00 |
+| pgbouncer-1-2-1-1-16 | pgbouncer-1-2-1 | pgbouncer-1-2-1-1 |                2 |        1 |               1 |      16 |         8 |    11264 |        0 |                         5389.73 |               185538.00 |            1000000 |                            1943.00 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
-| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |          16 |       128 |   180224 |        0 |                       115488.16 |               143790.00 |           16000000 |                            1490.00 |
-| pgbouncer-1-2-1 | pgbouncer-1-2-1 |                2 |        1 |               1 |          16 |       128 |   180224 |        0 |                       115429.12 |               143413.00 |           16000000 |                            1859.00 |
+| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |          16 |       128 |   180224 |        0 |                       112134.69 |               149038.00 |           16000000 |                            1546.00 |
+| pgbouncer-1-2-1 | pgbouncer-1-2-1 |                2 |        1 |               1 |          16 |       128 |   180224 |        0 |                        85837.37 |               190255.00 |           16000000 |                            2008.00 |
 
 ### Monitoring
 
@@ -295,27 +295,27 @@ YCSB SF=16
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         0.48 |      0.00 |           0.05 |                  0.05 |
+| pgbouncer-1-1-1-1 |         0.25 |      0.00 |           0.04 |                  0.04 |
 
 ### Loading phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |      1249.17 |      9.63 |          24.64 |                 42.91 |
+| pgbouncer-1-1-1-1 |      1286.99 |      9.32 |          23.91 |                 42.17 |
 
 ### Benchmarking phase: component pool
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         0.19 |      0.01 |           0.04 |                  0.04 |
-| pgbouncer-1-2-1-1 |         0.14 |      0.01 |           0.04 |                  0.04 |
+| pgbouncer-1-1-1-1 |         0.12 |      0.00 |           0.04 |                  0.04 |
+| pgbouncer-1-2-1-1 |         0.04 |      0.00 |           0.03 |                  0.03 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |       789.97 |      6.80 |          26.76 |                 45.03 |
-| pgbouncer-1-2-1-1 |       818.52 |      7.43 |          24.94 |                 43.14 |
+| pgbouncer-1-1-1-1 |       825.85 |      7.48 |          26.74 |                 45.01 |
+| pgbouncer-1-2-1-1 |       899.58 |      9.52 |          25.01 |                 43.21 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -328,8 +328,8 @@ YCSB SF=16
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 * Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
+* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-2-1-1 (bexhoma-metrics-pgbouncer-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-2-1-1 (bexhoma-metrics-pgbouncer-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-2-1-1 (bexhoma-metrics-pgbouncer-1-2-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
