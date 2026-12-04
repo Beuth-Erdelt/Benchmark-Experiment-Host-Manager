@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**426 passed, 0 failed, 2 warn, 0 unchecked** (428 runs)
+**428 passed, 0 failed, 2 warn, 0 unchecked** (430 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -88,6 +88,8 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_clickbench_monetdb.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 3408s |  |
 | passed | docs_clickbench_pgduckdb.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 4572s |  |
 | passed | docs_clickbench_postgresql.log | Example-ClickBench.md | 2026-12-03 | 0.13.4 | 2858s |  |
+| passed | docs_clickbench_starrocks.log | Example-ClickBench.md | 2026-12-04 | 0.13.5 | 711s |  |
+| passed | docs_clickbench_starrockscluster.log | Example-ClickBench.md | 2026-12-04 | 0.13.5 | 786s |  |
 | passed | docs_durability_benchbase_citus_relaxed.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 837s |  |
 | passed | docs_durability_benchbase_mysql_relaxed.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 605s |  |
 | passed | docs_durability_benchbase_mysql_unsafe.log | Test-Durability.md | 2026-11-14 | 0.11.17 | 563s |  |
