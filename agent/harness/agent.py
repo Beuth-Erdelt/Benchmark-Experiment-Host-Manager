@@ -2565,7 +2565,162 @@ def _report_context_exhausted(
     return 2
 
 
-def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
+class _SetupError(Exception):
+    """A phase cannot start: a missing or wrong argument, file or folder (exit code 2)."""
+
+
+def _phase_paths(args, root: Path) -> tuple:
+    """Resolve the report, result folder, shared agent state and investigation directory of a phase.
+
+    :param args: Parsed command line.
+    :param root: Repository root.
+    :return: ``(explicit_report, results, inbox, status, source, run_directory)``;
+        ``source`` is the investigation an interpretation continues, or None.
+    :rtype: tuple
+    :raises _SetupError: For a wrong ``--report``, no result folder, or a
+        ``--run`` without trajectory.
+    """
+    explicit_report = (
+        _resolve_investigation(root, args.report) if args.report else None
+    )
+    if explicit_report is not None and (
+        explicit_report.name != "index.md" or explicit_report.parent.name != "report"
+    ):
+        raise _SetupError("--report must name a report/index.md entry point")
+    results = Path(args.results).resolve() if args.results else tools.default_result_root(root)
+    if results is None and args.phase == "interpret" and explicit_report is not None:
+        results = explicit_report.parent.parent.parent
+    if results is None:
+        raise _SetupError("no result folder. Bexhoma reads one from cluster.config "
+                          "(cp k8s-cluster.config cluster.config), or pass --results / set "
+                          "AGENT_RESULTS")
+    trajectories = (
+        root / args.trajectories if args.trajectories
+        else results / _TRAJECTORY_SUBDIR
+    )
+    # The draft inbox and the per-experiment status files are shared, cross-run
+    # agent state, so they sit beside the investigation directories rather than
+    # in the checkout -- the same move the trajectories themselves already made.
+    inbox = args.inbox or str(trajectories / _DEFAULT_INBOX)
+    status = args.status or str(trajectories / _DEFAULT_STATUS)
+    source: Path | None = None
+    if args.phase in ("design", "baseline"):
+        run_directory = _new_investigation_directory(trajectories)
+    else:
+        source = _resolve_investigation(root, args.run) if args.run else None
+        if source is not None and not (source / "trajectory.jsonl").is_file():
+            raise _SetupError(f"investigation has no trajectory: {source}")
+        if source is None and not args.report:
+            raise _SetupError("interpretation requires --run or --report")
+        run_directory = source or _new_investigation_directory(trajectories)
+    return explicit_report, results, inbox, status, source, run_directory
+
+
+def _interpret_inputs(args, root: Path, source: Path | None, explicit_report: Path | None,
+                      results: Path) -> tuple:
+    """Return what the interpret phase works on: task, specification, report and follow-up budget.
+
+    The task and specification come from the investigation it continues, the
+    archived ``experiment.yml`` of the result, or the command line.
+
+    :param args: Parsed command line.
+    :param root: Repository root.
+    :param source: Investigation the phase continues, or None.
+    :param explicit_report: ``--report``, or None.
+    :param results: Result folder.
+    :return: ``(task, specification, report, carried_followups)``.
+    :rtype: tuple
+    :raises _SetupError: If the finished report does not exist.
+    """
+    if source is not None:
+        task, specification, code, carried_followups = _carry_forward(source, root)
+    else:
+        task, specification, code, carried_followups = args.task or "", None, None, None
+    report = explicit_report if explicit_report is not None else (
+        results / str(code) / "report" / "index.md"
+    )
+    if not report.is_file():
+        raise _SetupError(f"finished report not found: {report}")
+    result_directory = report.parent.parent
+    code = result_directory.name
+    archived_specification = result_directory / "experiment.yml"
+    if archived_specification.is_file():
+        specification = archived_specification.read_text(encoding="utf-8")
+        if not task:
+            try:
+                experiment = yaml.safe_load(specification)
+            except yaml.YAMLError:
+                experiment = None
+            if isinstance(experiment, dict):
+                task = str(
+                    experiment.get("hypothesis")
+                    or experiment.get("title")
+                    or "Interpret this experiment."
+                )
+    if not task:
+        task = "Interpret this experiment according to its result contract."
+    return task, specification, report, carried_followups
+
+
+def _phase_outcome(args, outcome: dict) -> tuple:
+    """Return whether a phase is complete, whether its report is final, and its closing account.
+
+    :param args: Parsed command line.
+    :param outcome: What the phase returned.
+    :return: ``(complete, final, summary_text)``.
+    :rtype: tuple
+    """
+    complete = outcome.get("phase_complete")
+    if complete is None:
+        complete = bool(outcome.get("code")) or (
+            bool(outcome.get("summary"))
+            and (args.phase == "interpret" or args.dry_run)
+        )
+    final = bool(complete) and not outcome.get("code")
+    summary_text = outcome.get("summary") or ""
+    if not summary_text:
+        print("error: the model produced no closing answer; it most likely spent the "
+              "whole per-turn token budget thinking. Raise --max-tokens and retry.",
+              file=sys.stderr)
+        # The closing prose is not the deliverable. When the phase's real work
+        # already succeeded, stand in for the missing account so the report is
+        # not blank; only a phase that also failed its work is left to
+        # _phase_account below.
+        if complete:
+            summary_text = _fallback_summary(args.phase, outcome)
+    return complete, final, summary_text
+
+
+def _print_phase_result(phase: str, run_directory: Path, trajectory: Trajectory, phase_report: Path,
+                        outcome: dict, complete) -> int:
+    """Print where the phase left its results and, for an incomplete phase, why.
+
+    :param phase: Name of the phase.
+    :param run_directory: Investigation directory.
+    :param trajectory: Trajectory of the investigation.
+    :param phase_report: Report of the phase.
+    :param outcome: What the phase returned.
+    :param complete: Whether the phase is complete.
+    :return: Process exit code; zero for a complete phase.
+    :rtype: int
+    """
+    print(f"investigation: {run_directory}")
+    print(f"trajectory: {trajectory.path}")
+    print(f"phase report: {phase_report}")
+    print(f"reasoning trace: {phase_report.with_name(phase_report.stem + '-reasoning.md')}")
+    for key in ("validated_path", "code", "files_read", "bytes_read", "characters_returned"):
+        if outcome.get(key):
+            print(f"  {key}: {outcome[key]}")
+    if complete and (warning := _spent_budget_warning(trajectory.path)):
+        print(warning, file=sys.stderr)
+    if not complete:
+        for line in _phase_account(trajectory.path, phase, outcome):
+            print(line, file=sys.stderr)
+        return 1
+    return 0
+
+
+def main() -> int:
     """Run one phase from the command line.
 
     :return: Process exit code; zero when the phase produced what it should.
@@ -2586,43 +2741,11 @@ def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
         return 2
 
     root = Path(args.root).resolve()
-    explicit_report = (
-        _resolve_investigation(root, args.report) if args.report else None
-    )
-    if explicit_report is not None and (
-        explicit_report.name != "index.md" or explicit_report.parent.name != "report"
-    ):
-        print("error: --report must name a report/index.md entry point", file=sys.stderr)
+    try:
+        explicit_report, results, inbox, status, source, run_directory = _phase_paths(args, root)
+    except _SetupError as error:
+        print(f"error: {error}", file=sys.stderr)
         return 2
-    results = Path(args.results).resolve() if args.results else tools.default_result_root(root)
-    if results is None and args.phase == "interpret" and explicit_report is not None:
-        results = explicit_report.parent.parent.parent
-    if results is None:
-        print("error: no result folder. Bexhoma reads one from cluster.config "
-              "(cp k8s-cluster.config cluster.config), or pass --results / set "
-              "AGENT_RESULTS", file=sys.stderr)
-        return 2
-    trajectories = (
-        root / args.trajectories if args.trajectories
-        else results / _TRAJECTORY_SUBDIR
-    )
-    # The draft inbox and the per-experiment status files are shared, cross-run
-    # agent state, so they sit beside the investigation directories rather than
-    # in the checkout -- the same move the trajectories themselves already made.
-    inbox = args.inbox or str(trajectories / _DEFAULT_INBOX)
-    status = args.status or str(trajectories / _DEFAULT_STATUS)
-    source: Path | None = None
-    if args.phase in ("design", "baseline"):
-        run_directory = _new_investigation_directory(trajectories)
-    else:
-        source = _resolve_investigation(root, args.run) if args.run else None
-        if source is not None and not (source / "trajectory.jsonl").is_file():
-            print(f"error: investigation has no trajectory: {source}", file=sys.stderr)
-            return 2
-        if source is None and not args.report:
-            print("error: interpretation requires --run or --report", file=sys.stderr)
-            return 2
-        run_directory = source or _new_investigation_directory(trajectories)
 
     phase_number = _phase_number(run_directory)
     phase_directory = run_directory / "phases" / f"{phase_number:02d}-{args.phase}"
@@ -2709,34 +2832,13 @@ def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
         except model_client.ContextWindowExhausted as error:
             return _report_context_exhausted(error, args.max_tokens, trajectory)
     else:
-        if source is not None:
-            task, specification, code, carried_followups = _carry_forward(source, root)
-        else:
-            task, specification, code, carried_followups = args.task or "", None, None, None
-        report = explicit_report if explicit_report is not None else (
-            results / str(code) / "report" / "index.md"
-        )
-        if not report.is_file():
-            print(f"error: finished report not found: {report}", file=sys.stderr)
+        try:
+            task, specification, report, carried_followups = _interpret_inputs(
+                args, root, source, explicit_report, results)
+        except _SetupError as error:
+            print(f"error: {error}", file=sys.stderr)
             return 2
         result_directory = report.parent.parent
-        code = result_directory.name
-        archived_specification = result_directory / "experiment.yml"
-        if archived_specification.is_file():
-            specification = archived_specification.read_text(encoding="utf-8")
-            if not task:
-                try:
-                    experiment = yaml.safe_load(specification)
-                except yaml.YAMLError:
-                    experiment = None
-                if isinstance(experiment, dict):
-                    task = str(
-                        experiment.get("hypothesis")
-                        or experiment.get("title")
-                        or "Interpret this experiment."
-                    )
-        if not task:
-            task = "Interpret this experiment according to its result contract."
         task_file = run_directory / "task.txt"
         if not task_file.is_file():
             task_file.write_text(task + "\n", encoding="utf-8")
@@ -2765,24 +2867,7 @@ def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
             print(f"error: {error}", file=sys.stderr)
             return 1
 
-    complete = outcome.get("phase_complete")
-    if complete is None:
-        complete = bool(outcome.get("code")) or (
-            bool(outcome.get("summary"))
-            and (args.phase == "interpret" or args.dry_run)
-        )
-    final = bool(complete) and not outcome.get("code")
-    summary_text = outcome.get("summary") or ""
-    if not summary_text:
-        print("error: the model produced no closing answer; it most likely spent the "
-              "whole per-turn token budget thinking. Raise --max-tokens and retry.",
-              file=sys.stderr)
-        # The closing prose is not the deliverable. When the phase's real work
-        # already succeeded, stand in for the missing account so the report is
-        # not blank; only a phase that also failed its work is left to
-        # _phase_account below.
-        if complete:
-            summary_text = _fallback_summary(args.phase, outcome)
+    complete, final, summary_text = _phase_outcome(args, outcome)
     if args.phase == "design" and complete:
         previous_directory = run_directory
         run_directory = _label_design_investigation(
@@ -2800,20 +2885,7 @@ def main() -> int:  # noqa: C901 - existing, not split yet (#1014)
             model_client.model_provenance(model.model, model.base_url)),
     )
 
-    print(f"investigation: {run_directory}")
-    print(f"trajectory: {trajectory.path}")
-    print(f"phase report: {phase_report}")
-    print(f"reasoning trace: {phase_report.with_name(phase_report.stem + '-reasoning.md')}")
-    for key in ("validated_path", "code", "files_read", "bytes_read", "characters_returned"):
-        if outcome.get(key):
-            print(f"  {key}: {outcome[key]}")
-    if complete and (warning := _spent_budget_warning(trajectory.path)):
-        print(warning, file=sys.stderr)
-    if not complete:
-        for line in _phase_account(trajectory.path, args.phase, outcome):
-            print(line, file=sys.stderr)
-        return 1
-    return 0
+    return _print_phase_result(args.phase, run_directory, trajectory, phase_report, outcome, complete)
 
 
 if __name__ == "__main__":
