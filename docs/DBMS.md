@@ -190,6 +190,24 @@ For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placehol
 | `{timeout_ms}` | Query timeout in milliseconds |
 | `{namespace}` | Kubernetes namespace from the cluster config |
 
+### Dead connections (TCP keepalive)
+
+A connection whose peer is gone without notice (half-open, for example after a
+network reset) blocks a client in a socket read until something times it out.
+Every loading and benchmarking pod therefore gets the namespaced sysctls
+`net.ipv4.tcp_keepalive_time=60`, `net.ipv4.tcp_keepalive_intvl=10` and
+`net.ipv4.tcp_keepalive_probes=6` in its `securityContext`: such a connection
+fails after about two minutes, the benchmark counts the error and ends
+normally. A value the job template sets itself is kept; pods with
+`hostNetwork` get none.
+
+The sysctls only act on sockets with `SO_KEEPALIVE`, which the driver sets.
+MySQL Connector/J and libpq set it by default; the PostgreSQL JDBC driver and
+its YugabyteDB fork need `tcpKeepAlive=true` in the URL, as in the PostgreSQL
+protocol entries of `k8s-cluster.config` and the `postgres` and `cockroachdb`
+profiles of the Benchbase image. A new DBMS entry with such a driver sets it
+as well (`tests/test_tcp_keepalive.py` checks the URLs).
+
 ### Host Information Collected Automatically
 
 After the SUT starts, bexhoma collects the following from inside the container and attaches it to the connection record:

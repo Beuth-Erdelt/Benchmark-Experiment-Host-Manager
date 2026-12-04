@@ -19,7 +19,7 @@ __all__ = [
     'JobSpec', 'ManifestBuilder', 'find_workloads', 'ensure_arg_pairs', 'ensure_arg_flags', 'ensure_env',
     'detect_arg_style', 'patch_container', 'find_volume', 'patch_volume', 'memory_volume_exceeds_limit',
     'ARG_STYLE_ANNOTATION', 'ARG_STYLE_PG', 'ARG_STYLE_FLAG',
-    'ENV_PARAM_PREFIX',
+    'ENV_PARAM_PREFIX', 'TCP_KEEPALIVE_SYSCTLS', 'apply_tcp_keepalive',
 ]
 
 @dataclass(frozen=True)
@@ -64,6 +64,38 @@ ARG_STYLE_PG = 'pg'
 ARG_STYLE_FLAG = 'flag'
 #: ``--set`` parameter prefix that targets the container's ``env`` list instead of its args.
 ENV_PARAM_PREFIX = 'env.'
+
+#: TCP keepalive of every loading and benchmarking pod: a connection whose peer is gone
+#: without a FIN or RST (half-open) fails after about 2 minutes (60 s idle, then 6 probes
+#: 10 s apart) instead of blocking a read forever. Applies only to sockets with
+#: ``SO_KEEPALIVE``, which the driver sets (pgjdbc: ``tcpKeepAlive=true`` in the URL).
+#: Namespaced and safe sysctls since Kubernetes 1.29, no node change needed.
+TCP_KEEPALIVE_SYSCTLS = {
+    'net.ipv4.tcp_keepalive_time': '60',
+    'net.ipv4.tcp_keepalive_intvl': '10',
+    'net.ipv4.tcp_keepalive_probes': '6',
+}
+
+
+def apply_tcp_keepalive(pod_spec: dict) -> None:
+    """Set the TCP keepalive sysctls (:data:`TCP_KEEPALIVE_SYSCTLS`) in the ``securityContext`` of a pod.
+
+    A sysctl the template already sets keeps its value. Pods with
+    ``hostNetwork`` are left as they are: they share the node's network
+    namespace, where pod sysctls are not allowed.
+
+    :param pod_spec: The pod spec of a job template.
+    """
+    if pod_spec.get('hostNetwork'):
+        return
+    security_context = pod_spec.get('securityContext') or {}
+    sysctls = security_context.get('sysctls') or []
+    present = {sysctl.get('name') for sysctl in sysctls}
+    sysctls += [{'name': name, 'value': value} for name, value in TCP_KEEPALIVE_SYSCTLS.items()
+                if name not in present]
+    security_context['sysctls'] = sysctls
+    pod_spec['securityContext'] = security_context
+
 
 #: Stands in for ``{serverip}`` while the worker host list is put into a JDBC URL template.
 _HOSTS_TOKEN = 'BEXHOMA-WORKER-HOSTS'
@@ -548,6 +580,7 @@ class ManifestBuilder:
                 cont['env'] = self._merged_env(cont, env, jobname)
             for cont in pod_spec.get('initContainers', []):
                 cont['env'] = self._merged_env(cont, env)
+            apply_tcp_keepalive(pod_spec)
             # the CA of the SUT's TLS Secret, for clients that need a CA file
             if apply_tls_volume(pod_spec, getattr(cfg, 'tls_secret', '')):
                 for cont in pod_spec['containers']:
