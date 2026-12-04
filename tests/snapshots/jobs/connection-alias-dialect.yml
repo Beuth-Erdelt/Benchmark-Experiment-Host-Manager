@@ -1,0 +1,69 @@
+calls: []
+printed: []
+connection:
+  version: v11.4
+  alias: DBMS A
+  docker_alias: GP-B
+  dialect: PostgreSQL
+  JDBC:
+    driver: org.postgresql.Driver
+    auth:
+    - postgres
+    - ''
+    url: jdbc:postgresql://sut-service:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
+    jar: <configuration>.5.0.jar
+    database: postgres
+    schema: public
+    explain:
+    - EXPLAIN (VERBOSE, FORMAT JSON) {query}
+  active: true
+  name: connection-1
+  configuration: <configuration>
+  docker: PostgreSQL
+  script: Schema
+  info: []
+  time_loading: 10
+  time_generated: 2
+  time_ingested: 8
+  time_schema: 1
+  time_index: 3
+  script_times:
+    initschema: 1
+  priceperhourdollar: 0.0
+  hostsystem:
+    node: node-of-sut-pod
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    requests_cpu: '2'
+    requests_memory: 4Gi
+    limits_cpu: '4'
+    limits_memory: 8Gi
+  storage:
+    storageClassName: null
+    storageSize: ''
+    keep: true
+    storageConfiguration: postgresql
+  storage_reused: false
+  loading_inherited: false
+  loading_deactivated: false
+  volume_check: {}
+  loading_skipped: []
+  loading_expected: []
+  loading_failed: []
+  sut_pod_uid_loading: ''
+  worker: {}
+  sut: []
+  connectionmanagement:
+    numProcesses: 1
+    runsPerConnection: 0
+    timeout: 600
+    singleConnection: true
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+    statefulset: {}
+  monitoring: {}
+pod_sut: sut-pod

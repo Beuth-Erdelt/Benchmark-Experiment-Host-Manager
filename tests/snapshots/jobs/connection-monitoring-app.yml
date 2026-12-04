@@ -1,0 +1,717 @@
+calls: []
+printed:
+- 'connection-1: needs monitoring (common metrics) for deployment sut'
+- '<configuration>: need application metrics for sut'
+- '<configuration>: load application metrics of type postgresql'
+connection:
+  version: v11.4
+  alias: General-B
+  docker_alias: GP-B
+  dialect: PostgreSQL
+  JDBC:
+    driver: org.postgresql.Driver
+    auth:
+    - postgres
+    - ''
+    url: jdbc:postgresql://sut-service:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
+    jar: postgresql-42.5.0.jar
+    database: postgres
+    schema: public
+    explain:
+    - EXPLAIN (VERBOSE, FORMAT JSON) {query}
+  active: true
+  name: connection-1
+  configuration: <configuration>
+  docker: PostgreSQL
+  script: Schema
+  info: []
+  time_loading: 10
+  time_generated: 2
+  time_ingested: 8
+  time_schema: 1
+  time_index: 3
+  script_times:
+    initschema: 1
+  priceperhourdollar: 0.0
+  hostsystem:
+    node: node-of-sut-pod
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    requests_cpu: '4'
+    requests_memory: 16Gi
+    limits_cpu: '0'
+    limits_memory: '0'
+  storage:
+    storageClassName: null
+    storageSize: ''
+    keep: true
+    storageConfiguration: postgresql
+  storage_reused: false
+  loading_inherited: false
+  loading_deactivated: false
+  volume_check: {}
+  loading_skipped: []
+  loading_expected: []
+  loading_failed: []
+  sut_pod_uid_loading: ''
+  worker: {}
+  sut: []
+  connectionmanagement:
+    numProcesses: 1
+    runsPerConnection: 0
+    timeout: 600
+    singleConnection: true
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+    statefulset: {}
+  monitoring:
+    shift: 0
+    extend: 0
+    prometheus_url: http://prometheus.monitor.svc.cluster.local:9090/api/v1/
+    prometheus_url_application: http://monitoring-service.bexhoma.svc.cluster.local:9090/api/v1/
+    metrics:
+      total_cpu_memory:
+        type: cluster
+        active: true
+        metric: gauge
+        query: (sum(max((container_memory_working_set_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)) by (instance)))/1024/1024
+        title: Memory Usage, Working Set [MiB]
+      total_cpu_memory_cached:
+        type: cluster
+        active: true
+        metric: gauge
+        query: (sum(max((container_memory_usage_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_memory_usage_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)) by (instance)))/1024/1024
+        title: Memory Usage incl. Page Cache [MiB]
+      total_cpu_util:
+        type: cluster
+        active: true
+        metric: gauge
+        query: sum(irate(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"}[5m]))
+        title: CPU Utilization [CPUs]
+      total_cpu_throttled:
+        type: cluster
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(irate(container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"}[5m]))
+        title: CPU Throttling Rate [s/s]
+      total_cpu_throttled_s:
+        type: cluster
+        active: true
+        sparse: true
+        metric: counter
+        query: sum((container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU Throttled Time [s]
+      total_cpu_util_others:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(irate(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"}[5m]))
+        title: CPU Utilization Others [CPUs]
+      total_cpu_util_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU Utilization Time [s]
+      total_cpu_util_user_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_user_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_user_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU User Time [s]
+      total_cpu_util_sys_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_system_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_system_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU System Time [s]
+      total_cpu_util_others_s:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum((container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"} and (time() - timestamp(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"})) < 90))
+        title: CPU Utilization Time Others [s]
+      total_network_rx:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_network_receive_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"} and (time() - timestamp(container_network_receive_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"})) < 90))/1024/1024
+        title: Network Rx Total [MiB]
+      total_network_tx:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_network_transmit_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"} and (time() - timestamp(container_network_transmit_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"})) < 90))/1024/1024
+        title: Network Tx Total [MiB]
+      total_fs_read:
+        type: cluster
+        active: true
+        metric: counter
+        sparse_components:
+        - loader
+        - benchmarker
+        - datagenerator
+        - poolloading
+        - poolbenchmarking
+        activity_dependent: total_cpu_util
+        query: sum(max by (pod) ((container_fs_reads_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_fs_reads_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)))/1024/1024
+        title: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+      total_fs_write:
+        type: cluster
+        active: true
+        metric: counter
+        sparse_components:
+        - loader
+        - benchmarker
+        - datagenerator
+        - poolloading
+        - poolbenchmarking
+        activity_dependent: total_cpu_util
+        query: sum(max by (pod) ((container_fs_writes_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_fs_writes_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)))/1024/1024
+        title: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
+      total_gpu_util:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_GPU_UTIL{UUID=~""})
+        title: GPU Utilization, Sum over GPUs [%]
+      total_gpu_power:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_POWER_USAGE{UUID=~""})
+        title: GPU Power Usage, Sum over GPUs [W]
+      total_gpu_memory:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_FB_USED{UUID=~""})
+        title: GPU Memory Usage, Sum over GPUs [MiB]
+      core_variance:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 10000 * (avg((sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m])))^2)-(avg(sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m]))))^2)
+        title: Node Core Utilization Variance [%^2]
+      max_core_util:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 100 * max(sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m])))
+        title: Node Max Core Utilization [%]
+      io_wait_pct:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 100 * sum(rate(node_cpu_seconds_total{mode="iowait", instance=~"node-of-sut-pod"}[5m])) / sum(rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m]))
+        title: Node I/O Wait, Share of Busy CPU Time [%]
+      io_wait_total:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum(node_cpu_seconds_total{instance=~"node-of-sut-pod", mode="iowait"})
+        title: Node I/O Wait CPU Time [s]
+      ceph_pool_write:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_wr_bytes{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))/1024/1024
+        title: Ceph Pool Write, All Clients [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_write_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_wr{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))
+        title: Ceph Pool Write Operations, All Clients [ops]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_read:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_rd_bytes{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))/1024/1024
+        title: Ceph Pool Read, All Clients [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_read_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_rd{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))
+        title: Ceph Pool Read Operations, All Clients [ops]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_volume_write:
+        type: cluster
+        active: false
+        metric: counter
+        query: (sum(max by (image) (ceph_rbd_write_bytes{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Volume Write, This SUT [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_write_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum(max by (image) (ceph_rbd_write_ops{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Volume Write Operations, This SUT [ops]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read:
+        type: cluster
+        active: false
+        metric: counter
+        query: (sum(max by (image) (ceph_rbd_read_bytes{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Volume Read, This SUT [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum(max by (image) (ceph_rbd_read_ops{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Volume Read Operations, This SUT [ops]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_write_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_write_latency_sum{pool="", image=~""}[2m]))) / sum(max by (image) (rate(ceph_rbd_write_latency_count{pool="", image=~""}[2m]))) / 1e6
+        title: Ceph Volume Write Latency, This SUT [ms]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_read_latency_sum{pool="", image=~""}[2m]))) / sum(max by (image) (rate(ceph_rbd_read_latency_count{pool="", image=~""}[2m]))) / 1e6
+        title: Ceph Volume Read Latency, This SUT [ms]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_write_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: (sum(max by (image) (rate(ceph_rbd_write_bytes{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Pool Write Rate, Other Volumes [MiB/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_write_ops_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_write_ops{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Pool Write Operations Rate, Other Volumes [ops/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_read_ops_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_read_ops{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Pool Read Operations Rate, Other Volumes [ops/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      pg_stat_activity_count_idle:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{datname!~"template.*", state="idle"})
+        query2: sum(pg_stat_activity_count{{datname!~"template.*", state="idle", datname="{database}"}})
+        title: Number of Idle Sessions [sessions]
+        component: sut
+      pg_stat_activity_count_idle_transaction:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{datname!~"template.*", state="idle in transaction"})
+        query2: sum(pg_stat_activity_count{{datname!~"template.*", state="idle in transaction", datname="{database}"}})
+        title: Number of Idle-in-transaction Sessions [sessions]
+        component: sut
+      pg_stat_activity_count_idle_transaction_aborted:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{datname!~"template.*", state="idle in transaction (aborted)"})
+        query2: sum(pg_stat_activity_count{{datname!~"template.*", state="idle in transaction (aborted)", datname="{database}"}})
+        title: Number of Idle-in-transaction Aborted Sessions [sessions]
+        component: sut
+      pg_stat_activity_count_active:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{datname!~"template.*", state="active"})
+        query2: sum(pg_stat_activity_count{{datname!~"template.*", state="active", datname="{database}"}})
+        title: Number of Active Sessions [sessions]
+        component: sut
+      pg_stat_activity_count_active_app:
+        type: application
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{datname!~"template.*", state="active", application_name!=""})
+        query2: sum(pg_stat_activity_count{{datname!~"template.*", state="active", datname="{database}", application_name!=""}})
+        title: Number of Active Application Sessions [sessions]
+        component: sut
+      pg_stat_activity_max_tx_duration_active:
+        type: application
+        active: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{datname!~"template.*", state="active"})
+        title: Longest Active Transaction [s]
+        component: sut
+      pg_stat_activity_max_tx_duration_idle:
+        type: application
+        active: false
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{datname!~"template.*", state="idle"})
+        title: Longest Idle Session [s]
+        component: sut
+      pg_stat_activity_max_tx_duration_idle_in_tx:
+        type: application
+        active: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{datname!~"template.*", state="idle in transaction"})
+        title: Longest Idle-in-Transaction [s]
+        component: sut
+      pg_stat_activity_max_tx_duration_idle_in_tx_aborted:
+        type: application
+        active: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{datname!~"template.*", state="idle in transaction (aborted)"})
+        title: Longest Idle-in-Transaction (Aborted) [s]
+        component: sut
+      pg_stat_activity_count_io:
+        type: application
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{wait_event_type="IO"})
+        title: Active Backends Waiting on I/O [sessions]
+        component: sut
+      pg_stat_activity_count_wal:
+        type: application
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{wait_event=~"(?i)wal(write|sync)"})
+        title: Active Backends Waiting on WAL [sessions]
+        component: sut
+      pg_stat_activity_count_lock:
+        type: application
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(pg_stat_activity_count{wait_event_type="Lock"})
+        title: Active Backends Waiting on Locks [sessions]
+        component: sut
+      pg_stat_activity_max_tx_duration_io:
+        type: application
+        active: true
+        sparse: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{wait_event_type="IO"})
+        title: Max Transaction Duration (I/O Wait) [s]
+        component: sut
+      pg_stat_activity_max_tx_duration_wal:
+        type: application
+        active: true
+        sparse: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{wait_event=~"(?i)wal(write|sync)"})
+        title: Max Transaction Duration (WAL Wait) [s]
+        component: sut
+      pg_stat_activity_max_tx_duration_lock:
+        type: application
+        active: true
+        sparse: true
+        metric: ratio
+        query: max(pg_stat_activity_max_tx_duration{wait_event_type="Lock"})
+        title: Max Transaction Duration (Lock Wait) [s]
+        component: sut
+      pg_stat_database_blks_read:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_database_blks_read{datname!~"template.*"})
+        query2: sum(pg_stat_database_blks_read{{schemaname="{schema}", datname="{database}"}})
+        query3: sum(sum by(datname) (pg_stat_database_blks_read{{datname!~"template.*"}})) / count(sum by(datname) (pg_stat_database_blks_read{{datname!~"template.*"}}))
+        title: Blocks Read outside Shared Buffers [blocks]
+        component: sut
+      pg_stat_database_blks_hit:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_database_blks_hit{datname!~"template.*"})
+        query2: sum(pg_stat_database_blks_hit{{schemaname="{schema}", datname="{database}"}})
+        query3: sum(sum by(datname) (pg_stat_database_blks_hit{{datname!~"template.*"}})) / count(sum by(datname) (pg_stat_database_blks_hit{{datname!~"template.*"}}))
+        title: Shared Buffer Hits [blocks]
+        component: sut
+      cache_hit_ratio:
+        type: application
+        active: true
+        metric: ratio
+        query: sum(pg_stat_database_blks_hit{datname!~"template.*"})/(sum(pg_stat_database_blks_hit{datname!~"template.*"}) + sum(pg_stat_database_blks_read{datname!~"template.*"}))
+        query2: sum(pg_stat_database_blks_hit{{schemaname="{schema}", datname="{database}"}})/(sum(pg_stat_database_blks_hit{{schemaname="{schema}", datname="{database}"}}) + sum(pg_stat_database_blks_read{{schemaname="{schema}", datname="{database}"}}))
+        title: Shared Buffer Hit Ratio since Stats Reset [0..1]
+        component: sut
+      pg_stat_user_tables_idx_scan:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_user_tables_idx_scan{datname!~"template.*"})
+        title: Index Scan Count [scans]
+        component: sut
+      pg_stat_user_tables_idx_tup_fetch:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_user_tables_idx_tup_fetch{datname!~"template.*"})
+        title: Index Tuple Fetch Count [rows]
+        component: sut
+      pg_statio_user_tables_idx_cache_hit_ratio:
+        type: application
+        active: true
+        metric: ratio
+        query: sum(pg_statio_user_tables_idx_blocks_hit{datname!~"template.*"}) / (sum(pg_statio_user_tables_idx_blocks_hit{datname!~"template.*"}) + sum(pg_statio_user_tables_idx_blocks_read{datname!~"template.*"}))
+        title: Index Cache Hit Ratio since Stats Reset [0..1]
+        component: sut
+      pg_statio_user_tables_heap_blocks_hit:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_statio_user_tables_heap_blocks_hit{datname!~"template.*"})
+        query2: sum(pg_statio_user_tables_heap_blocks_hit{{schemaname="{schema}", datname="{database}"}})
+        title: Table Buffer Hits [blocks]
+        component: sut
+      pg_statio_user_tables_heap_blocks_read:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_statio_user_tables_heap_blocks_read{datname!~"template.*"})
+        query2: sum(pg_statio_user_tables_heap_blocks_read{{schemaname="{schema}", datname="{database}"}})
+        title: Table Blocks Read outside Shared Buffers [blocks]
+        component: sut
+      pg_statio_user_tables_heap_cache_hit_ratio:
+        type: application
+        active: true
+        metric: ratio
+        query: sum(pg_statio_user_tables_heap_blocks_hit{datname!~"template.*"}) / (sum(pg_statio_user_tables_heap_blocks_hit{datname!~"template.*"}) + sum(pg_statio_user_tables_heap_blocks_read{datname!~"template.*"}))
+        title: Table Cache Hit Ratio since Stats Reset [0..1]
+        component: sut
+      pg_statio_user_tables_total_cache_hit_ratio:
+        type: application
+        active: true
+        metric: ratio
+        query: (sum(pg_statio_user_tables_heap_blocks_hit{datname!~"template.*"}) + sum(pg_statio_user_tables_idx_blocks_hit{datname!~"template.*"})) / (sum(pg_statio_user_tables_heap_blocks_hit{datname!~"template.*"}) + sum(pg_statio_user_tables_idx_blocks_hit{datname!~"template.*"}) + sum(pg_statio_user_tables_heap_blocks_read{datname!~"template.*"}) + sum(pg_statio_user_tables_idx_blocks_read{datname!~"template.*"}))
+        title: Total Cache Hit Ratio since Stats Reset [0..1]
+        component: sut
+      pg_stat_bgwriter_efficiency_ratio:
+        type: application
+        active: true
+        metric: ratio
+        query: sum(pg_stat_bgwriter_buffers_clean_total) / sum(pg_stat_bgwriter_buffers_alloc_total)
+        title: BGWriter Buffers Cleaned per Buffer Allocated since Stats Reset [0..1]
+        component: sut
+      pg_stat_bgwriter_maxwritten_clean_total:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_bgwriter_maxwritten_clean_total)
+        title: BGWriter Stopped Due to Max Pages [count]
+        component: sut
+      pg_stat_bgwriter_checkpoint_sync_time_total:
+        type: application
+        active: false
+        metric: counter
+        query: sum(pg_stat_bgwriter_checkpoint_sync_time_total)
+        title: Checkpoint Sync Time [ms]
+        component: sut
+      pg_stat_bgwriter_checkpoint_write_time_total:
+        type: application
+        active: false
+        metric: counter
+        query: sum(pg_stat_bgwriter_checkpoint_write_time_total)
+        title: Checkpoint Write Time [ms]
+        component: sut
+      pg_stat_bgwriter_checkpoint_write_time_per_sync_time:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(rate(pg_stat_bgwriter_checkpoint_write_time_total[5m])) / sum(rate(pg_stat_bgwriter_checkpoint_sync_time_total[5m]))
+        title: Checkpoint Write Time per Sync Time [ratio]
+        component: sut
+      pg_locks_count:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count)
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: Total Locks Current
+        component: sut
+      pg_locks_count_accessexclusivelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="accessexclusivelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: AccessExclusiveLocks Current
+        component: sut
+      pg_locks_count_accesssharelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="accesssharelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: AccessShareLocks Current
+        component: sut
+      pg_locks_count_exclusivelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="exclusivelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: ExclusiveLocks Current
+        component: sut
+      pg_locks_count_rowexclusivelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="rowexclusivelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: RowExclusiveLocks Current
+        component: sut
+      pg_locks_count_rowsharelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="rowsharelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: RowShareLocks Current
+        component: sut
+      pg_locks_count_sharelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="sharelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: ShareLocks Current
+        component: sut
+      pg_locks_count_sharerowexclusivelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="sharerowexclusivelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: ShareRowExclusiveLocks Current
+        component: sut
+      pg_locks_count_shareupdateexclusivelock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="shareupdateexclusivelock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: ShareUpdateExclusiveLocks Current
+        component: sut
+      pg_locks_count_sireadlock:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_locks_count{mode="sireadlock"})
+        query2: sum(pg_locks_count{{datname="{database}"}})
+        title: SIReadLocks Current
+        component: sut
+      pg_stat_user_tables_autoanalyze_count:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_user_tables_autoanalyze_count)
+        query2: sum(pg_stat_user_tables_autoanalyze_count{{datname="{database}"}})
+        title: Autoanalyze Run Count
+        component: sut
+      pg_stat_user_tables_autovacuum_count:
+        type: application
+        active: true
+        metric: counter
+        query: sum(pg_stat_user_tables_autovacuum_count)
+        query2: sum(pg_stat_user_tables_autovacuum_count{{datname="{database}"}})
+        title: Autovacuum Run Count
+        component: sut
+      pg_stat_bgwriter_checkpoints_timed_per_req:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(rate(pg_stat_bgwriter_checkpoints_timed_total[5m])) / sum(rate(pg_stat_bgwriter_checkpoints_req_total[5m]))
+        title: Timed Checkpoints per Requested Checkpoint [ratio]
+        component: sut
+      pg_stat_wal_volume_bytes_sec:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(rate(pg_stat_wal_wal_bytes[5m]))
+        title: Volume of WAL generated [B/s]
+        component: sut
+      pg_stat_bgwriter_buffers_backend_fsync:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(rate(pg_stat_bgwriter_buffers_backend_fsync_total[5m]))
+        title: Backend fsyncs of Data Buffers [fsyncs/s]
+        component: sut
+      pg_stat_activity_wait_event_count:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(pg_stat_activity_count{state="active", wait_event!=""})
+        title: Active Sessions Waiting on Any Event [sessions]
+        component: sut
+      pg_stat_user_tables_n_dead_tup:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_stat_user_tables_n_dead_tup{datname!~"template.*"})
+        title: Dead Tuples, Estimated [rows]
+        component: sut
+      pg_wal_segments:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_wal_segments)
+        title: Number of WAL Segments [segments]
+        component: sut
+      pg_wal_size_bytes:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_wal_size_bytes) / 1024 / 1024 / 1024
+        title: Total WAL Size [GiB]
+        component: sut
+      pg_wal_segments_rate:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(deriv(pg_wal_segments[5m]))
+        title: WAL Segments Net Growth Rate [segments/s]
+        component: sut
+      pg_wal_size_rate:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(deriv(pg_wal_size_bytes[5m])) / 1024 / 1024
+        title: WAL Size Net Growth Rate [MiB/s]
+        component: sut
+      pg_wal_avg_segment_size:
+        type: application
+        active: true
+        metric: gauge
+        query: sum(pg_wal_size_bytes) / sum(pg_wal_segments) / 1024 / 1024
+        title: Average WAL Segment Size [MiB]
+        component: sut
+      pg_wal_size_per_checkpoint:
+        type: application
+        active: false
+        metric: gauge
+        query: sum(pg_wal_size_bytes) / (sum(pg_stat_bgwriter_checkpoints_timed_total) + sum(pg_stat_bgwriter_checkpoints_req_total))
+        title: WAL Size per Checkpoint [B/checkpoint]
+        component: sut
+    metrics_special: {}
+    metrics_custom: {}
+  storage_monitoring:
+    placeholders: {}
+    reason: stub
+pod_sut: sut-pod

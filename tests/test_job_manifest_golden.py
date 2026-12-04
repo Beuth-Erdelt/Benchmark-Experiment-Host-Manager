@@ -402,3 +402,88 @@ class MonitoringGoldenTest(JobGoldenTest):
                         with open(os.path.join(self.tmp_dir.name, name), encoding='utf-8') as f:
                             deployments[name] = list(yaml.safe_load_all(f))
                 self.check(case, {'calls': self.calls, 'printed': self.printed, 'deployments': deployments})
+
+
+def _k8s_credentials() -> dict:
+    """The ``credentials.k8s`` section of the repository's cluster config (monitoring queries)."""
+    import ast
+    with open(_MAIN_CONFIG, encoding='utf-8') as f:
+        return ast.literal_eval(f.read())['credentials']['k8s']
+
+
+def _distributed(cfg):
+    cfg.deployment_infos = {
+        'deployment': {'sut': {'containers': ['dbms']}, 'pool': {'containers': ['pgbouncer']}},
+        'statefulset': {'worker': {'containers': ['dbms'], 'args': ['-c', 'x=1']}},
+    }
+    cfg.sut_startup_args = ['-c', 'shared_buffers=1GB']
+    cfg.sut_pods = ['sut-pod-0', 'sut-pod-1']
+
+
+def _with_monitoring(option=None, app=False):
+    def apply(cfg):
+        cfg.experiment.monitoring_active = True
+        cfg.monitor_app_active = app
+        if option:
+            option(cfg)
+    return apply
+
+
+def _resources(cfg):
+    cfg.resources = {'requests': {'cpu': '2', 'memory': '4Gi'}, 'limits': {'cpu': '4', 'memory': '8Gi'}}
+
+
+def _tenant_monitoring(per):
+    def apply(cfg):
+        _tenants(per)(cfg)
+        cfg.eval_parameters = {'TENANT': '1'}
+        _with_monitoring()(cfg)
+    return apply
+
+
+#: Connection configs: get_connection_config() after the option (#1047), with
+#: (alias, dialect, job_pods).
+CONNECTION_CASES = {
+    'connection-default': (lambda cfg: None, ('', '', None)),
+    'connection-alias-dialect': (_resources, ('DBMS A', 'PostgreSQL', None)),
+    'connection-distributed': (_distributed, ('', '', None)),
+    'connection-monitoring': (_with_monitoring(), ('', '', {'metrics_benchmarker': 'bexhoma-benchmarker-.*'})),
+    'connection-monitoring-app': (_with_monitoring(app=True), ('', '', None)),
+    'connection-monitoring-distributed': (_with_monitoring(_distributed, app=True), ('', '', None)),
+    'connection-tenants-schema': (_tenant_monitoring('schema'), ('', '', None)),
+    'connection-tenants-database': (_tenant_monitoring('database'), ('', '', None)),
+}
+
+
+class ConnectionConfigGoldenTest(JobGoldenTest):
+    """The DBMS-Benchmarker connection of every case equals its snapshot."""
+
+    test_loading_jobs = test_benchmarking_jobs = test_loader_threads = None
+
+    def test_connection_configs(self) -> None:
+        for case, (option, (alias, dialect, job_pods)) in CONNECTION_CASES.items():
+            with self.subTest(case=case):
+                self.setUp()
+                cfg = self.cfg
+                cluster = cfg.experiment.cluster
+                cluster.config = {'credentials': {'k8s': _k8s_credentials()}}
+                cfg.experiment.monitoring_active = False
+                cfg.monitor_app_active = False
+                cfg.deployment_infos = {'deployment': {'sut': {'containers': ['dbms']}}, 'statefulset': {}}
+                cfg.sut_pods = ['sut-pod']
+                cfg.time_loading, cfg.time_generating, cfg.time_ingesting = 10, 2, 8
+                cfg.time_schema, cfg.time_index, cfg.times_scripts = 1, 3, {'initschema': 1}
+                option(cfg)
+                cluster.api.get_pods = lambda *a, component='', **kw: list(cfg.sut_pods) if component == 'sut' else []
+                cfg.get_worker_pods = lambda component='worker', **kw: [f"{component}-pod-0", f"{component}-pod-1"]
+
+                def get_host_all(component='sut', kind='deployment'):
+                    return {'node': f"node-of-{cfg.pod_sut}", 'GPUIDs': [], 'component': component, 'kind': kind}
+                cfg.host = types.SimpleNamespace(get_host_all=get_host_all)
+                cfg.resolve_storage_monitoring = lambda: {'placeholders': {}, 'reason': 'stub'}
+                c = cfg.metrics.get_connection_config(
+                    'connection-1', alias, dialect, serverip='sut-service', monitoring_host='monitoring-service',
+                    job_pods=job_pods)
+                record = json.loads(json.dumps({'calls': self.calls, 'printed': self.printed, 'connection': c,
+                                                'pod_sut': cfg.pod_sut}, default=str))
+                self.check(case, record)
