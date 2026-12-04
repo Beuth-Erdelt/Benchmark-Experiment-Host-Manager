@@ -66,6 +66,7 @@ The summary files are the content embedded inside ` ```markdown ``` ` blocks in 
 `test-docs-reset` is a check: it runs every reset script of `-ar` (one run per DBMS and benchmark, two rounds each, logs `docs_reset_*.log`), and its header lists what to check in the logs (see "Reset scripts" in `docs/DBMS.md`).
 `test-docs-durability` is a check of the same kind for `-xld durable|relaxed|unsafe`: one run per DBMS, benchmark and level with durability scripts (and a few without, e.g. TiDB), logs `docs_durability_*.log`; its header lists what to check.
 Their pages `docs/Test-Reset.md` and `docs/Test-Durability.md` show the commands and link the summaries on GitHub instead of embedding them.
+`test-docs-clients` measures the clients (data generator, loader, benchmarker) of every benchmark for `docs/Example-Clients.md`. The clients must have the nodes to themselves, so it starts with `wait_cluster_idle` / `Wait-ClusterIdle`: it waits until no bexhoma experiment has had a pod in the namespace (SUT, workers, pools, loaders, benchmarkers) for 5 checks in a row, 60 s apart. When the other scripts run in parallel streams, queue it at the end of one of them; it starts once all of them are done.
 
 **Node variables** (set at the top of each script, or inherited from `testfunctions.sh/.ps1`);
 these are also the defaults used by `test-docs-collector.ps1` / `test-docs-collector.sh`:

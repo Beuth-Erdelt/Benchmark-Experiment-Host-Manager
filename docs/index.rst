@@ -59,6 +59,7 @@
     ./Example-custom.md
     ./Example-Multi-Tenant.md
     ./Example-Metrics.md
+    ./Example-Clients.md
     ./Tool.md
     ./TestCases.md
     ./CONTRIBUTING.md
