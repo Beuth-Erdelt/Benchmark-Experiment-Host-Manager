@@ -163,6 +163,17 @@ function Build-AndPush-Ssb {
     _BgDockerJob "bexhoma/loader_ssb_mariadb:$Version"       "images/ssb/loader_mariadb"      "loader_ssb_mariadb"       $Version
 }
 
+function Build-AndPush-Clickbench {
+    param([string]$Version)
+    if (-not $Version) { Write-Host "Usage: Build-AndPush-Clickbench <image_tag>"; return }
+    _BgDockerJob "bexhoma/generator_clickbench:$Version"           "images/clickbench/generator" "generator_clickbench"           $Version
+    # the loaders share loader-common.sh, so their build context is images/clickbench
+    _BgDockerJob "bexhoma/loader_clickbench_postgresql:$Version"   "images/clickbench"           "loader_clickbench_postgresql"   $Version "loader_postgresql/Dockerfile"
+    _BgDockerJob "bexhoma/loader_clickbench_clickhouse:$Version"   "images/clickbench"           "loader_clickbench_clickhouse"   $Version "loader_clickhouse/Dockerfile"
+    _BgDockerJob "bexhoma/loader_clickbench_monetdb:$Version"      "images/clickbench"           "loader_clickbench_monetdb"      $Version "loader_monetdb/Dockerfile"
+    _BgDockerJob "bexhoma/loader_clickbench_mariadb:$Version"      "images/clickbench"           "loader_clickbench_mariadb"      $Version "loader_mariadb/Dockerfile"
+}
+
 function Build-AndPush-Tpch {
     param([string]$Version)
     if (-not $Version) { Write-Host "Usage: Build-AndPush-Tpch <image_tag>"; return }
@@ -245,6 +256,7 @@ Build-AndPush-Tpch          $version
 Build-AndPush-TpchRefresh   $version
 Build-AndPush-Tpcds         $version
 Build-AndPush-Ssb           $version
+Build-AndPush-Clickbench    $version
 Build-AndPush-Monitoring    $version
 Build-AndPush-Hammerdb      $version
 Build-AndPush-Ycsb          $version
@@ -262,6 +274,7 @@ Build-AndPush-Tpch          $version
 Build-AndPush-TpchRefresh   $version
 Build-AndPush-Tpcds         $version
 Build-AndPush-Ssb           $version
+Build-AndPush-Clickbench    $version
 Build-AndPush-Monitoring    $version
 Build-AndPush-Hammerdb      $version
 Build-AndPush-Ycsb          $version

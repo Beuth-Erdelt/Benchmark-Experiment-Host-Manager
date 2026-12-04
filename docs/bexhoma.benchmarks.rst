@@ -8,6 +8,7 @@ Subpackages
    :maxdepth: 4
 
    bexhoma.benchmarks.benchbase
+   bexhoma.benchmarks.clickbench
    bexhoma.benchmarks.dbmsbenchmarker
    bexhoma.benchmarks.hammerdb
    bexhoma.benchmarks.hardware

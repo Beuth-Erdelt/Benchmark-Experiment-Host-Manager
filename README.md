@@ -221,5 +221,14 @@ https://doi.org/10.48786/edbt.2026.46
 ## License
 
 Bexhoma's code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
-The specifications of the catalog and result contracts (`contracts/`, and their documentation pages) and the experiment design handbook (`agent/handbook/`) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), so that other tools can adopt them; quotations of other works in the handbook remain under the rights of their authors.
-The logo and other brand assets in [docs/logo](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/docs/logo) are licensed separately under [CC BY 4.0](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/logo/README.md).
+Some parts of the repository are licensed differently, marked by an `SPDX-License-Identifier` where the file format allows:
+
+* The specifications of the catalog and result contracts (`contracts/`, and their documentation pages) and the experiment design handbook (`agent/handbook/`) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), so that other tools can adopt them; quotations of other works in the handbook remain under the rights of their authors.
+* The logo and other brand assets in [docs/logo](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/docs/logo) are licensed under [CC BY 4.0](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/logo/README.md).
+* The ClickBench queries and table definitions in `experiments/clickbench/` are taken from [ClickBench](https://github.com/ClickHouse/ClickBench) and licensed, as upstream, under [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt), for non-commercial use only; see [experiments/clickbench/README.md](experiments/clickbench/README.md). They are not part of the PyPI package.
+
+Bexhoma runs software of others that it does not distribute: the DBMS under test are pulled from the images of their vendors, and the Python dependencies are installed by pip.
+Each is subject to its own licence, and some DBMS licences restrict publishing benchmark results (see [docs/Publishing-Results.md](docs/Publishing-Results.md)).
+The Docker images built from `images/` and published on Docker Hub do contain software of others (benchmark drivers, data generators, JDBC drivers, client tools), with their licence texts in `/licenses/`.
+All material of others, in the repository, in the images or needed to run experiments, is listed with its licence in [THIRD_PARTY.md](THIRD_PARTY.md).
+Results obtained with Bexhoma are not official TPC benchmark results, see the [note on TPC](THIRD_PARTY.md#note-on-tpc).

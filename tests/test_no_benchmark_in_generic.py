@@ -49,6 +49,7 @@ NAMES = {
     'tpcds': ('tpcds', 'Tpcds', 'TPCDS', 'tpc-ds', 'TPC-DS'),
     'tpcc': ('tpcc', 'Tpcc', 'TPCC', 'tpc-c', 'TPC-C'),
     'ssb': ('ssb', 'Ssb', 'SSB'),
+    'clickbench': ('clickbench', 'Clickbench', 'ClickBench', 'CLICKBENCH'),
     'ycsb': ('ycsb', 'Ycsb', 'YCSB'),
     'benchbase': ('benchbase', 'Benchbase', 'BenchBase', 'BENCHBASE'),
     'hammerdb': ('hammerdb', 'Hammerdb', 'HammerDB', 'HAMMERDB'),

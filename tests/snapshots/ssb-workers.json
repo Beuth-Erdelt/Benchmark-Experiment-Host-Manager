@@ -17,6 +17,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -43,6 +44,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -155,6 +157,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -184,6 +187,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -299,6 +303,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -325,6 +330,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -437,6 +443,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -464,6 +471,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -577,6 +585,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -603,6 +612,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -718,6 +728,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -744,6 +755,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -858,6 +870,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -884,6 +897,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -996,6 +1010,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1022,6 +1037,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1135,6 +1151,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1161,6 +1178,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1275,6 +1293,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1301,6 +1320,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1413,6 +1433,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1439,6 +1460,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1553,6 +1575,7 @@
    ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
+    "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
     "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
     "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
     "DBMSBENCHMARKER_STORE_EXPLAIN": false,
@@ -1582,6 +1605,7 @@
        "parallelism": 1,
        "parameters": {
         "DBMSBENCHMARKER_DEV": 0,
+        "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
         "DBMSBENCHMARKER_RECREATE_PARAMETER": false,
         "DBMSBENCHMARKER_SHUFFLE_QUERIES": false,
         "DBMSBENCHMARKER_STORE_EXPLAIN": false,

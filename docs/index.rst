@@ -32,6 +32,7 @@
     ./Queries-TPC-DS.md
     ./Example-SSB.md
     ./Queries-SSB.md
+    ./Example-ClickBench.md
     ./Example-Hardware.md
     ./Example-PostgreSQL.md
     ./Example-PGBouncer.md
