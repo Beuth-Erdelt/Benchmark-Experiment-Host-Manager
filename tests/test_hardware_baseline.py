@@ -116,7 +116,7 @@ class ComputeStarScheduleTest(unittest.TestCase):
 
     def test_hub_gets_a_self_test_round_not_zero_rounds(self) -> None:
         """The hub must still have one round (target None), so every node's
-        benchmark_list stays the same length for round-indexed lockstep."""
+        round list stays the same length for round-indexed lockstep."""
         schedule = hardware_baseline.compute_star_schedule(['n1', 'n2', 'n3'], 'n1')
         self.assertEqual(schedule['n1'], [None])
         self.assertEqual({len(targets) for targets in schedule.values()}, {1})
@@ -268,18 +268,18 @@ class RunHardwareBaselineSetupTest(unittest.TestCase):
     def test_baseline_only_gives_two_rounds_per_configuration(self) -> None:
         self._run(['n1', 'n2'], network_topology='none')
         for config in self.captured_experiment.configurations:
-            self.assertEqual(config.benchmark_list_template, [1, 1])
+            self.assertEqual([r[0]['parallelism'] for r in config.experiment_dict['benchmarker']], [1, 1])
 
     def test_star_topology_gives_three_rounds_including_the_hubs_self_test(self) -> None:
         self._run(['n1', 'n2', 'n3'], network_topology='star', hub='n1')
         for config in self.captured_experiment.configurations:
-            self.assertEqual(config.benchmark_list_template, [1, 1, 1])
+            self.assertEqual([r[0]['parallelism'] for r in config.experiment_dict['benchmarker']], [1, 1, 1])
 
     def test_full_topology_round_count_matches_schedule(self) -> None:
         self._run(['n1', 'n2', 'n3', 'n4'], network_topology='full')
         # 4 nodes -> 3 round-robin rounds, plus the 2 baseline rounds
         for config in self.captured_experiment.configurations:
-            self.assertEqual(config.benchmark_list_template, [1, 1, 1, 1, 1])
+            self.assertEqual([r[0]['parallelism'] for r in config.experiment_dict['benchmarker']], [1, 1, 1, 1, 1])
 
     def test_network_round_overrides_bexhoma_host_to_targets_own_service(self) -> None:
         self._run(['n1', 'n2', 'n3'], network_topology='star', hub='n1')
@@ -369,7 +369,7 @@ class RunHardwareBaselineSetupTest(unittest.TestCase):
             config for config in self.captured_experiment.configurations
             if config.storage.get('storageClassName') == 'cephcsi'
         ][0]
-        self.assertEqual(extra.benchmark_list_template, [1])
+        self.assertEqual([r[0]['parallelism'] for r in extra.experiment_dict['benchmarker']], [1])
         self.assertEqual(extra.benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'fio')
 
     def test_primary_configuration_unaffected_by_extra_storage_classes(self) -> None:
@@ -380,7 +380,7 @@ class RunHardwareBaselineSetupTest(unittest.TestCase):
             config for config in self.captured_experiment.configurations
             if config.configuration == 'hw-n1'
         ][0]
-        self.assertEqual(primary.benchmark_list_template, [1, 1])
+        self.assertEqual([r[0]['parallelism'] for r in primary.experiment_dict['benchmarker']], [1, 1])
         self.assertIsNone(primary.storage.get('storageClassName'))
 
 
@@ -627,7 +627,7 @@ class BaselinePartsTest(unittest.TestCase):
         hardware_baseline.run_hardware_baseline(
             self.stub_cluster, ['n1', 'n2', 'n3'], network_topology='star', hub='n1', parts=['network'])
         configs = {config.alias: config for config in self.captured_experiment.configurations}
-        self.assertEqual(configs['n2'].benchmark_list_template, [1])
+        self.assertEqual([r[0]['parallelism'] for r in configs['n2'].experiment_dict['benchmarker']], [1])
         self.assertEqual(configs['n2'].benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'sockperf')
         self.assertEqual(configs['n1'].benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'sysbench')
 
@@ -635,7 +635,7 @@ class BaselinePartsTest(unittest.TestCase):
         result = hardware_baseline.run_hardware_baseline(
             self.stub_cluster, ['n1', 'n2'], network_topology='star', parts=['fio'])
         for config in self.captured_experiment.configurations:
-            self.assertEqual(config.benchmark_list_template, [1])
+            self.assertEqual([r[0]['parallelism'] for r in config.experiment_dict['benchmarker']], [1])
             self.assertEqual(config.benchmarking_parameters_list[0]['HARDWARE_TYPE'], 'fio')
         self.assertEqual(result.missing, ['nodes.n1.fio', 'nodes.n2.fio'])
 

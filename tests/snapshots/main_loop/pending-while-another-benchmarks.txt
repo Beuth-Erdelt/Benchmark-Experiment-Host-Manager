@@ -588,8 +588,8 @@ _end_finished_jobs('pg-2')
 _upload_ended_job_files(0)
 print: Loop pass                     : took 0.0s (calls)
 --- end
-pg-1: client=2 done=1 experiment_done=True loading_started=True loading_finished=True benchmark_list=[] sut=absent
-pg-2: client=2 done=1 experiment_done=True loading_started=True loading_finished=True benchmark_list=[] sut=terminating
+pg-1: client=2 done=1 experiment_done=True loading_started=True loading_finished=True sut=absent
+pg-2: client=2 done=1 experiment_done=True loading_started=True loading_finished=True sut=terminating
 experiment: client=0 workload={} monitor_cluster_exists=True waits=16
 --- file bexhoma-experiment-dict-pg-1-42.json
 {

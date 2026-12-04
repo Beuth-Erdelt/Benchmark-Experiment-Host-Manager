@@ -139,8 +139,8 @@ _VOLATILE_PREFIXES = ('time_', 'loading_started', 'loading_finished')
 #: runtime attribute with a default value does not touch the snapshots. When the
 #: builder or a descriptor starts to set another attribute, add it here.
 SNAPSHOT_KEYS = frozenset({
-    '_jobtemplate_loading', 'additional_labels', 'alias', 'benchmark_list', 'benchmark_list_template',
-    'benchmarking_parameters', 'benchmarking_parameters_list', 'benchmarking_parameters_list_template',
+    '_jobtemplate_loading', 'additional_labels', 'alias',
+    'benchmarking_parameters', 'benchmarking_parameters_list',
     'configuration', 'data_components', 'dialect', 'docker', 'eval_parameters', 'experiment_dict',
     'indexing', 'loading_deactivated', 'loading_parameters', 'max_sut_dbms', 'monitoring_sut',
     'num_loading', 'num_loading_pods', 'num_tenants', 'num_worker', 'path_experiment_docker',

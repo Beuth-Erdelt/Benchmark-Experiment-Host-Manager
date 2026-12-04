@@ -148,8 +148,6 @@ class PrepareNextRepetitionTest(unittest.TestCase):
             configuration='PostgreSQL-2', docker='PostgreSQL', experiment_done=False, max_sut_dbms=None,
             status=SimpleNamespace(sut_exists=lambda: bool(still_there) and still_there.pop()),
             experiment_dict={'benchmarker': []},
-            benchmark_list=[], benchmark_list_template=['b1', 'b2'],
-            benchmarking_parameters_list=[], benchmarking_parameters_list_template=[{}, {}],
             reset_sut=mock.Mock(), lifecycle=mock.Mock())
         experiment = _experiment([config], cluster_max_sut=1)
         experiment.wait = mock.Mock()
@@ -159,7 +157,6 @@ class PrepareNextRepetitionTest(unittest.TestCase):
             experiment.wait.assert_not_called()
             config.reset_sut.assert_called_once_with()
             config.lifecycle.start_sut.assert_not_called()
-            self.assertEqual(config.benchmark_list, ['b1', 'b2'])
             self.assertEqual(experiment.client, 0)
             # while its old SUT is removed it already counts as waiting for a slot
             self.assertEqual(experiment._waits_for_slot(_config('PostgreSQL-1')), 'PostgreSQL-2')

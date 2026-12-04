@@ -624,17 +624,16 @@ class WarnMissingResetScriptsTest(unittest.TestCase):
             os.makedirs(os.path.join(tmp_dir, 'PostgreSQL'))
             open(os.path.join(tmp_dir, 'PostgreSQL', 'reset-ycsb.sql'), 'w').close()
 
-            def config(name, docker, scripts, legacy=None):
+            def config(name, docker, scripts):
                 return types.SimpleNamespace(
-                    configuration=name, path_experiment_docker=docker, resetscript=legacy or [],
+                    configuration=name, path_experiment_docker=docker,
                     experiment_dict={'benchmarker': [[{'name': 'b', 'resetscript': scripts}],
                                                      [{'name': 'b', 'resetscript': scripts}]]})
             experiment = types.SimpleNamespace(
                 resetscript_active=True, cluster=types.SimpleNamespace(), experiments_configfolder=tmp_dir,
                 configurations=[config('ok', 'PostgreSQL', ['reset-ycsb.sql']),
                                 config('none', 'DatabaseService', []),
-                                config('missing', 'PostgreSQL', ['reset-ycsb.sql', 'gone.sh']),
-                                config('legacy', 'PostgreSQL', [], legacy=['reset-ycsb.sql'])])
+                                config('missing', 'PostgreSQL', ['reset-ycsb.sql', 'gone.sh'])])
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 warned = ExperimentBase.warn_missing_reset_scripts(experiment)

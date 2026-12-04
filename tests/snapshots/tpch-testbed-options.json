@@ -9,12 +9,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-D",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -25,7 +19,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "CedarDB-1",
    "data_components": null,
    "dialect": "CedarDB",
@@ -157,12 +150,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Cloud-Native-4",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_REPLICAS": 0,
     "DBMSBENCHMARKER_DEV": 0,
@@ -174,7 +161,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "Citus-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -316,12 +302,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -332,7 +312,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "ClickHouse-1",
    "data_components": null,
    "dialect": "Clickhouse",
@@ -464,12 +443,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-Cluster-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -480,7 +453,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "ClickHouseCluster-1",
    "data_components": null,
    "dialect": "Clickhouse",
@@ -614,12 +586,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-I",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
     "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
@@ -632,7 +598,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "DB2-1",
    "data_components": null,
    "dialect": "DB2",
@@ -766,12 +731,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Service-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -782,7 +741,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "DatabaseService-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -914,12 +872,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_TENANT_BY": "",
     "BEXHOMA_TENANT_ID": 0,
@@ -935,7 +887,6 @@
     "TENANT_NUM": 0
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "MariaDB-1",
    "data_components": null,
    "dialect": "MySQL",
@@ -1085,12 +1036,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-C",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -1101,7 +1046,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "MariaDBCS-1",
    "data_components": null,
    "dialect": "MySQL",
@@ -1237,12 +1181,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -1253,7 +1191,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "MonetDB-1",
    "data_components": null,
    "dialect": "MonetDB",
@@ -1385,12 +1322,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-C",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_TENANT_BY": "",
     "BEXHOMA_TENANT_ID": 0,
@@ -1406,7 +1337,6 @@
     "TENANT_NUM": 0
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "MySQL-1",
    "data_components": null,
    "dialect": "MySQL",
@@ -1552,12 +1482,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-H",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -1568,7 +1492,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "OracleDB-1",
    "data_components": null,
    "dialect": "Oracle",
@@ -1700,12 +1623,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-F",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -1716,7 +1633,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "PgDuckDB-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -1850,12 +1766,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_TENANT_BY": "",
     "BEXHOMA_TENANT_ID": 0,
@@ -1871,7 +1781,6 @@
     "TENANT_NUM": 0
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "PostgreSQL-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -2016,12 +1925,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-G",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -2032,7 +1935,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "SQLServer-1",
    "data_components": null,
    "dialect": "TSQL",
@@ -2166,12 +2068,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-D",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -2182,7 +2078,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "StarRocks-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -2316,12 +2211,6 @@
     "usecase": "tpc-h"
    },
    "alias": "Columnwise-Cluster-D",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -2332,7 +2221,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "StarRocksCluster-1",
    "data_components": [
     "worker"

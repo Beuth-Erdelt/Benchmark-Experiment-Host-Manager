@@ -9,12 +9,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_TENANT_BY": "container",
     "BEXHOMA_TENANT_ID": 0,
@@ -30,7 +24,6 @@
     "TENANT_NUM": 2
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "PostgreSQL-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -168,12 +161,6 @@
     "usecase": "tpc-h"
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_TENANT_BY": "container",
     "BEXHOMA_TENANT_ID": 1,
@@ -189,7 +176,6 @@
     "TENANT_NUM": 2
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "PostgreSQL-2",
    "data_components": null,
    "dialect": "PostgreSQL",

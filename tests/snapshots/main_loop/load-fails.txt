@@ -58,7 +58,7 @@ pg-1.loader.start_exec()
 pg-1.loader.start_pod(parallelism=2, num_pods=1)
 _abort_loading_if_needed('pg-1', '2026-11-30T12:01:30')
 --- end
-pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=True benchmark_list=[] sut=running
+pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=True sut=running
 experiment: client=0 workload={} monitor_cluster_exists=True waits=3
 --- file bexhoma-experiment-dict-pg-1-42.json
 {

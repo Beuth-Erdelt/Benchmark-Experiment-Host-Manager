@@ -2824,10 +2824,6 @@ class ExperimentBase():
 
         :param config: The configuration whose repetition has ended and whose SUT was stopped.
         """
-        # find next sequence of benchmarks
-        if not config.experiment_dict["benchmarker"]:
-            config.benchmark_list = config.benchmark_list_template.copy()
-            config.benchmarking_parameters_list = config.benchmarking_parameters_list_template.copy()
         self.client = 0
         config.reset_sut()
         config.sut_removing = True
@@ -2950,7 +2946,7 @@ class ExperimentBase():
             return []
         warned = []
         for config in self.configurations:
-            scripts = list(config.resetscript)
+            scripts = []
             for client_round in config.experiment_dict.get('benchmarker') or []:
                 for entry in client_round:
                     scripts += [s for s in entry.get('resetscript') or [] if s not in scripts]
@@ -3003,7 +2999,7 @@ class ExperimentBase():
 
         :param config: The configuration.
         :return: ``(repetition, client)``, both 1-based; None when it runs no
-            further round, or uses the legacy ``benchmark_list``.
+            further round.
         :rtype: tuple[int, int] or None
         """
         if config.experiment_done:
@@ -3055,7 +3051,7 @@ class ExperimentBase():
     def _queue_round(self, config, app: str, submit_batch: MetricFetchBatch) -> functools.partial:
         """Set the pod counters of a configuration's next client round and return its submission.
 
-        Experiment dict path. Advances ``config.client``; the returned step
+        Advances ``config.client``; the returned step
         runs :meth:`_submit_round` side by side with the rounds of the other
         configurations of the pass.
 
@@ -3143,35 +3139,6 @@ class ExperimentBase():
             )
         # Timed from here, not from the counter, so that reset
         # scripts run before submission do not count.
-        self._benchmark_rounds_starting[config.configuration] = (round_counter_key, datetime.now(timezone.utc).replace(tzinfo=None))
-
-    def _submit_legacy_round(self, config, parallelism: int, benchmarking_parameters: Optional[dict],
-                             experiment_run: str, client: str, round_counter_key: str,
-                             fetch_batch: MetricFetchBatch) -> None:
-        """Submit the benchmarker job of one round of a configuration (legacy ``benchmark_list`` path).
-
-        :param config: The configuration.
-        :param parallelism: Number of benchmarker pods.
-        :param benchmarking_parameters: Parameters of this round, or None to keep the current ones.
-        :param experiment_run: Repetition, 1-based, as string.
-        :param client: Client round, 1-based, as string.
-        :param round_counter_key: Redis key of the round pod counter.
-        :param fetch_batch: Batch for the loading-metric fetches.
-        """
-        reset_seconds = 0
-        reset_failed = None                     # None: no reset ran for this round
-        if self.resetscript_active and config.resetscript:
-            reset_seconds = config.loader.exec_reset_script(
-                f'reset_{experiment_run}_{client}', config.resetscript)
-            reset_failed = config.loader.last_reset_failed
-        if benchmarking_parameters is not None:
-            print(f"{config.configuration:30s}: we will change parameters of benchmark as {benchmarking_parameters}")
-            config.set_benchmarking_parameters(**benchmarking_parameters)
-        connection = (config.configuration+'-'+experiment_run+'-'+client).lower()
-        print(f"{connection:30s}: start benchmarking")
-        config.runner.run_pod(
-            JobSpec(connection=connection, configuration=config.configuration, client=client, parallelism=parallelism),
-            reset_seconds=reset_seconds, reset_failed=reset_failed, fetch_batch=fetch_batch)
         self._benchmark_rounds_starting[config.configuration] = (round_counter_key, datetime.now(timezone.utc).replace(tzinfo=None))
 
     def _end_finished_jobs(self, config, end_batch: MetricFetchBatch, end_uploads: list) -> tuple:
@@ -3386,10 +3353,7 @@ class ExperimentBase():
 
         :param config: The configuration.
         """
-        return bool(
-            (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-            or len(config.benchmark_list) > 0
-        )
+        return bool(config.experiment_dict["benchmarker"]) and config.client <= len(config.experiment_dict["benchmarker"])
 
     def _work_on_configuration(self, config, loop_pass: LoopPass, stop_after_starting: bool, stop_after_benchmarking: bool) -> bool:
         """Do the next step of one configuration in a pass of the main loop.
@@ -3687,17 +3651,14 @@ class ExperimentBase():
         app = self.cluster.appname
         if self._has_active_jobs(config, loop_pass):
             return
-        if config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]):
+        if self._has_rounds_left(config):
             if self.tenant_per == 'container':
                 # a container tenant starts a round, and its reset, only together
                 # with the other tenants: released after this loop
                 loop_pass.tenants_ready[config.configuration] = self._next_round_position(config)
                 return
-            # experiment dict path: submit all parallel entries in this client round
+            # submit all parallel entries in this client round
             loop_pass.submissions.append(self._queue_round(config, app, loop_pass.submit_batch))
-            loop_pass.benchmark_submitted = True
-        elif not config.experiment_dict["benchmarker"] and len(config.benchmark_list) > 0:
-            loop_pass.submissions.append(self._queue_legacy_round(config, app, loop_pass.submit_batch))
             loop_pass.benchmark_submitted = True
         elif not self._leaves_sut_running(config, stop_after_starting, stop_after_benchmarking):
             self._stop_repetition(config)
@@ -3728,41 +3689,6 @@ class ExperimentBase():
                 return True
             print(f"{config.configuration:30s}: has running benchmarks")
         return True
-
-    def _queue_legacy_round(self, config, app: str, submit_batch: MetricFetchBatch) -> functools.partial:
-        """Set the pod counters of a configuration's next round and return its submission (legacy ``benchmark_list`` path).
-
-        :param config: The configuration; its ``benchmark_list`` holds the parallelism of the next round.
-        :param app: App name of the cluster, part of the counter keys.
-        :param submit_batch: Batch for the loading-metric fetches.
-        :return: The submission step.
-        :rtype: functools.partial
-        """
-        parallelism = config.benchmark_list.pop(0)
-        client = str(config.client)
-        experiment_run = str(config.num_experiment_to_apply_done + 1)
-        config.client = config.client+1
-        is_first_in_round = config.client > self.client
-        if is_first_in_round:
-            # this is the first instance of the next benchmark run
-            print("{:30s}: Reset experiment counter. This is first run of client number {}.".format("Experiment", config.client-1))
-            self.client = config.client
-        # Initialize round counter for this config (always, per-config key).
-        round_counter_key = f'{app}-benchmarker-podcount-round-{experiment_run}-{client}-{config.configuration}-{self.code}'
-        self.cluster.queue.set_pod_counter(queue=round_counter_key, value=parallelism)
-        if is_first_in_round and self.tenant_per == 'container':
-            # Container tenancy uses experiment_dict; this legacy path
-            # falls back to the current config's parallelism only.
-            exp_bm_key = f'{app}-benchmarker-podcount-exp-{self.code}'
-            self.cluster.queue.set_pod_counter(queue=exp_bm_key, value=parallelism)
-            print("{:30s}: Benchmarker experiment counter {} initialized to {}.".format("Experiment", exp_bm_key, parallelism))
-        print(f"{config.configuration:30s}: benchmarks done {config.num_experiment_to_apply_done} of {config.num_experiment_to_apply}. This will be client {client}")
-        benchmarking_parameters = None
-        if len(config.benchmarking_parameters_list) > 0:
-            benchmarking_parameters = config.benchmarking_parameters_list.pop(0)
-        return functools.partial(
-            self._submit_legacy_round, config, parallelism, benchmarking_parameters,
-            experiment_run, client, round_counter_key, submit_batch)
 
     def _sut_pods_with_containers(self, config) -> list:
         """The pods of a configuration's SUT, each with the containers of its manifest.
@@ -3914,10 +3840,7 @@ class ExperimentBase():
             if not config.loading_started or not config.loading_finished:
                 self.cluster.logger.debug(f"{config.configuration} not loaded")
                 do = True
-            still_has_benchmarks = (
-                (config.experiment_dict["benchmarker"] and config.client <= len(config.experiment_dict["benchmarker"]))
-                or (not bool(config.experiment_dict["benchmarker"]) and len(config.benchmark_list) > 0)
-            )
+            still_has_benchmarks = self._has_rounds_left(config)
             if still_has_benchmarks:
                 self.cluster.logger.debug(f"{config.configuration} still benchmarks to run")
                 do = True

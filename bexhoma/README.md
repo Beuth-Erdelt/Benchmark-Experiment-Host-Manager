@@ -187,7 +187,7 @@ Key attribute groups:
 | Timing | `timeLoading`, `timeGenerating`, `timeIngesting`, `timeSchema`, `timeIndex`, `timeLoadingStart`, `timeLoadingEnd`, `loading_timespans`, `benchmarking_timespans` |
 | State | `is_sut_ready`, `are_worker_ready`, `loading_started`, `loading_finished`, `experiment_done` |
 | Deployment bookkeeping | `deployment_infos`, `statefulset_name`, `sut_service_name`, `sut_pod_name`, `volumeid`, `service` |
-| Benchmark sequencing | `benchmark_list`, `benchmark_list_template`, `benchmarking_parameters_list`, `benchmarking_parameters_list_template`, `client`, `connection`, `current_benchmark_start`, `current_benchmark_connection` |
+| Benchmark sequencing | `benchmarking_parameters_list`, `client`, `connection`, `current_benchmark_start`, `current_benchmark_connection` |
 | DBMS branching | `worker_metric_strip_container` |
 | Volume contents | `ddl_given`, `volume_check` (DDL and loading values of a reused volume, see `apply_volume_parameters()`) |
 | SUT throttling | `max_sut_dbms` — max concurrent SUT pods with the same `dbms` label allowed in the cluster; `None` means no limit |
