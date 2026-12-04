@@ -10,6 +10,7 @@ Scripts connect to a Kubernetes cluster and invoke the Python bexhoma CLI (`bexh
 ```
 scripts/
 ├── test-docs-*.sh / *.ps1   # paired experiment-runner scripts (one per topic)
+├── docs-stream-1..3.sh / .ps1  # all test-docs-* scripts in three parallel streams
 ├── test-reference-experiments.sh / .ps1  # release gate of minor releases: 10 runs copied from test-docs-*, BEXHOMA_PARALLEL at a time
 ├── testfunctions.sh / .ps1  # shared helper functions (sourced at script start)
 ├── build.sh / build.ps1     # Docker image build and push helpers
@@ -67,6 +68,10 @@ The summary files are the content embedded inside ` ```markdown ``` ` blocks in 
 `test-docs-durability` is a check of the same kind for `-xld durable|relaxed|unsafe`: one run per DBMS, benchmark and level with durability scripts (and a few without, e.g. TiDB), logs `docs_durability_*.log`; its header lists what to check.
 Their pages `docs/Test-Reset.md` and `docs/Test-Durability.md` show the commands and link the summaries on GitHub instead of embedding them.
 `test-docs-clients` measures the clients (data generator, loader, benchmarker) of every benchmark for `docs/Example-Clients.md`. The clients must have the nodes to themselves, so it starts with `wait_cluster_idle` / `Wait-ClusterIdle`: it waits until no bexhoma experiment has had a pod in the namespace (SUT, workers, pools, loaders, benchmarkers) for 5 checks in a row, 60 s apart. When the other scripts run in parallel streams, queue it at the end of one of them; it starts once all of them are done.
+
+`docs-stream-1`, `docs-stream-2` and `docs-stream-3` (`.sh` / `.ps1`) run all `test-docs-*` scripts in three parallel windows of about the same total run time, e.g. `.\scripts\docs-stream-1.ps1` in the first window.
+`test-docs-clients` and then `test-docs-modes` close stream 1: `test-docs-modes` deletes all objects of a benchmark in the namespace (`kubectl delete all -l app=bexhoma,usecase=...`), so it must not run next to other streams. `test-docs-reset` and `test-docs-yugabytedb` share a stream, since both install the helm release `bexhoma`.
+A new `test-docs-*` script has to be added to one of the streams (`tests/test_docs_streams.py`).
 
 **Node variables** (set at the top of each script, or inherited from `testfunctions.sh/.ps1`);
 these are also the defaults used by `test-docs-collector.ps1` / `test-docs-collector.sh`:
