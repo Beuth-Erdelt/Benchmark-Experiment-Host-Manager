@@ -16,6 +16,7 @@ from timeit import default_timer
 from typing import TYPE_CHECKING, Callable, Optional
 
 from ..cluster.process import exit_code_line, run_kubectl, script_end_line, start_process, wrap_script
+from ..cluster.components import DATA_VOLUME_PATH
 from ..cluster_calls import stored_pods
 from .. import ddl_parameters
 from .. import sut_restarts
@@ -806,10 +807,10 @@ class LoadingCoordinator:
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
         if len(cfg.dockertemplate['logfile']):
-            cmd_prepare = 'mkdir /data/' + str(cfg.code)
+            folder = f"{DATA_VOLUME_PATH}/{cfg.code}"
+            cmd_prepare = f"mkdir -p {folder}"
             cfg.execute_command_in_pod_sut(command=cmd_prepare)
-            cmd_save = ('cp ' + cfg.dockertemplate['logfile']
-                        + ' /data/' + str(cfg.code) + '/' + cfg.configuration + '.log')
+            cmd_save = f"cp {cfg.dockertemplate['logfile']} {folder}/{cfg.configuration}.log"
             cfg.execute_command_in_pod_sut(command=cmd_save)
 
     def script_database(self) -> str:

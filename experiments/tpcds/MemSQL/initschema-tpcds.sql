@@ -5,7 +5,7 @@
 -- See LICENSE for details.
 -- Purpose: Create the tpcds database and all 25 TPC-DS tables in MemSQL
 --          (SingleStore) using clustered columnstore indexes. Run once before
---          initdata-tpcds-SF*.sql.
+--          the data is loaded.
 
 CREATE DATABASE tpcds;
 

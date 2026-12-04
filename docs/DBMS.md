@@ -58,7 +58,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `template.JDBC.database` | no | Default database name (substituted into `{database}` in `loadData` and the JDBC URL; overridden per tenant in multi-tenant mode) |
 | `template.JDBC.schema` | no | Default schema name (substituted into `{schema}`; overridden per tenant) |
 | `template.init_SQL` | no | SQL statement executed after connection is established (e.g., `SET optimizer_switch = ...`) |
-| `logfile` | no | Path inside the container to a log file that bexhoma downloads after each experiment |
+| `logfile` | no | Path inside the container to the DBMS's log file; after loading, bexhoma copies it to `/bexhoma-data/<code>/<configuration>.log`, on the shared volume `bexhoma-data` when the SUT mounts it (benchmarks with generated raw data) |
 | `datadir` | no | Path inside the container to the DBMS data directory; bexhoma measures its size after loading |
 | `attachWorker` | no | Command run on the coordinator to register a new worker node (used for distributed DBMS like Citus, CockroachDB) |
 | `worker_port` | no | Internal port of the worker/coordinator headless service, appended to every host of the worker lists (used for TiDB, and for Citus' `BEXHOMA_URL_LIST`: a multi-host JDBC URL needs the port on every host) |
@@ -339,7 +339,7 @@ The following volume names in pod specs are matched by name in `start_sut()`:
 | Volume name | Purpose | Removed when |
 |---|---|---|
 | `benchmark-storage-volume` | Mounts the per-experiment DBMS storage PVC | `use_storage=False` |
-| `benchmark-data-volume` | Mounts the shared read-only dataset PVC (`bexhoma-data`) | `use_distributed_datasource=False` |
+| `benchmark-data-volume` | Mounts the shared read-only dataset PVC (`bexhoma-data`) at `/bexhoma-data` | `use_distributed_datasource=False` |
 | `bxw` | Worker-node storage in StatefulSet `volumeClaimTemplates` | `use_storage=False` |
 | `dshm` | Shared-memory `emptyDir` | Never removed |
 
@@ -875,7 +875,7 @@ So every pod downloads the driver itself at the start:
 
 | Driver | Downloaded by | From | Cache |
 |---|---|---|---|
-| `ibm_db` 3.2.6 with the Data Server Driver for ODBC and CLI | `install-driver.sh` of the loaders (`IBM_DB_VERSION`) | PyPI | data volume, `/data/drivers` (once per version; else `/tmp`) |
+| `ibm_db` 3.2.6 with the Data Server Driver for ODBC and CLI | `install-driver.sh` of the loaders (`IBM_DB_VERSION`) | PyPI | data volume, `/bexhoma-data/drivers` (once per version; else `/tmp`) |
 | `jcc-12.1.5.0.jar` | the scripts of DBMSBenchmarker, YCSB and Benchbase, when `BEXHOMA_JAR_URL` is set (`benchmarking_parameters`/`loading_parameters` of `cluster.config`); `BEXHOMA_JAR_SHA256` is checked | Maven Central | none (6.6 MB per pod) |
 
 A pod that cannot download its driver ends with exit code 1.

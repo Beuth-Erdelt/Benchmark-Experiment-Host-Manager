@@ -7,7 +7,7 @@ for the data layout.
 ## Execution flow (`loader.sh`)
 
 1. Read the child index from `/tmp/ssb/BEXHOMA_CHILD` (written by the generator of the same pod).
-2. Determine the folder like the generator: `/data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
+2. Determine the folder like the generator: `/bexhoma-data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
 3. If `BEXHOMA_SYNCH_LOAD=1`: wait on the job counter and the round counter (all loader pods start together).
 4. For each `*tbl*` file: table = file name without `.tbl*` (`date.tbl` -> `dates`), skipped if `SSB_TABLE` names another table; `\COPY <table> FROM '<file>' delimiter '|' null ''`. The answer must be `COPY <lines of the file>`.
 5. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END`; exit 1 if a table failed.

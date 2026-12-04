@@ -28,7 +28,7 @@ As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables)
 * `BEXHOMA_DATABASE`: `tpch`
 * `BEXHOMA_SCHEMA`: empty (= `dbo`)
 * `MSSQL_TOOLS_VERSION`: `18.7.1.1-1`, version of `msodbcsql18` and `mssql-tools18`
-* `MSSQL_TOOLS_CACHE`: `/data/drivers`, cache of the downloaded packages on the data volume (`/tmp/drivers` if not writable)
+* `MSSQL_TOOLS_CACHE`: `/bexhoma-data/drivers`, cache of the downloaded packages on the data volume (`/tmp/drivers` if not writable)
 
 ## Image
 

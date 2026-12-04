@@ -173,7 +173,7 @@ CASES = {
     'localdashboard': (['localdashboard'], {}, {}),
     'localresults': (['localresults'], {}, {}),
     'data': (['data'], {'get_dashboard_pod_name': 'dashboard-0',
-                        'execute_command_in_pod': ('', '4.0G\t/data/\n', '')}, {}),
+                        'execute_command_in_pod': ('', '4.0G\t/bexhoma-data/\n', '')}, {}),
     'data-without-dashboard': (['data'], {'get_dashboard_pod_name': ''}, {}),
     'jupyter': (['jupyter'], {}, {}),
     'master': (['master', '-e', '42', '-c', 'PG-1', '-cx', 'other'], {}, {}),

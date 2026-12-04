@@ -54,6 +54,6 @@ See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment
 
 ### Data storage and loading control
 
-* `STORE_RAW_DATA`: `0` = read data from `/tmp/tpch/`; `1` = read from `/data/tpch/`. Default: `0`.
+* `STORE_RAW_DATA`: `0` = read data from `/tmp/tpch/`; `1` = read from `/bexhoma-data/tpch/`. Default: `0`.
 * `BEXHOMA_SYNCH_LOAD`: `1` = wait on Redis counter `bexhoma-loader-podcount-<CONNECTION>-<EXPERIMENT>` until all loader pods have checked in before starting. Container tenancy mode adds a second barrier. Default: `0`.
 * `TPCH_TABLE`: When set to a table name only that table is loaded; all others are skipped. Default: `""`.

@@ -8,7 +8,7 @@ the client and base image, as the TPC-H loaders of the two DBMS.
 ## Execution flow (`loader.sh`)
 
 1. Read the child index from `/tmp/ssb/BEXHOMA_CHILD` (written by the generator of the same pod).
-2. Determine the folder like the generator: `/data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
+2. Determine the folder like the generator: `/bexhoma-data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
 3. If `BEXHOMA_SYNCH_LOAD=1`: wait on the job counter and the round counter (all loader pods start together).
 4. For each `*tbl*` file: table = file name without `.tbl*` (`date.tbl` -> `dates`), skipped if `SSB_TABLE` names another table; `LOAD DATA LOCAL INFILE '<file>' INTO TABLE <database>.<table> FIELDS TERMINATED BY '|'; SELECT ROW_COUNT(); COMMIT;` in one session. The only output line must be the lines of the file. The `COMMIT` is needed because MySQL's load durability (`-xld relaxed`) switches autocommit off.
 5. Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END`; exit 1 if a table failed.

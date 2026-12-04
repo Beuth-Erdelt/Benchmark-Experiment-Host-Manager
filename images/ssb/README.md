@@ -28,13 +28,13 @@ images/ssb/
 
 | Variant | Folder | Files |
 |---|---|---|
-| normal (`-xsv normal`) | `/data/ssb/SF<SF>[/<N>/<child>]` | `lineorder.tbl[.<child>]`; child 1 also `customer.tbl`, `supplier.tbl`, `part.tbl`, `date.tbl` |
-| flat (`-xsv flat`) | `/data/ssb/SF<SF>/flat[/<N>/<child>]` | `lineorder_flat.tbl` |
+| normal (`-xsv normal`) | `/bexhoma-data/ssb/SF<SF>[/<N>/<child>]` | `lineorder.tbl[.<child>]`; child 1 also `customer.tbl`, `supplier.tbl`, `part.tbl`, `date.tbl` |
+| flat (`-xsv flat`) | `/bexhoma-data/ssb/SF<SF>/flat[/<N>/<child>]` | `lineorder_flat.tbl` |
 
 `<N>` is the number of loader pods; with one pod the files are directly in the SF folder.
 Each folder gets a `.complete` marker as the last step of the generator. A folder with the
 marker is reused by later experiments; a folder without it (a generator that died halfway)
-is generated again. `STORE_RAW_DATA=0` writes to `/tmp/ssb` (in memory) instead of `/data`.
+is generated again. `STORE_RAW_DATA=0` writes to `/tmp/ssb` (in memory) instead of `/bexhoma-data`.
 
 The generator pods of all DBMS configurations of an experiment run at the same time and may
 generate the same folder. Each generates into its own `.staging-<pod>` subfolder and moves

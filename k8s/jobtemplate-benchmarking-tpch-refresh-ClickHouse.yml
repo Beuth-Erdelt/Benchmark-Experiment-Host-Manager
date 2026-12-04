@@ -34,7 +34,7 @@ spec:
           requests: {memory: 1Gi}
           limits: {memory: 16Gi}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
       containers:
       - name: dbmsbenchmarker
         image: bexhoma/loader_tpch_refresh_clickhouse:BEXHOMA_PACKAGE_VERSION
@@ -56,7 +56,7 @@ spec:
           requests: {memory: 256Mi}
           limits: {memory: 16Gi}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
       restartPolicy: Never
       volumes:
       - name: benchmark-data-volume

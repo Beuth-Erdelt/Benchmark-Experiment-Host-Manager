@@ -13,7 +13,7 @@ TPC-DS is a decision-support benchmark consisting of 25 tables and 99 analytical
 | SF30 | 30 GB |
 | SF100 | 100 GB |
 
-Data files reside at `/data/tpcds/<SF>/` (e.g. `/data/tpcds/SF10/store_sales.dat`).
+Raw data kept by the generators (`-xrd`) resides on the shared volume `bexhoma-data` at `/bexhoma-data/tpcds/SF<SF>/` (e.g. `/bexhoma-data/tpcds/SF10/store_sales.dat`); the loader pods send it to the DBMS.
 
 ---
 
@@ -25,10 +25,6 @@ Data files reside at `/data/tpcds/<SF>/` (e.g. `/data/tpcds/SF10/store_sales.dat
 | `initconstraints-tpcds.sql` | Add primary key and foreign key constraints |
 | `initindexes-tpcds.sql` | Create secondary indexes on FK columns |
 | `initstatistics-tpcds.sql` | Collect planner statistics; verify row counts (selected DBMS only) |
-| `initdata-tpcds-SF1.sql` | Load data at scale factor 1 |
-| `initdata-tpcds-SF10.sql` | Load data at scale factor 10 |
-| `initdata-tpcds-SF30.sql` | Load data at scale factor 30 |
-| `initdata-tpcds-SF100.sql` | Load data at scale factor 100 |
 
 Files whose names contain `filled` are generated variants with Bexhoma placeholders already substituted; they are not edited directly.
 

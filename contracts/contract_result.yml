@@ -146,7 +146,7 @@ validity:
   - id: sut_data_survived_restarts
     kind: absolute
     label: "SUT data survived container restarts"
-    checks: "every restarted SUT container keeps its data directory on a mounted volume: a mount at or above PGDATA when the container sets it, otherwise any mount other than /dev/shm, the /data raw-data volume, or a ConfigMap/Secret/Projected/DownwardAPI volume"
+    checks: "every restarted SUT container keeps its data directory on a mounted volume: a mount at or above PGDATA when the container sets it, otherwise any mount other than /dev/shm, the raw-data volume bexhoma-data, or a ConfigMap/Secret/Projected/DownwardAPI volume"
     skipped_when: "there were no restarts, or no describe log explains them"
     why: "without such a volume the data lives in the container's writable layer, which a restart discards; the DBMS re-initializes an empty database while the pod still carries loaded=True, so bexhoma does not reload it"
     scopes: "every query of that configuration after the restart ran against an empty database; its SQL errors (relation ... does not exist) are consequences of the restart, not findings about the queries"

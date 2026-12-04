@@ -31,7 +31,7 @@ echo "Applying refresh sets $FIRST_SET to $LAST_SET"
 ######################## Destination of raw data ########################
 if test $STORE_RAW_DATA -gt 0
 then
-    destination_raw=/data/tpch-refresh/SF$SF
+    destination_raw=/bexhoma-data/tpch-refresh/SF$SF
 else
     destination_raw=/tmp/tpch-refresh/SF$SF
 fi

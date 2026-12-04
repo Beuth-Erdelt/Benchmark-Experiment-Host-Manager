@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Add TPC-DS foreign key constraints to the MemSQL/SingleStore tables.
---          Run after initschema-tpcds.sql and before initdata-tpcds-SF*.sql.
+--          Run after initschema-tpcds.sql and before the data is loaded.
 --
 -- Legal Notice
 --
