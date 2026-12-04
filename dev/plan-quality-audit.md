@@ -153,13 +153,15 @@ Follow-ups, not steps of this plan yet:
   Before the next patch release; only after the maintainer agrees.
 - `cluster.api.get_pvc(pvc=...)` drops the name filter when it retries after an API error (recorded in
   `tests/test_cluster_api_golden.py`); a fix of its own.
-- Remove the legacy `benchmark_list` path (#1046, part 2 of #959): `benchmark_list` is never emptied on the
-  `experiment_dict` path and still decides whether the loop waits for monitoring before loading and
-  before the SUT stops, so removing it changes behaviour; a PR of its own.
-- 10 functions still above the gate with `# noqa: C901` (#1047): `run_pod`, `start_monitoring`,
-  `_run_loading_scripts`, `create_manifest_job`, `get_connection_config`, `end_benchmarking`,
-  `show_summary_header` (goes with #1041, E1), `benchbase/cli.py main`, `tpch/catalog.py build_tpch_argv`, `agent/harness/agent.py
-  main`. `run_pod`/`create_manifest_job` take the `JobSpec` of step 12 but are not split yet.
+- Remove the legacy `benchmark_list` path (#1046, part 2 of #959): done on branch
+  `quality-followups-1046-1047-1050`. The monitoring waits follow the rounds of `experiment_dict`:
+  before loading and before every round, no longer after the last round before the SUT stops (golden
+  scenarios `monitoring-lost-*`). Open: cluster run TPC-H and YCSB with `-m`.
+- Functions above the gate (#1047): split on the same branch, each with a golden master first
+  (`test_loading_scripts_golden.py`, `test_end_benchmarking_golden.py`, monitoring and connection
+  cases in `test_job_manifest_golden.py`): `create_manifest_job`, `run_pod`, `benchbase/cli.py main`,
+  `build_tpch_argv`, `_run_loading_scripts`, `start_monitoring`, `get_connection_config`,
+  `end_benchmarking`, `agent/harness/agent.py main`. Left: `show_summary_header` (goes with #1041, E1).
 - `bexperiments status -v` prints the lines per configuration in the order of a `set`, which differs
   between processes (the table itself is sorted).
 
