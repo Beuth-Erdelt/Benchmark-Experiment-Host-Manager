@@ -1,6 +1,6 @@
 # Plan: recurring software quality audit
 
-Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 is issue #1003; Q2 was #1014 and #959
+Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 was #1003, closed 2026-12-04; Q2 was #1014 and #959
 (`work_benchmark_list()`), both closed 2026-12-03, leftovers #1046 and #1047; Q3 is #1015 (closed 2026-12-04, rest in #1052); Q6 is #960; Q4-Q5 are not tracked yet. Order of work for Q1-Q3
 in section 3 (planned 2026-11-30). Steps 1-13 merged (2026-12-02); step 14 and the cluster runs open;
 follow-ups in section 3. The summary is not part of step 14: it is #1041.
@@ -101,7 +101,7 @@ Highest complexity (AST script; complexity / lines / nesting):
 
 | Step | Finding | Priority | State |
 |---|---|---|---|
-| Q1 | Control path: 1.1 loader label writes unchecked (`loading.py:132-152`, writes at 180/185/290/295), a rejected label hangs the `schema=True` wait; 1.2 `-lt`/`-et` default to no limit; 1.3 `kubectl()` returns `None` and `create -f`, cleanup `delete`s and `get_container_restart_counts()` (`{}` = "no restarts") don't check; 1.4 `HostProbe` returns `0`/`""`/`(0, 0)` on errors, mixed types, volume/disk/hugepages not covered by S9's `Host information complete`; 1.5 four shell paths with different error handling (`kubectl()`, `execute_command_in_pod()`, the two in `loading.py`, `AWS.eksctl()`) | critical | #1003, steps 1, 3, 4, 6 merged; cluster runs open |
+| Q1 | Control path: 1.1 loader label writes unchecked (`loading.py:132-152`, writes at 180/185/290/295), a rejected label hangs the `schema=True` wait; 1.2 `-lt`/`-et` default to no limit; 1.3 `kubectl()` returns `None` and `create -f`, cleanup `delete`s and `get_container_restart_counts()` (`{}` = "no restarts") don't check; 1.4 `HostProbe` returns `0`/`""`/`(0, 0)` on errors, mixed types, volume/disk/hugepages not covered by S9's `Host information complete`; 1.5 four shell paths with different error handling (`kubectl()`, `execute_command_in_pod()`, the two in `loading.py`, `AWS.eksctl()`) | critical | #1003 closed 2026-12-04: steps 1, 3, 4, 6 merged, docs runs (TPC-H, YCSB, others) rerun 2026-12-04 |
 | Q2 | Complexity: `start_sut` (complexity 256, 917 lines), `work_benchmark_list` (149), `LoadingCoordinator.check` (91), `prepare_testbed` (87), `manage` (86, nesting 16), `hardware/cli.py main` (nesting 14). Splitting `work_benchmark_list()` is #959, the rest and a C901 gate are #1014 | high | #1014, #959 closed: gate and the six splits merged (steps 2, 5, 7-10); 10 smaller `# noqa: C901` left (#1047), legacy path (#1046) |
 | Q3 | God classes `Kubernetes` (API, kubectl, Prometheus, Ceph, dashboard, AWS) and `ExperimentBase` (CLI, workflow, results, summary, upload); the composition used in `configurations/` is not applied to them. Data clumps: `load_data_asynch` 19 parameters, `run_pod` 17, `create_manifest_job` 16 | high | #1015 closed, rest in #1052 (section 3) |
 | Q4 | Swallowed errors in the evaluator: `evaluators/base.py:310` (unreadable log = "no known errors"), `:730` (broken individual `.config` drops the connection), `:865-868` (double `except: pass` drops tenant loading durations). `print(e)` without context: `clusters.py:3130`, `experiments/base.py:3671`. `clusters.py:554` goes on after "Could not connect to Kubernetes". `connections.config` uploads (`experiments/base.py:3912, 3949, 3986`) only logged at debug level. Broad `except Exception` also hides own `KeyError`/`TypeError` | medium | open |
@@ -148,7 +148,7 @@ a simulated cluster), `tests/test_sut_manifest_golden.py` with `tests/snapshots/
 (audit: 71).
 
 Follow-ups, not steps of this plan yet:
-- Cluster runs for steps 3, 5-13 and #1027: TPC-H, YCSB, a tenancy run, `-nc 2` on `-rst nvme`, and a
+- Cluster runs for steps 5-13 and #1027: TPC-H, YCSB, a tenancy run, `-nc 2` on `-rst nvme`, and a
   distributed DBMS on the default storage class; for step 13 also `-m` (dashboard, monitoring) and `-rp`.
   Before the next patch release; only after the maintainer agrees.
 - `cluster.api.get_pvc(pvc=...)` drops the name filter when it retries after an API error (recorded in
