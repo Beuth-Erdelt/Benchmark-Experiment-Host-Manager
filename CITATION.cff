@@ -14,7 +14,7 @@ authors:
     given-names: Patrick K.
     orcid: "https://orcid.org/0000-0002-3359-2386"
     affiliation: "Berliner Hochschule für Technik (BHT)"
-version: "0.13.4"
+version: "0.13.5"
 # One licence only: Zenodo reads this field as a single string and rejects a list, which stops the
 # archiving of a release. The parts under CC BY 4.0 and CC BY-NC-SA 4.0 are listed in codemeta.json
 # and in the licence section of README.md.
