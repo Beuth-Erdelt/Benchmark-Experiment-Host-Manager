@@ -1,0 +1,7 @@
+label pods sut-pod: [('num_tenants', 2), ('schema', 'False')]
+exec: kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( psql -d tpch -f /tmp/scripts/initschema-tpch.sql -h svc.ns ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+log INFO: PostgreSQL-1: load given up, tenant 1 stops waiting
+--- file bexhoma-loading-postgresql-1-initschema-tpch-tpch.sql.stdout.log
+out of initschema-tpch.sql
+BEXHOMA_SCRIPT_END:ok
+
