@@ -107,7 +107,7 @@ class MetricsCollector:
         """
         self._config = config
 
-    def get_connection_config(  # noqa: C901 - split in #1014
+    def get_connection_config(
         self,
         connection: str,
         alias: str = '',
@@ -133,7 +133,42 @@ class MetricsCollector:
         :rtype: dict
         """
         cfg = self._config
-        info = []
+        c = self._connection_header(connection, alias, dialect)
+        self._collect_host_info(c)
+        self._add_resources(c)
+        c['monitoring'] = {}
+        config_K8s = cfg.experiment.cluster.config['credentials']['k8s']
+        if cfg.experiment.monitoring_active and 'monitor' in config_K8s:
+            self._add_monitoring(c, connection, config_K8s['monitor'], monitoring_host, job_pods)
+        if 'JDBC' in c:
+            database = c['JDBC']['database'] if 'database' in c['JDBC'] else cfg.experiment.volume
+            schema = c['JDBC']['schema'] if 'schema' in c['JDBC'] else ''
+            if cfg.tenant_per == 'schema':
+                schema = 'DBMSBENCHMARKER_SCHEMA'
+            elif cfg.tenant_per == 'database':
+                database = 'DBMSBENCHMARKER_DATABASE'
+            c['JDBC']['url'] = c['JDBC']['url'].format(
+                serverip=serverip,
+                dbname=cfg.experiment.volume,
+                DBNAME=cfg.experiment.volume.upper(),
+                timout_s=c['connectionmanagement']['timeout'],
+                timeout_ms=c['connectionmanagement']['timeout'] * 1000,
+                namespace=cfg.experiment.cluster.namespace,
+                database=database,
+                schema=schema,
+            )
+        return c
+
+    def _connection_header(self, connection: str, alias: str, dialect: str) -> dict:
+        """Return the connection from the DBMS template with its name, alias, dialect and loading times.
+
+        :param connection: Name of the dbmsbenchmarker connection.
+        :param alias: Display alias; empty for the configuration's alias, else the connection name.
+        :param dialect: SQL dialect; empty to keep the template's.
+        :return: The connection.
+        :rtype: dict
+        """
+        cfg = self._config
         cfg.connection = connection
         c = copy.deepcopy(cfg.dockertemplate['template'])
         if len(alias) > 0:
@@ -149,7 +184,7 @@ class MetricsCollector:
         c['configuration'] = cfg.configuration
         c['docker'] = cfg.docker
         c['script'] = cfg.script
-        c['info'] = info
+        c['info'] = []
         c['time_loading'] = cfg.time_loading
         c['time_generated'] = cfg.time_generating
         c['time_ingested'] = cfg.time_ingesting
@@ -157,7 +192,16 @@ class MetricsCollector:
         c['time_index'] = cfg.time_index
         c['script_times'] = cfg.times_scripts
         c['priceperhourdollar'] = 0.0 + cfg.dockertemplate['priceperhourdollar']
-        # collect host information
+        return c
+
+    def _collect_host_info(self, c: dict) -> None:
+        """Add the host information of the SUT, its workers and further components, and the loading state.
+
+        Leaves ``pod_sut`` of the configuration at the first SUT pod.
+
+        :param c: The connection.
+        """
+        cfg = self._config
         pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
         cfg.pod_sut = pods[0]
@@ -180,11 +224,9 @@ class MetricsCollector:
         c['sut_pod_uid_loading'] = getattr(cfg, 'sut_pod_uid_at_loading_start', '') or ''
         # collect worker information
         c['worker'] = {}
-        components = list(cfg.deployment_infos['statefulset'].keys())
-        for component in components:
+        for component in cfg.deployment_infos['statefulset'].keys():
             c['worker'][component] = []
-            pods_worker = cfg.get_worker_pods(component=component)
-            for pod in pods_worker:
+            for pod in cfg.get_worker_pods(component=component):
                 cfg.pod_sut = pod
                 print(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
                 worker_infos = cfg.host.get_host_all(component=component, kind='statefulset')
@@ -192,18 +234,14 @@ class MetricsCollector:
                 worker_infos['args'] = cfg.deployment_infos['statefulset'][component].get('args', [])
                 c['worker'][component].append(worker_infos)
         # additional Deployment-based components (e.g. pool), excluding sut itself
-        components_deployment = [
-            component for component in cfg.deployment_infos['deployment'].keys()
-            if component != 'sut'
-        ]
-        for component in components_deployment:
+        for component in cfg.deployment_infos['deployment'].keys():
+            if component == 'sut':
+                continue
             c['worker'][component] = []
-            pods_worker = cfg.get_worker_pods(component=component)
-            for pod in pods_worker:
+            for pod in cfg.get_worker_pods(component=component):
                 cfg.pod_sut = pod
                 print(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
-                worker_infos = cfg.host.get_host_all(component=component, kind='deployment')
-                c['worker'][component].append(worker_infos)
+                c['worker'][component].append(cfg.host.get_host_all(component=component, kind='deployment'))
         c['sut'] = []
         pods = cfg.experiment.cluster.api.get_pods(
             component='sut', configuration=cfg.configuration, experiment=cfg.code)
@@ -215,19 +253,19 @@ class MetricsCollector:
                 sut_infos['args'] = cfg.sut_startup_args
                 c['sut'].append(sut_infos)
         cfg.pod_sut = pod_sut
-        # resource limits
-        if 'requests' in cfg.resources:
-            c['hostsystem']['requests_cpu'] = cfg.resources['requests']['cpu']
-            c['hostsystem']['requests_memory'] = cfg.resources['requests']['memory']
-        else:
-            c['hostsystem']['requests_cpu'] = 0
-            c['hostsystem']['requests_memory'] = 0
-        if 'limits' in cfg.resources:
-            c['hostsystem']['limits_cpu'] = cfg.resources['limits']['cpu']
-            c['hostsystem']['limits_memory'] = cfg.resources['limits']['memory']
-        else:
-            c['hostsystem']['limits_cpu'] = 0
-            c['hostsystem']['limits_memory'] = 0
+
+    def _add_resources(self, c: dict) -> None:
+        """Add the resource requests and limits of the SUT, the connection management and the deployment infos.
+
+        :param c: The connection, with ``hostsystem``.
+        """
+        cfg = self._config
+        requests = cfg.resources.get('requests') if 'requests' in cfg.resources else None
+        limits = cfg.resources.get('limits') if 'limits' in cfg.resources else None
+        c['hostsystem']['requests_cpu'] = requests['cpu'] if requests is not None else 0
+        c['hostsystem']['requests_memory'] = requests['memory'] if requests is not None else 0
+        c['hostsystem']['limits_cpu'] = limits['cpu'] if limits is not None else 0
+        c['hostsystem']['limits_memory'] = limits['memory'] if limits is not None else 0
         c['connectionmanagement'] = {}
         c['connectionmanagement']['numProcesses'] = cfg.connection_management['numProcesses']
         c['connectionmanagement']['runsPerConnection'] = cfg.connection_management['runsPerConnection']
@@ -235,144 +273,164 @@ class MetricsCollector:
         c['connectionmanagement']['singleConnection'] = cfg.connection_management.get(
             'singleConnection', True)
         c['deployment_infos'] = cfg.deployment_infos
-        c['monitoring'] = {}
-        config_K8s = cfg.experiment.cluster.config['credentials']['k8s']
-        if cfg.experiment.monitoring_active and 'monitor' in config_K8s:
-            if len(c['hostsystem']['GPUIDs']) > 0:
-                gpuid = '|'.join(c['hostsystem']['GPUIDs'])
-            else:
-                gpuid = ""
-            node = c['hostsystem']['node']
-            database = ""
-            schema = ""
-            if 'JDBC' in c:
-                database = c['JDBC']['database'] if 'database' in c['JDBC'] else cfg.experiment.volume
-                schema = c['JDBC']['schema'] if 'schema' in c['JDBC'] else 'default'
-                if cfg.tenant_per == 'schema' and 'TENANT' in cfg.eval_parameters:
-                    schema = 'tenant_' + cfg.eval_parameters['TENANT']
-                elif cfg.tenant_per == 'database' and 'TENANT' in cfg.eval_parameters:
-                    database = 'tenant_' + cfg.eval_parameters['TENANT']
-            if 'grafanatoken' in config_K8s['monitor']:
-                c['monitoring']['grafanatoken'] = config_K8s['monitor']['grafanatoken']
-            if 'grafanaurl' in config_K8s['monitor']:
-                c['monitoring']['grafanaurl'] = config_K8s['monitor']['grafanaurl']
-            # window adjustments read by dbmsbenchmarker's fetchMetric; the grafana* names are legacy
-            for key in ('shift', 'extend'):
-                for name in (key, 'grafana' + key):
-                    if name in config_K8s['monitor']:
-                        c['monitoring'][key] = config_K8s['monitor'][name]
-                        break
-            if 'prometheus_url' in config_K8s['monitor']:
-                c['monitoring']['prometheus_url'] = config_K8s['monitor']['prometheus_url']
-            if 'service_monitoring' in config_K8s['monitor']:
-                c['monitoring']['prometheus_url'] = config_K8s['monitor'][
-                    'service_monitoring'].format(
-                    service=monitoring_host,
-                    namespace=cfg.experiment.cluster.contextdata['namespace'])
-            if 'service_monitoring_application' in config_K8s['monitor']:
-                c['monitoring']['prometheus_url_application'] = config_K8s['monitor'][
-                    'service_monitoring_application'].format(
-                    service=monitoring_host,
-                    namespace=cfg.experiment.cluster.contextdata['namespace'])
-            overrides = getattr(cfg.experiment, 'monitoring_metric_overrides', {})
-            c['monitoring']['metrics'] = {}
-            c['monitoring']['metrics_special'] = {}
-            c['monitoring']['metrics_custom'] = {}
-            # storage placeholders ({storage_class}, {pool}, {rbd_images}) are
-            # only looked up when some query uses them; the SUT and its PVCs
-            # exist by now
-            if uses_storage_placeholders(config_K8s['monitor']):
-                c['storage_monitoring'] = cfg.resolve_storage_monitoring()
-            storage_values = cfg.storage_placeholder_values()
-            if 'metrics' in config_K8s['monitor']:
-                if 'deployment' in cfg.deployment_infos:
-                    for name, deployment in cfg.deployment_infos['deployment'].items():
-                        print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
-                if 'statefulset' in cfg.deployment_infos:
-                    for name, statefulset in cfg.deployment_infos['statefulset'].items():
-                        print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
-                        metrics_type = f"metrics_{name}"
-                        c['monitoring'][metrics_type] = {}
-                        host_worker, gpuid_worker = worker_host_values(
-                            c['worker'].get(name, []), node, gpuid)
-                        for metricname, metricdata in config_K8s['monitor']['metrics'].items():
-                            c['monitoring'][metrics_type][metricname] = switch_off_unresolved(
-                                apply_metric_override(metricname, metricdata, overrides), storage_values)
-                            c['monitoring'][metrics_type][metricname]['query'] = (
-                                cfg.set_metric_of_config(
-                                    metric=c['monitoring'][metrics_type][metricname]['query'],
-                                    host=host_worker, gpuid=gpuid_worker, schema=schema,
-                                    database=database, component=name))
-                for metricname, metricdata in config_K8s['monitor']['metrics'].items():
-                    c['monitoring']['metrics'][metricname] = switch_off_unresolved(
-                        apply_metric_override(metricname, metricdata, overrides), storage_values)
-                    c['monitoring']['metrics'][metricname]['query'] = (
-                        cfg.set_metric_of_config_default(
-                            metric=c['monitoring']['metrics'][metricname]['query'],
-                            host=node, gpuid=gpuid, schema=schema, database=database))
-                # the connection's own jobs; a template without {pods} gives copies of metrics
-                for metrics_type, pods_job in (job_pods or {}).items():
-                    c['monitoring'][metrics_type] = {}
-                    for metricname, metricdata in config_K8s['monitor']['metrics'].items():
-                        c['monitoring'][metrics_type][metricname] = switch_off_unresolved(
-                            apply_metric_override(metricname, metricdata, overrides), storage_values)
-                        c['monitoring'][metrics_type][metricname]['query'] = (
-                            cfg.set_metric_of_config_default(
-                                metric=c['monitoring'][metrics_type][metricname]['query'],
-                                host=node, gpuid=gpuid, schema=schema, database=database,
-                                pods=pods_job))
-            if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
-                for component, application_monitoring in cfg.dockertemplate['monitor'].items():
-                    print(f"{cfg.configuration:30s}: need application metrics for {component}")
-                    application_metrics_name = application_monitoring['metrics']
-                    print(f"{cfg.configuration:30s}: load application metrics of type {application_metrics_name}")
-                    if application_metrics_name in config_K8s['monitor']:
-                        metrics_template = config_K8s['monitor'][application_metrics_name][
-                            'metrics'].copy()
-                        for metricname, metricdata in metrics_template.items():
-                            c['monitoring']['metrics'][metricname] = switch_off_unresolved(
-                                metricdata.copy(), storage_values)
-                            c['monitoring']['metrics'][metricname]['component'] = component
-                            c['monitoring']['metrics'][metricname]['query'] = (
-                                cfg.set_metric_of_config_default(
-                                    metric=c['monitoring']['metrics'][metricname]['query'],
-                                    host=node, gpuid=gpuid, schema=schema, database=database))
-                        if 'statefulset' in cfg.deployment_infos:
-                            for name, statefulset in cfg.deployment_infos['statefulset'].items():
-                                metrics_type = f"metrics_{name}"
-                                host_worker, gpuid_worker = worker_host_values(
-                                    c['worker'].get(name, []), node, gpuid)
-                                for metricname, metricdata in metrics_template.items():
-                                    c['monitoring'][metrics_type][metricname] = switch_off_unresolved(
-                                        metricdata.copy(), storage_values)
-                                    c['monitoring'][metrics_type][metricname]['component'] = component
-                                    c['monitoring'][metrics_type][metricname]['query'] = (
-                                        cfg.set_metric_of_config(
-                                            metric=c['monitoring'][metrics_type][metricname]['query'],
-                                            host=host_worker, gpuid=gpuid_worker, schema=schema,
-                                            database=database, component=name))
-                    else:
-                        print("{:30s}: application metrics of type {} not found!".format(
-                            cfg.configuration,
-                            cfg.dockertemplate['monitor']['metrics']))
+
+    def _monitoring_target(self, c: dict) -> dict:
+        """Return the values the monitoring queries are formatted with: node, GPUs, database and schema.
+
+        :param c: The connection, with ``hostsystem``.
+        :return: ``host``, ``gpuid``, ``schema``, ``database``.
+        :rtype: dict
+        """
+        cfg = self._config
+        gpuid = '|'.join(c['hostsystem']['GPUIDs']) if len(c['hostsystem']['GPUIDs']) > 0 else ""
+        database = ""
+        schema = ""
         if 'JDBC' in c:
             database = c['JDBC']['database'] if 'database' in c['JDBC'] else cfg.experiment.volume
-            schema = c['JDBC']['schema'] if 'schema' in c['JDBC'] else ''
-            if cfg.tenant_per == 'schema':
-                schema = 'DBMSBENCHMARKER_SCHEMA'
-            elif cfg.tenant_per == 'database':
-                database = 'DBMSBENCHMARKER_DATABASE'
-            c['JDBC']['url'] = c['JDBC']['url'].format(
-                serverip=serverip,
-                dbname=cfg.experiment.volume,
-                DBNAME=cfg.experiment.volume.upper(),
-                timout_s=c['connectionmanagement']['timeout'],
-                timeout_ms=c['connectionmanagement']['timeout'] * 1000,
-                namespace=cfg.experiment.cluster.namespace,
-                database=database,
-                schema=schema,
-            )
-        return c
+            schema = c['JDBC']['schema'] if 'schema' in c['JDBC'] else 'default'
+            if cfg.tenant_per == 'schema' and 'TENANT' in cfg.eval_parameters:
+                schema = 'tenant_' + cfg.eval_parameters['TENANT']
+            elif cfg.tenant_per == 'database' and 'TENANT' in cfg.eval_parameters:
+                database = 'tenant_' + cfg.eval_parameters['TENANT']
+        return {'host': c['hostsystem']['node'], 'gpuid': gpuid, 'schema': schema, 'database': database}
+
+    def _add_monitoring(self, c: dict, connection: str, monitor: dict, monitoring_host: str,
+                        job_pods: Optional[dict]) -> None:
+        """Add the Prometheus endpoints and the metric queries of the connection (``c['monitoring']``).
+
+        :param c: The connection, with host and worker information.
+        :param connection: Name of the dbmsbenchmarker connection.
+        :param monitor: ``credentials.k8s.monitor`` of the cluster config.
+        :param monitoring_host: Prometheus monitoring service name.
+        :param job_pods: As in :meth:`get_connection_config`.
+        """
+        cfg = self._config
+        target = self._monitoring_target(c)
+        if 'grafanatoken' in monitor:
+            c['monitoring']['grafanatoken'] = monitor['grafanatoken']
+        if 'grafanaurl' in monitor:
+            c['monitoring']['grafanaurl'] = monitor['grafanaurl']
+        # window adjustments read by dbmsbenchmarker's fetchMetric; the grafana* names are legacy
+        for key in ('shift', 'extend'):
+            for name in (key, 'grafana' + key):
+                if name in monitor:
+                    c['monitoring'][key] = monitor[name]
+                    break
+        if 'prometheus_url' in monitor:
+            c['monitoring']['prometheus_url'] = monitor['prometheus_url']
+        namespace = cfg.experiment.cluster.contextdata['namespace']
+        if 'service_monitoring' in monitor:
+            c['monitoring']['prometheus_url'] = monitor['service_monitoring'].format(
+                service=monitoring_host, namespace=namespace)
+        if 'service_monitoring_application' in monitor:
+            c['monitoring']['prometheus_url_application'] = monitor['service_monitoring_application'].format(
+                service=monitoring_host, namespace=namespace)
+        c['monitoring']['metrics'] = {}
+        c['monitoring']['metrics_special'] = {}
+        c['monitoring']['metrics_custom'] = {}
+        # storage placeholders ({storage_class}, {pool}, {rbd_images}) are
+        # only looked up when some query uses them; the SUT and its PVCs
+        # exist by now
+        if uses_storage_placeholders(monitor):
+            c['storage_monitoring'] = cfg.resolve_storage_monitoring()
+        storage_values = cfg.storage_placeholder_values()
+        if 'metrics' in monitor:
+            self._add_system_metrics(c, connection, monitor['metrics'], target, storage_values, job_pods)
+        if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
+            self._add_application_metrics(c, monitor, target, storage_values)
+
+    def _add_system_metrics(self, c: dict, connection: str, metrics: dict, target: dict, storage_values: dict,
+                            job_pods: Optional[dict]) -> None:
+        """Add the system metric queries: per StatefulSet, of the SUT, and per job of the connection.
+
+        :param c: The connection.
+        :param connection: Name of the dbmsbenchmarker connection.
+        :param metrics: ``metrics`` of the monitoring config.
+        :param target: Values of :meth:`_monitoring_target`.
+        :param storage_values: Values of the storage placeholders.
+        :param job_pods: As in :meth:`get_connection_config`.
+        """
+        cfg = self._config
+        overrides = getattr(cfg.experiment, 'monitoring_metric_overrides', {})
+        node, gpuid = target['host'], target['gpuid']
+        schema, database = target['schema'], target['database']
+
+        def metric(metricname: str, metricdata: dict) -> dict:
+            return switch_off_unresolved(apply_metric_override(metricname, metricdata, overrides), storage_values)
+        if 'deployment' in cfg.deployment_infos:
+            for name in cfg.deployment_infos['deployment']:
+                print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
+        if 'statefulset' in cfg.deployment_infos:
+            for name in cfg.deployment_infos['statefulset']:
+                print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
+                metrics_type = f"metrics_{name}"
+                c['monitoring'][metrics_type] = {}
+                host_worker, gpuid_worker = worker_host_values(c['worker'].get(name, []), node, gpuid)
+                for metricname, metricdata in metrics.items():
+                    c['monitoring'][metrics_type][metricname] = metric(metricname, metricdata)
+                    c['monitoring'][metrics_type][metricname]['query'] = (
+                        cfg.set_metric_of_config(
+                            metric=c['monitoring'][metrics_type][metricname]['query'],
+                            host=host_worker, gpuid=gpuid_worker, schema=schema,
+                            database=database, component=name))
+        for metricname, metricdata in metrics.items():
+            c['monitoring']['metrics'][metricname] = metric(metricname, metricdata)
+            c['monitoring']['metrics'][metricname]['query'] = (
+                cfg.set_metric_of_config_default(
+                    metric=c['monitoring']['metrics'][metricname]['query'],
+                    host=node, gpuid=gpuid, schema=schema, database=database))
+        # the connection's own jobs; a template without {pods} gives copies of metrics
+        for metrics_type, pods_job in (job_pods or {}).items():
+            c['monitoring'][metrics_type] = {}
+            for metricname, metricdata in metrics.items():
+                c['monitoring'][metrics_type][metricname] = metric(metricname, metricdata)
+                c['monitoring'][metrics_type][metricname]['query'] = (
+                    cfg.set_metric_of_config_default(
+                        metric=c['monitoring'][metrics_type][metricname]['query'],
+                        host=node, gpuid=gpuid, schema=schema, database=database,
+                        pods=pods_job))
+
+    def _add_application_metrics(self, c: dict, monitor: dict, target: dict, storage_values: dict) -> None:
+        """Add the application metric queries of the DBMS's exporters (``-ma``), of the SUT and per StatefulSet.
+
+        :param c: The connection.
+        :param monitor: ``credentials.k8s.monitor`` of the cluster config.
+        :param target: Values of :meth:`_monitoring_target`.
+        :param storage_values: Values of the storage placeholders.
+        """
+        cfg = self._config
+        node, gpuid = target['host'], target['gpuid']
+        schema, database = target['schema'], target['database']
+        for component, application_monitoring in cfg.dockertemplate['monitor'].items():
+            print(f"{cfg.configuration:30s}: need application metrics for {component}")
+            application_metrics_name = application_monitoring['metrics']
+            print(f"{cfg.configuration:30s}: load application metrics of type {application_metrics_name}")
+            if application_metrics_name not in monitor:
+                print("{:30s}: application metrics of type {} not found!".format(
+                    cfg.configuration,
+                    cfg.dockertemplate['monitor']['metrics']))
+                continue
+            metrics_template = monitor[application_metrics_name]['metrics'].copy()
+            for metricname, metricdata in metrics_template.items():
+                c['monitoring']['metrics'][metricname] = switch_off_unresolved(
+                    metricdata.copy(), storage_values)
+                c['monitoring']['metrics'][metricname]['component'] = component
+                c['monitoring']['metrics'][metricname]['query'] = (
+                    cfg.set_metric_of_config_default(
+                        metric=c['monitoring']['metrics'][metricname]['query'],
+                        host=node, gpuid=gpuid, schema=schema, database=database))
+            for name in cfg.deployment_infos.get('statefulset', {}):
+                metrics_type = f"metrics_{name}"
+                host_worker, gpuid_worker = worker_host_values(c['worker'].get(name, []), node, gpuid)
+                for metricname, metricdata in metrics_template.items():
+                    c['monitoring'][metrics_type][metricname] = switch_off_unresolved(
+                        metricdata.copy(), storage_values)
+                    c['monitoring'][metrics_type][metricname]['component'] = component
+                    c['monitoring'][metrics_type][metricname]['query'] = (
+                        cfg.set_metric_of_config(
+                            metric=c['monitoring'][metrics_type][metricname]['query'],
+                            host=host_worker, gpuid=gpuid_worker, schema=schema,
+                            database=database, component=name))
 
     def fetch(
         self,
