@@ -330,3 +330,75 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
                 self.setUp()
                 option(self.cfg)
                 self.check(case, self.run_scripts(kwargs))
+
+
+def _monitor(kind):
+    """Application monitoring of the DBMS by ``kind``: discovery, blackbox, headless or the plain exporter."""
+    entries = {
+        'discovery': {'discovery': True, 'discovery_config': "\n  - job_name: 'monitor-app-{master}'\n"
+                                                               "    scrape_interval: {prometheus_interval}\n"
+                                                               "    namespace: {namespace}"},
+        'blackbox': {'blackbox': True, 'blackbox_target': 'postgres@localhost:5432/{database}?sslmode=disable',
+                     'blackbox_database': 'postgres'},
+        'headless': {'headless': True},
+        'plain': {},
+    }
+
+    def option(cfg):
+        cfg.monitor_app_active = True
+        cfg.dockertemplate['monitor'] = {'sut': entries[kind]}
+        if kind == 'headless':
+            cfg.get_worker_endpoints = lambda: ['worker-0.svc', 'worker-1.svc']
+    return option
+
+
+def _monitor_component(cfg):
+    _monitor('plain')(cfg)
+    cfg.dockertemplate['monitor']['component'] = 'pool'
+
+
+def _cluster_prometheus(cfg):
+    cfg.experiment.cluster.components.monitor_cluster_exists = True
+    _monitor('plain')(cfg)
+
+
+def _monitoring_node(cfg):
+    cfg.nodes = {'monitoring': 'aux'}
+    cfg.experiment.cluster.monitor_cluster_active = True
+
+
+#: Monitoring deployments: start_monitoring() after the option (#1047).
+MONITORING_CASES = {
+    'monitoring-cadvisor-only': lambda cfg: None,
+    'monitoring-app-discovery': _monitor('discovery'),
+    'monitoring-app-blackbox': _monitor('blackbox'),
+    'monitoring-app-headless': _monitor('headless'),
+    'monitoring-app-plain': _monitor('plain'),
+    'monitoring-app-component': _monitor_component,
+    'monitoring-cluster-prometheus': _cluster_prometheus,
+    'monitoring-node': _monitoring_node,
+}
+
+
+class MonitoringGoldenTest(JobGoldenTest):
+    """The Prometheus deployment of every monitoring case equals its snapshot."""
+
+    test_loading_jobs = test_benchmarking_jobs = test_loader_threads = None
+
+    def test_monitoring_deployments(self) -> None:
+        for case, option in MONITORING_CASES.items():
+            with self.subTest(case=case):
+                self.setUp()
+                cfg = self.cfg
+                cfg.experiment.monitoring_active = True
+                cfg.monitor_app_active = False
+                cfg.experiment.cluster.api.get_service_endpoints = (
+                    lambda service_name: ['10.0.0.1', '10.0.0.2'])
+                option(cfg)
+                cfg.lifecycle.start_monitoring()
+                deployments = {}
+                for name in sorted(os.listdir(self.tmp_dir.name)):
+                    if re.match(r'bexhoma-monitoring-.*\.yml$', name):
+                        with open(os.path.join(self.tmp_dir.name, name), encoding='utf-8') as f:
+                            deployments[name] = list(yaml.safe_load_all(f))
+                self.check(case, {'calls': self.calls, 'printed': self.printed, 'deployments': deployments})
