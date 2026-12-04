@@ -120,6 +120,31 @@ bexhoma clickbench `
 Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocks"
 
 
+#### ClickBench StarRocksCluster (Example-ClickBench.md)
+bexhoma clickbench `
+  -dbms StarRocksCluster        <# DBMS under test: one frontend and -nw backends #> `
+  -nw 3                         <# number of backends (workers); each tablet has 3 copies (default of StarRocks) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -xqr 1                        <# each query runs once (upstream: 3) #> `
+  -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -nlp 4                        <# 4 loading pods in parallel, each loads its quarter of the rows #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -t 1800                       <# query timeout in seconds #> `
+  -rc 16                        <# CPU requested for the SUT container and each backend (upstream: 16 vCPU) #> `
+  -lc 16                        <# CPU limit for the SUT container and each backend #> `
+  -lr 32Gi                      <# RAM limit for the SUT container and each backend (upstream: 32 GiB) #> `
+  -rr 32Gi                      <# RAM requested for the SUT container and each backend #> `
+  -rss 100Gi                    <# size of the persistent volume claim of each backend #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule frontend and backends on these nodes, one pod per node #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_clickbench_starrockscluster.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "ClickBench StarRocksCluster"
+
+
 #### ClickBench PgDuckDB (Example-ClickBench.md)
 bexhoma clickbench `
   -dbms PgDuckDB                <# DBMS under test #> `
