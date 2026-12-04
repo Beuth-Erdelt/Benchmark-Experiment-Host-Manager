@@ -20,7 +20,7 @@ cluster.api.get_pods('bexhoma', 'sut', '', '', dbms='', status='Pending')
 pg-1.status.sut_running()
 _abort_loading_if_needed('pg-1', '2026-11-30T12:00:30')
 --- end
-pg-1: client=1 done=0 experiment_done=False loading_started=False loading_finished=False benchmark_list=[] sut=pending
+pg-1: client=1 done=0 experiment_done=False loading_started=False loading_finished=False sut=pending
 experiment: client=0 workload={} monitor_cluster_exists=True waits=1
 --- file bexhoma-experiment-dict-pg-1-42.json
 {

@@ -260,11 +260,11 @@ class Recorder:
 class FakeConfig:
     """A configuration whose SUT, monitoring and loading follow the simulation."""
 
-    def __init__(self, sim: Simulation, name: str, rounds=(1,), legacy=(), loaders=1, docker='PostgreSQL',
+    def __init__(self, sim: Simulation, name: str, rounds=(1,), loaders=1, docker='PostgreSQL',
                  monitoring=True, loading_active=True, delay=None, repetitions=1, max_sut_dbms=None,
                  pending_passes=1, unhealthy_passes=0, unhealthy_worker_passes=0, load_passes=2, job_passes=2,
                  load_fails=False, from_pvc=False, removal_passes=1, unhealthy_after_load=0,
-                 index_fails=False) -> None:
+                 index_fails=False, monitoring_lost_after=None) -> None:
         self.sim = sim
         self.configuration = name
         self.docker = docker
@@ -272,10 +272,6 @@ class FakeConfig:
                          'num_pods': p, 'parameters': {}}] for p in rounds]
         self.experiment_dict = {'loader': [{'name': f"load{i}", 'num_pods': 1} for i in range(loaders)],
                                 'benchmarker': benchmarker}
-        self.benchmark_list = list(legacy)
-        self.benchmark_list_template = list(legacy)
-        self.benchmarking_parameters_list = [{'ROUND': str(i)} for i in range(len(legacy))]
-        self.benchmarking_parameters_list_template = list(self.benchmarking_parameters_list)
         self.client = 1
         self.monitoring_active = monitoring
         self.loading_active = loading_active
@@ -307,6 +303,8 @@ class FakeConfig:
         self.sim_removal_left = 0
         self.sim_unhealthy_after_load = unhealthy_after_load
         self.sim_index_fails = index_fails
+        #: monitoring disappears once, when round ``monitoring_lost_after`` has been submitted
+        self.sim_monitoring_lost_after = monitoring_lost_after
         self.sim_left = 0
         self.status = Recorder(sim, f"{name}.status",
                                sut_running=lambda: self.sim_sut in ('running', 'terminating'),
@@ -349,6 +347,10 @@ class FakeConfig:
                 self.sim_sut = 'absent'
         if self.sim_monitoring == 'pending':
             self.sim_monitoring = 'running'
+        if (self.sim_monitoring_lost_after is not None and self.client > self.sim_monitoring_lost_after
+                and self.sim_monitoring == 'running'):
+            self.sim_monitoring = 'absent'
+            self.sim_monitoring_lost_after = None
         if self.loading_started:
             self.sim_left -= 1
 
@@ -449,11 +451,6 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
         config.client += 1
         return functools.partial(submit, config, name, parallelism)
 
-    def submit_legacy(config, parallelism, parameters, experiment_run, client, key, batch):
-        sim.record('_submit_legacy_round', config.configuration, parallelism, parameters, experiment_run,
-                   client, key)
-        submit(config, f"{config.configuration}-{experiment_run}-{client}", parallelism)
-
     def end_jobs(config, end_batch, end_uploads):
         sim.record('_end_finished_jobs', config.configuration)
         jobs = [job for job, (name, _) in sim.jobs.items() if name == config.configuration]
@@ -467,7 +464,6 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
     e._abort_loading_if_needed = abort_loading
     e._note_image_pull_waits = lambda config: sim.record('_note_image_pull_waits', config.configuration)
     e._queue_round = queue_round
-    e._submit_legacy_round = submit_legacy
     e._end_finished_jobs = end_jobs
     def skip_round(config, jobs, now):
         sim.record('_skip_benchmark_round_if_not_started', config.configuration, jobs)
@@ -515,10 +511,6 @@ SCENARIOS = {
         lambda sim: [cfg(sim, 'pg-1', rounds=(1,), index_fails=True),
                      cfg(sim, 'pg-2', rounds=(1,), loading_active=False)],
         {'tenant_per': 'container'}, {}),
-    'legacy-benchmark-list': (
-        lambda sim: [cfg(sim, 'pg-1', rounds=(), legacy=(1, 2), repetitions=2)], {}, {}),
-    'legacy-benchmark-list-container': (
-        lambda sim: [cfg(sim, 'pg-1', rounds=(), legacy=(2,), delay=0)], {'tenant_per': 'container'}, {}),
     'mode-start': (
         lambda sim: [cfg(sim, 'pg-1', rounds=()), cfg(sim, 'pg-2', rounds=())], {'mode': 'start'},
         {'stop_after_starting': True, 'stop_after_loading': True, 'stop_after_benchmarking': True}),
@@ -552,6 +544,12 @@ SCENARIOS = {
         lambda sim: [cfg(sim, 'pg-1', delay=0, job_passes=3), cfg(sim, 'pg-2', pending_passes=8)], {}, {}),
     'round-skipped': (
         lambda sim: [cfg(sim, 'pg-1', rounds=(1, 1), job_passes=3)], {'skip_rounds': 1}, {}),
+    # #1046: the loop waits for monitoring while rounds are left (it is restarted before round 2),
+    # but not after the last round, before the SUT stops
+    'monitoring-lost-between-rounds': (
+        lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), monitoring_lost_after=1)], {}, {}),
+    'monitoring-lost-after-last-round': (
+        lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), monitoring_lost_after=2)], {}, {}),
     'long-jobs': (
         lambda sim: [cfg(sim, 'pg-1', rounds=(3,), job_passes=4, monitoring=False)], {}, {'intervals': 10}),
 }
@@ -582,7 +580,7 @@ def run_scenario(name: str) -> str:
         for config in configs:
             lines.append(f"{config.configuration}: client={config.client} done={config.num_experiment_to_apply_done}"
                          f" experiment_done={config.experiment_done} loading_started={config.loading_started}"
-                         f" loading_finished={config.loading_finished} benchmark_list={config.benchmark_list}"
+                         f" loading_finished={config.loading_finished}"
                          f" sut={config.sim_sut}")
         lines.append(f"experiment: client={e.client} workload={e.workload}"
                      f" monitor_cluster_exists={e.cluster.components.monitor_cluster_exists} waits={sim.waits}")

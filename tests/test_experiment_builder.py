@@ -134,7 +134,7 @@ class BuildExperimentTest(unittest.TestCase):
         postgres = experiment.configurations[0]
         self.assertEqual(postgres.num_loading, 1)
         self.assertEqual(postgres.num_loading_pods, 1)
-        self.assertEqual(postgres.benchmark_list_template, [1, 2])
+        self.assertEqual([r[0]['parallelism'] for r in postgres.experiment_dict['benchmarker']], [1, 2])
 
     def test_top_level_loading_pods_reach_every_configuration(self) -> None:
         """loading.pods: [4] at the top used to stay in the info text only, the loader started 1 pod."""

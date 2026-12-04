@@ -9,12 +9,6 @@
     "usecase": "ssb"
    },
    "alias": "Cloud-Native-4",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -25,7 +19,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "Citus-1",
    "data_components": null,
    "dialect": "PostgreSQL",
@@ -155,12 +148,6 @@
     "usecase": "ssb"
    },
    "alias": "Columnwise-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -171,7 +158,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "ClickHouse-1",
    "data_components": null,
    "dialect": "Clickhouse",
@@ -295,12 +281,6 @@
     "usecase": "ssb"
    },
    "alias": "Columnwise-Cluster-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -311,7 +291,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "ClickHouseCluster-1",
    "data_components": null,
    "dialect": "Clickhouse",
@@ -437,12 +416,6 @@
     "usecase": "ssb"
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "DBMSBENCHMARKER_DEV": 0,
     "DBMSBENCHMARKER_RECONNECT_WAIT": "300",
@@ -453,7 +426,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [],
-   "benchmarking_parameters_list_template": [],
    "configuration": "PostgreSQL-1",
    "data_components": null,
    "dialect": "PostgreSQL",

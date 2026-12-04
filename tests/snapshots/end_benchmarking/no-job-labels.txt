@@ -1,0 +1,7 @@
+evaluator.end_benchmarking bexhoma-benchmarker-postgresql-1-42-1-2
+pending uploads: []
+benchmarking_timespans: None
+--- file conn.config
+[{'name': 'conn', 'hostsystem': {}}]
+--- file connections.config
+[{'name': 'other', 'hostsystem': {}}, {'name': 'conn', 'hostsystem': {}}]

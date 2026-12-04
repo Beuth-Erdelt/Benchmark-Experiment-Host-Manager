@@ -1,0 +1,313 @@
+calls: []
+printed:
+- 'connection-1: needs monitoring (common metrics) for deployment sut'
+connection:
+  version: v11.4
+  alias: General-B
+  docker_alias: GP-B
+  dialect: PostgreSQL
+  JDBC:
+    driver: org.postgresql.Driver
+    auth:
+    - postgres
+    - ''
+    url: jdbc:postgresql://sut-service:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=DBMSBENCHMARKER_SCHEMA
+    jar: postgresql-42.5.0.jar
+    database: postgres
+    schema: public
+    explain:
+    - EXPLAIN (VERBOSE, FORMAT JSON) {query}
+  active: true
+  name: connection-1
+  configuration: <configuration>
+  docker: PostgreSQL
+  script: Schema
+  info: []
+  time_loading: 10
+  time_generated: 2
+  time_ingested: 8
+  time_schema: 1
+  time_index: 3
+  script_times:
+    initschema: 1
+  priceperhourdollar: 0.0
+  hostsystem:
+    node: node-of-sut-pod
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    requests_cpu: '4'
+    requests_memory: 16Gi
+    limits_cpu: '0'
+    limits_memory: '0'
+  storage:
+    storageClassName: null
+    storageSize: ''
+    keep: true
+    storageConfiguration: postgresql
+  storage_reused: false
+  loading_inherited: false
+  loading_deactivated: false
+  volume_check: {}
+  loading_skipped: []
+  loading_expected: []
+  loading_failed: []
+  sut_pod_uid_loading: ''
+  worker: {}
+  sut: []
+  connectionmanagement:
+    numProcesses: 1
+    runsPerConnection: 0
+    timeout: 600
+    singleConnection: true
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+    statefulset: {}
+  monitoring:
+    shift: 0
+    extend: 0
+    prometheus_url: http://prometheus.monitor.svc.cluster.local:9090/api/v1/
+    prometheus_url_application: http://monitoring-service.bexhoma.svc.cluster.local:9090/api/v1/
+    metrics:
+      total_cpu_memory:
+        type: cluster
+        active: true
+        metric: gauge
+        query: (sum(max((container_memory_working_set_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)) by (instance)))/1024/1024
+        title: Memory Usage, Working Set [MiB]
+      total_cpu_memory_cached:
+        type: cluster
+        active: true
+        metric: gauge
+        query: (sum(max((container_memory_usage_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_memory_usage_bytes{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)) by (instance)))/1024/1024
+        title: Memory Usage incl. Page Cache [MiB]
+      total_cpu_util:
+        type: cluster
+        active: true
+        metric: gauge
+        query: sum(irate(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"}[5m]))
+        title: CPU Utilization [CPUs]
+      total_cpu_throttled:
+        type: cluster
+        active: true
+        sparse: true
+        metric: gauge
+        query: sum(irate(container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"}[5m]))
+        title: CPU Throttling Rate [s/s]
+      total_cpu_throttled_s:
+        type: cluster
+        active: true
+        sparse: true
+        metric: counter
+        query: sum((container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_cfs_throttled_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU Throttled Time [s]
+      total_cpu_util_others:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(irate(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"}[5m]))
+        title: CPU Utilization Others [CPUs]
+      total_cpu_util_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU Utilization Time [s]
+      total_cpu_util_user_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_user_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_user_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU User Time [s]
+      total_cpu_util_sys_s:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_cpu_system_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_cpu_system_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90))
+        title: CPU System Time [s]
+      total_cpu_util_others_s:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum((container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"} and (time() - timestamp(container_cpu_usage_seconds_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container!="dbms",id!="/"})) < 90))
+        title: CPU Utilization Time Others [s]
+      total_network_rx:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_network_receive_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"} and (time() - timestamp(container_network_receive_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"})) < 90))/1024/1024
+        title: Network Rx Total [MiB]
+      total_network_tx:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum((container_network_transmit_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"} and (time() - timestamp(container_network_transmit_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma"})) < 90))/1024/1024
+        title: Network Tx Total [MiB]
+      total_fs_read:
+        type: cluster
+        active: true
+        metric: counter
+        sparse_components:
+        - loader
+        - benchmarker
+        - datagenerator
+        - poolloading
+        - poolbenchmarking
+        activity_dependent: total_cpu_util
+        query: sum(max by (pod) ((container_fs_reads_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_fs_reads_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)))/1024/1024
+        title: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+      total_fs_write:
+        type: cluster
+        active: true
+        metric: counter
+        sparse_components:
+        - loader
+        - benchmarker
+        - datagenerator
+        - poolloading
+        - poolbenchmarking
+        activity_dependent: total_cpu_util
+        query: sum(max by (pod) ((container_fs_writes_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"} and (time() - timestamp(container_fs_writes_bytes_total{pod=~"bexhoma-[a-z0-9]+-<configuration>-<code>-.*", namespace="bexhoma", container="dbms"})) < 90)))/1024/1024
+        title: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
+      total_gpu_util:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_GPU_UTIL{UUID=~""})
+        title: GPU Utilization, Sum over GPUs [%]
+      total_gpu_power:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_POWER_USAGE{UUID=~""})
+        title: GPU Power Usage, Sum over GPUs [W]
+      total_gpu_memory:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(DCGM_FI_DEV_FB_USED{UUID=~""})
+        title: GPU Memory Usage, Sum over GPUs [MiB]
+      core_variance:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 10000 * (avg((sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m])))^2)-(avg(sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m]))))^2)
+        title: Node Core Utilization Variance [%^2]
+      max_core_util:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 100 * max(sum by (instance, exported_cpu) (rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m])))
+        title: Node Max Core Utilization [%]
+      io_wait_pct:
+        type: cluster
+        active: true
+        metric: ratio
+        query: 100 * sum(rate(node_cpu_seconds_total{mode="iowait", instance=~"node-of-sut-pod"}[5m])) / sum(rate(node_cpu_seconds_total{mode!="idle", instance=~"node-of-sut-pod"}[5m]))
+        title: Node I/O Wait, Share of Busy CPU Time [%]
+      io_wait_total:
+        type: cluster
+        active: true
+        metric: counter
+        query: sum(node_cpu_seconds_total{instance=~"node-of-sut-pod", mode="iowait"})
+        title: Node I/O Wait CPU Time [s]
+      ceph_pool_write:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_wr_bytes{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))/1024/1024
+        title: Ceph Pool Write, All Clients [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_write_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_wr{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))
+        title: Ceph Pool Write Operations, All Clients [ops]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_read:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_rd_bytes{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))/1024/1024
+        title: Ceph Pool Read, All Clients [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_pool_read_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: max(max by (pool_id) (ceph_pool_rd{pool_id!=""}) * on(pool_id) group_left(name) max by (pool_id, name) (ceph_pool_metadata{name=""}))
+        title: Ceph Pool Read Operations, All Clients [ops]
+        inactive_reason: 'storage placeholder unresolved: pool'
+      ceph_volume_write:
+        type: cluster
+        active: false
+        metric: counter
+        query: (sum(max by (image) (ceph_rbd_write_bytes{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Volume Write, This SUT [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_write_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum(max by (image) (ceph_rbd_write_ops{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Volume Write Operations, This SUT [ops]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read:
+        type: cluster
+        active: false
+        metric: counter
+        query: (sum(max by (image) (ceph_rbd_read_bytes{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Volume Read, This SUT [MiB]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read_ops:
+        type: cluster
+        active: false
+        metric: counter
+        query: sum(max by (image) (ceph_rbd_read_ops{pool="", image=~""})) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Volume Read Operations, This SUT [ops]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_write_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_write_latency_sum{pool="", image=~""}[2m]))) / sum(max by (image) (rate(ceph_rbd_write_latency_count{pool="", image=~""}[2m]))) / 1e6
+        title: Ceph Volume Write Latency, This SUT [ms]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_volume_read_latency:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_read_latency_sum{pool="", image=~""}[2m]))) / sum(max by (image) (rate(ceph_rbd_read_latency_count{pool="", image=~""}[2m]))) / 1e6
+        title: Ceph Volume Read Latency, This SUT [ms]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_write_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: (sum(max by (image) (rate(ceph_rbd_write_bytes{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""})))/1024/1024
+        title: Ceph Pool Write Rate, Other Volumes [MiB/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_write_ops_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_write_ops{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Pool Write Operations Rate, Other Volumes [ops/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+      ceph_others_read_ops_rate:
+        type: cluster
+        active: false
+        metric: gauge
+        query: sum(max by (image) (rate(ceph_rbd_read_ops{pool="", image!~""}[2m]))) or on() (0 * max(ceph_pool_metadata{name=""}))
+        title: Ceph Pool Read Operations Rate, Other Volumes [ops/s]
+        inactive_reason: 'storage placeholder unresolved: pool, rbd_images'
+    metrics_special: {}
+    metrics_custom: {}
+  storage_monitoring:
+    placeholders: {}
+    reason: stub
+pod_sut: sut-pod

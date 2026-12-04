@@ -208,10 +208,16 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
         folder = self.tmp_dir.name
         for spelling in (folder.replace('\\', '/'), folder.replace('\\', '\\\\'), folder):
             text = text.replace(spelling, '<result>')
-        # not followed by a digit: postgresql-4 is also the start of postgresql-42.5.0.jar
+        # driver files keep their names: the configuration may be postgresql-42 of postgresql-42.5.0.jar
+        jars = re.findall(r'[\w.-]+\.jar', text)
+        for index, jar in enumerate(jars):
+            text = text.replace(jar, f'<jar-{index}>', 1)
+        # not followed by a digit: postgresql-4 is also the start of postgresql-4x
         for value, placeholder in ((str(self.cfg.code), '<code>'),
                                    (self.cfg.configuration, '<configuration>')):
             text = re.sub(rf'(?:{re.escape(value)}|{re.escape(value.lower())})(?!\d)', placeholder, text)
+        for index, jar in enumerate(jars):
+            text = text.replace(f'<jar-{index}>', jar, 1)
         # os.path.join's separator after the result folder
         text = text.replace('<result>\\\\', '<result>/').replace('<result>\\', '<result>/')
         return text.replace(__version__, '<version>')
@@ -330,3 +336,160 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
                 self.setUp()
                 option(self.cfg)
                 self.check(case, self.run_scripts(kwargs))
+
+
+def _monitor(kind):
+    """Application monitoring of the DBMS by ``kind``: discovery, blackbox, headless or the plain exporter."""
+    entries = {
+        'discovery': {'discovery': True, 'discovery_config': "\n  - job_name: 'monitor-app-{master}'\n"
+                                                               "    scrape_interval: {prometheus_interval}\n"
+                                                               "    namespace: {namespace}"},
+        'blackbox': {'blackbox': True, 'blackbox_target': 'postgres@localhost:5432/{database}?sslmode=disable',
+                     'blackbox_database': 'postgres'},
+        'headless': {'headless': True},
+        'plain': {},
+    }
+
+    def option(cfg):
+        cfg.monitor_app_active = True
+        cfg.dockertemplate['monitor'] = {'sut': entries[kind]}
+        if kind == 'headless':
+            cfg.get_worker_endpoints = lambda: ['worker-0.svc', 'worker-1.svc']
+    return option
+
+
+def _monitor_component(cfg):
+    _monitor('plain')(cfg)
+    cfg.dockertemplate['monitor']['component'] = 'pool'
+
+
+def _cluster_prometheus(cfg):
+    cfg.experiment.cluster.components.monitor_cluster_exists = True
+    _monitor('plain')(cfg)
+
+
+def _monitoring_node(cfg):
+    cfg.nodes = {'monitoring': 'aux'}
+    cfg.experiment.cluster.monitor_cluster_active = True
+
+
+#: Monitoring deployments: start_monitoring() after the option (#1047).
+MONITORING_CASES = {
+    'monitoring-cadvisor-only': lambda cfg: None,
+    'monitoring-app-discovery': _monitor('discovery'),
+    'monitoring-app-blackbox': _monitor('blackbox'),
+    'monitoring-app-headless': _monitor('headless'),
+    'monitoring-app-plain': _monitor('plain'),
+    'monitoring-app-component': _monitor_component,
+    'monitoring-cluster-prometheus': _cluster_prometheus,
+    'monitoring-node': _monitoring_node,
+}
+
+
+class MonitoringGoldenTest(JobGoldenTest):
+    """The Prometheus deployment of every monitoring case equals its snapshot."""
+
+    test_loading_jobs = test_benchmarking_jobs = test_loader_threads = None
+
+    def test_monitoring_deployments(self) -> None:
+        for case, option in MONITORING_CASES.items():
+            with self.subTest(case=case):
+                self.setUp()
+                cfg = self.cfg
+                cfg.experiment.monitoring_active = True
+                cfg.monitor_app_active = False
+                cfg.experiment.cluster.api.get_service_endpoints = (
+                    lambda service_name: ['10.0.0.1', '10.0.0.2'])
+                option(cfg)
+                cfg.lifecycle.start_monitoring()
+                deployments = {}
+                for name in sorted(os.listdir(self.tmp_dir.name)):
+                    if re.match(r'bexhoma-monitoring-.*\.yml$', name):
+                        with open(os.path.join(self.tmp_dir.name, name), encoding='utf-8') as f:
+                            deployments[name] = list(yaml.safe_load_all(f))
+                self.check(case, {'calls': self.calls, 'printed': self.printed, 'deployments': deployments})
+
+
+def _k8s_credentials() -> dict:
+    """The ``credentials.k8s`` section of the repository's cluster config (monitoring queries)."""
+    import ast
+    with open(_MAIN_CONFIG, encoding='utf-8') as f:
+        return ast.literal_eval(f.read())['credentials']['k8s']
+
+
+def _distributed(cfg):
+    cfg.deployment_infos = {
+        'deployment': {'sut': {'containers': ['dbms']}, 'pool': {'containers': ['pgbouncer']}},
+        'statefulset': {'worker': {'containers': ['dbms'], 'args': ['-c', 'x=1']}},
+    }
+    cfg.sut_startup_args = ['-c', 'shared_buffers=1GB']
+    cfg.sut_pods = ['sut-pod-0', 'sut-pod-1']
+
+
+def _with_monitoring(option=None, app=False):
+    def apply(cfg):
+        cfg.experiment.monitoring_active = True
+        cfg.monitor_app_active = app
+        if option:
+            option(cfg)
+    return apply
+
+
+def _resources(cfg):
+    cfg.resources = {'requests': {'cpu': '2', 'memory': '4Gi'}, 'limits': {'cpu': '4', 'memory': '8Gi'}}
+
+
+def _tenant_monitoring(per):
+    def apply(cfg):
+        _tenants(per)(cfg)
+        cfg.eval_parameters = {'TENANT': '1'}
+        _with_monitoring()(cfg)
+    return apply
+
+
+#: Connection configs: get_connection_config() after the option (#1047), with
+#: (alias, dialect, job_pods).
+CONNECTION_CASES = {
+    'connection-default': (lambda cfg: None, ('', '', None)),
+    'connection-alias-dialect': (_resources, ('DBMS A', 'PostgreSQL', None)),
+    'connection-distributed': (_distributed, ('', '', None)),
+    'connection-monitoring': (_with_monitoring(), ('', '', {'metrics_benchmarker': 'bexhoma-benchmarker-.*'})),
+    'connection-monitoring-app': (_with_monitoring(app=True), ('', '', None)),
+    'connection-monitoring-distributed': (_with_monitoring(_distributed, app=True), ('', '', None)),
+    'connection-tenants-schema': (_tenant_monitoring('schema'), ('', '', None)),
+    'connection-tenants-database': (_tenant_monitoring('database'), ('', '', None)),
+}
+
+
+class ConnectionConfigGoldenTest(JobGoldenTest):
+    """The DBMS-Benchmarker connection of every case equals its snapshot."""
+
+    test_loading_jobs = test_benchmarking_jobs = test_loader_threads = None
+
+    def test_connection_configs(self) -> None:
+        for case, (option, (alias, dialect, job_pods)) in CONNECTION_CASES.items():
+            with self.subTest(case=case):
+                self.setUp()
+                cfg = self.cfg
+                cluster = cfg.experiment.cluster
+                cluster.config = {'credentials': {'k8s': _k8s_credentials()}}
+                cfg.experiment.monitoring_active = False
+                cfg.monitor_app_active = False
+                cfg.deployment_infos = {'deployment': {'sut': {'containers': ['dbms']}}, 'statefulset': {}}
+                cfg.sut_pods = ['sut-pod']
+                cfg.time_loading, cfg.time_generating, cfg.time_ingesting = 10, 2, 8
+                cfg.time_schema, cfg.time_index, cfg.times_scripts = 1, 3, {'initschema': 1}
+                option(cfg)
+                cluster.api.get_pods = lambda *a, component='', **kw: list(cfg.sut_pods) if component == 'sut' else []
+                cfg.get_worker_pods = lambda component='worker', **kw: [f"{component}-pod-0", f"{component}-pod-1"]
+
+                def get_host_all(component='sut', kind='deployment'):
+                    return {'node': f"node-of-{cfg.pod_sut}", 'GPUIDs': [], 'component': component, 'kind': kind}
+                cfg.host = types.SimpleNamespace(get_host_all=get_host_all)
+                cfg.resolve_storage_monitoring = lambda: {'placeholders': {}, 'reason': 'stub'}
+                c = cfg.metrics.get_connection_config(
+                    'connection-1', alias, dialect, serverip='sut-service', monitoring_host='monitoring-service',
+                    job_pods=job_pods)
+                record = json.loads(json.dumps({'calls': self.calls, 'printed': self.printed, 'connection': c,
+                                                'pod_sut': cfg.pod_sut}, default=str))
+                self.check(case, record)
