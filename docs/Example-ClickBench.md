@@ -2,7 +2,8 @@
 
 ClickBench is an analytical benchmark of ClickHouse: one wide table `hits` (105 columns, 99,997,497 rows
 of anonymized web analytics data) and 43 queries on it. Bexhoma runs it with the DBMSBenchmarker, like
-TPC-H, TPC-DS and SSB, on ClickHouse, MonetDB, MariaDBCS, PgDuckDB, PostgreSQL and CedarDB.
+TPC-H, TPC-DS and SSB, on ClickHouse, MonetDB, MariaDBCS, PgDuckDB, PostgreSQL, CedarDB, StarRocks and
+StarRocksCluster.
 
 Each query runs three times in one stream, as upstream. The summary reports run 1 and the hot run
 (the smaller of runs 2 and 3). Caches are not dropped before run 1.

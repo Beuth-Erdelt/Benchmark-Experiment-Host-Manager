@@ -139,6 +139,43 @@ bexhoma clickbench \
 report_result $? "ClickBench MariaDBCS"
 
 
+#### ClickBench StarRocks (Example-ClickBench.md)
+# -dbms StarRocks               DBMS under test
+# -xdt                          also measure data transfer volume per query
+# -xqr 1                        each query runs once (upstream: 3)
+# -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
+# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -t 1800                       query timeout in seconds
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
+# -lc 16                        CPU limit for the SUT container
+# -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rr 32Gi                      RAM requested for the SUT container
+# -rss 100Gi                    size of the persistent volume claim
+# -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
+# -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
+# -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
+# -ks no                        remove the SUT at the end
+bexhoma clickbench \
+  -dbms StarRocks \
+  -xdt \
+  -xqr 1 \
+  -xbatch 10000000 \
+  -nlp 4 \
+  -ms $BEXHOMA_MS \
+  -t 1800 \
+  -rc 16 \
+  -lc 16 \
+  -lr 32Gi \
+  -rr 32Gi \
+  -rss 100Gi \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -ks no \
+  run &>$LOG_DIR/docs_clickbench_starrocks.log
+
+report_result $? "ClickBench StarRocks"
+
+
 #### ClickBench PgDuckDB (Example-ClickBench.md)
 # -dbms PgDuckDB                DBMS under test
 # -xis                          VACUUM ANALYZE after data load (as upstream)
