@@ -2,7 +2,7 @@
 
 Status: first audit 2026-11-29 on `dev` at `76e71bf5`. Q1 was #1003, closed 2026-12-04; Q2 was #1014 and #959
 (`work_benchmark_list()`), both closed 2026-12-03, leftovers #1046 and #1047; Q3 is #1015 (closed 2026-12-04, rest in #1052); Q6 is #960; Q4-Q5 are not tracked yet. Order of work for Q1-Q3
-in section 3 (planned 2026-11-30). Steps 1-13 merged (2026-12-02); step 14 and the cluster runs open;
+in section 3 (planned 2026-11-30). Steps 1-13 merged (2026-12-02); cluster runs done (2026-12-04); step 14 open (#1052);
 follow-ups in section 3. The summary is not part of step 14: it is #1041.
 
 Purpose: every few months, audit design, readability, robustness and visibility of deviations in
