@@ -2357,9 +2357,8 @@ SSB Data Loading SF=1
 With `-m` (SUT) and `-mc` (cluster), bexhoma collects the resource use of the SUT and of the job pods (data generator, loader, benchmarker).
 A phase needs at least two scrapes of the monitoring to show up.
 At scaling factor 10, loading is long enough for that, while the benchmarking of a single stream is not: its gaps are marked as expected in the tests.
-The DBMS run one after another (`-ms 1`), which keeps the metrics of one SUT free of the others.
-`-xrd` generates the raw data again for every DBMS although it exists on the shared data volume, so that the data generator is measured too; `-ms` counts the SUTs of the whole cluster, so with `-ms 1` the experiment also waits until no SUT of another experiment runs.
-The tables of the components data generator, loader and benchmarker give an impression of the resources the clients need: `CPU [CPUs]` is the CPU time in seconds, `Max CPU` the peak number of cores and `Max RAM [Gb]` the peak working set of all pods of the component.
+The DBMS run one after another (`-mse 1`), which keeps the metrics of one SUT free of the others.
+The resources of the clients are measured in [Example: Resources of the Clients](Example-Clients.md#ssb).
 
 ```bash
 bexhoma ssb \
@@ -2367,10 +2366,10 @@ bexhoma ssb \
   -sf 10 \
   -nlp 8 \
   -xii -xic -xis \
-  -xrd \
   -m \
   -mc \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -t 1200 \
   -lr 64Gi \
   -rr 64Gi \

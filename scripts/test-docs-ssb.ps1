@@ -414,10 +414,10 @@ bexhoma ssb `
   -xii                          <# create indexes after data load #> `
   -xic                          <# add primary and foreign keys after data load #> `
   -xis                          <# run statistics after data load #> `
-  -xrd                          <# generate the raw data again, so the data generator is measured #> `
   -m                            <# collect SUT resource metrics #> `
   -mc                           <# collect metrics for all cluster nodes #> `
-  -ms 1                         <# one DBMS at a time, so the metrics of one SUT are not disturbed by another #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -mse 1                        <# one DBMS of this experiment at a time, so the metrics of one SUT are not disturbed by another #> `
   -t 1200                       <# query timeout in seconds #> `
   -lr 64Gi                      <# RAM limit for the SUT container #> `
   -rr 64Gi                      <# RAM requested for the SUT container #> `

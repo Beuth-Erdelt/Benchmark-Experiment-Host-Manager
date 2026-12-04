@@ -30,15 +30,15 @@ source ./scripts/testfunctions.sh
 
 #### ClickBench ClickHouse (Example-ClickBench.md)
 # -dbms ClickHouse              DBMS under test
-# -xdt                          also measure data transfer volume per query
 # -xqr 3                        each query runs three times (as upstream)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 32Gi                      RAM requested for the SUT container
 # -rss 100Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -47,15 +47,15 @@ source ./scripts/testfunctions.sh
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
   -dbms ClickHouse \
-  -xdt \
   -xqr 3 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 32Gi \
+  -rc 16 \
   -rr 32Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -67,15 +67,15 @@ report_result $? "ClickBench ClickHouse"
 
 #### ClickBench MonetDB (Example-ClickBench.md)
 # -dbms MonetDB                 DBMS under test
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 128Gi                     RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q29 with that)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 150Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -84,15 +84,15 @@ report_result $? "ClickBench ClickHouse"
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
   -dbms MonetDB \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 128Gi \
+  -rc 16 \
   -rr 128Gi \
   -rss 150Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -104,15 +104,15 @@ report_result $? "ClickBench MonetDB"
 
 #### ClickBench MariaDB ColumnStore (Example-ClickBench.md)
 # -dbms MariaDBCS               DBMS under test
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 128Gi                     RAM limit for the SUT container (upstream: 32 GiB; OOMKilled at Q18 with that)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 100Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -121,15 +121,15 @@ report_result $? "ClickBench MonetDB"
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
   -dbms MariaDBCS \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 128Gi \
+  -rc 16 \
   -rr 128Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -141,15 +141,15 @@ report_result $? "ClickBench MariaDBCS"
 
 #### ClickBench StarRocks (Example-ClickBench.md)
 # -dbms StarRocks               DBMS under test
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 32Gi                      RAM requested for the SUT container
 # -rss 100Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -158,15 +158,15 @@ report_result $? "ClickBench MariaDBCS"
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
   -dbms StarRocks \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 32Gi \
+  -rc 16 \
   -rr 32Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -178,16 +178,16 @@ report_result $? "ClickBench StarRocks"
 
 #### ClickBench StarRocksCluster (Example-ClickBench.md)
 # -dbms StarRocksCluster        DBMS under test: one frontend and -nw backends
-# -nw 3                         number of backends (workers); each tablet has 3 copies (default of StarRocks)
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
+# -nw 3                         number of backends (workers); each tablet has 3 copies (default of StarRocks)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container and each backend (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container and each backend
 # -lr 32Gi                      RAM limit for the SUT container and each backend (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container and each backend (upstream: 16 vCPU)
 # -rr 32Gi                      RAM requested for the SUT container and each backend
 # -rss 100Gi                    size of the persistent volume claim of each backend
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -197,16 +197,16 @@ report_result $? "ClickBench StarRocks"
 # -ks no                        remove the SUT at the end
 bexhoma clickbench \
   -dbms StarRocksCluster \
-  -nw 3 \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -nw 3 \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 32Gi \
+  -rc 16 \
   -rr 32Gi \
   -rss 100Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -219,16 +219,16 @@ report_result $? "ClickBench StarRocksCluster"
 
 #### ClickBench PgDuckDB (Example-ClickBench.md)
 # -dbms PgDuckDB                DBMS under test
-# -xis                          VACUUM ANALYZE after data load (as upstream)
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
+# -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 32Gi                      RAM requested for the SUT container
 # -rss 200Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -246,16 +246,16 @@ report_result $? "ClickBench StarRocksCluster"
 # --set deployment[bexhoma-deployment-pg-duck].container[dbms].work_mem=64MB per-operation sort/hash memory (as upstream)
 bexhoma clickbench \
   -dbms PgDuckDB \
-  -xis \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xis \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 32Gi \
+  -rc 16 \
   -rr 32Gi \
   -rss 200Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
@@ -276,16 +276,16 @@ report_result $? "ClickBench PgDuckDB"
 
 #### ClickBench PostgreSQL (Example-ClickBench.md), row-store baseline
 # -dbms PostgreSQL              DBMS under test
-# -xis                          VACUUM ANALYZE after data load (as upstream)
-# -xdt                          also measure data transfer volume per query
 # -xqr 1                        each query runs once (upstream: 3)
+# -nlp 4                        4 loading pods in parallel, each loads its quarter of the rows
+# -xis                          VACUUM ANALYZE after data load (as upstream)
 # -xbatch 10000000              load in commands of 10M rows, each committed on its own (the same for all DBMS)
-# -nlp 4                       4 loading pods in parallel, each loads its quarter of the rows
+# -xdt                          also measure data transfer volume per query
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
 # -t 1800                       query timeout in seconds
-# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -lc 16                        CPU limit for the SUT container
 # -lr 32Gi                      RAM limit for the SUT container (upstream: 32 GiB)
+# -rc 16                        CPU requested for the SUT container (upstream: 16 vCPU)
 # -rr 32Gi                      RAM requested for the SUT container
 # -rss 200Gi                    size of the persistent volume claim
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
@@ -301,16 +301,16 @@ report_result $? "ClickBench PgDuckDB"
 # --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=64MB per-operation sort/hash memory (as upstream)
 bexhoma clickbench \
   -dbms PostgreSQL \
-  -xis \
-  -xdt \
   -xqr 1 \
-  -xbatch 10000000 \
   -nlp 4 \
+  -xis \
+  -xbatch 10000000 \
+  -xdt \
   -ms $BEXHOMA_MS \
   -t 1800 \
-  -rc 16 \
   -lc 16 \
   -lr 32Gi \
+  -rc 16 \
   -rr 32Gi \
   -rss 200Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \

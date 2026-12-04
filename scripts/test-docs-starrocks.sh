@@ -48,9 +48,7 @@ bexhoma tpch \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrocks.log
 
@@ -97,9 +95,7 @@ bexhoma tpch \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrocks_monitoring.log
 
@@ -150,9 +146,7 @@ bexhoma tpch \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrocks_storage.log
 
@@ -166,22 +160,22 @@ report_result $? "TPC-H StarRocks  sf=10  nc=2"
 
 
 # Variant key model: TPC-H on Duplicate Key and on Primary Key tables, with a refresh stream (RF2 deletes)
-# -dbms StarRocks                     DBMS under test
-# -sf 1                               scaling factor (controls database size in GB)
-# -xddl table_type=duplicate,primary  DDL parameter sweep: Duplicate Key and Primary Key tables
-# -ne 3                               parallel query streams
-# -xrs 3                              refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams
-# -nlp 8                              number of data loader pods
-# -ms $BEXHOMA_MS                     max simultaneous DBMS configurations
-# -lc 16                              CPU limit for the SUT container
-# -lr 64Gi                            RAM limit for the SUT container
-# -rc 16                              CPU requested for the SUT container
-# -rr 64Gi                            RAM requested for the SUT container
-# -rss 50Gi                           size of the persistent volume claim
-# -rnn $BEXHOMA_NODE_SUT              schedule SUT pod on this node
-# -rnl $BEXHOMA_NODE_LOAD             schedule loader pods on this node
-# -rnb $BEXHOMA_NODE_BENCHMARK        schedule benchmarker pods on this node
-# -ks no                              remove the SUT at the end
+# -dbms StarRocks               DBMS under test
+# -sf 1                         scaling factor (controls database size in GB)
+# -xddl table_type=duplicate,primary DDL parameter sweep: Duplicate Key and Primary Key tables
+# -ne 3                         parallel query streams
+# -xrs 3                        refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams
+# -nlp 8                        number of data loader pods
+# -ms $BEXHOMA_MS               max simultaneous DBMS configurations
+# -lc 16                        CPU limit for the SUT container
+# -lr 64Gi                      RAM limit for the SUT container
+# -rc 16                        CPU requested for the SUT container
+# -rr 64Gi                      RAM requested for the SUT container
+# -rss 50Gi                     size of the persistent volume claim
+# -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
+# -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
+# -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
+# -ks no                        remove the SUT at the end
 bexhoma tpch \
   -dbms StarRocks \
   -sf 1 \
@@ -195,9 +189,7 @@ bexhoma tpch \
   -rc 16 \
   -rr 64Gi \
   -rss 50Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrocks_ddl.log
 
@@ -248,9 +240,7 @@ bexhoma tpcds \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpcds_starrocks.log
 
@@ -295,9 +285,7 @@ bexhoma ssb \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_ssb_starrocks.log
 
@@ -338,9 +326,7 @@ bexhoma ssb \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_ssb_starrocks_flat.log
 
@@ -381,9 +367,7 @@ bexhoma tpch \
   -rc 16 \
   -rr 64Gi \
   -rss 50Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrocks_refresh.log
 
@@ -437,9 +421,7 @@ bexhoma tpch \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -rnw $BEXHOMA_NODES_WORKER \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrockscluster.log
@@ -480,9 +462,7 @@ bexhoma tpch \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -rnw $BEXHOMA_NODES_WORKER \
   -ks no \
   run &>$LOG_DIR/docs_tpch_starrockscluster_copies.log
@@ -531,9 +511,7 @@ bexhoma tpcds \
   -rsr \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -rnw $BEXHOMA_NODES_WORKER \
   -ks no \
   run &>$LOG_DIR/docs_tpcds_starrockscluster.log
@@ -576,9 +554,7 @@ bexhoma ssb \
   -lr 64Gi \
   -rc 16 \
   -rr 64Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -rnw $BEXHOMA_NODES_WORKER \
   -ks no \
   run &>$LOG_DIR/docs_ssb_starrockscluster.log

@@ -100,13 +100,13 @@ Write-ExperimentResult $LASTEXITCODE "SSB CedarDB flat  sf=1"
 bexhoma clickbench `
   -dbms CedarDB                 <# DBMS under test #> `
   -xis                          <# run statistics after data load #> `
-  -xdt                          <# also measure data transfer volume per query #> `
   -xbatch 10000000              <# load in commands of 10M rows, each committed on its own (the same for all DBMS) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
   -t 1800                       <# query timeout in seconds #> `
-  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
   -lc 16                        <# CPU limit for the SUT container #> `
   -lr 32Gi                      <# RAM limit for the SUT container (upstream: 32 GiB) #> `
+  -rc 16                        <# CPU requested for the SUT container (upstream: 16 vCPU) #> `
   -rr 32Gi                      <# RAM requested for the SUT container #> `
   -rss 150Gi                    <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
