@@ -113,22 +113,22 @@ Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocks  sf=10  nc=2"
 
 # Variant key model: TPC-H on Duplicate Key and on Primary Key tables, with a refresh stream (RF2 deletes)
 bexhoma tpch `
-  -dbms StarRocks                     <# DBMS under test #> `
-  -sf 1                               <# scaling factor (controls database size in GB) #> `
-  -xddl table_type=duplicate,primary  <# DDL parameter sweep: Duplicate Key and Primary Key tables #> `
-  -ne 3                               <# parallel query streams #> `
-  -xrs 3                              <# refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams #> `
-  -nlp 8                              <# number of data loader pods #> `
-  -ms $BEXHOMA_MS                     <# max simultaneous DBMS configurations #> `
-  -lc 16                              <# CPU limit for the SUT container #> `
-  -lr 64Gi                            <# RAM limit for the SUT container #> `
-  -rc 16                              <# CPU requested for the SUT container #> `
-  -rr 64Gi                            <# RAM requested for the SUT container #> `
-  -rss 50Gi                           <# size of the persistent volume claim #> `
-  -rnn $BEXHOMA_NODE_SUT              <# schedule SUT pod on this node #> `
-  -rnl $BEXHOMA_NODE_LOAD             <# schedule loader pods on this node #> `
-  -rnb $BEXHOMA_NODE_BENCHMARK        <# schedule benchmarker pods on this node #> `
-  -ks no                              <# remove the SUT at the end #> `
+  -dbms StarRocks               <# DBMS under test #> `
+  -sf 1                         <# scaling factor (controls database size in GB) #> `
+  -xddl table_type=duplicate,primary <# DDL parameter sweep: Duplicate Key and Primary Key tables #> `
+  -ne 3                         <# parallel query streams #> `
+  -xrs 3                        <# refresh stream: apply 3 RF1+RF2 pairs per benchmarking round, in parallel with the query streams #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container #> `
+  -lr 64Gi                      <# RAM limit for the SUT container #> `
+  -rc 16                        <# CPU requested for the SUT container #> `
+  -rr 64Gi                      <# RAM requested for the SUT container #> `
+  -rss 50Gi                     <# size of the persistent volume claim #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_starrocks_ddl.log" -Encoding utf8
 
 Write-ExperimentResult $LASTEXITCODE "TPC-H StarRocks table_type  sf=1  ne=3  xrs=3"

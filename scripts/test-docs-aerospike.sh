@@ -63,9 +63,7 @@ bexhoma ycsb \
   -lr 16Gi \
   -rr 16Gi \
   -rss 50Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_aerospike.log
 
 report_result $? "YCSB Aerospike single  sf=1  nbp=1"
@@ -119,9 +117,7 @@ bexhoma ycsb \
   -lr 16Gi \
   -rr 16Gi \
   -rss 50Gi \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_aerospike_monitoring.log
 
 report_result $? "YCSB Aerospike single monitoring  sf=3  nbp=1"
@@ -154,7 +150,7 @@ report_result $? "YCSB Aerospike single monitoring  sf=3  nbp=1"
 # -rsr                          delete and recreate the PVC at experiment start
 # -rss 50Gi                     size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
-# --set deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device  data in the file on the volume, only the primary index in RAM
+# --set deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device data in the file on the volume, only the primary index in RAM
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
@@ -181,9 +177,7 @@ bexhoma ycsb \
   -rss 50Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   --set deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device \
-  -rnn $BEXHOMA_NODE_SUT \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_aerospike_storage.log
 
 report_result $? "YCSB Aerospike single device PVC  sf=1  nbp=1  nc=2"
@@ -207,7 +201,7 @@ report_result $? "YCSB Aerospike single device PVC  sf=1  nbp=1  nc=2"
 # -nlt 64                       threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
 # -nbt 64                       threads per benchmarking pod (fewer requests queue on one record: hot keys)
-# -nw 3                        number of Aerospike nodes
+# -nw 3                         number of Aerospike nodes
 # -nwr 1                        replicas per record: replication factor 2
 # -xop 5                        number of operations for the benchmark phase (in millions), longer than the scrape interval
 # -m                            collect SUT resource metrics
@@ -242,8 +236,7 @@ bexhoma ycsb \
   -rr 16Gi \
   -rss 50Gi \
   -rnw $BEXHOMA_NODES_WORKER \
-  -rnl $BEXHOMA_NODE_LOAD \
-  -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_aerospike_cluster.log
 
 report_result $? "YCSB Aerospike cluster 3 replication 2  sf=1  nbp=1"

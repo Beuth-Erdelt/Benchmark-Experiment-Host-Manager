@@ -113,7 +113,7 @@ bexhoma ycsb `
   -rsr                          <# delete and recreate the PVC at experiment start #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
-  --set "deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device"  <# data in the file on the volume, only the primary index in RAM #> `
+  --set "deployment[bexhoma-deployment-aerospike].container[dbms].storage_engine=device" <# data in the file on the volume, only the primary index in RAM #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
@@ -141,7 +141,7 @@ bexhoma ycsb `
   -nlt 64                       <# threads per loader pod #> `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 64                       <# threads per benchmarking pod (fewer requests queue on one record: hot keys) #> `
-  -nw 3                        <# number of Aerospike nodes #> `
+  -nw 3                         <# number of Aerospike nodes #> `
   -nwr 1                        <# replicas per record: replication factor 2 #> `
   -xop 5                        <# number of operations for the benchmark phase (in millions), longer than the scrape interval #> `
   -m                            <# collect SUT resource metrics #> `
