@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 PostgreSQL                    : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796082721
-Experiment                    : starts at 2026-12-01 00:52:01.157271 (1344167.1379174)
+Experiment                    : has code 1796317500
+Experiment                    : starts at 2026-12-03 18:05:00.666241 (1578941.5429745)
 Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
 TPC-DS (SF=1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q99.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes and constraints after loading and recomputes statistics.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.1.
+Experiment uses bexhoma version 0.13.4.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -33,8 +33,8 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796082721
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796082721
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796317500
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796317500
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost = 1.1
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency = 200
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].io_method = io_uring
@@ -45,99 +45,99 @@ PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size = 48GB
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].work_mem = 1GB
 PostgreSQL-1                  : deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem already set to desired value
-Loop pass                     : took 1.2s (1 kubectl calls 0.5s, 9 API requests 0.4s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 2.8s (1 kubectl calls 1.7s, 9 API requests 0.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 16 API requests 0.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 0.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796082721-744ffcb97b-whznn to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796317500-5df4d7845d-gr7mb to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 PostgreSQL-1                  : Schema scripts done after 4s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 11.0s (10 kubectl calls 4.8s, 39 API requests 2.3s)
+Loop pass                     : took 13.8s (10 kubectl calls 7.9s, 39 API requests 3.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 43 API requests 1.4s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 43 API requests 1.5s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 43 API requests 1.5s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 43 API requests 1.4s)
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 43 API requests 1.7s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 7.5s (0 kubectl calls 0.0s, 44 API requests 2.8s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 43 API requests 1.6s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 43 API requests 1.5s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 36 API requests 1.4s)
+- waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (tpcds-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1796082989, 1796082989), (1796082988, 1796082988), (1796082989, 1796082989), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1796083001, 1796083015), (1796083001, 1796083014), (1796083001, 1796083013), (1796083001, 1796083015), (1796083001, 1796083014), (1796083000, 1796083012), (1796083001, 1796083015), (1796083001, 1796083046)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1796082989, 1796082989), (1796082988, 1796082988), (1796082989, 1796082989), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988), (1796082988, 1796082988), (1796083001, 1796083015), (1796083001, 1796083014), (1796083001, 1796083013), (1796083001, 1796083015), (1796083001, 1796083014), (1796083000, 1796083012), (1796083001, 1796083015), (1796083001, 1796083046)]
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796317772, 1796317772), (1796317773, 1796317773), (1796317772, 1796317772), (1796317773, 1796317773), (1796317773, 1796317773), (1796317772, 1796317772), (1796317772, 1796317772), (1796317772, 1796317772)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796317787, 1796317802), (1796317786, 1796317836), (1796317786, 1796317800), (1796317786, 1796317802), (1796317786, 1796317801), (1796317787, 1796317802), (1796317787, 1796317801), (1796317786, 1796317802)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796317772, 1796317772), (1796317773, 1796317773), (1796317772, 1796317772), (1796317773, 1796317773), (1796317773, 1796317773), (1796317772, 1796317772), (1796317772, 1796317772), (1796317772, 1796317772), (1796317787, 1796317802), (1796317786, 1796317836), (1796317786, 1796317800), (1796317786, 1796317802), (1796317786, 1796317801), (1796317787, 1796317802), (1796317787, 1796317801), (1796317786, 1796317802)]
 PostgreSQL-1                  : generator timespan (first to last [s]) = 1
-PostgreSQL-1                  : loader timespan (first to last [s]) = 46
-PostgreSQL-1                  : total timespan (first to last [s]) = 58
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796082721-744ffcb97b-whznn to load scripts
+PostgreSQL-1                  : loader timespan (first to last [s]) = 50
+PostgreSQL-1                  : total timespan (first to last [s]) = 64
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796317500-5df4d7845d-gr7mb to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 19.0s (24 kubectl calls 12.2s, 81 API requests 3.8s)
+Loop pass                     : took 22.1s (24 kubectl calls 18.4s, 80 API requests 3.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 15 API requests 0.7s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796082721 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796317500 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796082721
-PostgreSQL-1                  : submitted benchmarker job in 36.4s (4 kubectl calls 2.2s, 24 API requests 2.5s)
-Loop pass                     : took 38.1s (4 kubectl calls 2.2s, 47 API requests 4.0s)
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796317500
+PostgreSQL-1                  : submitted benchmarker job in 35.7s (4 kubectl calls 3.5s, 24 API requests 3.2s)
+Loop pass                     : took 37.6s (4 kubectl calls 3.5s, 47 API requests 4.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 21 API requests 1.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.6s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796082721/postgresql-1-1-1-1.config
+PostgreSQL-1                  : has running benchmarks
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796317500/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1796083163 to 1796083356
-postgresql-1-1-1-1            : benchmarker timespan pods from 1796083169 to 1796083344
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 175
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796083169, 1796083344)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796083169, 1796083344)]}
-Loop pass                     : took 7.3s (3 kubectl calls 1.7s, 26 API requests 2.7s)
+postgresql-1-1-1-1            : benchmarker timespan job from 1796317986 to 1796318174
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796318003 to 1796318168
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 165
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796318003, 1796318168)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796318003, 1796318168)]}
+Loop pass                     : took 3.0s (3 kubectl calls 1.9s, 25 API requests 1.1s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796082721-744ffcb97b-whznn
-Loop pass                     : took 2.0s (1 kubectl calls 0.5s, 33 API requests 1.4s)
-Experiment                    : ends at 2026-12-01 01:02:40.320601 (1344806.2850799) - 639.15s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796317500-5df4d7845d-gr7mb
+Loop pass                     : took 2.2s (1 kubectl calls 0.6s, 33 API requests 1.3s)
+Experiment                    : ends at 2026-12-03 18:16:18.339129 (1579619.2006256) - 677.66s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:180: 
+bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
 PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has 
 poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use 
 `newframe = frame.copy()`
@@ -158,8 +158,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 640s 
-* Code: 1796082721
+* Duration: 678s 
+* Code: 1796317500
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -169,7 +169,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.1.
+  * Experiment uses bexhoma version 0.13.4.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -192,10 +192,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1190078
-  * datadisk:5786
+  * disk:879696
+  * datadisk:5790
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:860G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -205,13 +205,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796082721
+    * code:1796317500
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796082721-744ffcb97b-whznn: 0
+* bexhoma-sut-postgresql-1-1796317500-5df4d7845d-gr7mb: 0
 
 ### Workflow
 
@@ -229,7 +229,7 @@ TPC-DS Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       95.00 |           2.00 |            1.00 |         46.00 |           35.00 |              8 |         0 |             | None           |             0 | False         |               37.89 | False               |
+| PostgreSQL-1-1 |                1 |    1 |      104.00 |           4.00 |            1.00 |         50.00 |           36.00 |              8 |         0 |             | None           |             0 | False         |               34.62 | False               |
 
 ### Benchmarking
 
@@ -237,13 +237,13 @@ TPC-DS Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        175 |            0.34 |            10995.17 |           2036.57 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        165 |            0.39 |             9339.01 |           2160.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        175 |            0.34 |            10995.17 |           2036.57 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        165 |            0.39 |             9339.01 |           2160.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -256,105 +256,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |
 |:--------------|-----------------------:|
-| TPC-DS Q1     |                  97.71 |
-| TPC-DS Q2     |                 334.64 |
-| TPC-DS Q3     |                 120.20 |
-| TPC-DS Q4     |                5568.56 |
-| TPC-DS Q5     |                 445.84 |
-| TPC-DS Q6     |               49721.85 |
-| TPC-DS Q7     |                 295.64 |
-| TPC-DS Q8     |                  49.42 |
-| TPC-DS Q9     |                1778.38 |
-| TPC-DS Q10    |                 898.81 |
-| TPC-DS Q11    |                3136.70 |
-| TPC-DS Q12    |                  55.47 |
-| TPC-DS Q13    |                 480.71 |
-| TPC-DS Q14a+b |                2223.30 |
-| TPC-DS Q15    |                 340.90 |
-| TPC-DS Q16    |                 198.37 |
-| TPC-DS Q17    |                 264.95 |
-| TPC-DS Q18    |                 334.81 |
-| TPC-DS Q19    |                 126.79 |
-| TPC-DS Q20    |                  85.70 |
-| TPC-DS Q21    |                 234.18 |
-| TPC-DS Q22    |                2812.52 |
-| TPC-DS Q23a+b |                3777.58 |
-| TPC-DS Q24a+b |                 314.03 |
-| TPC-DS Q25    |                 245.27 |
-| TPC-DS Q26    |                 185.21 |
-| TPC-DS Q27    |                 367.58 |
-| TPC-DS Q28    |                1337.15 |
-| TPC-DS Q29    |                 265.18 |
-| TPC-DS Q30    |                7612.20 |
-| TPC-DS Q31    |                1955.27 |
-| TPC-DS Q32    |                 137.38 |
-| TPC-DS Q33    |                 286.83 |
-| TPC-DS Q34    |                  19.21 |
-| TPC-DS Q35    |                1042.25 |
-| TPC-DS Q36    |                 306.15 |
-| TPC-DS Q37    |                 263.72 |
-| TPC-DS Q38    |                 778.28 |
-| TPC-DS Q39a+b |                2037.63 |
-| TPC-DS Q40    |                  96.88 |
-| TPC-DS Q41    |                 769.68 |
-| TPC-DS Q42    |                  87.79 |
-| TPC-DS Q43    |                  18.96 |
-| TPC-DS Q44    |                 322.82 |
-| TPC-DS Q45    |                  78.39 |
-| TPC-DS Q46    |                  28.27 |
-| TPC-DS Q47    |                1212.54 |
-| TPC-DS Q48    |                 460.74 |
-| TPC-DS Q49    |                 415.40 |
-| TPC-DS Q50    |                 304.91 |
-| TPC-DS Q51    |                1467.96 |
-| TPC-DS Q52    |                  90.19 |
-| TPC-DS Q53    |                 123.13 |
-| TPC-DS Q54    |                  61.41 |
-| TPC-DS Q55    |                  84.17 |
-| TPC-DS Q56    |                 297.20 |
-| TPC-DS Q57    |                 696.25 |
-| TPC-DS Q58    |                 296.73 |
-| TPC-DS Q59    |                 416.36 |
-| TPC-DS Q60    |                 269.02 |
-| TPC-DS Q61    |                  94.02 |
-| TPC-DS Q62    |                  86.35 |
-| TPC-DS Q63    |                 107.36 |
-| TPC-DS Q64    |                 577.56 |
-| TPC-DS Q65    |                 504.25 |
-| TPC-DS Q66    |                 158.74 |
-| TPC-DS Q67    |                2521.34 |
-| TPC-DS Q68    |                  32.90 |
-| TPC-DS Q69    |                 113.98 |
-| TPC-DS Q70    |                 347.28 |
-| TPC-DS Q71    |                 266.64 |
-| TPC-DS Q72    |                 796.61 |
-| TPC-DS Q73    |                  22.30 |
-| TPC-DS Q74    |                 841.07 |
-| TPC-DS Q75    |                 576.38 |
-| TPC-DS Q76    |                 240.35 |
-| TPC-DS Q77    |                 278.92 |
-| TPC-DS Q78    |                1341.86 |
-| TPC-DS Q79    |                 108.06 |
-| TPC-DS Q80    |                 362.85 |
-| TPC-DS Q81    |               34308.91 |
-| TPC-DS Q82    |                 574.89 |
-| TPC-DS Q83    |                 174.31 |
-| TPC-DS Q84    |                 104.23 |
-| TPC-DS Q85    |                 271.83 |
-| TPC-DS Q86    |                 156.40 |
-| TPC-DS Q87    |                 891.81 |
-| TPC-DS Q88    |                2177.66 |
-| TPC-DS Q89    |                 109.73 |
-| TPC-DS Q90    |                  91.59 |
-| TPC-DS Q91    |                 100.78 |
-| TPC-DS Q92    |                  62.73 |
-| TPC-DS Q93    |                 253.75 |
-| TPC-DS Q94    |                 160.50 |
-| TPC-DS Q95    |                3042.81 |
-| TPC-DS Q96    |                  95.89 |
-| TPC-DS Q97    |                 357.79 |
-| TPC-DS Q98    |                 139.92 |
-| TPC-DS Q99    |                 237.16 |
+| TPC-DS Q1     |                 126.14 |
+| TPC-DS Q2     |                 415.50 |
+| TPC-DS Q3     |                 115.11 |
+| TPC-DS Q4     |                7279.11 |
+| TPC-DS Q5     |                 531.36 |
+| TPC-DS Q6     |               62865.18 |
+| TPC-DS Q7     |                 369.95 |
+| TPC-DS Q8     |                 136.74 |
+| TPC-DS Q9     |                2258.59 |
+| TPC-DS Q10    |                1156.80 |
+| TPC-DS Q11    |                3985.96 |
+| TPC-DS Q12    |                  66.65 |
+| TPC-DS Q13    |                 559.12 |
+| TPC-DS Q14a+b |                2483.03 |
+| TPC-DS Q15    |                 117.25 |
+| TPC-DS Q16    |                 234.28 |
+| TPC-DS Q17    |                 308.70 |
+| TPC-DS Q18    |                 403.39 |
+| TPC-DS Q19    |                 150.95 |
+| TPC-DS Q20    |                 100.34 |
+| TPC-DS Q21    |                 260.41 |
+| TPC-DS Q22    |                3551.54 |
+| TPC-DS Q23a+b |                4480.92 |
+| TPC-DS Q24a+b |                 107.72 |
+| TPC-DS Q25    |                 290.15 |
+| TPC-DS Q26    |                 231.93 |
+| TPC-DS Q27    |                 381.49 |
+| TPC-DS Q28    |                1755.31 |
+| TPC-DS Q29    |                 335.08 |
+| TPC-DS Q30    |               10207.34 |
+| TPC-DS Q31    |                1702.26 |
+| TPC-DS Q32    |                 135.72 |
+| TPC-DS Q33    |                 370.09 |
+| TPC-DS Q34    |                  21.87 |
+| TPC-DS Q35    |                1302.75 |
+| TPC-DS Q36    |                 353.97 |
+| TPC-DS Q37    |                 302.60 |
+| TPC-DS Q38    |                 954.88 |
+| TPC-DS Q39a+b |                2867.82 |
+| TPC-DS Q40    |                 120.21 |
+| TPC-DS Q41    |                 937.05 |
+| TPC-DS Q42    |                  97.28 |
+| TPC-DS Q43    |                  25.63 |
+| TPC-DS Q44    |                 518.20 |
+| TPC-DS Q45    |                  80.48 |
+| TPC-DS Q46    |                  31.47 |
+| TPC-DS Q47    |                1456.99 |
+| TPC-DS Q48    |                 564.09 |
+| TPC-DS Q49    |                 501.85 |
+| TPC-DS Q50    |                 409.35 |
+| TPC-DS Q51    |                 911.12 |
+| TPC-DS Q52    |                 138.20 |
+| TPC-DS Q53    |                 144.35 |
+| TPC-DS Q54    |                  77.51 |
+| TPC-DS Q55    |                  98.64 |
+| TPC-DS Q56    |                 333.93 |
+| TPC-DS Q57    |                 864.70 |
+| TPC-DS Q58    |                 408.80 |
+| TPC-DS Q59    |                 495.82 |
+| TPC-DS Q60    |                 415.99 |
+| TPC-DS Q61    |                 149.40 |
+| TPC-DS Q62    |                 104.73 |
+| TPC-DS Q63    |                 149.06 |
+| TPC-DS Q64    |                 662.83 |
+| TPC-DS Q65    |                 733.40 |
+| TPC-DS Q66    |                 351.12 |
+| TPC-DS Q67    |                3614.05 |
+| TPC-DS Q68    |                  35.40 |
+| TPC-DS Q69    |                 438.58 |
+| TPC-DS Q70    |                 510.77 |
+| TPC-DS Q71    |                 293.67 |
+| TPC-DS Q72    |                1046.89 |
+| TPC-DS Q73    |                  23.48 |
+| TPC-DS Q74    |                1094.58 |
+| TPC-DS Q75    |                 783.08 |
+| TPC-DS Q76    |                 271.39 |
+| TPC-DS Q77    |                 340.31 |
+| TPC-DS Q78    |                1790.34 |
+| TPC-DS Q79    |                 213.34 |
+| TPC-DS Q80    |                 410.01 |
+| TPC-DS Q81    |                8299.92 |
+| TPC-DS Q82    |                 377.06 |
+| TPC-DS Q83    |                  80.19 |
+| TPC-DS Q84    |                  80.30 |
+| TPC-DS Q85    |                 332.81 |
+| TPC-DS Q86    |                 214.66 |
+| TPC-DS Q87    |                 984.18 |
+| TPC-DS Q88    |                2574.50 |
+| TPC-DS Q89    |                 200.92 |
+| TPC-DS Q90    |                 118.27 |
+| TPC-DS Q91    |                  96.58 |
+| TPC-DS Q92    |                 115.46 |
+| TPC-DS Q93    |                 286.33 |
+| TPC-DS Q94    |                 150.78 |
+| TPC-DS Q95    |                3479.03 |
+| TPC-DS Q96    |                 114.37 |
+| TPC-DS Q97    |                 438.46 |
+| TPC-DS Q98    |                 195.69 |
+| TPC-DS Q99    |                 185.22 |
 
 ### Errors (failed queries)
 
@@ -379,6 +379,7 @@ No warnings
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned

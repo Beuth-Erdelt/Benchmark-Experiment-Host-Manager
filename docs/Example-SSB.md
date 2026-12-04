@@ -76,8 +76,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 384s 
-* Code: 1796083171
+* Duration: 363s 
+* Code: 1796318011
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -88,7 +88,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.1.
+  * Experiment uses bexhoma version 0.13.4.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -111,10 +111,10 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1183147
+  * disk:913342
   * datadisk:1581
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:892G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -124,13 +124,13 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796083171
+    * code:1796318011
 
 ### Ingestion
 * PostgreSQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796083171-6696fc5c59-hz252: 0
+* bexhoma-sut-postgresql-1-1796318011-648d7667c7-z5cnt: 0
 
 ### Workflow
 
@@ -148,7 +148,7 @@ SSB Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       63.00 |           3.00 |           26.00 |         12.00 |           14.00 |              8 |         0 |             | None           |             0 | False         |               57.14 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       56.00 |           3.00 |           20.00 |          8.00 |           15.00 |              8 |         0 |             | None           |             0 | False         |               64.29 | False               |
 
 ### Benchmarking
 
@@ -156,13 +156,13 @@ SSB Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         13 |            0.12 |            29833.50 |           3600.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         10 |            0.11 |            33679.69 |           4680.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         13 |            0.12 |            29833.50 |           3600.00 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         10 |            0.11 |            33679.69 |           4680.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -175,19 +175,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   postgresql-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|-----------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 487.75 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  35.37 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                  11.64 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 186.05 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                 134.36 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                  19.18 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 533.32 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 203.91 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  74.38 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  61.79 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                 271.84 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 339.72 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 258.87 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 451.97 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  30.30 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                  10.82 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 184.95 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  65.71 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   9.20 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 227.03 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 180.03 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  62.00 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  50.33 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                1106.44 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 803.07 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 126.63 |
 
 ### Errors (failed queries)
 
@@ -212,6 +212,7 @@ No warnings
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
