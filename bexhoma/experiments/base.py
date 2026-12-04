@@ -3952,7 +3952,7 @@ class ExperimentBase():
             """
         #print(timing)
         return timing
-    def end_benchmarking(self,  # noqa: C901 - existing, not split yet (#1014)
+    def end_benchmarking(self,
                          jobname: str,
                          config: Optional[object] = None,
                          fetch_batch: Optional[MetricFetchBatch] = None,
@@ -3984,264 +3984,168 @@ class ExperimentBase():
         # mark pod with new end time and duration
         job_labels = self.cluster.jobs.get_jobs_labels(app=self.cluster.appname, component='benchmarker', experiment=self.code)
         if len(job_labels) > 0 and len(job_labels[jobname]) > 0:
-            # get pairs (start,end) of benchmarking pods
-            timing_benchmarker = self.get_job_timing_benchmarking(jobname)
-            #print("timing_benchmarker", timing_benchmarker)
-            if not timing_benchmarker:
-                print(f"{jobname:30s}: no timing data found for job {jobname}")
-                self._record_runtime_failure(f"Start and end times of job {jobname}")
+            if not self._store_benchmarker_times(jobname, config, job_labels[jobname], upload, fetch):
                 return
-            # Unzip the pairs into two separate lists: firsts and seconds
-            firsts, seconds = zip(*timing_benchmarker)
-            # Find the minimum of the first entries and the maximum of the second entries
-            start_time = min(firsts)
-            end_time = max(seconds)
-            #print(f"Min of first entries: {start_time}")
-            #print(f"Max of second entries: {end_time}")
-            if config is not None:
-                config.benchmarking_timespans = {}
-                config.benchmarking_timespans['benchmarker'] = timing_benchmarker
-            start_time_job = int(job_labels[jobname]['start_time'])
-            connection = job_labels[jobname]['connection']
-            # Persist timing in the per-connection config file immediately, unconditionally
-            # of the dashboard pod, so it survives even if the combined connections.config
-            # is later overwritten (e.g. by dbmsbenchmarker's benchmark.py expansion).
-            if config is not None:
-                individual_config_path = self.path + "/" + connection + ".config"
-                if os.path.exists(individual_config_path):
-                    try:
-                        with open(individual_config_path, 'r') as f:
-                            individual_conns = ast.literal_eval(f.read())
-                        for ki, ci in enumerate(individual_conns):
-                            if ci['name'] == connection:
-                                individual_conns[ki]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
-                                break
-                        with open(individual_config_path, 'w') as f:
-                            f.write(str(individual_conns))
-                        print(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
-                        # Upload the individual config to the pod so that evaluate_results()'s
-                        # download_experiment_file('') does not later overwrite it with the
-                        # stale pod copy (which was written at job-submission time with {}).
-                        upload(connection + '.config')
-                    except Exception as exc:
-                        print(f"{connection:30s}: WARNING - could not update {individual_config_path}: {exc}")
-                else:
-                    print(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
-            time_now = str(datetime.now())
-            end_time_job = int(datetime.timestamp(datetime.strptime(time_now,'%Y-%m-%d %H:%M:%S.%f')))
-            print(f"{connection:30s}: showing benchmarker times")
-            print(f"{connection:30s}: benchmarker timespan job from {start_time_job} to {end_time_job}")
-            print(f"{connection:30s}: benchmarker timespan pods from {start_time} to {end_time}")
-            print(f"{connection:30s}: benchmarker timespan (start to end single container [s]) = {end_time-start_time}")
-            print(f"{connection:30s}: benchmarker times (start/end per pod and container) = {timing_benchmarker}")
-            self.cluster.logger.debug("BENCHMARKING LABELS")
-            self.cluster.logger.debug("connection: "+str(connection))
-            self.cluster.logger.debug("start_time: "+str(start_time))
-            self.cluster.logger.debug("end_time: "+str(end_time))
-            self.cluster.logger.debug("duration: "+str(end_time-start_time))
-            # copy config to pod - dashboard
-            pods = self.cluster.api.get_pods(component='dashboard')
-            if len(pods) > 0:
-                pod_dashboard = pods[0]
-                # store benchmarker times in config and upload it to cluster again
-                if config is not None:
-                    #connectionfile = config.benchmark.path+'/connections.config'
-                    filename = 'connections.config'
-                    connectionfile = self.path+"/"+filename
-                    #print("Add benchmarker times to", connectionfile)
-                    #print("Times", config.benchmarking_timespans)
-                    #print("Find connection =", config.connection)
-                    if config.benchmark is not None:
-                        # jobs of other configurations may end at the same time (see parallel_steps)
-                        with self.result_files_lock():
-                            config.benchmark.getConnectionsFromFile(filename=connectionfile)
-                            #print("Connection file:")
-                            #print(config.benchmark.connections)
-                            for k,c in enumerate(config.benchmark.connections):
-                                #print(c['name'])
-                                if c['name'] == connection:
-                                    config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
-                                    print("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
-                                    break
-                            #print(config.benchmark.connections)
-                            with open(connectionfile, 'w') as f:
-                                f.write(str(config.benchmark.connections))
-                        # upload connections infos with benchmarking times
-                        stdout = upload(filename)
-                        #cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        #stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
-                        self.cluster.logger.debug(stdout)
-                # get monitoring for benchmarking
-                if self.monitoring_active:
-                    if 'deployment' in config.deployment_infos:
-                        for name, deployment in config.deployment_infos['deployment'].items():
-                            print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
-                            if name=='sut' and config.monitoring_sut:
-                                print(f"{connection:30s}: collecting execution metrics of SUT at connection {connection}")
-                                fetch(
-                                    title="Benchmarking phase: SUT deployment",
-                                    connection=connection,
-                                    connection_file=connection+'.config',
-                                    container="dbms",
-                                    #container="dbms",
-                                    component=name,
-                                    component_type="benchmarking",
-                                    #component_type="benchmarking",
-                                    experiment=self.code,
-                                    time_start=start_time,
-                                    time_end=end_time,
-                                    metrics_type="metrics", # "metrics_special",
-                                    pod_dashboard=pod_dashboard
-                                    )
-                            elif name!='sut':
-                                print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
-                                fetch(
-                                    title=f"Benchmarking phase: component {name}",
-                                    connection=connection,
-                                    connection_file=connection+'.config',
-                                    container=deployment['containers'][0], #"dbms",
-                                    #container="dbms",
-                                    component=name,
-                                    component_type=f"{name}benchmarking",
-                                    #component_type="benchmarking",
-                                    experiment=self.code,
-                                    time_start=start_time,
-                                    time_end=end_time,
-                                    metrics_type="metrics",
-                                    pod_dashboard=pod_dashboard
-                                    )
-                    if 'statefulset' in config.deployment_infos:
-                        for name, statefulset in config.deployment_infos['statefulset'].items():
-                            print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
-                            print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
-                            fetch(
-                                title=f"Benchmarking phase: component {name}",
-                                connection=connection,
-                                connection_file=connection+'.config',
-                                container="dbms",
-                                component=name,
-                                component_type=f"{name}benchmarking",
-                                #component_type="benchmarking",
-                                experiment=self.code,
-                                time_start=start_time,
-                                time_end=end_time,
-                                metrics_type=f"metrics_{name}",
-                                pod_dashboard=pod_dashboard
-                                )
-                    if config.monitoring_sut:
-                        #print("{:30s}: collecting execution metrics of SUT at connection {}".format(connection, config.current_benchmark_connection))
-                        #config.metrics.fetch(
-                        #    connection=config.current_benchmark_connection,
-                        #    connection_file=connection+'.config',
-                        #    container="dbms",
-                        #    component_type="stream",
-                        #    experiment=self.code,
-                        #    time_start=start_time,
-                        #    time_end=end_time,
-                        #    metrics_type="metrics_special",
-                        #    pod_dashboard=pod_dashboard
-                        #    )
-                        """
-                        #print(config.current_benchmark_connection)
-                        #print(config.benchmark.dbms.keys())
-                        metric_example = config.benchmark.dbms[config.current_benchmark_connection].connectiondata['monitoring']['metrics_special']['total_cpu_memory'].copy()
-                        print("{:30s}: example metric {}".format(connection, metric_example))
-                        cmd['fetch_benchmarking_metrics'] = 'python metrics.py -r /results/ -db -ct stream -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
-                        #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                        _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
-                        self.cluster.logger.debug(stdout)
-                        self.cluster.logger.debug(stderr)
-                        # upload connections infos again, metrics has overwritten it
-                        filename = 'connections.config'
-                        cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
-                        self.cluster.logger.debug(stdout)
-                        """
-                        # Pooler
-                        if config.sut_has_pool:
-                            pass
-                            #print("{:30s}: collecting execution metrics of pooler at connection {}".format(connection, config.current_benchmark_connection))
-                            #config.metrics.fetch(
-                            #    connection=config.current_benchmark_connection,
-                            #    connection_file=connection+'.config',
-                            #    container="pool",
-                            #    component_type="pool",
-                            #    experiment=self.code,
-                            #    time_start=start_time,
-                            #    time_end=end_time,
-                            #    metrics_type="metrics",
-                            #    pod_dashboard=pod_dashboard
-                            #    )
-                            """
-                            #print(config.current_benchmark_connection)
-                            #print(config.benchmark.dbms.keys())
-                            metric_example = config.benchmark.dbms[config.current_benchmark_connection].connectiondata['monitoring']['metrics']['total_cpu_memory'].copy()
-                            container = "pool"
-                            if container is not None:
-                                metric_example['query'] = metric_example['query'].replace('container_label_io_kubernetes_container_name="dbms"', 'container_label_io_kubernetes_container_name="{}"'.format(container))
-                                metric_example['query'] = metric_example['query'].replace('container_label_io_kubernetes_container_name!="dbms"', 'container_label_io_kubernetes_container_name!="{}"'.format(container))
-                                metric_example['query'] = metric_example['query'].replace('container="dbms"', 'container="{}"'.format(container))
-                                metric_example['query'] = metric_example['query'].replace('container!="dbms"', 'container!="{}"'.format(container))
-                            print("{:30s}: example metric {}".format(connection, metric_example))
-                            cmd['fetch_benchmarking_metrics'] = 'python metrics.py -r /results/ -db -ct pool -cn pool -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
-                            #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                            _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarking_metrics'], pod=pod_dashboard, container="dashboard")
-                            self.cluster.logger.debug(stdout)
-                            self.cluster.logger.debug(stderr)
-                            # upload connections infos again, metrics has overwritten it
-                            filename = 'connections.config'
-                            cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                            stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
-                            self.cluster.logger.debug(stdout)
-                            """
-                    # get metrics of benchmarker components
-                    # they are not part of the SUT: only -mc fetches them
-                    if self.cluster.monitor_cluster_active:
-                        print(f"{connection:30s}: collecting metrics of benchmarker at connection {connection}")
-                        fetch(
-                            title="Benchmarking phase: component benchmarker",
-                            connection=connection,
-                            connection_file=connection+'.config',
-                            container="dbmsbenchmarker",
-                            component="benchmarker",
-                            component_type="benchmarker",
-                            experiment=self.code,
-                            time_start=start_time,
-                            time_end=end_time,
-                            metrics_type="metrics",
-                            pod_dashboard=pod_dashboard
-                            )
-                        """
-                        metric_example = config.benchmark.dbms[config.current_benchmark_connection].connectiondata['monitoring']['metrics']['total_cpu_memory'].copy()
-                        container = "dbmsbenchmarker"
-                        if container is not None:
-                            metric_example['query'] = metric_example['query'].replace('container_label_io_kubernetes_container_name="dbms"', 'container_label_io_kubernetes_container_name="{}"'.format(container))
-                            metric_example['query'] = metric_example['query'].replace('container_label_io_kubernetes_container_name!="dbms"', 'container_label_io_kubernetes_container_name!="{}"'.format(container))
-                            metric_example['query'] = metric_example['query'].replace('container="dbms"', 'container="{}"'.format(container))
-                            metric_example['query'] = metric_example['query'].replace('container!="dbms"', 'container!="{}"'.format(container))
-                        print("{:30s}: example metric {}".format(connection, metric_example))
-                        cmd['fetch_benchmarker_metrics'] = 'python metrics.py -r /results/ -db -ct benchmarker -cn dbmsbenchmarker -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, connection+'.config', '/results/'+self.code, self.code, start_time, end_time)
-                        #cmd['fetch_loading_metrics'] = 'python metrics.py -r /results/ -db -ct loading -c {} -cf {} -f {} -e {} -ts {} -te {}'.format(connection, c['name']+'.config', '/results/'+self.code, self.code, self.timeLoadingStart, self.timeLoadingEnd)
-                        _, stdout, _ = self.cluster.exec.execute_command_in_pod(command=cmd['fetch_benchmarker_metrics'], pod=pod_dashboard, container="dashboard")
-                        self.cluster.logger.debug(stdout)
-                        self.cluster.logger.debug(stderr)
-                        # upload connections infos again, metrics has overwritten it
-                        filename = 'connections.config'
-                        cmd['upload_connection_file'] = 'cp {from_file} {to} -c dashboard'.format(to=pod_dashboard+':/results/'+str(self.code)+'/'+filename, from_file=self.path+"/"+filename)
-                        stdout = self.cluster.exec.kubectl(cmd['upload_connection_file'])
-                        self.cluster.logger.debug(stdout)
-                        """
-        if self.benchmarks:
-            try:
-                benchmark_run = int(jobname.split("-")[-1])
-                evaluator = self.benchmarks[benchmark_run - 1].evaluator
-            except (IndexError, ValueError):
-                evaluator = self.evaluator
-        else:
-            evaluator = self.evaluator
+        evaluator = self._evaluator_of_job(jobname)
         # the evaluator keeps counters; parsing is CPU-bound and gains nothing from threads
         with self.result_files_lock():
             evaluator.end_benchmarking(jobname)
+
+    def _evaluator_of_job(self, jobname: str):
+        """Return the evaluator of a benchmarker job: of its benchmark in the round (last part of the name), else the experiment's.
+
+        :param jobname: Name of the job.
+        :return: The evaluator.
+        """
+        if self.benchmarks:
+            try:
+                benchmark_run = int(jobname.split("-")[-1])
+                return self.benchmarks[benchmark_run - 1].evaluator
+            except (IndexError, ValueError):
+                return self.evaluator
+        return self.evaluator
+
+    def _store_benchmarker_times(self, jobname: str, config, labels: dict, upload, fetch) -> bool:
+        """Store the times of a benchmarker job's pods in the connection files and fetch the metrics of the job.
+
+        :param jobname: Name of the job.
+        :param config: The configuration, or None.
+        :param labels: Labels of the job (``start_time``, ``connection``).
+        :param upload: Uploads a file of the result folder to the dashboard pod.
+        :param fetch: Fetches (or queues) the metrics of a component.
+        :return: False if the job has no start and end times (recorded as a failed test).
+        :rtype: bool
+        """
+        # get pairs (start,end) of benchmarking pods
+        timing_benchmarker = self.get_job_timing_benchmarking(jobname)
+        if not timing_benchmarker:
+            print(f"{jobname:30s}: no timing data found for job {jobname}")
+            self._record_runtime_failure(f"Start and end times of job {jobname}")
+            return False
+        # Unzip the pairs into two separate lists: firsts and seconds
+        firsts, seconds = zip(*timing_benchmarker)
+        # Find the minimum of the first entries and the maximum of the second entries
+        start_time = min(firsts)
+        end_time = max(seconds)
+        if config is not None:
+            config.benchmarking_timespans = {}
+            config.benchmarking_timespans['benchmarker'] = timing_benchmarker
+        start_time_job = int(labels['start_time'])
+        connection = labels['connection']
+        if config is not None:
+            self._write_individual_timespans(config, connection, upload)
+        time_now = str(datetime.now())
+        end_time_job = int(datetime.timestamp(datetime.strptime(time_now,'%Y-%m-%d %H:%M:%S.%f')))
+        print(f"{connection:30s}: showing benchmarker times")
+        print(f"{connection:30s}: benchmarker timespan job from {start_time_job} to {end_time_job}")
+        print(f"{connection:30s}: benchmarker timespan pods from {start_time} to {end_time}")
+        print(f"{connection:30s}: benchmarker timespan (start to end single container [s]) = {end_time-start_time}")
+        print(f"{connection:30s}: benchmarker times (start/end per pod and container) = {timing_benchmarker}")
+        self.cluster.logger.debug("BENCHMARKING LABELS")
+        self.cluster.logger.debug("connection: "+str(connection))
+        self.cluster.logger.debug("start_time: "+str(start_time))
+        self.cluster.logger.debug("end_time: "+str(end_time))
+        self.cluster.logger.debug("duration: "+str(end_time-start_time))
+        # copy config to pod - dashboard
+        pods = self.cluster.api.get_pods(component='dashboard')
+        if len(pods) > 0:
+            pod_dashboard = pods[0]
+            # store benchmarker times in config and upload it to cluster again
+            if config is not None and config.benchmark is not None:
+                self._write_connections_timespans(config, connection, upload)
+            # get monitoring for benchmarking
+            if self.monitoring_active:
+                window = dict(connection=connection, connection_file=connection+'.config', experiment=self.code,
+                              time_start=start_time, time_end=end_time, pod_dashboard=pod_dashboard)
+                self._fetch_benchmarking_metrics(config, connection, window, fetch)
+        return True
+
+    def _write_individual_timespans(self, config, connection: str, upload) -> None:
+        """Write the benchmarking timespans into the connection's own config file and upload it.
+
+        Persisted at once, whether or not there is a dashboard pod, so the
+        timing survives a later overwrite of the combined ``connections.config``
+        (e.g. by dbmsbenchmarker's benchmark.py expansion). The upload keeps
+        :meth:`evaluate_results`' download from overwriting it with the pod's
+        copy written at job submission.
+
+        :param config: The configuration, with ``benchmarking_timespans``.
+        :param connection: Name of the connection.
+        :param upload: Uploads a file of the result folder to the dashboard pod.
+        """
+        individual_config_path = self.path + "/" + connection + ".config"
+        if not os.path.exists(individual_config_path):
+            print(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
+            return
+        try:
+            with open(individual_config_path, 'r') as f:
+                individual_conns = ast.literal_eval(f.read())
+            for ki, ci in enumerate(individual_conns):
+                if ci['name'] == connection:
+                    individual_conns[ki]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
+                    break
+            with open(individual_config_path, 'w') as f:
+                f.write(str(individual_conns))
+            print(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
+            upload(connection + '.config')
+        except Exception as exc:
+            print(f"{connection:30s}: WARNING - could not update {individual_config_path}: {exc}")
+
+    def _write_connections_timespans(self, config, connection: str, upload) -> None:
+        """Write the benchmarking timespans of a connection into ``connections.config`` and upload it.
+
+        :param config: The configuration, with ``benchmark`` and ``benchmarking_timespans``.
+        :param connection: Name of the connection.
+        :param upload: Uploads a file of the result folder to the dashboard pod.
+        """
+        filename = 'connections.config'
+        connectionfile = self.path+"/"+filename
+        # jobs of other configurations may end at the same time (see parallel_steps)
+        with self.result_files_lock():
+            config.benchmark.getConnectionsFromFile(filename=connectionfile)
+            for k,c in enumerate(config.benchmark.connections):
+                if c['name'] == connection:
+                    config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
+                    print("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
+                    break
+            with open(connectionfile, 'w') as f:
+                f.write(str(config.benchmark.connections))
+        # upload connections infos with benchmarking times
+        stdout = upload(filename)
+        self.cluster.logger.debug(stdout)
+
+    def _fetch_benchmarking_metrics(self, config, connection: str, window: dict, fetch) -> None:
+        """Fetch the metrics of the benchmarking phase: SUT, further deployments, StatefulSets, benchmarker.
+
+        The benchmarker is not part of the SUT: only ``-mc`` fetches it.
+
+        :param config: The configuration.
+        :param connection: Name of the connection.
+        :param window: ``connection``, ``connection_file``, ``experiment``,
+            ``time_start``, ``time_end`` and ``pod_dashboard`` of the fetches.
+        :param fetch: Fetches (or queues) the metrics of a component.
+        """
+        if 'deployment' in config.deployment_infos:
+            for name, deployment in config.deployment_infos['deployment'].items():
+                print(f"{connection:30s}: needs monitoring (common metrics) for deployment {name}")
+                if name=='sut' and config.monitoring_sut:
+                    print(f"{connection:30s}: collecting execution metrics of SUT at connection {connection}")
+                    fetch(title="Benchmarking phase: SUT deployment", container="dbms", component=name,
+                          component_type="benchmarking", metrics_type="metrics", **window)
+                elif name!='sut':
+                    print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
+                    fetch(title=f"Benchmarking phase: component {name}", container=deployment['containers'][0],
+                          component=name, component_type=f"{name}benchmarking", metrics_type="metrics", **window)
+        if 'statefulset' in config.deployment_infos:
+            for name in config.deployment_infos['statefulset']:
+                print(f"{connection:30s}: needs monitoring (custom metrics) for stateful set {name}")
+                print(f"{connection:30s}: collecting execution metrics of {name} at connection {connection}")
+                fetch(title=f"Benchmarking phase: component {name}", container="dbms", component=name,
+                      component_type=f"{name}benchmarking", metrics_type=f"metrics_{name}", **window)
+        if self.cluster.monitor_cluster_active:
+            print(f"{connection:30s}: collecting metrics of benchmarker at connection {connection}")
+            fetch(title="Benchmarking phase: component benchmarker", container="dbmsbenchmarker",
+                  component="benchmarker", component_type="benchmarker", metrics_type="metrics", **window)
 
     def end_loading(self,
                     jobname: str) -> None:
