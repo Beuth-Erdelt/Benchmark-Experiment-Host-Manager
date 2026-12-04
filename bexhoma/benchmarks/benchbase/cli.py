@@ -79,7 +79,56 @@ def target_per_pod(target, pods):
         return 0
     return max(1, int(target/pods))
 
-def main() -> None:  # noqa: C901 - existing, not split yet (#1014)
+def _check_loading_threads(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Refuse ``-nlt`` values that are not integers of at least 0, or that do not split over ``-nlp``.
+
+    :param parser: The parser, to report the error.
+    :param args: The parsed arguments.
+    """
+    loading_values = [value for value in str(args.num_loading_threads).split(',') if value]
+    if not all(value.isdigit() for value in loading_values):
+        parser.error(f"-nlt {args.num_loading_threads} must be comma-separated integers of at least 0 "
+                     f"(0 = one loader thread per processor)")
+    # the loading split only for thread counts of 1 or more (0 = one per processor)
+    if all(int(value) > 0 for value in loading_values):
+        reason = threads_per_pod_error(args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp')
+        if reason:
+            parser.error(reason)
+
+
+def _add_rounds(config, benchmarking_parameters: dict, tenant_benchmarking: dict, target_base: int,
+                target_factors: list, threads: list, pods: list, list_clients: list) -> None:
+    """Add one benchmark round per target factor, thread count, pod count and client count.
+
+    :param config: The configuration.
+    :param benchmarking_parameters: Benchmarking parameters of the DBMS entry.
+    :param tenant_benchmarking: Benchmarking parameters of the tenant.
+    :param target_base: Base ops-per-second target (``-xtb``).
+    :param target_factors: Multipliers of the target (``-xnbf``).
+    :param threads: Benchmarking threads in all (``-nbt``).
+    :param pods: Benchmarking pods (``-nbp``).
+    :param list_clients: Client counts (``-ne``).
+    """
+    executor_list = []
+    for factor_benchmarking in target_factors:
+        benchmarking_target = target_base*factor_benchmarking
+        for benchmarking_threads in threads:
+            for benchmarking_pods in pods:
+                for num_executor in list_clients:
+                    benchmarking_pods_scaled = num_executor*benchmarking_pods
+                    benchmarking_threads_per_pod = int(benchmarking_threads/benchmarking_pods)
+                    benchmarking_target_per_pod = target_per_pod(benchmarking_target, benchmarking_pods)
+                    executor_list.append(benchmarking_pods_scaled)
+                    config.add_benchmarking_parameters(
+                        **benchmarking_parameters,
+                        BENCHBASE_TARGET = benchmarking_target_per_pod,
+                        BENCHBASE_TERMINALS = benchmarking_threads_per_pod,
+                        **tenant_benchmarking,
+                        )
+    config.add_benchmark_list(executor_list)
+
+
+def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
     description = """Run Benchbase benchmarks (TPC-C, YCSB, Twitter, CH-Benchmark) against a DBMS in Kubernetes.
     Controls loading concurrency, benchmarking throughput targets, optional connection pooling, and resource allocation.
@@ -110,15 +159,7 @@ def main() -> None:  # noqa: C901 - existing, not split yet (#1014)
     reason = argument_error('benchbase', args)
     if reason:
         parser.error(reason)
-    loading_values = [value for value in str(args.num_loading_threads).split(',') if value]
-    if not all(value.isdigit() for value in loading_values):
-        parser.error(f"-nlt {args.num_loading_threads} must be comma-separated integers of at least 0 "
-                     f"(0 = one loader thread per processor)")
-    # the loading split only for thread counts of 1 or more (0 = one per processor)
-    if all(int(value) > 0 for value in loading_values):
-        reason = threads_per_pod_error(args.num_loading_threads, args.num_loading_pods, '-nlt', '-nlp')
-        if reason:
-            parser.error(reason)
+    _check_loading_threads(parser, args)
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
     if args.debug:
@@ -270,23 +311,9 @@ def main() -> None:  # noqa: C901 - existing, not split yet (#1014)
                             config.set_experiment(**tenants['experiment'])
                         benchmarking_parameters = entry_parameters(
                             cluster.dockers, docker, 'benchbase', 'benchmarking_parameters', args, context)
-                        executor_list = []
-                        for factor_benchmarking in num_benchmarking_target_factors:
-                            benchmarking_target = target_base*factor_benchmarking
-                            for benchmarking_threads in num_benchmarking_threads:
-                                for benchmarking_pods in num_benchmarking_pods:
-                                    for num_executor in list_clients:
-                                        benchmarking_pods_scaled = num_executor*benchmarking_pods
-                                        benchmarking_threads_per_pod = int(benchmarking_threads/benchmarking_pods)
-                                        benchmarking_target_per_pod = target_per_pod(benchmarking_target, benchmarking_pods)
-                                        executor_list.append(benchmarking_pods_scaled)
-                                        config.add_benchmarking_parameters(
-                                            **benchmarking_parameters,
-                                            BENCHBASE_TARGET = benchmarking_target_per_pod,
-                                            BENCHBASE_TERMINALS = benchmarking_threads_per_pod,
-                                            **tenants.get('benchmarking', {}),
-                                            )
-                        config.add_benchmark_list(executor_list)
+                        _add_rounds(config, benchmarking_parameters, tenants.get('benchmarking', {}), target_base,
+                                    num_benchmarking_target_factors, num_benchmarking_threads,
+                                    num_benchmarking_pods, list_clients)
     ##############
     ### wait for necessary nodegroups to have planned size
     ##############
