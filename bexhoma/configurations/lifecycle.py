@@ -372,7 +372,7 @@ class LifecycleManager:
                 return name
         return ""
 
-    def start_monitoring(  # noqa: C901 - existing, not split yet (#1014)
+    def start_monitoring(
         self,
         app: str = '',
         component: str = 'monitoring',
@@ -417,54 +417,124 @@ class LifecycleManager:
             print(f"{configuration:30s}: cannot rely on preinstalled monitoring")
         print(f"{configuration:30s}: starts monitoring with prometheus pod")
         deployment_experiment = cfg.experiment.path + f'/{name}.yml'
+        prometheus_config = self._prometheus_config(configuration, name_sut, name_monitor_application)
+        labels = {
+            'app': app,
+            'component': component,
+            'configuration': configuration,
+            'dbms': cfg.docker,
+            'experiment': experiment,
+            'volume': cfg.volume,
+        }
         with open(cfg.experiment.cluster.yamlfolder + deployment_template) as stream:
             try:
-                result = yaml.safe_load_all(stream)
-                result = [data for data in result]
+                result = [data for data in yaml.safe_load_all(stream)]
                 for dep in result:
-                    if dep['kind'] == 'Service':
-                        dep['metadata']['name'] = name
-                        dep['metadata']['labels']['app'] = app
-                        dep['metadata']['labels']['component'] = component
-                        dep['metadata']['labels']['configuration'] = configuration
-                        dep['metadata']['labels']['dbms'] = cfg.docker
-                        dep['metadata']['labels']['experiment'] = experiment
-                        dep['metadata']['labels']['volume'] = cfg.volume
-                        dep['spec']['selector'] = dep['metadata']['labels'].copy()
-                    if dep['kind'] == 'Deployment':
-                        dep['metadata']['name'] = name
-                        dep['metadata']['labels']['app'] = app
-                        dep['metadata']['labels']['component'] = component
-                        dep['metadata']['labels']['configuration'] = configuration
-                        dep['metadata']['labels']['dbms'] = cfg.docker
-                        dep['metadata']['labels']['experiment'] = str(experiment)
-                        dep['metadata']['labels']['volume'] = cfg.volume
-                        dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
-                        dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
-                        envs = dep['spec']['template']['spec']['containers'][0]['env']
-                        prometheus_config = """global:
+                    self._patch_monitoring_doc(dep, name, labels, configuration, name_sut, prometheus_config)
+            except yaml.YAMLError as exc:
+                print(exc)
+        with open(deployment_experiment, "w+") as stream:
+            try:
+                stream.write(yaml.dump_all(result))
+            except yaml.YAMLError as exc:
+                print(exc)
+        cfg.logger.debug("Deploy " + deployment_template)
+        cfg.experiment.cluster.create_object_from_file(deployment_experiment)
+
+    def _patch_monitoring_doc(self, dep: dict, name: str, labels: dict, configuration: str, name_sut: str,
+                              prometheus_config: str) -> None:
+        """Name and label a document of the Prometheus template; the Deployment also gets its env and node.
+
+        :param dep: A document of the template.
+        :param name: Name of the monitoring component.
+        :param labels: Labels of the monitoring component.
+        :param configuration: DBMS configuration name.
+        :param name_sut: Name of the SUT service.
+        :param prometheus_config: Prometheus configuration (``BEXHOMA_WORKERS``).
+        """
+        cfg = self._config
+        if dep['kind'] == 'Service':
+            dep['metadata']['name'] = name
+            dep['metadata']['labels'].update(labels)
+            dep['spec']['selector'] = dep['metadata']['labels'].copy()
+        if dep['kind'] != 'Deployment':
+            return
+        dep['metadata']['name'] = name
+        dep['metadata']['labels'].update({**labels, 'experiment': str(labels['experiment'])})
+        dep['spec']['template']['metadata']['labels'] = dep['metadata']['labels'].copy()
+        dep['spec']['selector']['matchLabels'] = dep['metadata']['labels'].copy()
+        values = {'BEXHOMA_SERVICE': name_sut, 'DBMSBENCHMARKER_CONFIGURATION': configuration,
+                  'BEXHOMA_WORKERS': prometheus_config}
+        for env_item in dep['spec']['template']['spec']['containers'][0]['env']:
+            if env_item['name'] in values:
+                env_item['value'] = values[env_item['name']]
+            cfg.logger.debug(f'LifecycleManager.start_monitoring({str(env_item)})')
+        if 'monitoring' in cfg.nodes:
+            pod_spec = dep['spec']['template']['spec']
+            if pod_spec.get('nodeSelector') is None:
+                pod_spec['nodeSelector'] = dict()
+            pod_spec['nodeSelector']['type'] = cfg.nodes['monitoring']
+
+    def _prometheus_config(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+        """Return the Prometheus configuration of the monitoring: the application exporters and cAdvisor.
+
+        :param configuration: DBMS configuration name.
+        :param name_sut: Name of the SUT service.
+        :param name_monitor_application: Name of the component the application exporter runs in.
+        :return: The configuration, ``scrape_configs: []`` when there is nothing to scrape.
+        :rtype: str
+        """
+        cfg = self._config
+        prometheus_config = """global:
   scrape_interval: 15s
 
 scrape_configs:"""
-                        if cfg.monitor_app_active:
-                            if 'monitor' in cfg.dockertemplate:
-                                for monitor_component, application_monitoring in cfg.dockertemplate['monitor'].items():
-                                    print(f"{configuration:30s}: need application monitoring for {monitor_component}")
-                                    if ('discovery' in application_monitoring
-                                            and application_monitoring['discovery']
-                                            and 'discovery_config' in application_monitoring
-                                            and len(application_monitoring['discovery_config']) > 0):
-                                        prometheus_config += application_monitoring[
-                                            'discovery_config'].format(
-                                            namespace=cfg.experiment.namespace,
-                                            master=name_sut,
-                                            prometheus_interval=cfg.prometheus_interval,
-                                            prometheus_timeout=cfg.prometheus_timeout)
-                                    elif ('blackbox' in application_monitoring
-                                          and application_monitoring['blackbox']):
-                                        app_monitor_targets = blackbox_targets(
-                                            application_monitoring, cfg.tenant_per, cfg.num_tenants)
-                                        prometheus_config += f"""
+        if cfg.monitor_app_active and 'monitor' in cfg.dockertemplate:
+            prometheus_config += self._app_scrape_configs(configuration, name_sut, name_monitor_application)
+        if not cfg.experiment.cluster.components.monitor_cluster_exists:
+            # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
+            endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
+                service_name="bexhoma-service-monitoring-default")
+            for endpoint in endpoints_cluster:
+                print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
+                prometheus_config += f"""
+  - job_name: 'monitor-cadvisor-{endpoint}'
+    scrape_interval: {cfg.prometheus_interval}
+    scrape_timeout: {cfg.prometheus_timeout}
+    static_configs:
+      - targets: ['{endpoint}:9300']"""
+        if prometheus_config.endswith('scrape_configs:'):
+            prometheus_config += ' []'
+        return prometheus_config
+
+    def _app_scrape_configs(self, configuration: str, name_sut: str, name_monitor_application: str) -> str:
+        """Return the scrape jobs of the application exporters (``monitor`` of the DBMS, ``-ma``).
+
+        :param configuration: DBMS configuration name.
+        :param name_sut: Name of the SUT service.
+        :param name_monitor_application: Name of the component the application exporter runs in.
+        :return: The scrape jobs, each starting with a newline.
+        :rtype: str
+        """
+        cfg = self._config
+        prometheus_config = ''
+        for monitor_component, application_monitoring in cfg.dockertemplate['monitor'].items():
+            print(f"{configuration:30s}: need application monitoring for {monitor_component}")
+            if ('discovery' in application_monitoring
+                    and application_monitoring['discovery']
+                    and 'discovery_config' in application_monitoring
+                    and len(application_monitoring['discovery_config']) > 0):
+                prometheus_config += application_monitoring[
+                    'discovery_config'].format(
+                    namespace=cfg.experiment.namespace,
+                    master=name_sut,
+                    prometheus_interval=cfg.prometheus_interval,
+                    prometheus_timeout=cfg.prometheus_timeout)
+            elif ('blackbox' in application_monitoring
+                  and application_monitoring['blackbox']):
+                app_monitor_targets = blackbox_targets(
+                    application_monitoring, cfg.tenant_per, cfg.num_tenants)
+                prometheus_config += f"""
   - job_name: 'monitor-app'
     scrape_interval: {cfg.prometheus_interval}
     scrape_timeout: {cfg.prometheus_timeout}
@@ -480,19 +550,19 @@ scrape_configs:"""
         target_label: instance
       - target_label: __address__
         replacement: {name_monitor_application}:9500"""
-                                    elif ('headless' in application_monitoring
-                                          and application_monitoring['headless']):
-                                        for endpoint in cfg.get_worker_endpoints():
-                                            print(f"{configuration:30s}: found worker endpoint for application monitoring {endpoint} (added to Prometheus)")
-                                            prometheus_config += f"""
+            elif ('headless' in application_monitoring
+                  and application_monitoring['headless']):
+                for endpoint in cfg.get_worker_endpoints():
+                    print(f"{configuration:30s}: found worker endpoint for application monitoring {endpoint} (added to Prometheus)")
+                    prometheus_config += f"""
   - job_name: 'monitor-app-{endpoint}'
     scrape_interval: {cfg.prometheus_interval}
     scrape_timeout: {cfg.prometheus_timeout}
     metrics_path: /_status/vars
     static_configs:
       - targets: ['{endpoint}:8080']"""
-                                    else:
-                                        prometheus_config += """
+            else:
+                prometheus_config += """
   - job_name: 'monitor-app'
     scrape_interval: {prometheus_interval}
     scrape_timeout: {prometheus_timeout}
@@ -501,47 +571,11 @@ scrape_configs:"""
           - {master}:9500
         labels:
           app: {app_label}""".format(
-                                            master=name_sut,
-                                            app_label=cfg.docker.lower() + '-app',
-                                            prometheus_interval=cfg.prometheus_interval,
-                                            prometheus_timeout=cfg.prometheus_timeout)
-                        if not cfg.experiment.cluster.components.monitor_cluster_exists:
-                            # no preinstalled Prometheus: scrape the cAdvisor daemonset bexhoma deployed
-                            endpoints_cluster = cfg.experiment.cluster.api.get_service_endpoints(
-                                service_name="bexhoma-service-monitoring-default")
-                            for endpoint in endpoints_cluster:
-                                print(f"{configuration:30s}: found monitoring endpoint (cAdvisor) for monitoring {endpoint} (added to Prometheus) of daemonset")
-                                prometheus_config += f"""
-  - job_name: 'monitor-cadvisor-{endpoint}'
-    scrape_interval: {cfg.prometheus_interval}
-    scrape_timeout: {cfg.prometheus_timeout}
-    static_configs:
-      - targets: ['{endpoint}:9300']"""
-                        if prometheus_config.endswith('scrape_configs:'):
-                            prometheus_config += ' []'
-                        for env_idx, env_item in enumerate(envs):
-                            if env_item['name'] == 'BEXHOMA_SERVICE':
-                                dep['spec']['template']['spec']['containers'][0]['env'][env_idx]['value'] = name_sut
-                            if env_item['name'] == 'DBMSBENCHMARKER_CONFIGURATION':
-                                dep['spec']['template']['spec']['containers'][0]['env'][env_idx]['value'] = configuration
-                            if env_item['name'] == 'BEXHOMA_WORKERS':
-                                dep['spec']['template']['spec']['containers'][0]['env'][env_idx]['value'] = prometheus_config
-                            cfg.logger.debug(f'LifecycleManager.start_monitoring({str(env_item)})')
-                        if 'monitoring' in cfg.nodes:
-                            if 'nodeSelector' not in dep['spec']['template']['spec']:
-                                dep['spec']['template']['spec']['nodeSelector'] = dict()
-                            if dep['spec']['template']['spec']['nodeSelector'] is None:
-                                dep['spec']['template']['spec']['nodeSelector'] = dict()
-                            dep['spec']['template']['spec']['nodeSelector']['type'] = cfg.nodes['monitoring']
-            except yaml.YAMLError as exc:
-                print(exc)
-        with open(deployment_experiment, "w+") as stream:
-            try:
-                stream.write(yaml.dump_all(result))
-            except yaml.YAMLError as exc:
-                print(exc)
-        cfg.logger.debug("Deploy " + deployment_template)
-        cfg.experiment.cluster.create_object_from_file(deployment_experiment)
+                    master=name_sut,
+                    app_label=cfg.docker.lower() + '-app',
+                    prometheus_interval=cfg.prometheus_interval,
+                    prometheus_timeout=cfg.prometheus_timeout)
+        return prometheus_config
 
     def stop_monitoring(
         self,
