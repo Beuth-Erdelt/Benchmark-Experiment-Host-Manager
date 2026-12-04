@@ -172,6 +172,7 @@ function Build-AndPush-Clickbench {
     _BgDockerJob "bexhoma/loader_clickbench_clickhouse:$Version"   "images/clickbench"           "loader_clickbench_clickhouse"   $Version "loader_clickhouse/Dockerfile"
     _BgDockerJob "bexhoma/loader_clickbench_monetdb:$Version"      "images/clickbench"           "loader_clickbench_monetdb"      $Version "loader_monetdb/Dockerfile"
     _BgDockerJob "bexhoma/loader_clickbench_mariadb:$Version"      "images/clickbench"           "loader_clickbench_mariadb"      $Version "loader_mariadb/Dockerfile"
+    _BgDockerJob "bexhoma/loader_clickbench_starrocks:$Version"    "images/clickbench"           "loader_clickbench_starrocks"    $Version "loader_starrocks/Dockerfile"
 }
 
 function Build-AndPush-Tpch {

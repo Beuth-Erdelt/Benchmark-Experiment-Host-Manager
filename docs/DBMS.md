@@ -22,7 +22,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
 | Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`) | [Example-ClickHouse](Example-ClickHouse.md) |
-| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
@@ -648,8 +648,8 @@ See [Example: Benchmark ClickHouse](Example-ClickHouse.md#cluster) for deploymen
 
 ## StarRocks
 
-`StarRocks` is the configuration key for StarRocks, a vectorized MPP column store for analytical workloads (TPC-H, TPC-DS, SSB), Apache 2.0, as a single node: the all-in-one image runs one frontend (SQL, catalog) and one backend (storage, execution).
-Queries run over JDBC (MySQL protocol), loaders send Stream Load (HTTP) per file; application metrics come from the Prometheus endpoints of frontend and backend.
+`StarRocks` is the configuration key for StarRocks, a vectorized MPP column store for analytical workloads (TPC-H, TPC-DS, SSB, ClickBench), Apache 2.0, as a single node: the all-in-one image runs one frontend (SQL, catalog) and one backend (storage, execution).
+Queries run over JDBC (MySQL protocol), loaders send Stream Load (HTTP) per file (ClickBench: per batch of rows, `-xbatch`); application metrics come from the Prometheus endpoints of frontend and backend.
 
 ```bash
 bexhoma tpch -dbms StarRocks -sf 1 run

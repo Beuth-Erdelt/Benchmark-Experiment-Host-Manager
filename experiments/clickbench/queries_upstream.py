@@ -3,8 +3,8 @@ The 43 queries of ClickBench and their dialect variants, as data for make_querie
 
 Source: ClickBench, https://github.com/ClickHouse/ClickBench, commit
 44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43 (2026-11-30), files postgresql/queries.sql,
-mariadb-columnstore/queries.sql and cedardb/queries.sql, by the ClickHouse team and the
-contributors of ClickBench, licensed under CC BY-NC-SA 4.0.
+mariadb-columnstore/queries.sql, cedardb/queries.sql and starrocks/queries.sql, by the
+ClickHouse team and the contributors of ClickBench, licensed under CC BY-NC-SA 4.0.
 
 Changes: Python strings instead of SQL files; query 30 (90 sums of ResolutionWidth) is written
 as an expression that yields the upstream text; variants keyed by the query number of
@@ -68,11 +68,14 @@ QUERIES = [
 ]
 
 #: Dialect variants (key = ``dialect`` of the DBMS in cluster.config), by 1-based query number:
-#: upstream mariadb-columnstore/queries.sql (MySQL) and cedardb/queries.sql (CedarDB).
+#: upstream mariadb-columnstore/queries.sql (MySQL), cedardb/queries.sql (CedarDB) and
+#: starrocks/queries.sql (StarRocks; picked by the connection name starrocks-..., the dialect is PostgreSQL).
 VARIANTS = {
     29: {
         'MySQL': "SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(REPLACE(Referer, '://www.', '://'), '://', -1), '/', 1) AS k, AVG(length(Referer)) AS l, COUNT(*) AS c, MIN(Referer) FROM hits WHERE Referer <> '' GROUP BY k HAVING COUNT(*) > 100000 ORDER BY l DESC LIMIT 25;",
         'CedarDB': "SELECT REGEXP_REPLACE(Referer, '^https?://(?:www\\.)?([^/]+)/.*$', '\\1') AS k, AVG(octet_length(Referer)) AS l, COUNT(*) AS c, MIN(Referer) FROM hits WHERE Referer <> '' GROUP BY k HAVING COUNT(*) > 100000 ORDER BY l DESC LIMIT 25;",
+        # StarRocks reads backslash escapes in string literals: '\\1' is the backreference \1
+        'StarRocks': "SELECT REGEXP_REPLACE(Referer, '^https?://(?:www\\.)?([^/]+)/.*$', '\\\\1') AS k, AVG(length(Referer)) AS l, COUNT(*) AS c, MIN(Referer) FROM hits WHERE Referer <> '' GROUP BY k HAVING COUNT(*) > 100000 ORDER BY l DESC LIMIT 25;",
     },
     28: {
         'CedarDB': "SELECT CounterID, AVG(octet_length(URL)) AS l, COUNT(*) AS c FROM hits WHERE URL <> '' GROUP BY CounterID HAVING COUNT(*) > 100000 ORDER BY l DESC LIMIT 25;",
