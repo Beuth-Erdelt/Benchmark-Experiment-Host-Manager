@@ -46,6 +46,7 @@ from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, OrderedUpload, run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
+from bexhoma.cluster.archive import log_file_paths
 from bexhoma.configurations.manifest import JobSpec
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
@@ -3728,9 +3729,13 @@ class ExperimentBase():
         """
         number = config.num_experiment_to_apply_done+1
         pod_restarts: dict[str, dict] = {}
+        # log files the DBMS writes in its container ('logfile' in cluster.config)
+        log_files = log_file_paths((getattr(config, 'dockertemplate', None) or {}).get('logfile'))
         for pod, info in self._sut_pods_with_containers(config):
             for container in info.get('containers', []) + info.get('init_containers', []):
                 self.cluster.archive.store_pod_log(pod, container, number=number)
+            if log_files and 'dbms' in info.get('containers', []):
+                self.cluster.archive.store_pod_log_files(pod, 'dbms', log_files, number=number)
             # one read of the restart counts for the previous logs, the summary and the snapshot
             # None (unknown) is kept as unknown: "" and {} in the summary and snapshot
             per_container = self.cluster.api.get_pod_restart_counts(pod) or {}

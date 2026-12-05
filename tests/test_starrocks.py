@@ -74,11 +74,10 @@ class StarRocksTemplateTest(unittest.TestCase):
         self.assertEqual(self.dbms['image'], 'starrocks/allin1-ubuntu:' + self.docker['template']['version'])
 
     def test_nothing_hides_the_installation(self):
-        """The image is installed in /data/deploy: bexhoma-data is mounted at /bexhoma-data, the FE's log copied there."""
+        """The image is installed in /data/deploy: bexhoma-data is mounted at /bexhoma-data."""
         mounts = {m['mountPath']: m['name'] for m in self.dbms['volumeMounts']}
         self.assertNotIn('/data', mounts)
         self.assertEqual(mounts['/bexhoma-data'], 'benchmark-data-volume')
-        self.assertEqual(self.docker['logfile'], '/data/deploy/starrocks/fe/log/fe.log')
 
     def test_tablets_and_catalog_share_the_volume(self):
         mounts = self.dbms['volumeMounts']

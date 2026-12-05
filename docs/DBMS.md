@@ -58,7 +58,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `template.JDBC.database` | no | Default database name (substituted into `{database}` in `loadData` and the JDBC URL; overridden per tenant in multi-tenant mode) |
 | `template.JDBC.schema` | no | Default schema name (substituted into `{schema}`; overridden per tenant) |
 | `template.init_SQL` | no | SQL statement executed after connection is established (e.g., `SET optimizer_switch = ...`) |
-| `logfile` | no | Path inside the container to the DBMS's log file; after loading, bexhoma copies it to `/bexhoma-data/<code>/<configuration>.log`, on the shared volume `bexhoma-data` when the SUT mounts it (benchmarks with generated raw data) |
+| `logfile` | no | Path, or list of paths, of log files the DBMS writes inside its container (`dbms`). At the end of every experiment run, bexhoma stores each of them in the result folder as `<pod>.dbms.logfile.<name>`, next to the stdout log `<pod>.dbms.log`; a path missing in the container is reported and skipped |
 | `datadir` | no | Path inside the container to the DBMS data directory; bexhoma measures its size after loading |
 | `attachWorker` | no | Command run on the coordinator to register a new worker node (used for distributed DBMS like Citus, CockroachDB) |
 | `worker_port` | no | Internal port of the worker/coordinator headless service, appended to every host of the worker lists (used for TiDB, and for Citus' `BEXHOMA_URL_LIST`: a multi-host JDBC URL needs the port on every host) |
