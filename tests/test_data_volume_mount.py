@@ -10,14 +10,18 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import contextlib
 import glob
+import io
 import os
 import re
+import types
 import unittest
 
 import yaml
 
 from bexhoma.cluster.components import DATA_VOLUME_PATH
+from bexhoma.configurations.loading import LoadingCoordinator
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -95,6 +99,30 @@ class DataVolumeMountTest(unittest.TestCase):
                         if pattern.search(line):
                             found.append(f"{os.path.relpath(path, _REPO)}:{number}")
         self.assertEqual(found, [])
+
+
+class CopyLogTest(unittest.TestCase):
+    """The DBMS log is copied into the experiment's folder on the shared volume."""
+
+    def _copy_log(self, logfile):
+        commands = []
+        api = types.SimpleNamespace(get_pods=lambda **kwargs: ['pod-sut'])
+        cfg = types.SimpleNamespace(
+            experiment=types.SimpleNamespace(cluster=types.SimpleNamespace(api=api)),
+            configuration='PostgreSQL-1', code='1234', dockertemplate={'logfile': logfile},
+            execute_command_in_pod_sut=lambda command: commands.append(command))
+        with contextlib.redirect_stdout(io.StringIO()):
+            LoadingCoordinator(cfg).copy_log()
+        self.assertEqual(cfg.pod_sut, 'pod-sut')
+        return commands
+
+    def test_copies_below_data_volume(self):
+        self.assertEqual(self._copy_log('/var/log/dbms.log'), [
+            'mkdir -p /bexhoma-data/1234',
+            'cp /var/log/dbms.log /bexhoma-data/1234/PostgreSQL-1.log'])
+
+    def test_no_logfile(self):
+        self.assertEqual(self._copy_log(''), [])
 
 
 if __name__ == '__main__':
