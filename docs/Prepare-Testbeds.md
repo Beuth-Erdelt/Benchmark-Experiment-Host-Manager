@@ -1577,7 +1577,6 @@ bexhoma tpch \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ms $BEXHOMA_MS \
@@ -2048,7 +2047,6 @@ bexhoma tpcds \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ms $BEXHOMA_MS \

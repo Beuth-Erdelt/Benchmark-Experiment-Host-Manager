@@ -3524,7 +3524,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \
@@ -3540,7 +3539,7 @@ bexhoma tpch \
   run &>$LOG_DIR/docs_tpch_postgresql_collector_tenants_schema.log
 ```
 
-Runs TPC-H with 2 tenants isolated by schema, each loaded by 1 of 2 parallel loader pods (`-nlp $BEXHOMA_NUM_TENANTS`), each benchmarked by 64 threads.
+Runs TPC-H with 2 tenants isolated by schema, each loaded by 1 of 2 parallel loader pods (`-nlp $BEXHOMA_NUM_TENANTS`), each benchmarked by 1 client (`-ne $BEXHOMA_NUM_TENANTS,$BEXHOMA_NUM_TENANTS`).
 
 The result looks something like
 
@@ -4027,7 +4026,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \
@@ -4525,7 +4523,6 @@ bexhoma tpch \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \

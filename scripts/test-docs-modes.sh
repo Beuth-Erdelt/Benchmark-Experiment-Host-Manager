@@ -337,7 +337,6 @@ kubectl delete all -l app=bexhoma,usecase=tpc-h
 # -nlp 1                        number of data loader pods
 # -nlt 1                        threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 64                       threads per benchmarking pod
 # -xii                          create indexes after data load
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
@@ -355,7 +354,6 @@ bexhoma tpch \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ms $BEXHOMA_MS \
@@ -431,7 +429,6 @@ kubectl delete all -l app=bexhoma,usecase=tpc-ds
 # -nlp 1                        number of data loader pods
 # -nlt 1                        threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 64                       threads per benchmarking pod
 # -xii                          create indexes after data load
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
@@ -449,7 +446,6 @@ bexhoma tpcds \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ms $BEXHOMA_MS \
