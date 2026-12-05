@@ -11,7 +11,7 @@
 # The image contains the repository configuration (packages-microsoft-prod, MIT) and the
 # open-source dependencies of the packages.
 #
-# The packages are cached on the data volume (MSSQL_TOOLS_CACHE, default /data/drivers),
+# The packages are cached on the data volume (MSSQL_TOOLS_CACHE, default /bexhoma-data/drivers),
 # so they are downloaded once per version; several pods starting at the same time each
 # download into their own folder and move it into place, the first wins. Without a
 # writable data volume they are downloaded into /tmp.

@@ -13,7 +13,7 @@ TPC-H is a decision-support benchmark consisting of 8 tables and 22 analytical q
 | SF30 | 30 GB |
 | SF100 | 100 GB |
 
-Data files reside at `/data/tpch/<SF>/` (e.g. `/data/tpch/SF10/lineitem.tbl`).
+Raw data kept by the generators (`-xrd`) resides on the shared volume `bexhoma-data` at `/bexhoma-data/tpch/SF<SF>/` (e.g. `/bexhoma-data/tpch/SF10/lineitem.tbl`); the loader pods send it to the DBMS.
 
 ### Table dependency order
 
@@ -38,10 +38,6 @@ FK dependency order (referenced before dependent):
 | `initconstraints-tpch.sql` | Add primary key and foreign key constraints |
 | `initindexes-tpch.sql` | Create secondary indexes on FK columns |
 | `initstatistics-tpch.sql` | Collect planner statistics; verify row counts |
-| `initdata-tpch-SF1.sql` | Load data at scale factor 1 |
-| `initdata-tpch-SF10.sql` | Load data at scale factor 10 |
-| `initdata-tpch-SF30.sql` | Load data at scale factor 30 |
-| `initdata-tpch-SF100.sql` | Load data at scale factor 100 |
 
 Files whose names contain `filled` are generated variants with Bexhoma placeholders already substituted; they are not edited directly.
 

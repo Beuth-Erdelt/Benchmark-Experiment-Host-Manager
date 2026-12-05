@@ -1087,16 +1087,16 @@ The data set is split into 8 parts, each of about 14G size.
 In total the data set has a size of 106G.
 
 ```bash
-14G     /data/tpch/SF100/8/8
-14G     /data/tpch/SF100/8/3
-14G     /data/tpch/SF100/8/2
-14G     /data/tpch/SF100/8/4
-14G     /data/tpch/SF100/8/1
-14G     /data/tpch/SF100/8/5
-14G     /data/tpch/SF100/8/7
-14G     /data/tpch/SF100/8/6
-106G    /data/tpch/SF100/8
-106G    /data/tpch/SF100
+14G     /bexhoma-data/tpch/SF100/8/8
+14G     /bexhoma-data/tpch/SF100/8/3
+14G     /bexhoma-data/tpch/SF100/8/2
+14G     /bexhoma-data/tpch/SF100/8/4
+14G     /bexhoma-data/tpch/SF100/8/1
+14G     /bexhoma-data/tpch/SF100/8/5
+14G     /bexhoma-data/tpch/SF100/8/7
+14G     /bexhoma-data/tpch/SF100/8/6
+106G    /bexhoma-data/tpch/SF100/8
+106G    /bexhoma-data/tpch/SF100
 ```
 
 ### Status Database and Benchmark

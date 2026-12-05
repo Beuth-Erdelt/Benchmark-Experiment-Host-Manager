@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Collect table statistics after data loading.
---          Run after initdata-tpch-SF*.sql (and optionally after initindexes).
+--          Run after the data is loaded (and optionally after initindexes).
 
 
 ANALYZE TABLE tpch.customer;

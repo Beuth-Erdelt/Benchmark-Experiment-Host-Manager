@@ -14,8 +14,8 @@ See [images/ssb/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-
    `bexhoma-loading-<CONNECTION>-<EXPERIMENT>-<EXPERIMENT_RUN>-<DATA_JOB>`. Exits with `exit 1`
    if the queue is empty rather than defaulting to a fixed child index.
 2. Write child index to `/tmp/ssb/BEXHOMA_CHILD` (the loader reads this file).
-3. Determine `destination_raw`: `/data/ssb/SF<SF>[/<N>/<child>]` (normal) or
-   `/data/ssb/SF<SF>/flat[/<N>/<child>]` (flat); `/tmp/ssb/...` if `STORE_RAW_DATA=0`.
+3. Determine `destination_raw`: `/bexhoma-data/ssb/SF<SF>[/<N>/<child>]` (normal) or
+   `/bexhoma-data/ssb/SF<SF>/flat[/<N>/<child>]` (flat); `/tmp/ssb/...` if `STORE_RAW_DATA=0`.
 4. If `BEXHOMA_SYNCH_GENERATE=1`: sync on `bexhoma-generator-podcount-job-<CONNECTION>-<EXPERIMENT>-<DATA_JOB>`.
    Before the check for existing data, so a pod that exits early still checks in.
 5. Exit early if the folder holds `.complete` and `STORE_RAW_DATA_RECREATE=0`. With recreate,
@@ -29,7 +29,7 @@ See [images/ssb/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-
    Emit `BEXHOMA_DURATION`, `BEXHOMA_START`, `BEXHOMA_END`.
 
 Several pods may generate the same folder at once: bexhoma starts one loading job per DBMS
-configuration, each with its own generator pods, and they share `/data`. The staging folder and
+configuration, each with its own generator pods, and they share `/bexhoma-data`. The staging folder and
 the move keep a loader from reading a half-written file, and no pod deletes files of another
 pod. dbgen is deterministic, so every copy is the same.
 
@@ -43,7 +43,7 @@ pod. dbgen is deterministic, so every copy is the same.
 
 ### Data storage
 
-* `STORE_RAW_DATA`: `1` = store under `/data/ssb/...` (shared volume, reused); `0` = under `/tmp/ssb/...`. Default: `0` (bexhoma sets `1`).
+* `STORE_RAW_DATA`: `1` = store under `/bexhoma-data/ssb/...` (shared volume, reused); `0` = under `/tmp/ssb/...`. Default: `0` (bexhoma sets `1`).
 * `STORE_RAW_DATA_RECREATE`: `1` = generate again even if the folder is complete. Default: `0`.
 
 ### Schema variant and flat generation

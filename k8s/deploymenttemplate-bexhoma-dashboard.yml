@@ -56,7 +56,7 @@ spec:
         - name: bexhoma-results
           mountPath: /results
         - name: benchmark-data-volume
-          mountPath: /data
+          mountPath: /bexhoma-data
       - name: jupyter
         image: bexhoma/evaluator_dbmsbenchmarker:BEXHOMA_PACKAGE_VERSION
         imagePullPolicy: Always

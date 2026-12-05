@@ -66,7 +66,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -rsr \
   -rss 50Gi \
@@ -324,7 +323,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -rsr \
   -rss 50Gi \
@@ -856,7 +854,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS_LOADER \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -rsr \
   -rss 50Gi \

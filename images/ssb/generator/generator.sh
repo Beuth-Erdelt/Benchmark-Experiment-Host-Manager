@@ -39,11 +39,11 @@ mkdir -p /tmp/ssb
 echo "$BEXHOMA_CHILD" > /tmp/ssb/BEXHOMA_CHILD
 
 ######################## Destination of raw data ########################
-# normal: /data/ssb/SF<SF>[/<N>/<child>]       lineorder chunk (+ dimensions in child 1)
-# flat:   /data/ssb/SF<SF>/flat[/<N>/<child>]  lineorder_flat chunk
+# normal: /bexhoma-data/ssb/SF<SF>[/<N>/<child>]       lineorder chunk (+ dimensions in child 1)
+# flat:   /bexhoma-data/ssb/SF<SF>/flat[/<N>/<child>]  lineorder_flat chunk
 if test $STORE_RAW_DATA -gt 0
 then
-	base_raw=/data/ssb/SF$SF
+	base_raw=/bexhoma-data/ssb/SF$SF
 else
 	base_raw=/tmp/ssb/SF$SF
 fi

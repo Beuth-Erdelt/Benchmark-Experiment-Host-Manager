@@ -7,7 +7,7 @@
 # no IBM software, and every pod downloads the driver from PyPI itself.
 #
 # The installation is cached on the data volume (DB2_DRIVER_CACHE, default
-# /data/drivers), so it is downloaded once per version; several pods starting at the
+# /bexhoma-data/drivers), so it is downloaded once per version; several pods starting at the
 # same time each install into their own folder and move it into place, the first wins.
 # Without a writable data volume it is installed into /tmp.
 #

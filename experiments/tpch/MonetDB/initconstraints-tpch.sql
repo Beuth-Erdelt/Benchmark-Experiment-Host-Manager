@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Add primary key and foreign key constraints to TPC-H tables.
---          Run after data loading (initdata-tpch-SF*.sql).
+--          Run after data loading.
 --          MonetDB does not support multiple actions in a single ALTER TABLE
 --          statement; each constraint is applied as a separate statement.
 --          Statements are ordered by FK dependency.

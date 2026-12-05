@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma TPC-H refresh stream benchmarker
 # that applies RF1 (INSERT) and RF2 (DELETE) operations to an IBM Db2 database.
-# It reads pre-generated update files from /data/tpch-refresh/SF<SF>/ on the PVC.
+# It reads pre-generated update files from /bexhoma-data/tpch-refresh/SF<SF>/ on the PVC.
 #
 # Base Image: python:3.12-slim
 #
@@ -55,7 +55,7 @@ ENV DB2_LOAD_CHUNK_ROWS=20000
 ENV DB2_LOAD_RETRIES=10
 # Db2 client installed at the start: version of ibm_db, cache on the data volume
 ENV IBM_DB_VERSION=3.2.6
-ENV DB2_DRIVER_CACHE=/data/drivers
+ENV DB2_DRIVER_CACHE=/bexhoma-data/drivers
 
 # Bexhoma experiment identity
 ENV BEXHOMA_CONNECTION=db2

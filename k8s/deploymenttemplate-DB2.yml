@@ -148,7 +148,7 @@ spec:
           limits: {cpu: 4000m, memory: 12Gi}
           requests: {cpu: 4000m, memory: 12Gi}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         # instance home, configuration, database and transaction log
         - {mountPath: /database, name: benchmark-storage-volume}
       volumes:

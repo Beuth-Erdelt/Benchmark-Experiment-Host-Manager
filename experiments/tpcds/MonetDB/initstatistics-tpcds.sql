@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Collect optimizer statistics for all TPC-DS tables in MonetDB.
---          Run after initdata-tpcds-SF*.sql.
+--          Run after the data is loaded.
 
 -- Analyzing all TPC-DS tables
 

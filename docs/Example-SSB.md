@@ -1620,7 +1620,7 @@ No warnings
 Each loader pod runs the generator as an init container, then the loader of its DBMS.
 
 * lineorder is generated in as many chunks as there are loader pods (`dbgen -T l -C <N> -S <k>`); pod 1 also generates the dimensions.
-* The files are written to the shared volume `bexhoma-data`, `/data/ssb/SF<SF>/<N>/<k>`, and reused by later experiments with the same scale factor and number of pods.
+* The files are written to the shared volume `bexhoma-data`, `/bexhoma-data/ssb/SF<SF>/<N>/<k>`, and reused by later experiments with the same scale factor and number of pods.
 * Each pod loads the files of its own folder, all pods start loading together.
 * The chunks are exactly the data of an unchunked generation, so the data does not depend on `-nlp`.
 
@@ -1650,7 +1650,7 @@ the full customer, supplier and part tables, before loading. The DBMS then inges
 
 * Columns: the 17 lineorder columns, then all customer, supplier and part columns without their keys. `lo_orderdate` and `lo_commitdate` are `DATE`.
 * The join streams: `sort` and `join` for customer, an awk lookup for supplier and part. Memory stays bounded (a 512 MB sort buffer plus supplier and part, about 1 GB at SF 1000); the sorts need temporary disk space on the node of about 6.7x the lineorder chunk (about 2x the flat chunk; SF 10 in 8 chunks: 4.9 GB per pod).
-* The file is about 3.4 times the size of the lineorder data and is stored in `/data/ssb/SF<SF>/flat/<N>/<k>`, next to the star schema files. At SF 100 that is about 200 GB on the shared volume.
+* The file is about 3.4 times the size of the lineorder data and is stored in `/bexhoma-data/ssb/SF<SF>/flat/<N>/<k>`, next to the star schema files. At SF 100 that is about 200 GB on the shared volume.
 * A flat experiment gets its own volume label (`ssb-flat-<SF>`), so it never reuses a volume loaded with the star schema.
 * `-xic` has no effect: `lineorder_flat` has no keys to constrain.
 
