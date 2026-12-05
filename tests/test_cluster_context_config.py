@@ -121,11 +121,17 @@ class PortForwardTest(unittest.TestCase):
     """The context's ``port`` is the local base port, the remote port is ``port-dbms`` (#946)."""
 
     def test_first_free_port(self) -> None:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(('0.0.0.0', 0))
-            s.listen()
-            busy = s.getsockname()[1]
+        # bind is mocked: a real busy port's neighbour may be taken by another process on the runner
+        busy = 9091
+        tried = []
+
+        def bind(sock, address):
+            tried.append(address[1])
+            if address[1] == busy:
+                raise OSError('in use')
+        with mock.patch.object(socket.socket, 'bind', bind):
             self.assertEqual(ClusterComponents.find_free_local_port(busy), busy + 1)
+        self.assertEqual(tried, [busy, busy + 1])
 
     def test_no_free_port(self) -> None:
         with mock.patch.object(socket.socket, 'bind', side_effect=OSError):
