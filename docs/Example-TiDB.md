@@ -1543,7 +1543,7 @@ In `cluster.config` there is a section:
             'explain': ["EXPLAIN FORMAT='tidb_json' {query}"],
         }
     },
-    'logfile': '/var/log/mysqld.log',
+    'logfile': '',
     'datadir': '/var/lib/mysql/',
     'priceperhourdollar': 0.0,
     'worker_port': 2379,

@@ -1834,7 +1834,7 @@ In `cluster.config` there is a section:
         'docker_alias': 'KV1',
         'auth': ["root", ""],
     },
-    'logfile': '/var/log/redis/redis-server.log',
+    'logfile': '',
     'datadir': '/data',
     'priceperhourdollar': 0.0,
     'monitor': { ... },  # Prometheus discovery for worker pods on port 9121 (redis_exporter)

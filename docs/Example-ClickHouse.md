@@ -1233,7 +1233,7 @@ In `cluster.config` there is a section:
             'explain': ['EXPLAIN {query}'],
         }
     },
-    'logfile': '/var/log/clickhouse-server/clickhouse-server.log',
+    'logfile': '/var/log/clickhouse-server/clickhouse-server.err.log',
     'datadir': '/var/lib/clickhouse/',
     'priceperhourdollar': 0.0,
     'monitor': {...},

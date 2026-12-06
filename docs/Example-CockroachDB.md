@@ -1124,7 +1124,7 @@ In `cluster.config` there is a section:
             'explain': ['EXPLAIN (VERBOSE) {query}'],
         }
     },
-    'logfile': '/usr/local/data/logfile',
+    'logfile': '',
     'datadir': '/cockroach/cockroach-data',
     'priceperhourdollar': 0.0,
     'monitor': { ... },  # Prometheus discovery for worker pods, built-in endpoint /_status/vars on port 8080

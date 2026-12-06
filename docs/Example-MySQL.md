@@ -1663,7 +1663,7 @@ In `cluster.config` there is a section:
             'database': 'mysql',  # placeholder — must be overwritten per experiment
         }
     },
-    'logfile': '/var/log/mysqld.log',
+    'logfile': '',
     'datadir': '/var/lib/mysql/',
     'priceperhourdollar': 0.0,
     'monitor': {

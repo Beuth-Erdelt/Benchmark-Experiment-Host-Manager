@@ -1273,7 +1273,7 @@ In `cluster.config` there is a section:
             'schema': 'public',
         }
     },
-    'logfile': '/usr/local/data/logfile',
+    'logfile': '',
     'datadir': '/var/lib/postgresql/data/',
     'priceperhourdollar': 0.0,
     'monitor': {

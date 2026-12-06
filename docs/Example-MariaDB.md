@@ -1411,7 +1411,7 @@ In `cluster.config` there is a section:
         },
         'init_SQL': "SET optimizer_switch = 'mrr=on,mrr_cost_based=off'",
     },
-    'logfile': '/usr/local/data/logfile',
+    'logfile': '',
     'datadir': '/var/lib/mysql/',
     'priceperhourdollar': 0.0,
 },
