@@ -1764,7 +1764,7 @@ scrape_configs:"""
         experiment: str = '',
         configuration: str = '',
     ) -> None:
-        """Stop the SUT deployment and remove services, stateful sets, and optionally storage.
+        """Stop the SUT deployment and remove services, stateful sets, PodDisruptionBudgets, and optionally storage.
 
         :param app: App label.
         :param component: Component label (default ``'sut'``).
@@ -1808,6 +1808,10 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment, configuration=configuration)
         for stateful_set in stateful_sets:
             cfg.experiment.cluster.delete_stateful_set(stateful_set)
+        # A PodDisruptionBudget has the name and labels of its StatefulSet:
+        # left behind, the next start of this SUT fails with AlreadyExists.
+        cfg.experiment.cluster.delete_pod_disruption_budgets(
+            f"app={app},component={component},experiment={experiment},configuration={configuration}")
         jobs = cfg.experiment.cluster.jobs.get_jobs(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for job in jobs:
