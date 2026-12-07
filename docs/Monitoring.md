@@ -248,7 +248,7 @@ Used by: **PostgreSQL**, **PgDuckDB**
 The exporter automatically exposes metrics for all databases in the instance via its default metrics endpoint.
 No per-database probing is needed; `blackbox` is `False` or left out.
 
-Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar)
+Used by: **MySQL**, **PGBouncer**, **TiDB**, **TiKV**, **Placement Driver**, **YugabyteDB**, **CockroachDB**, **Dragonfly**, **Redis**, **Cassandra**, **Aerospike**, **ClickHouse** (its own endpoint on port 9363, no exporter sidecar), **ScyllaDB** (its own endpoint on port 9180, no exporter sidecar)
 
 ### Named application metric sets
 
