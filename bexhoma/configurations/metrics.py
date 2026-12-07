@@ -226,7 +226,9 @@ class MetricsCollector:
         c['worker'] = {}
         for component in cfg.deployment_infos['statefulset'].keys():
             c['worker'][component] = []
-            for pod in cfg.get_worker_pods(component=component):
+            # only the StatefulSet's pods: a Job with the component's labels
+            # would count, and its finished pod has no shell
+            for pod in cfg.get_worker_pods(component=component, only_stateful=True):
                 cfg.pod_sut = pod
                 print(f"{cfg.configuration:30s}: distributed system - get host info for worker {pod}")
                 worker_infos = cfg.host.get_host_all(component=component, kind='statefulset')

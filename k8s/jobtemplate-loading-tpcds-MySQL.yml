@@ -49,7 +49,7 @@ spec:
         volumeMounts:
         - name: datadir
           mountPath: "/tmp/tpcds/"
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
       containers:
       - name: sensor
         image: bexhoma/loader_tpcds_mysql:BEXHOMA_PACKAGE_VERSION
@@ -81,7 +81,7 @@ spec:
         volumeMounts:
         - name: datadir
           mountPath: "/tmp/tpcds/"
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
       restartPolicy: Never
       volumes:
       - name: datadir

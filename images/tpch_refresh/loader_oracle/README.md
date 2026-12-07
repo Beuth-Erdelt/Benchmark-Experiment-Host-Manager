@@ -1,7 +1,7 @@
 # TPC-H Refresh Loader — Oracle Database
 
 Applies TPC-H RF1 (INSERT) and RF2 (DELETE) operations to an Oracle database (Free), with `sqlldr` and `sqlplus` of the Oracle Instant Client.
-Reads pre-generated update files from `/data/tpch-refresh/SF<SF>/` on the PVC.
+Reads pre-generated update files from `/bexhoma-data/tpch-refresh/SF<SF>/` on the PVC.
 Runs as the main container (`benchmark_run=2`) of the refresh benchmarker job,
 in parallel with the query-stream benchmarker (`benchmark_run=1`).
 

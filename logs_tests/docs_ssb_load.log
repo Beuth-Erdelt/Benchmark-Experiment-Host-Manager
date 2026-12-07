@@ -2,14 +2,14 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1794598304
-Experiment                    : starts at 2026-11-13 20:31:44.652127 (234847.7246019)
+Experiment                    : has code 1796578861
+Experiment                    : starts at 2026-12-06 18:41:02.221709 (1840297.426708)
 Experiment                    : This imports SSB data sets.
 Schema is the star schema (-xsv normal).
 SSB (SF=1) data is loaded.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.11.17.
+Experiment uses bexhoma version 0.13.5.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -19,8 +19,8 @@ Database uses ephemeral storage of size 50Gi.
 Loading is tested with [1] threads, split into [8] pods.
 Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
 SUT pods are stopped after loading.
-Results are validated against basic correctness requirements.
 Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
@@ -28,8 +28,8 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1794598304
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1794598304
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796578861
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796578861
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost = 1.1
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency = 200
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].io_method = io_uring
@@ -40,49 +40,51 @@ PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size = 48GB
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].work_mem = 1GB
 PostgreSQL-1                  : deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem already set to desired value
-Loop pass                     : took 2.7s (1 kubectl calls 1.2s, 9 API requests 0.7s)
+Loop pass                     : took 3.4s (1 kubectl calls 1.0s, 9 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 16 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 16 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1794598304-56bd4bff97-szf7g to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796578861-79c99bb7b9-4dvdj to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-1                  : Schema scripts done after 6s
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods_labels, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : Schema scripts done after 11s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 17.5s (8 kubectl calls 9.1s, 39 API requests 2.4s)
+Loop pass                     : took 24.4s (10 kubectl calls 12.2s, 39 API requests 3.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 15.6s (0 kubectl calls 0.0s, 34 API requests 1.9s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 43 API requests 1.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (ssb-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1794598497, 1794598516), (1794598504, 1794598516), (1794598510, 1794598516), (1794598501, 1794598515), (1794598507, 1794598515), (1794598513, 1794598516), (1794598499, 1794598516), (1794598515, 1794598515)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1794598524, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598525, 1794598528)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1794598497, 1794598516), (1794598504, 1794598516), (1794598510, 1794598516), (1794598501, 1794598515), (1794598507, 1794598515), (1794598513, 1794598516), (1794598499, 1794598516), (1794598515, 1794598515), (1794598524, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598524, 1794598527), (1794598525, 1794598528), (1794598525, 1794598528)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 19
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796579056, 1796579072), (1796579070, 1796579072), (1796579057, 1796579072), (1796579061, 1796579072), (1796579058, 1796579072), (1796579069, 1796579072), (1796579067, 1796579072), (1796579071, 1796579071)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796579082, 1796579086), (1796579082, 1796579086), (1796579082, 1796579086), (1796579083, 1796579086), (1796579082, 1796579085), (1796579082, 1796579085), (1796579082, 1796579085), (1796579082, 1796579085)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796579056, 1796579072), (1796579070, 1796579072), (1796579057, 1796579072), (1796579061, 1796579072), (1796579058, 1796579072), (1796579069, 1796579072), (1796579067, 1796579072), (1796579071, 1796579071), (1796579082, 1796579086), (1796579082, 1796579086), (1796579082, 1796579086), (1796579083, 1796579086), (1796579082, 1796579085), (1796579082, 1796579085), (1796579082, 1796579085), (1796579082, 1796579085)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 16
 PostgreSQL-1                  : loader timespan (first to last [s]) = 4
-PostgreSQL-1                  : total timespan (first to last [s]) = 31
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1794598304-56bd4bff97-szf7g to load scripts
+PostgreSQL-1                  : total timespan (first to last [s]) = 30
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796578861-79c99bb7b9-4dvdj to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 50.2s (41 kubectl calls 46.1s, 62 API requests 2.6s)
+Loop pass                     : took 37.3s (24 kubectl calls 28.3s, 80 API requests 7.7s)
 - waiting 30s -               : done
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1794598304
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796578861
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1794598304-56bd4bff97-szf7g
-Loop pass                     : took 14.2s (8 kubectl calls 8.6s, 55 API requests 3.9s)
-Experiment                    : ends at 2026-11-13 20:37:30.786369 (235193.8522911) - 346.13s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796578861-79c99bb7b9-4dvdj
+Loop pass                     : took 13.3s (4 kubectl calls 5.5s, 61 API requests 4.9s)
+Experiment                    : ends at 2026-12-06 18:46:29.475813 (1840624.6733802) - 327.25s total
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
@@ -93,15 +95,15 @@ Experiment                    : uploading workload file
 ### Workload
 SSB Data Loading SF=1
 * Type: ssb
-* Duration: 347s 
-* Code: 1794598304
+* Duration: 328s 
+* Code: 1796578861
 * Load data and do not run a benchmark.
 * This imports SSB data sets.
   * Schema is the star schema (-xsv normal).
   * SSB (SF=1) data is loaded.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -111,8 +113,8 @@ SSB Data Loading SF=1
   * Loading is tested with [1] threads, split into [8] pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * SUT pods are stopped after loading.
-  * Results are validated against basic correctness requirements.
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -123,10 +125,10 @@ SSB Data Loading SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1139063
+  * disk:929361
   * datadisk:1581
   * volume_size:1.8T
-  * volume_used:1.1T
+  * volume_used:908G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -136,13 +138,13 @@ SSB Data Loading SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794598304
+    * code:1796578861
 
 ### Ingestion
 * PostgreSQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1794598304-56bd4bff97-szf7g: 0
+* bexhoma-sut-postgresql-1-1796578861-79c99bb7b9-4dvdj: 0
 
 ### Loading
 
@@ -150,7 +152,7 @@ SSB Data Loading SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       54.00 |           4.00 |           19.00 |          4.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               66.67 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       52.00 |           5.00 |           16.00 |          4.00 |           17.00 |              8 |         0 |             | None           |             0 | False         |               69.23 | False               |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -160,3 +162,7 @@ SSB Data Loading SF=1
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+
+Test successful!

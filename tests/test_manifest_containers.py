@@ -31,8 +31,9 @@ class RecordManifestContainersTest(unittest.TestCase):
         infos = {'deployment': {'sut': {'containers': ['dbms']}},
                  'statefulset': {'worker': {'containers': ['dbms']}}}
         record_manifest_containers(infos, manifest)
-        self.assertEqual(infos['job']['worker'],
-                         {'name': 'cluster-init', 'containers': ['cluster-init'], 'init_containers': []})
+        # component init like the other init jobs: its pod is no worker pod
+        self.assertEqual(infos['job'],
+                         {'init': {'name': 'cluster-init', 'containers': ['cluster-init'], 'init_containers': []}})
         # the StatefulSet keeps its own containers
         self.assertEqual(infos['statefulset']['worker']['containers'], ['dbms'])
 

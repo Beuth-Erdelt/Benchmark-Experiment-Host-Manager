@@ -115,8 +115,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 226s 
-* Code: 1794778126
+* Duration: 185s 
+* Code: 1796588333
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -129,7 +129,7 @@ YCSB SF=1
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.18.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['Valkey'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -140,7 +140,7 @@ YCSB SF=1
   * Benchmarking is tested with [128] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -150,7 +150,7 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1077456
+  * disk:960417
   * datadisk:1095
   * cpu_list:0-223
   * args:['--maxclients', '10000', '--io-threads', '64']
@@ -161,16 +161,13 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794778126
-
-### Init Scripts Not in Folder
-* Valkey-1: skipped checkschema-ycsb.sql, initschema-ycsb.sql
+    * code:1796588333
 
 ### Ingestion
 * Valkey-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-valkey-1-1794778126-79db5cf87f-d98sh: 0
+* bexhoma-sut-valkey-1-1796588333-5c74945568-q9m85: 0
 
 ### Workflow
 
@@ -188,20 +185,20 @@ YCSB SF=1
 
 | connection       |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:-----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10671.90 |                11713.00 |            125000.00 |                              1900.00 | 1.00 |              307.35 |
-| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        11082.54 |                11279.00 |            125000.00 |                              1822.00 | 1.00 |              319.18 |
-| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        11144.79 |                11216.00 |            125000.00 |                              1846.00 | 1.00 |              320.97 |
-| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10466.38 |                11943.00 |            125000.00 |                              1860.00 | 1.00 |              301.43 |
-| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10659.16 |                11727.00 |            125000.00 |                              1903.00 | 1.00 |              306.98 |
-| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10809.41 |                11564.00 |            125000.00 |                              1838.00 | 1.00 |              311.31 |
-| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10748.07 |                11630.00 |            125000.00 |                              1846.00 | 1.00 |              309.54 |
-| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        10691.07 |                11692.00 |            125000.00 |                              1876.00 | 1.00 |              307.90 |
+| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12617.34 |                 9907.00 |            125000.00 |                              1606.00 | 1.00 |              363.38 |
+| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12426.68 |                10059.00 |            125000.00 |                              1727.00 | 1.00 |              357.89 |
+| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12160.72 |                10279.00 |            125000.00 |                              1829.00 | 1.00 |              350.23 |
+| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12285.01 |                10175.00 |            125000.00 |                              1688.00 | 1.00 |              353.81 |
+| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12394.65 |                10085.00 |            125000.00 |                              1694.00 | 1.00 |              356.97 |
+| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12527.56 |                 9978.00 |            125000.00 |                              1658.00 | 1.00 |              360.79 |
+| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12287.43 |                10173.00 |            125000.00 |                              1685.00 | 1.00 |              353.88 |
+| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12070.30 |                10356.00 |            125000.00 |                              1693.00 | 1.00 |              347.62 |
 
 #### Per Run
 
 | DBMS       |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:-----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              301.43 |                        86273.33 |                11943.00 |           1000000.00 |                              1861.38 |
+| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              347.62 |                        98769.68 |                10356.00 |           1000000.00 |                              1697.50 |
 
 ### Benchmarking
 
@@ -209,13 +206,13 @@ YCSB SF=1
 
 | connection       | phase        | job            |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-------------|:---------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        64973.04 |                15391.00 |             499215 |                            1954.00 |               500785 |                              1827.00 |
+| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        64892.93 |                15410.00 |             499991 |                            2605.00 |               500009 |                              1989.00 |
 
 #### Per Phase
 
 | DBMS         | phase        |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-------------|:-------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        64973.04 |                15391.00 |             499215 |                            1954.00 |               500785 |                              1827.00 |
+| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        64892.93 |                15410.00 |             499991 |                            2605.00 |               500009 |                              1989.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -225,11 +222,18 @@ YCSB SF=1
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Loading Phase: all rows inserted
 * TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Workflow as planned
 * TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -287,8 +291,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 356s 
-* Code: 1794778366
+* Duration: 381s 
+* Code: 1796588537
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -301,8 +305,8 @@ YCSB SF=3
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.18.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Valkey'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -313,7 +317,7 @@ YCSB SF=3
   * Benchmarking is tested with [128] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -323,7 +327,7 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1079661
+  * disk:933302
   * datadisk:3284
   * cpu_list:0-223
   * args:['--maxclients', '10000', '--io-threads', '64']
@@ -334,16 +338,13 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794778366
-
-### Init Scripts Not in Folder
-* Valkey-1: skipped checkschema-ycsb.sql, initschema-ycsb.sql
+    * code:1796588537
 
 ### Ingestion
 * Valkey-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-valkey-1-1794778366-757d8694f-bqrtx: 0
+* bexhoma-sut-valkey-1-1796588537-68fb8cffcd-c9xsw: 0
 
 ### Workflow
 
@@ -361,20 +362,20 @@ YCSB SF=3
 
 | connection       |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:-----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12974.88 |                28902.00 |            375000.00 |                              1700.00 | 3.00 |              373.68 |
-| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12907.45 |                29053.00 |            375000.00 |                              1686.00 | 3.00 |              371.73 |
-| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12743.40 |                29427.00 |            375000.00 |                              1732.00 | 3.00 |              367.01 |
-| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12712.73 |                29498.00 |            375000.00 |                              1698.00 | 3.00 |              366.13 |
-| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12976.23 |                28899.00 |            375000.00 |                              1590.00 | 3.00 |              373.72 |
-| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12936.83 |                28987.00 |            375000.00 |                              1691.00 | 3.00 |              372.58 |
-| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12785.98 |                29329.00 |            375000.00 |                              1711.00 | 3.00 |              368.24 |
-| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12683.92 |                29565.00 |            375000.00 |                              1729.00 | 3.00 |              365.30 |
+| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14056.53 |                26678.00 |            375000.00 |                              1400.00 | 3.00 |              404.83 |
+| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14083.98 |                26626.00 |            375000.00 |                              1356.00 | 3.00 |              405.62 |
+| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14043.89 |                26702.00 |            375000.00 |                              1364.00 | 3.00 |              404.46 |
+| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13769.05 |                27235.00 |            375000.00 |                              1433.00 | 3.00 |              396.55 |
+| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13980.02 |                26824.00 |            375000.00 |                              1347.00 | 3.00 |              402.62 |
+| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13914.66 |                26950.00 |            375000.00 |                              1394.00 | 3.00 |              400.74 |
+| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13980.54 |                26823.00 |            375000.00 |                              1352.00 | 3.00 |              402.64 |
+| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13838.66 |                27098.00 |            375000.00 |                              1400.00 | 3.00 |              398.55 |
 
 #### Per Run
 
 | DBMS       |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:-----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              365.30 |                       102721.41 |                29565.00 |           3000000.00 |                              1692.12 |
+| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              396.55 |                       111667.32 |                27235.00 |           3000000.00 |                              1380.75 |
 
 ### Benchmarking
 
@@ -382,13 +383,13 @@ YCSB SF=3
 
 | connection       | phase        | job            |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-------------|:---------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65471.16 |               152739.00 |            5000023 |                            2369.00 |              4999977 |                              2343.00 |
+| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65491.32 |               152692.00 |            4999673 |                            1416.00 |              5000327 |                              1349.00 |
 
 #### Per Phase
 
 | DBMS         | phase        |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-------------|:-------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65471.16 |               152739.00 |            5000023 |                            2369.00 |              4999977 |                              2343.00 |
+| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65491.32 |               152692.00 |            4999673 |                            1416.00 |              5000327 |                              1349.00 |
 
 ### Monitoring
 
@@ -396,36 +397,17 @@ YCSB SF=3
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       285.67 |      5.62 |           4.25 |                  4.26 |
-
-### Loading phase: component loader
-
-| DBMS           | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|:-------------|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
+| valkey-1-1-1-1 |       254.41 |      3.95 |           4.23 |                  4.24 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       379.47 |      3.46 |           5.85 |                  5.85 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       633.91 |      4.69 |           1.03 |                  1.04 |
+| valkey-1-1-1-1 |       393.09 |      3.48 |           5.44 |                  5.44 |
 
 ### Missing Monitoring Metrics
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: job pods ran shorter than scrape interval)
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
 
@@ -437,16 +419,23 @@ YCSB SF=3
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component loader contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Monitoring metrics missing (job pods ran shorter than scrape interval; series exists only while non-zero)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (32 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Loading Phase: all rows inserted
 * TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Workflow as planned
 * TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -494,8 +483,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 447s 
-* Code: 1794778761
+* Duration: 508s 
+* Code: 1796588953
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -508,8 +497,8 @@ YCSB SF=1
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.18.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['Valkey'].
   * Import is handled by 8 processes (pods).
@@ -521,7 +510,7 @@ YCSB SF=1
   * Benchmarking is tested with [128] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * Distributed DBMS uses 3 worker nodes, 1 replicas and 0 shards per node.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -532,7 +521,7 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1091184
+  * disk:938800
   * datadisk:1
   * cpu_list:0-223
   * args:['--maxclients', '10000', '--io-threads', '64']
@@ -540,13 +529,13 @@ YCSB SF=1
   * requests_memory:64Gi
   * limits_memory:64Gi
   * worker 0
-    * RAM:1081742753792
+    * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1386266
-    * datadisk:720
+    * disk:1358073
+    * datadisk:722
     * cpu_list:0-127
   * worker 1
     * RAM:1077381263360
@@ -554,68 +543,65 @@ YCSB SF=1
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:895936
-    * datadisk:792
+    * disk:525819
+    * datadisk:797
     * cpu_list:0-255
   * worker 2
-    * RAM:1081853952000
-    * CPU:Intel(R) Xeon(R) Gold 6438Y+
-    * Cores:128
-    * host:6.8.0-137-generic
-    * node:cl-worker37
-    * disk:637469
-    * datadisk:722
-    * cpu_list:0-127
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:939025
+    * datadisk:724
+    * cpu_list:0-223
   * worker 3
-    * RAM:540590792704
-    * CPU:AMD EPYC 7352 24-Core Processor
-    * Cores:96
-    * host:6.8.0-146-generic
-    * node:cl-worker25
-    * disk:164109
-    * datadisk:719
-    * cpu_list:0-95
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker39
+    * disk:157590
+    * datadisk:721
+    * cpu_list:0-255
   * worker 4
     * RAM:540579299328
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker22
-    * disk:221408
-    * datadisk:719
+    * disk:367123
+    * datadisk:720
     * cpu_list:0-127
   * worker 5
-    * RAM:540597886976
-    * CPU:Intel(R) Xeon(R) 6767P
-    * Cores:256
-    * host:6.8.0-137-generic
-    * node:cl-worker39
-    * disk:299528
-    * datadisk:807
-    * cpu_list:0-255
+    * RAM:540590792704
+    * CPU:AMD EPYC 7352 24-Core Processor
+    * Cores:96
+    * host:6.8.0-146-generic
+    * node:cl-worker25
+    * disk:101964
+    * datadisk:805
+    * cpu_list:0-95
   * resources_total: 24.25 CPU, 384.5 GiB RAM requested in 7 pods
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
     * worker: 6 x, 24.0 CPU, 384.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794778761
+    * code:1796588953
     * BEXHOMA_REPLICAS:1
     * BEXHOMA_WORKERS:3
-
-### Init Scripts Not in Folder
-* Valkey-1: skipped checkschema-ycsb.sql, initschema-ycsb.sql
 
 ### Ingestion
 * Valkey-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-valkey-1-1794778761-945f6c4cd-fj6z6: 0
-* bx-w-valkey-1-1794778761-0: 0
-* bx-w-valkey-1-1794778761-1: 0
-* bx-w-valkey-1-1794778761-2: 0
-* bx-w-valkey-1-1794778761-3: 0
-* bx-w-valkey-1-1794778761-4: 0
-* bx-w-valkey-1-1794778761-5: 0
+* bexhoma-sut-valkey-1-1796588953-69756ffbcd-9vfjr: 0
+* bx-w-valkey-1-1796588953-0: 0
+* bx-w-valkey-1-1796588953-1: 0
+* bx-w-valkey-1-1796588953-2: 0
+* bx-w-valkey-1-1796588953-3: 0
+* bx-w-valkey-1-1796588953-4: 0
+* bx-w-valkey-1-1796588953-5: 0
 
 ### Workflow
 
@@ -633,20 +619,20 @@ YCSB SF=1
 
 | connection       |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:-----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4131.28 |                30257.00 |            125000.00 |                              3685.00 | 1.00 |              118.98 |
-| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4122.56 |                30321.00 |            125000.00 |                              3707.00 | 1.00 |              118.73 |
-| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4089.65 |                30565.00 |            125000.00 |                              3715.00 | 1.00 |              117.78 |
-| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4135.92 |                30223.00 |            125000.00 |                              3695.00 | 1.00 |              119.11 |
-| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4119.84 |                30341.00 |            125000.00 |                              3695.00 | 1.00 |              118.65 |
-| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4096.88 |                30511.00 |            125000.00 |                              3687.00 | 1.00 |              117.99 |
-| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4242.18 |                29466.00 |            125000.00 |                              3695.00 | 1.00 |              122.17 |
-| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4144.84 |                30158.00 |            125000.00 |                              3717.00 | 1.00 |              119.37 |
+| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3927.98 |                31823.00 |            125000.00 |                              3893.00 | 1.00 |              113.13 |
+| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3982.29 |                31389.00 |            125000.00 |                              3897.00 | 1.00 |              114.69 |
+| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3942.22 |                31708.00 |            125000.00 |                              3937.00 | 1.00 |              113.54 |
+| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3918.37 |                31901.00 |            125000.00 |                              3941.00 | 1.00 |              112.85 |
+| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3944.34 |                31691.00 |            125000.00 |                              3947.00 | 1.00 |              113.60 |
+| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3962.59 |                31545.00 |            125000.00 |                              3863.00 | 1.00 |              114.12 |
+| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3937.88 |                31743.00 |            125000.00 |                              3883.00 | 1.00 |              113.41 |
+| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3939.12 |                31733.00 |            125000.00 |                              3875.00 | 1.00 |              113.45 |
 
 #### Per Run
 
 | DBMS       |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:-----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              117.78 |                        33083.13 |                30565.00 |           1000000.00 |                              3699.50 |
+| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              112.85 |                        31554.78 |                31901.00 |           1000000.00 |                              3904.50 |
 
 ### Benchmarking
 
@@ -654,13 +640,13 @@ YCSB SF=1
 
 | connection       | phase        | job            |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-------------|:---------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        62010.12 |               161264.00 |            4999487 |                            2075.00 |              5000513 |                              2067.00 |
+| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        48447.97 |               206407.00 |            5001275 |                            6263.00 |              4998725 |                              6255.00 |
 
 #### Per Phase
 
 | DBMS         | phase        |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-------------|:-------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        62010.12 |               161264.00 |            4999487 |                            2075.00 |              5000513 |                              2067.00 |
+| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        48447.97 |               206407.00 |            5001275 |                            6263.00 |              4998725 |                              6255.00 |
 
 ### Monitoring
 
@@ -668,32 +654,15 @@ YCSB SF=1
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       153.17 |      3.22 |           2.95 |                  2.95 |
-
-### Loading phase: component loader
-
-| DBMS           | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|:-------------|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 | n/a          |         0 |           0.31 |                  0.31 |
+| valkey-1-1-1-1 |       153.85 |      2.96 |           2.98 |                  2.99 |
 
 ### Benchmarking phase: component worker
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       398.61 |      3.28 |           3.29 |                  3.33 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       615.34 |      5.35 |           1.51 |                  1.51 |
+| valkey-1-1-1-1 |       412.85 |      3.47 |           3.30 |                  3.32 |
 
 ### Missing Monitoring Metrics
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: job pods ran shorter than scrape interval)
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-workerloading.log, expected: series exists only while non-zero)
@@ -705,13 +674,13 @@ YCSB SF=1
 
 | DBMS           |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:---------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| valkey-1-1-1-1 |                  6.00 |                      201.00 |                      2.87 |                       3.00 |                                           6647.92 |
+| valkey-1-1-1-1 |                  6.00 |                      201.00 |                      2.89 |                       3.00 |                                           6642.97 |
 
 #### Benchmarking phase: component worker
 
 | DBMS           |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:---------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| valkey-1-1-1-1 |                  6.00 |                      393.00 |                      2.87 |                       3.00 |                                          12789.92 |
+| valkey-1-1-1-1 |                  6.00 |                      424.00 |                      2.89 |                       3.00 |                                          11999.03 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -721,16 +690,23 @@ YCSB SF=1
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component loader contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
 * TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Monitoring metrics missing (job pods ran shorter than scrape interval; series exists only while non-zero)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (48 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Loading Phase: all rows inserted
 * TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Workflow as planned
 * TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>
@@ -785,8 +761,8 @@ All other instances just use the database without generating and loading data.
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 611s 
-* Code: 1794779257
+* Duration: 592s 
+* Code: 1796589497
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -799,8 +775,8 @@ YCSB SF=1
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.18.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['Valkey'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -811,7 +787,7 @@ YCSB SF=1
   * Benchmarking is tested with [128] threads, split into [1] pods.
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run 2 times.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -821,7 +797,7 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1091351
+  * disk:930051
   * datadisk:1095
   * volume_size:49G
   * volume_used:1.1G
@@ -834,14 +810,14 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794779257
+    * code:1796589497
 * valkey-1-2-1-1 uses docker image valkey/valkey:9.1.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1057668
+  * disk:930052
   * datadisk:1095
   * volume_size:49G
   * volume_used:1.1G
@@ -854,7 +830,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794779257
+    * code:1796589497
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: Valkey-1-2
@@ -862,15 +838,12 @@ YCSB SF=1
 ### Data Parameters of Reused Volumes
 * Valkey-1: loading values of the volume: script=Schema, indexing=Checks, insert_order=hashed
 
-### Init Scripts Not in Folder
-* Valkey-1: skipped checkschema-ycsb.sql, initschema-ycsb.sql
-
 ### Ingestion
 * Valkey-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-valkey-1-1794779257-74bfc56b67-4tp56: 0
-* bexhoma-sut-valkey-1-1794779257-64ccb7597c-kqvkg: 0
+* bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6: 0
+* bexhoma-sut-valkey-1-1796589497-5cc75cc5f-xlmdz: 0
 
 ### Workflow
 
@@ -890,20 +863,20 @@ YCSB SF=1
 
 | connection       |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:-----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14041.79 |                 8902.00 |            125000.00 |                              1422.00 | 1.00 |              404.40 |
-| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14573.86 |                 8577.00 |            125000.00 |                              1401.00 | 1.00 |              419.73 |
-| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14292.25 |                 8746.00 |            125000.00 |                              1429.00 | 1.00 |              411.62 |
-| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13758.94 |                 9085.00 |            125000.00 |                              1441.00 | 1.00 |              396.26 |
-| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13676.15 |                 9140.00 |            125000.00 |                              1424.00 | 1.00 |              393.87 |
-| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        14351.32 |                 8710.00 |            125000.00 |                              1370.00 | 1.00 |              413.32 |
-| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13868.86 |                 9013.00 |            125000.00 |                              1439.00 | 1.00 |              399.42 |
-| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13868.86 |                 9013.00 |            125000.00 |                              1442.00 | 1.00 |              399.42 |
+| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12905.22 |                 9686.00 |            125000.00 |                              1470.00 | 1.00 |              371.67 |
+| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13551.60 |                 9224.00 |            125000.00 |                              1388.00 | 1.00 |              390.29 |
+| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13337.60 |                 9372.00 |            125000.00 |                              1474.00 | 1.00 |              384.12 |
+| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13178.70 |                 9485.00 |            125000.00 |                              1450.00 | 1.00 |              379.55 |
+| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12856.11 |                 9723.00 |            125000.00 |                              1486.00 | 1.00 |              370.26 |
+| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13498.92 |                 9260.00 |            125000.00 |                              1528.00 | 1.00 |              388.77 |
+| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13213.53 |                 9460.00 |            125000.00 |                              1408.00 | 1.00 |              380.55 |
+| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12869.35 |                 9713.00 |            125000.00 |                              1544.00 | 1.00 |              370.64 |
 
 #### Per Run
 
 | DBMS       |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:-----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              393.87 |                       112432.02 |                 9140.00 |           1000000.00 |                              1421.00 |
+| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              370.26 |                       105411.05 |                 9723.00 |           1000000.00 |                              1468.50 |
 
 ### Benchmarking
 
@@ -911,15 +884,15 @@ YCSB SF=1
 
 | connection       | phase        | job            |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-------------|:---------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65492.17 |               152690.00 |            4998361 |                            1941.00 |              5001639 |                              1859.00 |
-| valkey-1-2-1-1-1 | valkey-1-2-1 | valkey-1-2-1-1 |                2 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4996263 |                            1983.00 |              5003737 |                              1938.00 |
+| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4998906 |                            1298.00 |              5001094 |                              1245.00 |
+| valkey-1-2-1-1-1 | valkey-1-2-1 | valkey-1-2-1-1 |                2 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65466.02 |               152751.00 |            4998756 |                            1264.00 |              5001244 |                              1248.00 |
 
 #### Per Phase
 
 | DBMS         | phase        |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-------------|:-------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65492.17 |               152690.00 |            4998361 |                            1941.00 |              5001639 |                              1859.00 |
-| valkey-1-2-1 | valkey-1-2-1 |                2 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4996263 |                            1983.00 |              5003737 |                              1938.00 |
+| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4998906 |                            1298.00 |              5001094 |                              1245.00 |
+| valkey-1-2-1 | valkey-1-2-1 |                2 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65466.02 |               152751.00 |            4998756 |                            1264.00 |              5001244 |                              1248.00 |
 
 ### Monitoring
 
@@ -927,42 +900,20 @@ YCSB SF=1
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       108.53 |      3.13 |           1.49 |                  1.49 |
-
-### Loading phase: component loader
-
-| DBMS           | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|:-------------|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
+| valkey-1-1-1-1 |       125.27 |      3.21 |           1.43 |                  1.43 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       448.54 |      3.50 |           1.91 |                  1.92 |
-| valkey-1-2-1-1 |       397.69 |      5.05 |           1.43 |                  1.43 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:---------------|-------------:|----------:|---------------:|----------------------:|
-| valkey-1-1-1-1 |       582.16 |      4.79 |           1.04 |                  1.04 |
-| valkey-1-2-1-1 |       575.46 |      5.45 |           0.56 |                  0.57 |
+| valkey-1-1-1-1 |       432.51 |      2.90 |           1.44 |                  1.44 |
+| valkey-1-2-1-1 |       347.77 |      4.36 |           1.43 |                  1.43 |
 
 ### Missing Monitoring Metrics
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: job pods ran shorter than scrape interval)
-* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -974,16 +925,23 @@ YCSB SF=1
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component loader contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Monitoring metrics missing (job pods ran shorter than scrape interval; series exists only while non-zero)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (87 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Loading Phase: all rows inserted
 * TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Workflow as planned
 * TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>

@@ -190,7 +190,7 @@ spec:
           limits: {cpu: 16000m, memory: 128Gi}
           requests: {cpu: 1000m, memory: 1Gi}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         # catalog of the server and data of ColumnStore belong together, on the same volume
         - {mountPath: /var/lib/columnstore, name: benchmark-storage-volume, subPath: columnstore}
         - {mountPath: /var/lib/mysql, name: benchmark-storage-volume, subPath: mysql}

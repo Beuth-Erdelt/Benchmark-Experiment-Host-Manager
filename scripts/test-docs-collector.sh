@@ -456,7 +456,6 @@ BEXHOMA_NUM_TENANTS=2
 # -nlp $BEXHOMA_NUM_TENANTS     number of data loader pods
 # -nlt 1                        threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 64                       threads per benchmarking pod
 # -xii                          create indexes after data load
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
@@ -481,7 +480,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \
@@ -505,7 +503,6 @@ report_result $? "TPC-H MT schema  tenants=$BEXHOMA_NUM_TENANTS  sf=3"
 # -nlp $BEXHOMA_NUM_TENANTS     number of data loader pods
 # -nlt 1                        threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 64                       threads per benchmarking pod
 # -xii                          create indexes after data load
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
@@ -530,7 +527,6 @@ bexhoma tpch \
   -nlp $BEXHOMA_NUM_TENANTS \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \
@@ -555,7 +551,6 @@ report_result $? "TPC-H MT database  tenants=$BEXHOMA_NUM_TENANTS  sf=3"
 # -nlp 1                        number of data loader pods
 # -nlt 1                        threads per loader pod
 # -nbp 1                        benchmarking pod counts to sweep (comma-separated)
-# -nbt 64                       threads per benchmarking pod
 # -xii                          create indexes after data load
 # -xic                          enforce constraints after data load
 # -xis                          run ANALYZE after data load
@@ -581,7 +576,6 @@ bexhoma tpch \
   -nlp 1 \
   -nlt 1 \
   -nbp 1 \
-  -nbt 64 \
   -xii -xic -xis \
   -m \
   -ma \

@@ -929,9 +929,9 @@ class SutConfiguration:
             experiment=self.code,
             configuration=self.configuration,
         )
+        pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
         if self.num_worker > 0:
             print(f"{self.configuration:30s}: worker pods found: {pods_worker}")
-            pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
             print(f"{self.configuration:30s}: worker pods found (only stateful set pods): {pods_worker_stateful}")
         if only_stateful:
             return pods_worker_stateful

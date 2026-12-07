@@ -5,7 +5,7 @@
 -- See LICENSE for details.
 -- Purpose: Add foreign key constraints to TPC-H tables.
 --          Run after primary keys are in place (initschema-tpch.sql) and
---          data has been loaded (initdata-tpch-SF*.sql).
+--          data has been loaded.
 --          foreign_key_checks is off for this session only: InnoDB then adds
 --          a foreign key in place as a metadata change. With checks on it
 --          needs ALGORITHM=COPY, i.e. a row-by-row copy of each table.

@@ -1578,7 +1578,7 @@ In `cluster.config` there is a section:
         'docker_alias': 'KV4',
         'auth': ["root", ""],
     },
-    'logfile': '/var/log/garnet/garnet.log',
+    'logfile': '',
     'datadir': '/data',
     'priceperhourdollar': 0.0,
 },

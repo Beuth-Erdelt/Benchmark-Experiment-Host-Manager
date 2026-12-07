@@ -1,14 +1,14 @@
 # TPC-H Refresh Generator
 
 Generates TPC-H RF1/RF2 update files using `dbgen -U N` and stores them on the
-persistent data volume at `/data/tpch-refresh/SF<SF>/`.
+persistent data volume at `/bexhoma-data/tpch-refresh/SF<SF>/`.
 
 See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/README.md) for the shared refresh-stream pipeline design.
 
 ## Execution flow (`generator.sh`)
 
 1. Compute `LAST_SET = TPCH_REFRESH_STREAM_OFFSET + TPCH_REFRESH_STREAMS`.
-2. Determine `destination_raw`: `/data/tpch-refresh/SF<SF>/` if `STORE_RAW_DATA=1`,
+2. Determine `destination_raw`: `/bexhoma-data/tpch-refresh/SF<SF>/` if `STORE_RAW_DATA=1`,
    else `/tmp/tpch-refresh/SF<SF>/`.
 3. **Fast exit** if `delete.$LAST_SET` already exists — emits timing and exits 0.
 4. Copy `dbgen` and `dists.dss` into `destination_raw`, run
@@ -24,7 +24,7 @@ See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Ex
 | `SF` | `1` | TPC-H scaling factor |
 | `TPCH_REFRESH_STREAMS` | `1` | Number of RF1+RF2 pairs to generate per run |
 | `TPCH_REFRESH_STREAM_OFFSET` | `0` | Generate sets `OFFSET+1` through `OFFSET+STREAMS` |
-| `STORE_RAW_DATA` | `1` | `1` = persist to `/data/tpch-refresh/SF<SF>/`; `0` = use `/tmp/tpch-refresh/SF<SF>/` |
+| `STORE_RAW_DATA` | `1` | `1` = persist to `/bexhoma-data/tpch-refresh/SF<SF>/`; `0` = use `/tmp/tpch-refresh/SF<SF>/` |
 | `BEXHOMA_CONNECTION` | `postgresql` | Connection name (used in Redis counter keys) |
 | `BEXHOMA_EXPERIMENT` | `12345` | Experiment identifier |
 

@@ -13,7 +13,7 @@ clickbench_source() {
     # sets source_file, part_name and lines (rows of this pod's part)
     if test $STORE_RAW_DATA -gt 0
     then
-        base_raw=/data/clickbench/tsv
+        base_raw=/bexhoma-data/clickbench/tsv
     else
         base_raw=/tmp/clickbench/tsv
     fi

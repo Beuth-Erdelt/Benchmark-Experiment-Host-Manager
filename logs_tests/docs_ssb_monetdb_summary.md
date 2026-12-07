@@ -3,8 +3,8 @@
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 331s 
-* Code: 1794595853
+* Duration: 330s 
+* Code: 1796576395
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -15,7 +15,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,7 +27,7 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -37,8 +37,8 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1127383
-  * datadisk:2026
+  * disk:929767
+  * datadisk:2025
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:64Gi
@@ -47,13 +47,13 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794595853
+    * code:1796576395
 
 ### Ingestion
 * MonetDB-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1794595853-75cfbf767f-nnth7: 0
+* bexhoma-sut-monetdb-1-1796576395-9b47f85cf-v6qs7: 0
 
 ### Workflow
 
@@ -71,7 +71,7 @@ SSB Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |    1 |       56.00 |           3.00 |           17.00 |         14.00 |           12.00 |              8 |         0 |             | None           |             0 | False         |               64.29 | False               |
+| MonetDB-1-1 |                1 |    1 |       66.00 |           3.00 |           25.00 |         16.00 |           13.00 |              8 |         0 |             | None           |             0 | False         |               54.55 | False               |
 
 ### Benchmarking
 
@@ -79,13 +79,13 @@ SSB Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          5 |            0.06 |            89279.89 |           9360.00 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          3 |            0.04 |           115613.09 |          15600.00 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          5 |            0.06 |            89279.89 |           9360.00 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          3 |            0.04 |           115613.09 |          15600.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -98,19 +98,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   monetdb-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|--------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |              157.16 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |               18.56 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |               14.79 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |               32.53 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |               31.07 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |               61.83 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |               66.37 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |               35.71 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |               39.80 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |               32.48 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |               48.08 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |               44.32 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |               42.32 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |               41.20 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |               22.50 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |               20.94 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |               31.16 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |               31.70 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |               31.49 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |               28.89 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |               33.94 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |               31.80 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |               31.97 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |               36.51 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |               31.84 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |               37.00 |
 
 ### Errors (failed queries)
 
@@ -128,11 +128,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

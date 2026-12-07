@@ -27,7 +27,6 @@ bexhoma tpch `
   -nlp $BEXHOMA_NUM_TENANTS     <# number of data loader pods #> `
   -nlt 1                        <# threads per loader pod #> `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
-  -nbt 64                       <# threads per benchmarking pod #> `
   -xii                          <# create indexes after data load #> `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
@@ -50,7 +49,6 @@ bexhoma tpch `
   -nlp $BEXHOMA_NUM_TENANTS     <# number of data loader pods #> `
   -nlt 1                        <# threads per loader pod #> `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
-  -nbt 64                       <# threads per benchmarking pod #> `
   -xii                          <# create indexes after data load #> `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `
@@ -75,7 +73,6 @@ bexhoma tpch `
   -nlp $BEXHOMA_NUM_TENANTS_LOADER <# number of data loader pods #> `
   -nlt 1                        <# threads per loader pod #> `
   -nbp 1                        <# benchmarking pod counts to sweep (comma-separated) #> `
-  -nbt 64                       <# threads per benchmarking pod #> `
   -xii                          <# create indexes after data load #> `
   -xic                          <# enforce constraints after data load #> `
   -xis                          <# run ANALYZE after data load #> `

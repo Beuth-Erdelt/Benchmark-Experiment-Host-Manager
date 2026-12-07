@@ -1,7 +1,7 @@
 # TPC-H Refresh Loader — StarRocks
 
 Applies TPC-H RF1 (INSERT) and RF2 (DELETE) operations to a StarRocks database. Reads pre-generated update
-files from `/data/tpch-refresh/SF<SF>/` on the PVC. Runs as the main container (`benchmark_run=2`) of the
+files from `/bexhoma-data/tpch-refresh/SF<SF>/` on the PVC. Runs as the main container (`benchmark_run=2`) of the
 refresh benchmarker job, in parallel with the query-stream benchmarker (`benchmark_run=1`).
 
 See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/README.md) for the shared refresh-stream pipeline design.
@@ -13,7 +13,7 @@ See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Ex
 | `SF` | `1` | TPC-H scaling factor |
 | `TPCH_REFRESH_STREAMS` | `1` | Number of RF1+RF2 pairs to apply |
 | `TPCH_REFRESH_STREAM_OFFSET` | `0` | Start from set `OFFSET+1` |
-| `STORE_RAW_DATA` | `1` | `1` = read from `/data/tpch-refresh/SF<SF>/`; `0` = `/tmp/...` |
+| `STORE_RAW_DATA` | `1` | `1` = read from `/bexhoma-data/tpch-refresh/SF<SF>/`; `0` = `/tmp/...` |
 | `BEXHOMA_HOST` | `www.example.com` | StarRocks host (the SUT service) |
 | `BEXHOMA_PORT` | `9091` | MySQL port of the service (RF2) |
 | `STARROCKS_HTTP_PORT` | `8040` | HTTP port of the service that takes Stream Load (RF1) |

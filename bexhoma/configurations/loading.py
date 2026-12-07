@@ -798,20 +798,6 @@ class LoadingCoordinator:
             print(f"{cfg.configuration:30s}: will be labeling {volume}")
         return volume
 
-    def copy_log(self) -> None:
-        """Copy the DBMS log file from the SUT pod to the result folder."""
-        cfg = self._config
-        print("copyLog")
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
-        if len(cfg.dockertemplate['logfile']):
-            cmd_prepare = 'mkdir /data/' + str(cfg.code)
-            cfg.execute_command_in_pod_sut(command=cmd_prepare)
-            cmd_save = ('cp ' + cfg.dockertemplate['logfile']
-                        + ' /data/' + str(cfg.code) + '/' + cfg.configuration + '.log')
-            cfg.execute_command_in_pod_sut(command=cmd_save)
-
     def script_database(self) -> str:
         """Database the scripts run in the SUT pod connect to, without database tenancy.
 

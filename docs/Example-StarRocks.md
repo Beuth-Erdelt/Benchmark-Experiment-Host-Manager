@@ -1077,7 +1077,7 @@ In `cluster.config` there is a section:
         },
         'init_SQL': "SET sql_mode = 'ONLY_FULL_GROUP_BY,PIPES_AS_CONCAT'",
     },
-    'logfile': '',
+    'logfile': ['/data/deploy/starrocks/fe/log/fe.log', '/data/deploy/starrocks/be/log/be.INFO'],
     'datadir': '/data/deploy/starrocks/be/storage/',
     'priceperhourdollar': 0.0,
     'monitor': {...},
@@ -1087,7 +1087,7 @@ In `cluster.config` there is a section:
 * The database is the name of the volume (`tpch`, `tpcds`, `ssb`); `loadData` creates it and runs each script in it.
 * `dialect` is `PostgreSQL`: StarRocks runs the standard SQL of the PostgreSQL variants (e.g. `GROUP BY ROLLUP(...)` instead of MySQL's `WITH ROLLUP` in the TPC-DS main texts). The variants with the key `StarRocks` are picked on top, because the connection names start with `starrocks`.
 * `init_SQL` runs on every connection: `PIPES_AS_CONCAT` makes `||` concatenate strings, as in the PostgreSQL variants (StarRocks' default is MySQL's logical OR).
-* `logfile` is empty: the image is installed in `/data/deploy`, so the SUT has no `bexhoma-data` at `/data` and bexhoma copies no log there ([#1001](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues/1001) moves the mount to `/bexhoma-data`). The log of the frontend is `/data/deploy/starrocks/fe/log/fe.log`, that of the backend `/data/deploy/starrocks/be/log/be.INFO`.
+* `logfile` lists the log files of the frontend (`fe.log`) and the backend (`be.INFO`); bexhoma stores both in the result folder at the end of every experiment run (`<pod>.dbms.logfile.fe.log`, `<pod>.dbms.logfile.be.INFO.log`). The image is installed in `/data/deploy`, so `bexhoma-data` is mounted at `/bexhoma-data`, as in every pod.
 
 ### Deployment
 

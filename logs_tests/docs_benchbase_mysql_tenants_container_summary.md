@@ -3,25 +3,26 @@
 ### Workload
 Benchbase Workload tpcc SF=1
 * Type: benchbase
-* Duration: 1222s 
-* Code: 1795665792
+* Duration: 1233s 
+* Code: 1796573121
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [1]. Benchmarking has keying and thinking times activated. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
   * Benchmarking is fixed to cl-worker38.
   * SUT is fixed to cl-worker36.
   * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
-  * Loading is tested with [1] threads, split into [1] pods.
+  * Loading is tested with [0] threads, split into [1] pods.
   * Benchmarking is tested with [10] threads, split into [1] pods.
   * Benchmarking is run as [1, 1] times the number of benchmarking pods.
   * Number of tenants is 2, one container per tenant.
   * Experiment is run once.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-mysql', 'config': '', 'container': 'dbms', 'param': 'innodb_buffer_pool_size', 'target': 'container'}, '32G')].
   * Distributed DBMS uses 1 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
@@ -33,7 +34,7 @@ Benchbase Workload tpcc SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:658307
+  * disk:927401
   * datadisk:33062
   * volume_size:49G
   * volume_used:33G
@@ -46,7 +47,7 @@ Benchbase Workload tpcc SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665792
+    * code:1796573121
     * TENANT_BY:container
     * TENANT_NUM:2
     * TENANT_VOL:False
@@ -56,7 +57,7 @@ Benchbase Workload tpcc SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:660933
+  * disk:928317
   * datadisk:33066
   * volume_size:49G
   * volume_used:33G
@@ -69,7 +70,7 @@ Benchbase Workload tpcc SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665792
+    * code:1796573121
     * TENANT_BY:container
     * TENANT_NUM:2
     * TENANT_VOL:False
@@ -79,7 +80,7 @@ Benchbase Workload tpcc SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:658307
+  * disk:927401
   * datadisk:33062
   * volume_size:49G
   * volume_used:33G
@@ -92,7 +93,7 @@ Benchbase Workload tpcc SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665792
+    * code:1796573121
     * TENANT_BY:container
     * TENANT_NUM:2
     * TENANT_VOL:False
@@ -103,7 +104,7 @@ Benchbase Workload tpcc SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:660933
+  * disk:928317
   * datadisk:33066
   * volume_size:49G
   * volume_used:33G
@@ -116,7 +117,7 @@ Benchbase Workload tpcc SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665792
+    * code:1796573121
     * TENANT_BY:container
     * TENANT_NUM:2
     * TENANT_VOL:False
@@ -127,8 +128,8 @@ Benchbase Workload tpcc SF=1
 * MySQL-2: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1795665792-66bf9864dd-lr5kd: 0
-* bexhoma-sut-mysql-2-1795665792-77c6586fb9-7tdsm: 0
+* bexhoma-sut-mysql-1-1796573121-7c885c8854-lp52v: 0
+* bexhoma-sut-mysql-2-1796573121-7f79cf7567-ds8pw: 0
 
 ### Workflow
 
@@ -152,8 +153,8 @@ Benchbase Workload tpcc SF=1
 
 |                        |   experiment_run | type_tenants   | vol_tenants   |   num_tenants |   tenant_id |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads |   Throughput [SF/h] | loading_inherited   |
 |:-----------------------|-----------------:|:---------------|:--------------|--------------:|------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|--------------------:|:--------------------|
-| 1795665792-MySQL-1-1-0 |                1 | container      | False         |             2 |           0 |    1 |       23.00 |           2.00 |            0.00 |         19.00 |            2.00 |              1 |         1 |              156.52 | False               |
-| 1795665792-MySQL-2-1-1 |                1 | container      | False         |             2 |           1 |    1 |       26.00 |           2.00 |            0.00 |         21.00 |            3.00 |              1 |         1 |              138.46 | False               |
+| 1796573121-MySQL-1-1-0 |                1 | container      | False         |             2 |           0 |    1 |       28.00 |           4.00 |            0.00 |         19.00 |            5.00 |              1 |         0 |              128.57 | False               |
+| 1796573121-MySQL-2-1-1 |                1 | container      | False         |             2 |           1 |    1 |       31.00 |           5.00 |            0.00 |         20.00 |            6.00 |              1 |         0 |              116.13 | False               |
 
 ### Benchmarking
 
@@ -161,19 +162,19 @@ Benchbase Workload tpcc SF=1
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.46 |                        0.45 |        95.18 |                                                      62023.00 |                                              23837.00 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.47 |                        0.47 |        99.38 |                                                      54822.00 |                                              24164.00 |
-| mysql-2-1-1-1-1 | mysql-2-1-1 | mysql-2-1-1-1 |                1 |        1 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.51 |                        0.51 |       107.08 |                                                      57140.00 |                                              19915.00 |
-| mysql-2-1-2-1-1 | mysql-2-1-2 | mysql-2-1-2-1 |                1 |        2 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.50 |                        0.50 |       104.98 |                                                      50283.00 |                                              21754.00 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.49 |                        0.49 |       102.88 |                                                      57111.00 |                                              24138.00 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.48 |                        0.47 |        99.38 |                                                      53681.00 |                                              22271.00 |
+| mysql-2-1-1-1-1 | mysql-2-1-1 | mysql-2-1-1-1 |                1 |        1 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.47 |                        0.47 |        99.38 |                                                      60541.00 |                                              24292.00 |
+| mysql-2-1-2-1-1 | mysql-2-1-2 | mysql-2-1-2-1 |                1 |        2 |               1 |       1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.44 |                        0.44 |        93.08 |                                                      72114.00 |                                              21936.00 |
 
 #### Per Phase
 
 | DBMS           | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mysql-1-1-1--1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.46 |                        0.45 |        95.18 |                                                      62023.00 |                                              23837.00 |
-| mysql-1-1-2--1 | mysql-1-1-2 |                1 |        2 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.47 |                        0.47 |        99.38 |                                                      54822.00 |                                              24164.00 |
-| mysql-2-1-1--1 | mysql-2-1-1 |                1 |        1 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.51 |                        0.51 |       107.08 |                                                      57140.00 |                                              19915.00 |
-| mysql-2-1-2--1 | mysql-2-1-2 |                1 |        2 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.50 |                        0.50 |       104.98 |                                                      50283.00 |                                              21754.00 |
+| mysql-1-1-1--1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.49 |                        0.49 |       102.88 |                                                      57111.00 |                                              24138.00 |
+| mysql-1-1-2--1 | mysql-1-1-2 |                1 |        2 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.48 |                        0.47 |        99.38 |                                                      53681.00 |                                              22271.00 |
+| mysql-2-1-1--1 | mysql-2-1-1 |                1 |        1 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.47 |                        0.47 |        99.38 |                                                      60541.00 |                                              24292.00 |
+| mysql-2-1-2--1 | mysql-2-1-2 |                1 |        2 |               1 |           1 |        10 |     1024 |          -1 | 300.00 |        0 |                           0.44 |                        0.44 |        93.08 |                                                      72114.00 |                                              21936.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

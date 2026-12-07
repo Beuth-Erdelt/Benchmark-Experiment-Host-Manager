@@ -2,7 +2,7 @@ print: This tool helps managing running Bexhoma experiments in a Kubernetes clus
     
 Kubernetes('cluster.config',){'context': None}
 cluster.components.get_dashboard_pod_name(){}
-cluster.exec.execute_command_in_pod('du -h /data/',){'pod': 'dashboard-0', 'container': 'dashboard'}
-print: 4.0G	/data/
+cluster.exec.execute_command_in_pod('du -h /bexhoma-data/',){'pod': 'dashboard-0', 'container': 'dashboard'}
+print: 4.0G	/bexhoma-data/
 
 --- exit None

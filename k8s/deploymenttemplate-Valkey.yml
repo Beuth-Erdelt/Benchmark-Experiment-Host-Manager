@@ -83,7 +83,7 @@ spec:
           requests: {cpu: 1000m, memory: 1Gi}
           #, ephemeral-storage: "1536Gi"}
         volumeMounts:
-        #- {mountPath: /data, name: benchmark-data-volume}
+        #- {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /data, name: benchmark-storage-volume}
       - name: monitor-application
         image: oliver006/redis_exporter:v1.94.0

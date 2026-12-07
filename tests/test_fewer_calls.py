@@ -372,7 +372,7 @@ _HOST_OUTPUTS = {
     'grep -c ^processor': '224\n',
     'uname -r': '6.8.0-137-generic\n',
     'df -m /': 'Filesystem     1M-blocks   Used Available Use% Mounted on\noverlay 1800943 856817 852572  51% /\n',
-    'du --block-size=1M': '1234\t/data\n',
+    'du -m': '1234\t/data\n',
     'df -hP /data': 'Filesystem Size Used Avail Use% Mounted on\n/dev/rbd0 100G 55G 46G 55% /data\n',
     'cat /proc/meminfo | grep HugePages_Total': 'HugePages_Total:       0\n',
     'cat /proc/meminfo | grep HugePages_Free': 'HugePages_Free:        0\n',
@@ -394,7 +394,7 @@ class HostProbeTest(unittest.TestCase):
         probe, commands = _probe(_HOST_OUTPUTS)
         self.assertEqual(probe.get_host_diskspace_used(), 856817)
         self.assertEqual(probe.get_host_diskspace_used_data('/data'), 1234)
-        self.assertEqual(commands, ['df -m /', 'du --block-size=1M -xLs /data'])
+        self.assertEqual(commands, ['df -m /', 'du -m -xLs /data'])
         self.assertFalse(any('$' in command for command in commands))
 
     def test_data_path_on_root_has_no_volume(self) -> None:
@@ -494,7 +494,7 @@ class HostProbeTest(unittest.TestCase):
         commands.clear()
         second = probe.get_host_all()
         self.assertEqual(second, first)
-        self.assertEqual(commands, ['df -m /', 'du --block-size=1M -xLs /data', 'df -hP /data',
+        self.assertEqual(commands, ['df -m /', 'du -m -xLs /data', 'df -hP /data',
                                     'cat /proc/meminfo | grep HugePages_Free'])
         # a recreated pod (same name, new uid) is measured again
         pod.metadata.uid = 'uid-2'

@@ -1737,7 +1737,7 @@ In `cluster.config` there are two sections, `Dragonfly` for a single host and `D
         'docker_alias': 'KV3',
         'auth': ["root", ""],
     },
-    'logfile': '/var/log/redis/redis-server.log',
+    'logfile': '',
     'datadir': '/data',
     'priceperhourdollar': 0.0,
     'monitor': { ... },  # Prometheus discovery for sut pods on port 6379 at /metrics

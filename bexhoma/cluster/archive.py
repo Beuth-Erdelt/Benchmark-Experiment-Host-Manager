@@ -20,6 +20,22 @@ from typing import TYPE_CHECKING
 
 from ..__version__ import __version__
 
+
+def log_file_paths(logfile) -> list[str]:
+    """
+    Paths of the log files a DBMS writes in its container (``logfile`` in ``cluster.config``).
+
+    :param logfile: One path, a list of paths, or empty / ``None`` for none.
+    :return: The non-empty paths, in the given order.
+    :rtype: list[str]
+    """
+    if not logfile:
+        return []
+    if isinstance(logfile, str):
+        logfile = [logfile]
+    return [str(path) for path in logfile if path]
+
+
 if TYPE_CHECKING:
     from ..clusters import Kubernetes
 
@@ -223,6 +239,65 @@ class ClusterArchive:
             if stdout is None:
                 print(f"{'Bexhoma':30s}: gave up storing log {filename_log}")
                 self.logs_not_stored.append(os.path.basename(filename_log))
+
+    @staticmethod
+    def log_file_names(paths) -> list[str]:
+        """
+        Local file names of log files, see :meth:`store_pod_log_files`.
+
+        The file name of each path, ending in ``.log`` so the file is found
+        with the other logs; paths with the same file name get a number
+        (``2-``, ``3-``, ...) in front of the later ones.
+
+        :param paths: Paths inside the container.
+        :return: One name per path.
+        :rtype: list[str]
+        """
+        names = []
+        for path in paths:
+            name = os.path.basename(path.rstrip('/')) or 'logfile'
+            if not name.endswith('.log'):
+                name += '.log'
+            candidate, number = name, 1
+            while candidate in names:
+                number += 1
+                candidate = f"{number}-{name}"
+            names.append(candidate)
+        return names
+
+    def store_pod_log_files(self, pod_name, container, paths, number=None) -> None:
+        """
+        Copy log files a DBMS writes inside its container into the result folder.
+
+        Each file is stored as ``<label>.<container>.logfile.<name>`` (see
+        :meth:`_pod_label` and :meth:`log_file_names`), next to the
+        container's stdout log, once per ``number``. The file is read with
+        ``cat`` in the container, so links are followed and the image needs no
+        ``tar`` (as ``kubectl cp`` would). A file that cannot be read (e.g. a
+        path that does not exist in this image) is reported in one line and
+        skipped: it is no gap in the experiment's logs.
+
+        :param pod_name: Name of the Pod.
+        :param container: Container that writes the files.
+        :param paths: Paths of the files inside the container.
+        :param number: Optional experiment-run index, as for :meth:`store_pod_log`.
+        """
+        resultfolder = self._cluster.config['benchmarker']['resultfolder'].replace("\\", "/").replace("C:", "")
+        pod_label = self._pod_label(pod_name, number)
+        for path, name in zip(paths, self.log_file_names(paths)):
+            filename_local = f"{resultfolder}/{self.code}/{pod_label}.{container}.logfile.{name}"
+            if os.path.isfile(filename_local):
+                continue
+            _, stdout, stderr = self._cluster.exec.execute_command_in_pod(
+                f"cat '{path}'", pod=pod_name, container=container)
+            data = stdout if isinstance(stdout, bytes) else (stdout or '').encode('utf-8')
+            error = stderr.decode('utf-8', 'replace') if isinstance(stderr, bytes) else (stderr or '')
+            if not data and error.strip():
+                print(f"{'Bexhoma':30s}: no log file {path} in {pod_name} ({container}): {error.strip()}")
+                continue
+            self._cluster.logger.debug(f"{'Bexhoma':30s}: stores log file {path} into {filename_local}")
+            with open(filename_local, "wb") as f:
+                f.write(data)
 
     def store_previous_pod_logs(self, pod_name, number=None, counts=None):
         """

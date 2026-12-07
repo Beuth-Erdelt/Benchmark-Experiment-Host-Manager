@@ -26,13 +26,13 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 
 | Path | Content |
 |---|---|
-| `/data/clickbench/tsv/hits.tsv.gz` | the download (pinned URL, `CLICKBENCH_URL`) |
-| `/data/clickbench/tsv/hits.tsv.gz.sha256` | its SHA-256, `sha256sum` format |
-| `/data/clickbench/tsv/hits.tsv.gz.url` | the URL it came from |
-| `/data/clickbench/tsv/hits.tsv.gz.verified` | last full check: SHA-256, size, mtime, time of the check |
-| `/data/clickbench/tsv/.complete` | marker: download complete |
-| `/data/clickbench/tsv/all/hits.tsv` | unpacked, all rows (`.complete`, `hits.tsv.rows` next to it) |
-| `/data/clickbench/tsv/rows-<N>/hits.tsv` | the first N rows (`-xrows N`) |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz` | the download (pinned URL, `CLICKBENCH_URL`) |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.sha256` | its SHA-256, `sha256sum` format |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.url` | the URL it came from |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.verified` | last full check: SHA-256, size, mtime, time of the check |
+| `/bexhoma-data/clickbench/tsv/.complete` | marker: download complete |
+| `/bexhoma-data/clickbench/tsv/all/hits.tsv` | unpacked, all rows (`.complete`, `hits.tsv.rows` next to it) |
+| `/bexhoma-data/clickbench/tsv/rows-<N>/hits.tsv` | the first N rows (`-xrows N`) |
 
 ## Rules
 

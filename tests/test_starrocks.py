@@ -74,15 +74,15 @@ class StarRocksTemplateTest(unittest.TestCase):
         self.assertEqual(self.dbms['image'], 'starrocks/allin1-ubuntu:' + self.docker['template']['version'])
 
     def test_nothing_hides_the_installation(self):
-        """The image is installed in /data/deploy: no mount at /data (bexhoma-data), no log copy there."""
-        mounts = [m['mountPath'] for m in self.dbms['volumeMounts']]
+        """The image is installed in /data/deploy: bexhoma-data is mounted at /bexhoma-data."""
+        mounts = {m['mountPath']: m['name'] for m in self.dbms['volumeMounts']}
         self.assertNotIn('/data', mounts)
-        self.assertEqual(self.docker['logfile'], '')
+        self.assertEqual(mounts['/bexhoma-data'], 'benchmark-data-volume')
 
     def test_tablets_and_catalog_share_the_volume(self):
         mounts = self.dbms['volumeMounts']
         # the first mount is where bexhoma measures the size of the data
-        self.assertEqual([(m['mountPath'], m['name'], m['subPath']) for m in mounts],
+        self.assertEqual([(m['mountPath'], m['name'], m['subPath']) for m in mounts if 'subPath' in m],
                          [('/data/deploy/starrocks/be/storage', 'benchmark-storage-volume', 'be-storage'),
                           ('/data/deploy/starrocks/fe/meta', 'benchmark-storage-volume', 'fe-meta')])
         self.assertEqual(self.docker['datadir'], '/data/deploy/starrocks/be/storage/')

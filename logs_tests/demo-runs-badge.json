@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "demo runs",
-  "message": "428 passed, 0 failed, 2 warn",
+  "message": "422 passed, 0 failed, 8 warn",
   "color": "yellow"
 }

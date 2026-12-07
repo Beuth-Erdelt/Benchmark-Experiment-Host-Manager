@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1795677107
-Experiment                    : starts at 2026-11-26 08:11:46.969182 (938561.557926)
+Experiment                    : has code 1796481389
+Experiment                    : starts at 2026-12-05 15:36:30.635294 (1742827.9488319)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 1000000.
@@ -15,7 +15,7 @@ Factors for loading are [1].
 Factors for benchmarking are [1].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.12.4.
+Experiment uses bexhoma version 0.13.5.
 Experiment is limited to DBMS ['MariaDB'].
 Import is handled by 4 and 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -27,6 +27,7 @@ Benchmarking is tested with [64] threads, split into [1] pods.
 Benchmarking is run as [1] times the number of benchmarking pods.
 Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
 Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-mariadb', 'config': '', 'container': 'dbms', 'param': 'innodb_buffer_pool_size', 'target': 'container'}, '32G')].
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
@@ -34,558 +35,524 @@ MariaDB-1                     : will start now
 MariaDB-1                     : deployments ['sut']
 MariaDB-1                     : stateful sets []
 MariaDB-1                     : pvcs ['sut']
-MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1795677107
-MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1795677107
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796481389
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796481389
 MariaDB-1                     : updated deployment[bexhoma-deployment-mariadb].container[dbms].innodb_buffer_pool_size = 32G
 MariaDB-2                     : will start now
 MariaDB-2                     : deployments ['sut']
 MariaDB-2                     : stateful sets []
 MariaDB-2                     : pvcs ['sut']
-MariaDB-2                     : name of SUT pods = bexhoma-sut-mariadb-2-1795677107
-MariaDB-2                     : name of SUT service = bexhoma-sut-mariadb-2-1795677107
+MariaDB-2                     : name of SUT pods = bexhoma-sut-mariadb-2-1796481389
+MariaDB-2                     : name of SUT service = bexhoma-sut-mariadb-2-1796481389
 MariaDB-2                     : updated deployment[bexhoma-deployment-mariadb].container[dbms].innodb_buffer_pool_size = 32G
 MariaDB-3                     : will start now
 MariaDB-3                     : deployments ['sut']
 MariaDB-3                     : stateful sets []
 MariaDB-3                     : pvcs ['sut']
-MariaDB-3                     : name of SUT pods = bexhoma-sut-mariadb-3-1795677107
-MariaDB-3                     : name of SUT service = bexhoma-sut-mariadb-3-1795677107
+MariaDB-3                     : name of SUT pods = bexhoma-sut-mariadb-3-1796481389
+MariaDB-3                     : name of SUT service = bexhoma-sut-mariadb-3-1796481389
 MariaDB-3                     : updated deployment[bexhoma-deployment-mariadb].container[dbms].innodb_buffer_pool_size = 32G
 MariaDB-4                     : will start now
 MariaDB-4                     : deployments ['sut']
 MariaDB-4                     : stateful sets []
 MariaDB-4                     : pvcs ['sut']
-MariaDB-4                     : name of SUT pods = bexhoma-sut-mariadb-4-1795677107
-MariaDB-4                     : name of SUT service = bexhoma-sut-mariadb-4-1795677107
+MariaDB-4                     : name of SUT pods = bexhoma-sut-mariadb-4-1796481389
+MariaDB-4                     : name of SUT service = bexhoma-sut-mariadb-4-1796481389
 MariaDB-4                     : updated deployment[bexhoma-deployment-mariadb].container[dbms].innodb_buffer_pool_size = 32G
-Loop pass                     : took 3.3s (4 kubectl calls 1.9s, 24 API requests 1.7s)
+Loop pass                     : took 10.2s (4 kubectl calls 7.0s, 24 API requests 2.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
 MariaDB-2                     : waits for health check to succeed
 MariaDB-3                     : waits for health check to succeed
 MariaDB-4                     : waits for health check to succeed
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 52 API requests 2.2s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 52 API requests 2.6s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
 MariaDB-2                     : waits for health check to succeed
 MariaDB-3                     : waits for health check to succeed
 MariaDB-4                     : waits for health check to succeed
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 52 API requests 1.7s)
+Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 52 API requests 2.6s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
 MariaDB-2                     : waits for health check to succeed
 MariaDB-3                     : waits for health check to succeed
 MariaDB-4                     : waits for health check to succeed
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 52 API requests 1.9s)
-- waiting 30s -               : done
-MariaDB-1                     : waits for health check to succeed
-MariaDB-2                     : waits for health check to succeed
-MariaDB-3                     : waits for health check to succeed
-MariaDB-4                     : waits for health check to succeed
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 52 API requests 2.5s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 52 API requests 2.7s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-26 07:15:30 (that is in 60 secs)
-MariaDB-2                     : is not loaded yet
-MariaDB-2                     : will start loading but not before 2026-11-26 07:15:30 (that is in 60 secs)
-MariaDB-3                     : is not loaded yet
-MariaDB-3                     : will start loading but not before 2026-11-26 07:15:30 (that is in 60 secs)
+MariaDB-1                     : will start loading but not before 2026-12-05 14:39:54 (that is in 60 secs)
+MariaDB-2                     : waits for health check to succeed
+MariaDB-3                     : waits for health check to succeed
 MariaDB-4                     : is not loaded yet
-MariaDB-4                     : will start loading but not before 2026-11-26 07:15:31 (that is in 60 secs)
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 52 API requests 1.9s)
+MariaDB-4                     : will start loading but not before 2026-12-05 14:39:56 (that is in 60 secs)
+Loop pass                     : took 4.5s (0 kubectl calls 0.0s, 52 API requests 2.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-26 07:15:30
+MariaDB-1                     : will start loading but not before 2026-12-05 14:39:54
 MariaDB-2                     : is not loaded yet
-MariaDB-2                     : will start loading but not before 2026-11-26 07:15:30
+MariaDB-2                     : will start loading but not before 2026-12-05 14:40:27 (that is in 60 secs)
 MariaDB-3                     : is not loaded yet
-MariaDB-3                     : will start loading but not before 2026-11-26 07:15:30
+MariaDB-3                     : will start loading but not before 2026-12-05 14:40:28 (that is in 60 secs)
 MariaDB-4                     : is not loaded yet
-MariaDB-4                     : will start loading but not before 2026-11-26 07:15:31
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 40 API requests 1.7s)
+MariaDB-4                     : will start loading but not before 2026-12-05 14:39:56
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 46 API requests 2.3s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
 MariaDB-1                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1795677107-6567db57b9-rwnn4 to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q to load scripts
 MariaDB-1                     : start asynch loading scripts of type schema
 MariaDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-1                     : Schema scripts done after 2s
+MariaDB-1                     : Schema scripts done after 8s
 MariaDB-1                     : is loading
 MariaDB-2                     : is not loaded yet
 MariaDB-2                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1795677107-5fcff59977-q2djh to load scripts
+MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc to load scripts
 MariaDB-2                     : start asynch loading scripts of type schema
 MariaDB-2                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-2                     : Schema scripts done after 4s
+MariaDB-2                     : Schema scripts done after 8s
 MariaDB-2                     : is loading
 MariaDB-3                     : is not loaded yet
 MariaDB-3                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-3                     : connect to pod bexhoma-sut-mariadb-3-1795677107-6ddd46f697-zm6t7 to load scripts
+MariaDB-3                     : connect to pod bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8 to load scripts
 MariaDB-3                     : start asynch loading scripts of type schema
 MariaDB-3                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-3                     : Schema scripts done after 2s
+MariaDB-3                     : Schema scripts done after 10s
 MariaDB-3                     : is loading
 MariaDB-4                     : is not loaded yet
 MariaDB-4                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-4                     : connect to pod bexhoma-sut-mariadb-4-1795677107-5b7b8ddd97-jfd9q to load scripts
+MariaDB-4                     : connect to pod bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc to load scripts
 MariaDB-4                     : start asynch loading scripts of type schema
 MariaDB-4                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-4                     : Schema scripts done after 4s
-Create new access token
+MariaDB-4                     : Schema scripts done after 8s
 MariaDB-4                     : is loading
-Loop pass                     : took 36.6s (32 kubectl calls 16.4s, 131 API requests 8.1s)
+Loop pass                     : took 109.6s (40 kubectl calls 74.5s, 141 API requests 11.8s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 112 API requests 3.4s)
+Loop pass                     : took 6.2s (0 kubectl calls 0.0s, 112 API requests 4.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 112 API requests 3.3s)
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 112 API requests 3.1s)
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 112 API requests 4.5s)
 - waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 112 API requests 3.1s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 112 API requests 3.2s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 112 API requests 3.2s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 112 API requests 3.2s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 112 API requests 3.5s)
-- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 6.8s (0 kubectl calls 0.0s, 113 API requests 4.0s)
+Loop pass                     : took 15.0s (0 kubectl calls 0.0s, 113 API requests 5.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 112 API requests 3.8s)
+Loop pass                     : took 4.5s (0 kubectl calls 0.0s, 112 API requests 4.7s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 112 API requests 3.5s)
+Loop pass                     : took 6.2s (0 kubectl calls 0.0s, 112 API requests 4.8s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 112 API requests 3.8s)
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 112 API requests 3.7s)
+Loop pass                     : took 5.8s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 112 API requests 3.8s)
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 112 API requests 3.3s)
+Loop pass                     : took 6.1s (0 kubectl calls 0.0s, 112 API requests 4.5s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 112 API requests 3.5s)
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.3s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 112 API requests 3.2s)
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 112 API requests 4.3s)
 - waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.4s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 112 API requests 4.5s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 112 API requests 4.5s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 6.0s (0 kubectl calls 0.0s, 112 API requests 4.4s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 4.6s (0 kubectl calls 0.0s, 112 API requests 4.7s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 6.2s (0 kubectl calls 0.0s, 112 API requests 4.7s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 112 API requests 4.6s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+MariaDB-3                     : is loading
+MariaDB-4                     : is loading
+Loop pass                     : took 6.1s (0 kubectl calls 0.0s, 112 API requests 4.5s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 6.7s (0 kubectl calls 0.0s, 113 API requests 3.7s)
+Loop pass                     : took 15.0s (0 kubectl calls 0.0s, 113 API requests 5.1s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 112 API requests 3.3s)
+Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 112 API requests 4.5s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 112 API requests 3.5s)
+Loop pass                     : took 6.2s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 112 API requests 4.1s)
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 112 API requests 4.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
 MariaDB-2                     : is loading
 MariaDB-3                     : is loading
 MariaDB-4                     : is loading
-Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 112 API requests 3.3s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 112 API requests 3.1s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 112 API requests 3.3s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 112 API requests 3.0s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 112 API requests 3.0s)
-- waiting 30s -               : done
-- waiting 2s -                : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 6.7s (0 kubectl calls 0.0s, 113 API requests 4.0s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-MariaDB-2                     : is loading
-MariaDB-3                     : is loading
-MariaDB-4                     : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 112 API requests 3.2s)
+Loop pass                     : took 5.8s (0 kubectl calls 0.0s, 112 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : showing loader times (ycsb-loader)
 MariaDB-1                     : generator times (start/end per pod and container) []
-MariaDB-1                     : loader times (start/end per pod and container) [(1795677346, 1795678323), (1795677345, 1795678322), (1795677345, 1795678323), (1795677345, 1795678322)]
-MariaDB-1                     : total times (start/end per pod and container) [(1795677346, 1795678323), (1795677345, 1795678322), (1795677345, 1795678323), (1795677345, 1795678322)]
+MariaDB-1                     : loader times (start/end per pod and container) [(1796481632, 1796482609), (1796481633, 1796482610), (1796481633, 1796482610), (1796481632, 1796482609)]
+MariaDB-1                     : total times (start/end per pod and container) [(1796481632, 1796482609), (1796481633, 1796482610), (1796481633, 1796482610), (1796481632, 1796482609)]
 MariaDB-1                     : loader timespan (first to last [s]) = 978
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1795677107-6567db57b9-rwnn4 to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q to load scripts
 MariaDB-1                     : start asynch loading scripts of type index
 MariaDB-1                     : is loading
 MariaDB-2                     : showing loader times (ycsb-loader)
 MariaDB-2                     : generator times (start/end per pod and container) []
-MariaDB-2                     : loader times (start/end per pod and container) [(1795677360, 1795678337), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336)]
-MariaDB-2                     : total times (start/end per pod and container) [(1795677360, 1795678337), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336), (1795677359, 1795678336)]
+MariaDB-2                     : loader times (start/end per pod and container) [(1796481661, 1796482638), (1796481660, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481660, 1796482638)]
+MariaDB-2                     : total times (start/end per pod and container) [(1796481661, 1796482638), (1796481660, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481661, 1796482638), (1796481660, 1796482638)]
 MariaDB-2                     : loader timespan (first to last [s]) = 978
-MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1795677107-5fcff59977-q2djh to load scripts
+MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc to load scripts
 MariaDB-2                     : start asynch loading scripts of type index
 MariaDB-2                     : is loading
 MariaDB-3                     : showing loader times (ycsb-loader)
 MariaDB-3                     : generator times (start/end per pod and container) []
-MariaDB-3                     : loader times (start/end per pod and container) [(1795677365, 1795678342), (1795677365, 1795678342), (1795677364, 1795678341), (1795677365, 1795678342)]
-MariaDB-3                     : total times (start/end per pod and container) [(1795677365, 1795678342), (1795677365, 1795678342), (1795677364, 1795678341), (1795677365, 1795678342)]
+MariaDB-3                     : loader times (start/end per pod and container) [(1796481688, 1796482666), (1796481688, 1796482665), (1796481688, 1796482665), (1796481689, 1796482666)]
+MariaDB-3                     : total times (start/end per pod and container) [(1796481688, 1796482666), (1796481688, 1796482665), (1796481688, 1796482665), (1796481689, 1796482666)]
 MariaDB-3                     : loader timespan (first to last [s]) = 978
-MariaDB-3                     : connect to pod bexhoma-sut-mariadb-3-1795677107-6ddd46f697-zm6t7 to load scripts
+MariaDB-3                     : connect to pod bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8 to load scripts
 MariaDB-3                     : start asynch loading scripts of type index
 MariaDB-3                     : is loading
 MariaDB-4                     : showing loader times (ycsb-loader)
 MariaDB-4                     : generator times (start/end per pod and container) []
-MariaDB-4                     : loader times (start/end per pod and container) [(1795677381, 1795678358), (1795677380, 1795678358), (1795677380, 1795678357), (1795677380, 1795678357), (1795677380, 1795678357), (1795677381, 1795678358), (1795677381, 1795678358), (1795677381, 1795678358)]
-MariaDB-4                     : total times (start/end per pod and container) [(1795677381, 1795678358), (1795677380, 1795678358), (1795677380, 1795678357), (1795677380, 1795678357), (1795677380, 1795678357), (1795677381, 1795678358), (1795677381, 1795678358), (1795677381, 1795678358)]
-MariaDB-4                     : loader timespan (first to last [s]) = 978
-MariaDB-4                     : connect to pod bexhoma-sut-mariadb-4-1795677107-5b7b8ddd97-jfd9q to load scripts
+MariaDB-4                     : loader times (start/end per pod and container) [(1796481716, 1796482693), (1796481716, 1796482693), (1796481716, 1796482694), (1796481716, 1796482693), (1796481715, 1796482693), (1796481716, 1796482693), (1796481715, 1796482693), (1796481716, 1796482693)]
+MariaDB-4                     : total times (start/end per pod and container) [(1796481716, 1796482693), (1796481716, 1796482693), (1796481716, 1796482694), (1796481716, 1796482693), (1796481715, 1796482693), (1796481716, 1796482693), (1796481715, 1796482693), (1796481716, 1796482693)]
+MariaDB-4                     : loader timespan (first to last [s]) = 979
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MariaDB-4                     : connect to pod bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc to load scripts
 MariaDB-4                     : start asynch loading scripts of type index
 MariaDB-4                     : is loading
-Loop pass                     : took 48.1s (80 kubectl calls 40.5s, 200 API requests 6.4s)
+Loop pass                     : took 117.9s (59 kubectl calls 104.3s, 229 API requests 11.6s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1795677107 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796481389 initialized to 1.
 MariaDB-1                     : benchmarks done 0 of 1. This will be client 1
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-2-1795677107 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-2-1796481389 initialized to 1.
 MariaDB-2                     : benchmarks done 0 of 1. This will be client 1
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-3-1795677107 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-3-1796481389 initialized to 1.
 MariaDB-3                     : benchmarks done 0 of 1. This will be client 1
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-4-1795677107 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-4-1796481389 initialized to 1.
 MariaDB-4                     : benchmarks done 0 of 1. This will be client 1
 mariadb-1-1-1-1               : start benchmarking (benchmark_run=1)
 mariadb-2-1-1-1               : start benchmarking (benchmark_run=1)
 mariadb-3-1-1-1               : start benchmarking (benchmark_run=1)
 mariadb-4-1-1-1               : start benchmarking (benchmark_run=1)
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1795677107
-MariaDB-2                     : benchmarking results in folder D:\data\benchmarks/1795677107
-MariaDB-3                     : benchmarking results in folder D:\data\benchmarks/1795677107
-MariaDB-4                     : benchmarking results in folder D:\data\benchmarks/1795677107
-MariaDB-1                     : submitted benchmarker job in 4.2s (4 kubectl calls 2.0s, 24 API requests 2.2s)
-MariaDB-2                     : submitted benchmarker job in 5.3s (3 kubectl calls 1.5s, 23 API requests 2.3s)
-MariaDB-3                     : submitted benchmarker job in 5.4s (1 kubectl calls 0.5s, 23 API requests 2.4s)
-MariaDB-4                     : submitted benchmarker job in 5.4s (1 kubectl calls 0.4s, 23 API requests 2.5s)
-Experiment                    : submitted 4 benchmark rounds in 5.5s (4 at once; 9 kubectl calls 4.4s, 97 API requests 9.4s)
-Loop pass                     : took 10.1s (13 kubectl calls 6.0s, 169 API requests 12.6s)
+MariaDB-2                     : benchmarking results in folder D:\data\benchmarks/1796481389
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796481389
+MariaDB-4                     : benchmarking results in folder D:\data\benchmarks/1796481389
+MariaDB-3                     : benchmarking results in folder D:\data\benchmarks/1796481389
+MariaDB-2                     : submitted benchmarker job in 13.8s (4 kubectl calls 9.1s, 24 API requests 4.5s)
+MariaDB-4                     : submitted benchmarker job in 17.6s (1 kubectl calls 1.6s, 23 API requests 8.1s)
+MariaDB-3                     : submitted benchmarker job in 17.9s (1 kubectl calls 1.9s, 23 API requests 8.4s)
+MariaDB-1                     : submitted benchmarker job in 17.9s (3 kubectl calls 5.8s, 23 API requests 6.5s)
+Experiment                    : submitted 4 benchmark rounds in 18.0s (4 at once; 9 kubectl calls 18.4s, 97 API requests 27.6s)
+Loop pass                     : took 22.5s (9 kubectl calls 18.4s, 173 API requests 32.7s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 72 API requests 4.3s)
+Loop pass                     : took 5.5s (0 kubectl calls 0.0s, 72 API requests 4.3s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 64 API requests 2.0s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 64 API requests 3.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 64 API requests 2.9s)
+Loop pass                     : took 4.5s (0 kubectl calls 0.0s, 64 API requests 3.3s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 64 API requests 2.0s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 64 API requests 3.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 2.8s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.6s (0 kubectl calls 0.0s, 64 API requests 3.2s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 64 API requests 3.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 64 API requests 3.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 64 API requests 5.2s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 64 API requests 3.3s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 64 API requests 3.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 64 API requests 3.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 64 API requests 3.2s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+MariaDB-3                     : has running benchmarks
+MariaDB-4                     : has running benchmarks
+Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 64 API requests 3.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 65 API requests 2.7s)
+Loop pass                     : took 13.2s (0 kubectl calls 0.0s, 65 API requests 3.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 64 API requests 2.0s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 64 API requests 3.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 64 API requests 1.9s)
+Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 64 API requests 2.0s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 64 API requests 2.1s)
+Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 64 API requests 2.8s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 64 API requests 2.0s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 64 API requests 2.2s)
+Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 64 API requests 2.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 64 API requests 2.1s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 64 API requests 1.9s)
+Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 64 API requests 3.1s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 65 API requests 2.6s)
+Loop pass                     : took 13.6s (0 kubectl calls 0.0s, 65 API requests 3.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 64 API requests 2.2s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 64 API requests 3.3s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 64 API requests 2.4s)
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 64 API requests 3.5s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 MariaDB-2                     : has running benchmarks
 MariaDB-3                     : has running benchmarks
 MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 64 API requests 2.6s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 64 API requests 3.0s)
 - waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 64 API requests 2.5s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 64 API requests 2.3s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 64 API requests 2.8s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 64 API requests 2.0s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 64 API requests 2.0s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 64 API requests 2.2s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 64 API requests 2.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 64 API requests 2.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 64 API requests 2.2s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 64 API requests 2.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 64 API requests 2.8s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 64 API requests 2.2s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-MariaDB-2                     : has running benchmarks
-MariaDB-3                     : has running benchmarks
-MariaDB-4                     : has running benchmarks
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 64 API requests 2.4s)
-- waiting 30s -               : done
-mariadb-3-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795677107/mariadb-3-1-1-1.config
-mariadb-3-1-1-1               : showing benchmarker times
-mariadb-3-1-1-1               : benchmarker timespan job from 1795678437 to 1795679449
-mariadb-3-1-1-1               : benchmarker timespan pods from 1795678440 to 1795679417
-mariadb-3-1-1-1               : benchmarker timespan (start to end single container [s]) = 977
-mariadb-3-1-1-1               : benchmarker times (start/end per pod and container) = [(1795678440, 1795679417)]
-mariadb-2-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795677107/mariadb-2-1-1-1.config
-mariadb-2-1-1-1               : showing benchmarker times
-mariadb-2-1-1-1               : benchmarker timespan job from 1795678437 to 1795679449
-mariadb-2-1-1-1               : benchmarker timespan pods from 1795678439 to 1795679417
-mariadb-2-1-1-1               : benchmarker timespan (start to end single container [s]) = 978
-mariadb-2-1-1-1               : benchmarker times (start/end per pod and container) = [(1795678439, 1795679417)]
-mariadb-3-1-1-1               : found and updated times {'benchmarker': [(1795678440, 1795679417)]}
-mariadb-2-1-1-1               : found and updated times {'benchmarker': [(1795678439, 1795679417)]}
-mariadb-4-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795677107/mariadb-4-1-1-1.config
-mariadb-4-1-1-1               : showing benchmarker times
-mariadb-4-1-1-1               : benchmarker timespan job from 1795678437 to 1795679449
-mariadb-4-1-1-1               : benchmarker timespan pods from 1795678440 to 1795679418
-mariadb-4-1-1-1               : benchmarker timespan (start to end single container [s]) = 978
-mariadb-4-1-1-1               : benchmarker times (start/end per pod and container) = [(1795678440, 1795679418)]
-mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795677107/mariadb-1-1-1-1.config
+mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796481389/mariadb-1-1-1-1.config
 mariadb-1-1-1-1               : showing benchmarker times
-mariadb-1-1-1-1               : benchmarker timespan job from 1795678436 to 1795679449
-mariadb-1-1-1-1               : benchmarker timespan pods from 1795678437 to 1795679415
-mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 978
-mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1795678437, 1795679415)]
-mariadb-4-1-1-1               : found and updated times {'benchmarker': [(1795678440, 1795679418)]}
-mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1795678437, 1795679415)]}
-Experiment                    : ended 4 benchmarker jobs in 2.2s (4 at once; 8 kubectl calls 4.1s, 40 API requests 1.6s)
-Loop pass                     : took 5.2s (10 kubectl calls 5.2s, 84 API requests 3.4s)
+mariadb-1-1-1-1               : benchmarker timespan job from 1796482807 to 1796483818
+mariadb-1-1-1-1               : benchmarker timespan pods from 1796482811 to 1796483788
+mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 977
+mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796482811, 1796483788)]
+mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796482811, 1796483788)]}
+mariadb-3-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796481389/mariadb-3-1-1-1.config
+mariadb-3-1-1-1               : showing benchmarker times
+mariadb-3-1-1-1               : benchmarker timespan job from 1796482807 to 1796483819
+mariadb-3-1-1-1               : benchmarker timespan pods from 1796482812 to 1796483789
+mariadb-3-1-1-1               : benchmarker timespan (start to end single container [s]) = 977
+mariadb-3-1-1-1               : benchmarker times (start/end per pod and container) = [(1796482812, 1796483789)]
+mariadb-3-1-1-1               : found and updated times {'benchmarker': [(1796482812, 1796483789)]}
+mariadb-4-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796481389/mariadb-4-1-1-1.config
+mariadb-4-1-1-1               : showing benchmarker times
+mariadb-4-1-1-1               : benchmarker timespan job from 1796482807 to 1796483819
+mariadb-4-1-1-1               : benchmarker timespan pods from 1796482810 to 1796483787
+mariadb-4-1-1-1               : benchmarker timespan (start to end single container [s]) = 977
+mariadb-4-1-1-1               : benchmarker times (start/end per pod and container) = [(1796482810, 1796483787)]
+mariadb-4-1-1-1               : found and updated times {'benchmarker': [(1796482810, 1796483787)]}
+mariadb-2-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796481389/mariadb-2-1-1-1.config
+mariadb-2-1-1-1               : showing benchmarker times
+mariadb-2-1-1-1               : benchmarker timespan job from 1796482803 to 1796483819
+mariadb-2-1-1-1               : benchmarker timespan pods from 1796482807 to 1796483784
+mariadb-2-1-1-1               : benchmarker timespan (start to end single container [s]) = 977
+mariadb-2-1-1-1               : benchmarker times (start/end per pod and container) = [(1796482807, 1796483784)]
+mariadb-2-1-1-1               : found and updated times {'benchmarker': [(1796482807, 1796483784)]}
+Experiment                    : ended 4 benchmarker jobs in 2.9s (4 at once; 4 kubectl calls 8.8s, 44 API requests 2.0s)
+Loop pass                     : took 10.8s (6 kubectl calls 12.3s, 88 API requests 4.5s)
 MariaDB-1                     : can be stopped
-MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1795677107-6567db57b9-rwnn4
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q
 MariaDB-2                     : can be stopped
-MariaDB-2                     : had 0 restarts at worker bexhoma-sut-mariadb-2-1795677107-5fcff59977-q2djh
+MariaDB-2                     : had 0 restarts at worker bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc
 MariaDB-3                     : can be stopped
-MariaDB-3                     : had 0 restarts at worker bexhoma-sut-mariadb-3-1795677107-6ddd46f697-zm6t7
+MariaDB-3                     : had 0 restarts at worker bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8
 MariaDB-4                     : can be stopped
-MariaDB-4                     : had 0 restarts at worker bexhoma-sut-mariadb-4-1795677107-5b7b8ddd97-jfd9q
-Loop pass                     : took 8.5s (12 kubectl calls 4.9s, 108 API requests 3.5s)
-Experiment                    : ends at 2026-11-26 08:50:59.351089 (940913.8886982) - 2352.33s total
+MariaDB-4                     : had 0 restarts at worker bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc
+Loop pass                     : took 13.4s (4 kubectl calls 7.4s, 116 API requests 5.3s)
+Experiment                    : ends at 2026-12-05 16:17:16.687337 (1745273.9482295) - 2446.00s total
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -595,8 +562,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 2353s 
-* Code: 1795677107
+* Duration: 2446s 
+* Code: 1796481389
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -609,7 +576,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 4 and 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -621,6 +588,7 @@ YCSB SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-mariadb', 'config': '', 'container': 'dbms', 'param': 'innodb_buffer_pool_size', 'target': 'container'}, '32G')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -631,10 +599,10 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -644,17 +612,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
-  * datadisk:1770
+  * disk:891606
+  * datadisk:1766
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -664,17 +632,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-3-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -684,17 +652,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-4-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1770
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -704,7 +672,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 
 ### Ingestion
 * MariaDB-1: 4 of 4 units ok
@@ -713,10 +681,10 @@ YCSB SF=1
 * MariaDB-4: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1795677107-6567db57b9-rwnn4: 0
-* bexhoma-sut-mariadb-2-1795677107-5fcff59977-q2djh: 0
-* bexhoma-sut-mariadb-3-1795677107-6ddd46f697-zm6t7: 0
-* bexhoma-sut-mariadb-4-1795677107-5b7b8ddd97-jfd9q: 0
+* bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q: 0
+* bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc: 0
+* bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8: 0
+* bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc: 0
 
 ### Workflow
 
@@ -740,39 +708,39 @@ YCSB SF=1
 
 | connection        |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976815.00 |            250000.00 |                              4971.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976812.00 |            250000.00 |                              4843.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976827.00 |            250000.00 |                              4915.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976836.00 |            250000.00 |                              5059.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976810.00 |            125000.00 |                              4839.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976802.00 |            125000.00 |                              4947.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976812.00 |            125000.00 |                              5195.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976823.00 |            125000.00 |                              5155.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976815.00 |            125000.00 |                              5299.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976812.00 |            125000.00 |                              5307.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976820.00 |            125000.00 |                              5007.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976798.00 |            125000.00 |                              5235.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976871.00 |            250000.00 |                              5255.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976880.00 |            250000.00 |                              5159.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976869.00 |            250000.00 |                              5055.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976853.00 |            250000.00 |                              4991.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976856.00 |            125000.00 |                              5071.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976831.00 |            125000.00 |                              5287.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976833.00 |            125000.00 |                              5243.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976846.00 |            125000.00 |                              5007.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976847.00 |            125000.00 |                              5079.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976881.00 |            125000.00 |                              5123.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976841.00 |            125000.00 |                              5199.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976852.00 |            125000.00 |                              5147.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.91 |               976892.00 |            250000.00 |                              2605.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2753.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2679.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976879.00 |            250000.00 |                              2603.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976866.00 |            125000.00 |                              2659.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976854.00 |            125000.00 |                              2553.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976828.00 |            125000.00 |                              2731.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976834.00 |            125000.00 |                              2511.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976840.00 |            125000.00 |                              2707.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976847.00 |            125000.00 |                              2559.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976873.00 |            125000.00 |                              2455.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976837.00 |            125000.00 |                              2683.00 | 1.00 |                3.69 |
+| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976930.00 |            250000.00 |                              2777.00 | 1.00 |                3.69 |
+| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976951.00 |            250000.00 |                              2695.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976942.00 |            250000.00 |                              2759.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976929.00 |            250000.00 |                              2833.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976921.00 |            125000.00 |                              2589.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976904.00 |            125000.00 |                              2703.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976931.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976871.00 |            125000.00 |                              2747.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2761.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976898.00 |            125000.00 |                              2783.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2759.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976920.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
 
 #### Per Run
 
 | DBMS        |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.73 |               976836.00 |           1000000.00 |                              4947.00 |
-| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.74 |               976823.00 |           1000000.00 |                              5123.00 |
-| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.68 |               976880.00 |           1000000.00 |                              5115.00 |
-| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.70 |               976881.00 |           1000000.00 |                              5144.50 |
+| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.67 |               976892.00 |           1000000.00 |                              2660.00 |
+| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.70 |               976873.00 |           1000000.00 |                              2607.25 |
+| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.68 |                         1023.61 |               976951.00 |           1000000.00 |                              2766.00 |
+| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.64 |               976931.00 |           1000000.00 |                              2697.00 |
 
 ### Benchmarking
 
@@ -780,19 +748,19 @@ YCSB SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.31 |               977221.00 |             500288 |                            1275.00 |               499712 |                              2847.00 |
-| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.23 |               977299.00 |             500826 |                            1303.00 |               499174 |                              2825.00 |
-| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.28 |               977245.00 |             499197 |                            1371.00 |               500803 |                              2945.00 |
-| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.34 |               977194.00 |             500238 |                            1245.00 |               499762 |                              2801.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
+| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
+| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
+| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.31 |               977221.00 |             500288 |                            1275.00 |               499712 |                              2847.00 |
-| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.23 |               977299.00 |             500826 |                            1303.00 |               499174 |                              2825.00 |
-| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.28 |               977245.00 |             499197 |                            1371.00 |               500803 |                              2945.00 |
-| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.34 |               977194.00 |             500238 |                            1245.00 |               499762 |                              2801.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
+| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
+| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
+| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
