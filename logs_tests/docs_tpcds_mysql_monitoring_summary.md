@@ -3,8 +3,8 @@
 ### Workload
 TPC-DS Queries SF=3
 * Type: tpcds
-* Duration: 2429s 
-* Code: 1795667028
+* Duration: 2104s 
+* Code: 1796439337
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=3) data is loaded and benchmark is executed.
@@ -14,8 +14,8 @@ TPC-DS Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,6 +27,7 @@ TPC-DS Queries SF=3
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-mysql', 'config': '', 'volume': 'mysqltmp', 'field': 'sizeLimit', 'target': 'volume'}, '64Gi'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-mysql', 'config': '', 'container': 'dbms', 'param': 'temptable_max_ram', 'target': 'container'}, '32G'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-mysql', 'config': '', 'container': 'dbms', 'param': 'tmp_table_size', 'target': 'container'}, '32G'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-mysql', 'config': '', 'container': 'dbms', 'param': 'max_heap_table_size', 'target': 'container'}, '32G')].
   * SUT requests 4 CPU and 128Gi RAM. RAM limit is 128Gi.
 
@@ -37,10 +38,10 @@ TPC-DS Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:667670
-  * datadisk:45135
+  * disk:923677
+  * datadisk:45103
   * volume_size:1.8T
-  * volume_used:653G
+  * volume_used:903G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem', '--temptable_max_ram=32G', '--tmp_table_size=32G', '--max_heap_table_size=32G']
   * requests_cpu:4
@@ -50,13 +51,13 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795667028
+    * code:1796439337
 
 ### Ingestion
 * MySQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1795667028-746f7b5998-2t87m: 0
+* bexhoma-sut-mysql-1-1796439337-b64f677cb-hspmx: 0
 
 ### Workflow
 
@@ -74,7 +75,7 @@ TPC-DS Queries SF=3
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    3 |      769.00 |           2.00 |          282.00 |        149.00 |          334.00 |              8 |         0 |             | None           |             0 | False         |               14.04 | False               |
+| MySQL-1-1 |                1 |    3 |      509.00 |           6.00 |            1.00 |        161.00 |          331.00 |              8 |         0 |             | None           |             0 | False         |               21.22 | False               |
 
 ### Benchmarking
 
@@ -82,13 +83,13 @@ TPC-DS Queries SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |       1233 |            2.74 |             3967.93 |            867.15 |          -1 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |       1096 |            2.04 |             5356.86 |            975.55 |          -1 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |       1233 |            2.74 |             3967.93 |            867.15 |          -1 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |       1096 |            2.04 |             5356.86 |            975.55 |          -1 |
 
 #### Query Completion per Phase
 
@@ -101,105 +102,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mysql-1-1-1-1-1 |
 |:--------------|------------------:|
-| TPC-DS Q1     |            214.60 |
-| TPC-DS Q2     |           9218.45 |
-| TPC-DS Q3     |             43.24 |
-| TPC-DS Q4     |          78231.66 |
-| TPC-DS Q5     |          26445.94 |
-| TPC-DS Q6     |           2594.67 |
-| TPC-DS Q7     |           4627.69 |
-| TPC-DS Q8     |            870.31 |
-| TPC-DS Q9     |          11588.76 |
-| TPC-DS Q10    |            637.92 |
-| TPC-DS Q11    |          43429.68 |
-| TPC-DS Q12    |            858.00 |
-| TPC-DS Q13    |           6397.87 |
-| TPC-DS Q14a+b |         136186.82 |
-| TPC-DS Q15    |            441.00 |
-| TPC-DS Q16    |            338.83 |
-| TPC-DS Q17    |           1339.72 |
-| TPC-DS Q18    |           3227.77 |
-| TPC-DS Q19    |           1144.96 |
-| TPC-DS Q20    |           1311.48 |
-| TPC-DS Q21    |          67292.58 |
-| TPC-DS Q22    |          16101.19 |
-| TPC-DS Q23a+b |          92088.37 |
-| TPC-DS Q24a+b |           9155.59 |
-| TPC-DS Q25    |            474.50 |
-| TPC-DS Q26    |            668.41 |
-| TPC-DS Q27    |            857.89 |
-| TPC-DS Q28    |           9393.84 |
-| TPC-DS Q29    |            319.55 |
-| TPC-DS Q30    |           4236.44 |
-| TPC-DS Q31    |          36812.93 |
-| TPC-DS Q32    |            590.54 |
-| TPC-DS Q33    |           1719.34 |
-| TPC-DS Q34    |           4037.68 |
-| TPC-DS Q35    |          73181.07 |
-| TPC-DS Q36    |          17577.30 |
-| TPC-DS Q37    |             14.72 |
-| TPC-DS Q38    |          23740.18 |
-| TPC-DS Q39a+b |           4662.93 |
-| TPC-DS Q40    |            692.73 |
-| TPC-DS Q41    |           5720.65 |
-| TPC-DS Q42    |             42.64 |
-| TPC-DS Q43    |          28263.87 |
-| TPC-DS Q44    |           2013.02 |
-| TPC-DS Q45    |            604.59 |
-| TPC-DS Q46    |           3412.08 |
-| TPC-DS Q47    |          18165.36 |
-| TPC-DS Q48    |           5469.18 |
-| TPC-DS Q49    |            404.33 |
-| TPC-DS Q50    |            107.55 |
-| TPC-DS Q51    |          17121.04 |
-| TPC-DS Q52    |             53.09 |
-| TPC-DS Q53    |            621.69 |
-| TPC-DS Q54    |           7002.45 |
-| TPC-DS Q55    |             16.94 |
-| TPC-DS Q56    |            679.35 |
-| TPC-DS Q57    |          11151.17 |
-| TPC-DS Q58    |          20252.97 |
-| TPC-DS Q59    |          17252.27 |
-| TPC-DS Q60    |           1104.59 |
-| TPC-DS Q61    |            911.98 |
-| TPC-DS Q62    |           8498.52 |
-| TPC-DS Q63    |            585.81 |
-| TPC-DS Q64    |           2360.23 |
-| TPC-DS Q65    |          21834.90 |
-| TPC-DS Q66    |          11635.78 |
-| TPC-DS Q67    |          29321.14 |
-| TPC-DS Q68    |            900.90 |
-| TPC-DS Q69    |           1433.24 |
-| TPC-DS Q70    |          37498.05 |
-| TPC-DS Q71    |           1502.36 |
-| TPC-DS Q72    |          38210.51 |
-| TPC-DS Q73    |           4151.07 |
-| TPC-DS Q74    |          16567.59 |
-| TPC-DS Q75    |           4436.56 |
-| TPC-DS Q76    |           1340.02 |
-| TPC-DS Q77    |          25892.18 |
-| TPC-DS Q78    |          35239.87 |
-| TPC-DS Q79    |           3692.16 |
-| TPC-DS Q80    |          15458.86 |
-| TPC-DS Q81    |          24026.89 |
-| TPC-DS Q82    |             20.40 |
-| TPC-DS Q83    |           1720.91 |
-| TPC-DS Q84    |            137.25 |
-| TPC-DS Q85    |            274.54 |
-| TPC-DS Q86    |           2917.67 |
-| TPC-DS Q87    |          24177.73 |
-| TPC-DS Q88    |           9385.68 |
-| TPC-DS Q89    |            876.59 |
-| TPC-DS Q90    |           1045.11 |
-| TPC-DS Q91    |             59.19 |
-| TPC-DS Q92    |            258.05 |
-| TPC-DS Q93    |            128.63 |
-| TPC-DS Q94    |           1957.43 |
-| TPC-DS Q95    |          10912.29 |
-| TPC-DS Q96    |            596.21 |
-| TPC-DS Q97    |          16746.89 |
-| TPC-DS Q98    |           2412.82 |
-| TPC-DS Q99    |          16887.95 |
+| TPC-DS Q1     |             79.51 |
+| TPC-DS Q2     |           8497.80 |
+| TPC-DS Q3     |             26.20 |
+| TPC-DS Q4     |          71039.59 |
+| TPC-DS Q5     |          25865.26 |
+| TPC-DS Q6     |           2599.69 |
+| TPC-DS Q7     |           4065.45 |
+| TPC-DS Q8     |            892.75 |
+| TPC-DS Q9     |          11118.24 |
+| TPC-DS Q10    |            503.64 |
+| TPC-DS Q11    |          40770.95 |
+| TPC-DS Q12    |            664.97 |
+| TPC-DS Q13    |           5751.88 |
+| TPC-DS Q14a+b |         142957.01 |
+| TPC-DS Q15    |            505.57 |
+| TPC-DS Q16    |            326.33 |
+| TPC-DS Q17    |           1532.40 |
+| TPC-DS Q18    |           3442.36 |
+| TPC-DS Q19    |           1027.25 |
+| TPC-DS Q20    |           1287.67 |
+| TPC-DS Q21    |          67202.98 |
+| TPC-DS Q22    |          14290.52 |
+| TPC-DS Q23a+b |          93637.07 |
+| TPC-DS Q24a+b |           2708.92 |
+| TPC-DS Q25    |            483.02 |
+| TPC-DS Q26    |            639.68 |
+| TPC-DS Q27    |            742.00 |
+| TPC-DS Q28    |           8762.06 |
+| TPC-DS Q29    |            384.09 |
+| TPC-DS Q30    |           4365.37 |
+| TPC-DS Q31    |          33877.71 |
+| TPC-DS Q32    |            227.06 |
+| TPC-DS Q33    |           1479.29 |
+| TPC-DS Q34    |           3663.61 |
+| TPC-DS Q35    |          62061.79 |
+| TPC-DS Q36    |          16304.87 |
+| TPC-DS Q37    |             16.95 |
+| TPC-DS Q38    |          19178.54 |
+| TPC-DS Q39a+b |           4401.84 |
+| TPC-DS Q40    |            388.14 |
+| TPC-DS Q41    |           4498.46 |
+| TPC-DS Q42    |            154.41 |
+| TPC-DS Q43    |              2.65 |
+| TPC-DS Q44    |              5.01 |
+| TPC-DS Q45    |            461.88 |
+| TPC-DS Q46    |           1407.65 |
+| TPC-DS Q47    |          19596.55 |
+| TPC-DS Q48    |           2156.33 |
+| TPC-DS Q49    |            354.87 |
+| TPC-DS Q50    |             68.31 |
+| TPC-DS Q51    |          15876.06 |
+| TPC-DS Q52    |            156.62 |
+| TPC-DS Q53    |            549.72 |
+| TPC-DS Q54    |           6403.34 |
+| TPC-DS Q55    |             28.04 |
+| TPC-DS Q56    |            728.49 |
+| TPC-DS Q57    |           8145.23 |
+| TPC-DS Q58    |          15064.11 |
+| TPC-DS Q59    |          15239.09 |
+| TPC-DS Q60    |           1108.51 |
+| TPC-DS Q61    |            790.45 |
+| TPC-DS Q62    |           7697.84 |
+| TPC-DS Q63    |            628.64 |
+| TPC-DS Q64    |           1111.93 |
+| TPC-DS Q65    |          17750.40 |
+| TPC-DS Q66    |           9063.35 |
+| TPC-DS Q67    |          21796.04 |
+| TPC-DS Q68    |            910.85 |
+| TPC-DS Q69    |            242.55 |
+| TPC-DS Q70    |          34881.52 |
+| TPC-DS Q71    |           1374.02 |
+| TPC-DS Q72    |          38228.03 |
+| TPC-DS Q73    |           3558.96 |
+| TPC-DS Q74    |          15097.17 |
+| TPC-DS Q75    |           4273.71 |
+| TPC-DS Q76    |           1272.30 |
+| TPC-DS Q77    |          23972.73 |
+| TPC-DS Q78    |          31941.16 |
+| TPC-DS Q79    |           3226.10 |
+| TPC-DS Q80    |          14056.32 |
+| TPC-DS Q81    |          22289.08 |
+| TPC-DS Q82    |             30.32 |
+| TPC-DS Q83    |           1711.33 |
+| TPC-DS Q84    |            138.33 |
+| TPC-DS Q85    |            290.78 |
+| TPC-DS Q86    |           2886.01 |
+| TPC-DS Q87    |          18522.70 |
+| TPC-DS Q88    |           8192.04 |
+| TPC-DS Q89    |            107.03 |
+| TPC-DS Q90    |           1030.14 |
+| TPC-DS Q91    |             47.86 |
+| TPC-DS Q92    |            343.21 |
+| TPC-DS Q93    |            123.39 |
+| TPC-DS Q94    |           1062.69 |
+| TPC-DS Q95    |           9644.84 |
+| TPC-DS Q96    |            543.73 |
+| TPC-DS Q97    |          13761.73 |
+| TPC-DS Q98    |           2352.31 |
+| TPC-DS Q99    |          14436.81 |
 
 ### Errors (failed queries)
 
@@ -215,41 +216,17 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       771.73 |      4.31 |           8.24 |                 15.25 |
-
-### Loading phase: component data generator
-
-| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       493.46 |      7.82 |           0.01 |                  4.01 |
-
-### Loading phase: component loader
-
-| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        28.04 |      0.34 |           0.00 |                  0.01 |
+| mysql-1-1-1-1 |       632.65 |      2.83 |           7.96 |                 14.97 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1151.05 |      1.01 |          14.83 |                 21.86 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        29.28 |      0.55 |           0.35 |                  0.36 |
+| mysql-1-1-1-1 |      1038.27 |      1.00 |          14.97 |                 21.99 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 
@@ -264,17 +241,16 @@ No warnings
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Loading phase: component data generator contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
-* TEST skipped: Monitoring metrics missing (data pre-existing; series exists only while non-zero)
+* TEST passed: All expected metrics present (32 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned

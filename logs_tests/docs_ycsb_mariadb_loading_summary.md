@@ -3,8 +3,8 @@
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 2353s 
-* Code: 1795677107
+* Duration: 2446s 
+* Code: 1796481389
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -17,7 +17,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 4 and 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -29,6 +29,7 @@ YCSB SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-mariadb', 'config': '', 'container': 'dbms', 'param': 'innodb_buffer_pool_size', 'target': 'container'}, '32G')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -39,10 +40,10 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -52,17 +53,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
-  * datadisk:1770
+  * disk:891606
+  * datadisk:1766
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -72,17 +73,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-3-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -92,17 +93,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 * mariadb-4-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:648478
+  * disk:891606
   * datadisk:1770
   * volume_size:1.8T
-  * volume_used:634G
+  * volume_used:871G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -112,7 +113,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795677107
+    * code:1796481389
 
 ### Ingestion
 * MariaDB-1: 4 of 4 units ok
@@ -121,10 +122,10 @@ YCSB SF=1
 * MariaDB-4: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1795677107-6567db57b9-rwnn4: 0
-* bexhoma-sut-mariadb-2-1795677107-5fcff59977-q2djh: 0
-* bexhoma-sut-mariadb-3-1795677107-6ddd46f697-zm6t7: 0
-* bexhoma-sut-mariadb-4-1795677107-5b7b8ddd97-jfd9q: 0
+* bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q: 0
+* bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc: 0
+* bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8: 0
+* bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc: 0
 
 ### Workflow
 
@@ -148,39 +149,39 @@ YCSB SF=1
 
 | connection        |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976815.00 |            250000.00 |                              4971.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976812.00 |            250000.00 |                              4843.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976827.00 |            250000.00 |                              4915.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.93 |               976836.00 |            250000.00 |                              5059.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976810.00 |            125000.00 |                              4839.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976802.00 |            125000.00 |                              4947.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976812.00 |            125000.00 |                              5195.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976823.00 |            125000.00 |                              5155.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976815.00 |            125000.00 |                              5299.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976812.00 |            125000.00 |                              5307.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976820.00 |            125000.00 |                              5007.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976798.00 |            125000.00 |                              5235.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976871.00 |            250000.00 |                              5255.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976880.00 |            250000.00 |                              5159.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976869.00 |            250000.00 |                              5055.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976853.00 |            250000.00 |                              4991.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976856.00 |            125000.00 |                              5071.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976831.00 |            125000.00 |                              5287.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976833.00 |            125000.00 |                              5243.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976846.00 |            125000.00 |                              5007.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976847.00 |            125000.00 |                              5079.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976881.00 |            125000.00 |                              5123.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976841.00 |            125000.00 |                              5199.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976852.00 |            125000.00 |                              5147.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.91 |               976892.00 |            250000.00 |                              2605.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2753.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2679.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976879.00 |            250000.00 |                              2603.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976866.00 |            125000.00 |                              2659.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976854.00 |            125000.00 |                              2553.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976828.00 |            125000.00 |                              2731.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976834.00 |            125000.00 |                              2511.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976840.00 |            125000.00 |                              2707.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976847.00 |            125000.00 |                              2559.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976873.00 |            125000.00 |                              2455.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976837.00 |            125000.00 |                              2683.00 | 1.00 |                3.69 |
+| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976930.00 |            250000.00 |                              2777.00 | 1.00 |                3.69 |
+| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976951.00 |            250000.00 |                              2695.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976942.00 |            250000.00 |                              2759.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976929.00 |            250000.00 |                              2833.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976921.00 |            125000.00 |                              2589.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976904.00 |            125000.00 |                              2703.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976931.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976871.00 |            125000.00 |                              2747.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2761.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976898.00 |            125000.00 |                              2783.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2759.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976920.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
 
 #### Per Run
 
 | DBMS        |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.73 |               976836.00 |           1000000.00 |                              4947.00 |
-| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.74 |               976823.00 |           1000000.00 |                              5123.00 |
-| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.68 |               976880.00 |           1000000.00 |                              5115.00 |
-| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.70 |               976881.00 |           1000000.00 |                              5144.50 |
+| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.67 |               976892.00 |           1000000.00 |                              2660.00 |
+| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.70 |               976873.00 |           1000000.00 |                              2607.25 |
+| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.68 |                         1023.61 |               976951.00 |           1000000.00 |                              2766.00 |
+| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.64 |               976931.00 |           1000000.00 |                              2697.00 |
 
 ### Benchmarking
 
@@ -188,19 +189,19 @@ YCSB SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.31 |               977221.00 |             500288 |                            1275.00 |               499712 |                              2847.00 |
-| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.23 |               977299.00 |             500826 |                            1303.00 |               499174 |                              2825.00 |
-| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.28 |               977245.00 |             499197 |                            1371.00 |               500803 |                              2945.00 |
-| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.34 |               977194.00 |             500238 |                            1245.00 |               499762 |                              2801.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
+| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
+| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
+| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.31 |               977221.00 |             500288 |                            1275.00 |               499712 |                              2847.00 |
-| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.23 |               977299.00 |             500826 |                            1303.00 |               499174 |                              2825.00 |
-| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.28 |               977245.00 |             499197 |                            1371.00 |               500803 |                              2945.00 |
-| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.34 |               977194.00 |             500238 |                            1245.00 |               499762 |                              2801.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
+| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
+| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
+| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

@@ -3,8 +3,8 @@
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 319s 
-* Code: 1794599572
+* Duration: 307s 
+* Code: 1796580080
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -15,7 +15,7 @@ SSB Queries SF=1
   * Timeout per query is 1200.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['ClickHouseCluster'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -28,7 +28,7 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -39,22 +39,22 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1146961
-  * datadisk:147
+  * disk:928125
+  * datadisk:144
   * volume_size:1.8T
-  * volume_used:1.1T
+  * volume_used:907G
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:64Gi
   * limits_memory:64Gi
   * worker 0
-    * RAM:1081742753792
+    * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1302105
-    * datadisk:194
+    * disk:1314045
+    * datadisk:190
     * volume_size:1.8T
     * volume_used:1.3T
     * cpu_list:0-127
@@ -64,38 +64,38 @@ SSB Queries SF=1
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:1146977
-    * datadisk:194
+    * disk:928127
+    * datadisk:191
     * volume_size:1.8T
-    * volume_used:1.1T
+    * volume_used:907G
     * cpu_list:0-223
   * worker 2
-    * RAM:1081853952000
+    * RAM:1081853997056
     * CPU:Intel(R) Xeon(R) Gold 6438Y+
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:692961
-    * datadisk:195
+    * disk:594050
+    * datadisk:192
     * volume_size:879G
-    * volume_used:677G
+    * volume_used:581G
     * cpu_list:0-127
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 4 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
     * worker: 3 x, 12.0 CPU, 192.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794599572
+    * code:1796580080
     * BEXHOMA_WORKERS:3
 
 ### Ingestion
 * ClickHouseCluster-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-clickhousecluster-1-1794599572-85fcb59684-2fhdf: 0
-* bx-w-chc-1-1794599572-0: 0
-* bx-w-chc-1-1794599572-1: 0
-* bx-w-chc-1-1794599572-2: 0
+* bexhoma-sut-clickhousecluster-1-1796580080-6f475f9cfd-fkh8s: 0
+* bx-w-chc-1-1796580080-0: 0
+* bx-w-chc-1-1796580080-1: 0
+* bx-w-chc-1-1796580080-2: 0
 
 ### Workflow
 
@@ -113,7 +113,7 @@ SSB Queries SF=1
 
 | DBMS                  |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| ClickHouseCluster-1-1 |                1 |    1 |       38.00 |           3.00 |           23.00 |          3.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |               94.74 | False               |
+| ClickHouseCluster-1-1 |                1 |    1 |       49.00 |           4.00 |           27.00 |          3.00 |            3.00 |              8 |         0 |             | None           |             0 | False         |               73.47 | False               |
 
 ### Benchmarking
 
@@ -121,13 +121,13 @@ SSB Queries SF=1
 
 | connection                  | phase                   | job                       |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------------------|:------------------------|:--------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhousecluster-1-1-1-1-1 | clickhousecluster-1-1-1 | clickhousecluster-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         12 |            0.50 |             7204.87 |           3900.00 |          -1 |
+| clickhousecluster-1-1-1-1-1 | clickhousecluster-1-1-1 | clickhousecluster-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         12 |            0.45 |             8101.15 |           3900.00 |          -1 |
 
 #### Per Phase
 
 | DBMS                    | phase                   |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------------|:------------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhousecluster-1-1-1 | clickhousecluster-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         12 |            0.50 |             7204.87 |           3900.00 |          -1 |
+| clickhousecluster-1-1-1 | clickhousecluster-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         12 |            0.45 |             8101.15 |           3900.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -140,19 +140,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   clickhousecluster-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|------------------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                        380.03 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                         91.67 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                         83.10 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                        263.51 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                        226.18 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                        208.90 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                       1214.79 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                       1034.72 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                        829.83 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                        864.14 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                       1724.70 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                       1666.18 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                       1295.88 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                        201.33 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                         90.98 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                         88.41 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                        265.00 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                        209.16 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                        204.32 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                        982.95 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                        738.96 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                        868.92 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                        802.59 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                       1624.66 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                       1409.90 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                       1238.40 |
 
 ### Errors (failed queries)
 
@@ -170,11 +170,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

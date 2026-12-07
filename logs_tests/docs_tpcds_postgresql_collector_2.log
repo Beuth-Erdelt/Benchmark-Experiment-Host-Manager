@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1795266994
-Experiment                    : starts at 2026-11-21 14:16:35.287765 (528458.9160224)
+Experiment                    : has code 1796455992
+Experiment                    : starts at 2026-12-05 08:33:14.796849 (1717432.6712362)
 Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
 TPC-DS (SF=3) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q99.
@@ -12,8 +12,8 @@ All instances use the same query parameters.
 Timeout per query is 1200.
 Import sets indexes and constraints after loading and recomputes statistics.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.12.2.
-System metrics are monitored by a cluster-wide installation.
+Experiment uses bexhoma version 0.13.5.
+System metrics are monitored by a cluster-wide installation for all components.
 Application metrics are monitored by sidecar containers.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 8 processes (pods).
@@ -26,7 +26,7 @@ Benchmarking is tested with [1] threads, split into [1] pods.
 Benchmarking is run as [1, 2] times the number of benchmarking pods.
 Experiment is run 2 times.
 Maximum DBMS across the whole cluster is 10.
-Results are validated against basic correctness requirements.
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
 PostgreSQL-1                  : will start now
@@ -34,324 +34,317 @@ PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
 PostgreSQL-1                  : found labels on pvc = []
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1795266994
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1795266994
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796455992
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796455992
 PostgreSQL-1                  : name of SUT PVC name = bexhoma-storage-pg-nvme-tpcds-3
-Loop pass                     : took 1.3s (1 kubectl calls 0.5s, 10 API requests 0.4s)
+PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpcds-3 should be removed
+- waiting 10s -               : done
+PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpcds-3 is gone
+Loop pass                     : took 14.0s (1 kubectl calls 1.6s, 12 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for monitoring
 PostgreSQL-1                  : wants to monitor all components in cluster
 PostgreSQL-1                  : starts monitoring with prometheus pod
 PostgreSQL-1                  : need application monitoring for sut
-Loop pass                     : took 1.7s (2 kubectl calls 0.9s, 14 API requests 0.7s)
+Loop pass                     : took 2.5s (1 kubectl calls 1.6s, 13 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 18 API requests 0.8s)
-- waiting 30s -               : done
-- waiting 2s -                : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 4.8s (0 kubectl calls 0.0s, 19 API requests 1.6s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 18 API requests 0.6s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c to load scripts
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpcds-3']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpcds-3
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-1                  : Schema scripts done after 4s
+PostgreSQL-1                  : Schema scripts done after 10s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 12.7s (8 kubectl calls 5.5s, 40 API requests 2.6s)
+Loop pass                     : took 27.1s (12 kubectl calls 20.1s, 44 API requests 3.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 34 API requests 1.0s)
+Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 46 API requests 1.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 34 API requests 1.0s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 11.7s (21 kubectl calls 9.1s, 41 API requests 1.1s)
+Loop pass                     : took 16.9s (7 kubectl calls 11.7s, 59 API requests 2.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 28 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 0.8s)
+Loop pass                     : took 3.5s (0 kubectl calls 0.0s, 31 API requests 1.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (tpcds-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1795267202, 1795267202), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267202), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267203)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1795267211, 1795267352), (1795267210, 1795267242), (1795267210, 1795267241), (1795267210, 1795267241), (1795267210, 1795267241), (1795267210, 1795267240), (1795267210, 1795267241), (1795267210, 1795267240)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1795267202, 1795267202), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267202), (1795267201, 1795267201), (1795267201, 1795267201), (1795267201, 1795267203), (1795267211, 1795267352), (1795267210, 1795267242), (1795267210, 1795267241), (1795267210, 1795267241), (1795267210, 1795267241), (1795267210, 1795267240), (1795267210, 1795267241), (1795267210, 1795267240)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 2
-PostgreSQL-1                  : loader timespan (first to last [s]) = 142
-PostgreSQL-1                  : total timespan (first to last [s]) = 151
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796456236, 1796456266), (1796456237, 1796456386), (1796456237, 1796456267), (1796456237, 1796456267), (1796456237, 1796456264), (1796456237, 1796456267), (1796456237, 1796456267), (1796456236, 1796456265)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456226, 1796456226), (1796456236, 1796456266), (1796456237, 1796456386), (1796456237, 1796456267), (1796456237, 1796456267), (1796456237, 1796456264), (1796456237, 1796456267), (1796456237, 1796456267), (1796456236, 1796456265)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 0
+PostgreSQL-1                  : loader timespan (first to last [s]) = 150
+PostgreSQL-1                  : total timespan (first to last [s]) = 160
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpcds-3']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpcds-3
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c to load scripts
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpcds-3']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpcds-3
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 14.7s (21 kubectl calls 12.0s, 48 API requests 2.1s)
-- waiting 30s -               : done
-- waiting 2s -                : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+Loop pass                     : took 33.9s (18 kubectl calls 30.8s, 56 API requests 2.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 14 API requests 0.5s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 18 API requests 1.3s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpcds-3']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpcds-3
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1795266994 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796455992 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 2. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
 postgresql-1-1-1-1            : needs monitoring (common metrics) for deployment sut
 PostgreSQL-1                  : need application metrics for sut
 PostgreSQL-1                  : load application metrics of type postgresql
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1795266994
-PostgreSQL-1                  : submitted benchmarker job in 31.6s (5 kubectl calls 2.7s, 30 API requests 3.3s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796455992
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : submitted benchmarker job in 46.9s (4 kubectl calls 7.8s, 32 API requests 3.5s)
 postgresql-1-1-1-1            : needs monitoring (common metrics) for deployment sut
 postgresql-1-1-1-1            : collecting loading metrics of SUT at connection postgresql-1-1-1-1
 postgresql-1-1-1-1            : collecting metrics of data generator at connection postgresql-1-1-1-1
 postgresql-1-1-1-1            : collecting metrics of data injector at connection postgresql-1-1-1-1
-postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1795266994-1-.+", namespace="perdelt", container="datagenerator"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1795266994-1-.+", namespace="perdelt", container="datagenerator"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1795266994-1-.+", namespace="perdelt", container="sensor"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1795266994-1-.+", namespace="perdelt", container="sensor"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1796455992-1-.+", namespace="perdelt", container="datagenerator"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1796455992-1-.+", namespace="perdelt", container="datagenerator"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1796455992-1-.+", namespace="perdelt", container="sensor"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-postgresql-1-1796455992-1-.+", namespace="perdelt", container="sensor"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Utilization [CPUs]
+postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Throttling Rate [s/s]
+postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Throttled Time [s]
+postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
+postgresql-1-1-1-1            : WARNING metric missing for loader: CPU Throttling Rate [s/s]
+postgresql-1-1-1-1            : WARNING metric missing for loader: CPU Throttled Time [s]
 postgresql-1-1-1-1            : WARNING metric missing for loading: CPU Throttling Rate [s/s]
 postgresql-1-1-1-1            : WARNING metric missing for loading: CPU Throttled Time [s]
 postgresql-1-1-1-1            : WARNING metric missing for loading: Active Backends Waiting on I/O [sessions]
 postgresql-1-1-1-1            : WARNING metric missing for loading: Active Backends Waiting on Locks [sessions]
 postgresql-1-1-1-1            : WARNING metric missing for loading: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-1-1-1            : WARNING metric missing for loading: Max Transaction Duration (Lock Wait) [s]
-postgresql-1-1-1-1            : WARNING metric missing for loader: CPU Throttling Rate [s/s]
-postgresql-1-1-1-1            : WARNING metric missing for loader: CPU Throttled Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Memory Usage, Working Set [MiB]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Throttling Rate [s/s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Memory Usage incl. Page Cache [MiB]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Utilization [CPUs]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Throttled Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU Utilization Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU User Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: CPU System Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
-postgresql-1-1-1-1            : WARNING metric missing for datagenerator: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
-Experiment                    : fetched 3 metric sets in 4s (3 at once, 0 repeated, 0 follow-up actions; 5 kubectl calls 10.6s, 0 API requests 0.0s)
-Loop pass                     : took 38.8s (13 kubectl calls 14.5s, 56 API requests 4.7s)
+Experiment                    : fetched 3 metric sets in 9s (3 at once, 0 repeated, 0 follow-up actions; 5 kubectl calls 18.5s, 0 API requests 0.0s)
+Loop pass                     : took 61.0s (9 kubectl calls 26.3s, 60 API requests 6.0s)
 - waiting 30s -               : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1795266994/postgresql-1-1-1-1.config
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796455992/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1795267508 to 1795267546
-postgresql-1-1-1-1            : benchmarker timespan pods from 1795267512 to 1795267523
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 11
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1795267512, 1795267523)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1795267512, 1795267523)]}
+postgresql-1-1-1-1            : benchmarker timespan job from 1796456612 to 1796456656
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796456621 to 1796456635
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 14
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796456621, 1796456635)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796456621, 1796456635)]}
 postgresql-1-1-1-1            : needs monitoring (common metrics) for deployment sut
 postgresql-1-1-1-1            : collecting execution metrics of SUT at connection postgresql-1-1-1-1
 postgresql-1-1-1-1            : collecting metrics of benchmarker at connection postgresql-1-1-1-1
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Memory Usage incl. Page Cache [MiB]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Memory Usage, Working Set [MiB]
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU Throttled Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU Utilization Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU System Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU User Time [s]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Network Rx Total [MiB]
+postgresql-1-1-1-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Network Tx Total [MiB]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarker: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Number of Active Application Sessions [sessions]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on I/O [sessions]
-postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on Locks [sessions]
+postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (WAL Wait) [s]
 postgresql-1-1-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (Lock Wait) [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.0s, 0 API requests 0.0s)
-Loop pass                     : took 8.0s (9 kubectl calls 8.6s, 30 API requests 1.4s)
+Experiment                    : fetched 2 metric sets in 12s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 19.6s, 0 API requests 0.0s)
+Loop pass                     : took 19.9s (7 kubectl calls 24.9s, 31 API requests 1.5s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-PostgreSQL-1-1795266994 initialized to 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-PostgreSQL-1-1796455992 initialized to 2.
 PostgreSQL-1                  : benchmarks done 0 of 2. This will be client 2
 postgresql-1-1-2-1            : start benchmarking (benchmark_run=1)
 postgresql-1-1-2-1            : needs monitoring (common metrics) for deployment sut
 PostgreSQL-1                  : need application metrics for sut
 PostgreSQL-1                  : load application metrics of type postgresql
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1795266994
-PostgreSQL-1                  : submitted benchmarker job in 40.5s (3 kubectl calls 1.7s, 14 API requests 1.1s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796455992
+PostgreSQL-1                  : submitted benchmarker job in 31.0s (3 kubectl calls 5.3s, 14 API requests 1.2s)
 postgresql-1-1-2-1            : reused loading metrics of postgresql-1-1-1-1 (loading, datagenerator, loader)
-Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 5s
-Loop pass                     : took 47.1s (6 kubectl calls 7.1s, 40 API requests 2.2s)
+Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 9s
+Loop pass                     : took 44.2s (6 kubectl calls 14.2s, 40 API requests 4.2s)
 - waiting 30s -               : done
-postgresql-1-1-2-1            : wrote benchmarking_timespans to D:/data/benchmarks/1795266994/postgresql-1-1-2-1.config
+postgresql-1-1-2-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796455992/postgresql-1-1-2-1.config
 postgresql-1-1-2-1            : showing benchmarker times
-postgresql-1-1-2-1            : benchmarker timespan job from 1795267592 to 1795267632
-postgresql-1-1-2-1            : benchmarker timespan pods from 1795267603 to 1795267617
-postgresql-1-1-2-1            : benchmarker timespan (start to end single container [s]) = 14
-postgresql-1-1-2-1            : benchmarker times (start/end per pod and container) = [(1795267603, 1795267617), (1795267604, 1795267616)]
-postgresql-1-1-2-1            : found and updated times {'benchmarker': [(1795267603, 1795267617), (1795267604, 1795267616)]}
+postgresql-1-1-2-1            : benchmarker timespan job from 1796456706 to 1796456754
+postgresql-1-1-2-1            : benchmarker timespan pods from 1796456714 to 1796456729
+postgresql-1-1-2-1            : benchmarker timespan (start to end single container [s]) = 15
+postgresql-1-1-2-1            : benchmarker times (start/end per pod and container) = [(1796456715, 1796456729), (1796456714, 1796456728)]
+postgresql-1-1-2-1            : found and updated times {'benchmarker': [(1796456715, 1796456729), (1796456714, 1796456728)]}
 postgresql-1-1-2-1            : needs monitoring (common metrics) for deployment sut
 postgresql-1-1-2-1            : collecting execution metrics of SUT at connection postgresql-1-1-2-1
 postgresql-1-1-2-1            : collecting metrics of benchmarker at connection postgresql-1-1-2-1
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-postgresql-1-1-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-1-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+postgresql-1-1-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
+postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
+postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Number of Active Application Sessions [sessions]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Active Backends Waiting on I/O [sessions]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Active Backends Waiting on Locks [sessions]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (WAL Wait) [s]
+postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-1-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (Lock Wait) [s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Memory Usage, Working Set [MiB]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Memory Usage incl. Page Cache [MiB]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Throttled Time [s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU User Time [s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU Utilization Time [s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: CPU System Time [s]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Network Rx Total [MiB]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
-postgresql-1-1-2-1            : WARNING metric missing for benchmarker: Network Tx Total [MiB]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.5s, 0 API requests 0.0s)
-Loop pass                     : took 9.1s (11 kubectl calls 9.8s, 34 API requests 1.5s)
+Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 11.9s, 0 API requests 0.0s)
+Loop pass                     : took 18.4s (8 kubectl calls 18.5s, 32 API requests 2.7s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv
-Loop pass                     : took 4.5s (6 kubectl calls 2.7s, 36 API requests 1.5s)
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c
+Loop pass                     : took 4.2s (1 kubectl calls 1.5s, 38 API requests 1.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : starts again
-Loop pass                     : took 0.4s (0 kubectl calls 0.0s, 7 API requests 0.4s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 7 API requests 0.5s)
 PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpcds-3']
 PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpcds-3 exists
-PostgreSQL-1                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '2', 'time_index': '73', 'time_ingested': '142', 'time_initconstraints': '30', 'time_initindexes': '31', 'time_initschema': '1', 'time_initstatistics': '4', 'time_loading': '226', 'time_loading_end': '1795267453', 'time_loading_start': '1795267162', 'time_schema': '2'}
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1795266994
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1795266994
+PostgreSQL-1                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '0', 'time_index': '97', 'time_ingested': '150', 'time_initconstraints': '40', 'time_initindexes': '37', 'time_initschema': '2', 'time_initstatistics': '6', 'time_loading': '265', 'time_loading_end': '1796456532', 'time_loading_start': '1796456182', 'time_schema': '8'}
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796455992
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796455992
 PostgreSQL-1                  : name of SUT PVC name = bexhoma-storage-pg-nvme-tpcds-3
+PostgreSQL-1                  : DDL values taken from the volume: index_method=btree
 PostgreSQL-1                  : loading values taken from the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 PostgreSQL-1                  : copied label data = True
 PostgreSQL-1                  : copied label index = True
 PostgreSQL-1                  : copied label loaded = True
 PostgreSQL-1                  : copied label schema = True
-PostgreSQL-1                  : copied label time_generated = 2
-PostgreSQL-1                  : copied label time_index = 73
-PostgreSQL-1                  : copied label time_ingested = 142
-PostgreSQL-1                  : copied label time_initconstraints = 30
-PostgreSQL-1                  : copied label time_initindexes = 31
-PostgreSQL-1                  : copied label time_initschema = 1
-PostgreSQL-1                  : copied label time_initstatistics = 4
-PostgreSQL-1                  : copied label time_loading = 226
-PostgreSQL-1                  : copied label time_loading_end = 1795267453
-PostgreSQL-1                  : copied label time_loading_start = 1795267162
-PostgreSQL-1                  : copied label time_schema = 2
+PostgreSQL-1                  : copied label time_generated = 0
+PostgreSQL-1                  : copied label time_index = 97
+PostgreSQL-1                  : copied label time_ingested = 150
+PostgreSQL-1                  : copied label time_initconstraints = 40
+PostgreSQL-1                  : copied label time_initindexes = 37
+PostgreSQL-1                  : copied label time_initschema = 2
+PostgreSQL-1                  : copied label time_initstatistics = 6
+PostgreSQL-1                  : copied label time_loading = 265
+PostgreSQL-1                  : copied label time_loading_end = 1796456532
+PostgreSQL-1                  : copied label time_loading_start = 1796456182
+PostgreSQL-1                  : copied label time_schema = 8
 PostgreSQL-1                  : loading is set to finished
-Loop pass                     : took 1.6s (1 kubectl calls 0.5s, 12 API requests 0.7s)
+Loop pass                     : took 2.6s (1 kubectl calls 1.7s, 12 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for monitoring
 PostgreSQL-1                  : wants to monitor all components in cluster
 PostgreSQL-1                  : starts monitoring with prometheus pod
 PostgreSQL-1                  : need application monitoring for sut
-Loop pass                     : took 1.8s (2 kubectl calls 0.8s, 12 API requests 0.8s)
+Loop pass                     : took 3.2s (1 kubectl calls 1.7s, 11 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 17 API requests 0.5s)
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Loop pass                     : took 11.7s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 17 API requests 0.4s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-PostgreSQL-1-1795266994 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-PostgreSQL-1-1796455992 initialized to 1.
 PostgreSQL-1                  : benchmarks done 1 of 2. This will be client 1
 postgresql-1-2-1-1            : start benchmarking (benchmark_run=1)
 postgresql-1-2-1-1            : needs monitoring (common metrics) for deployment sut
 PostgreSQL-1                  : need application metrics for sut
 PostgreSQL-1                  : load application metrics of type postgresql
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1795266994
-PostgreSQL-1                  : submitted benchmarker job in 28.9s (3 kubectl calls 2.7s, 27 API requests 2.5s)
-Loop pass                     : took 30.5s (3 kubectl calls 2.7s, 53 API requests 3.7s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796455992
+PostgreSQL-1                  : submitted benchmarker job in 29.7s (3 kubectl calls 5.3s, 27 API requests 3.5s)
+Loop pass                     : took 33.7s (3 kubectl calls 5.3s, 53 API requests 5.7s)
 - waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 23 API requests 1.0s)
-- waiting 30s -               : done
-postgresql-1-2-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1795266994/postgresql-1-2-1-1.config
+postgresql-1-2-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796455992/postgresql-1-2-1-1.config
 postgresql-1-2-1-1            : showing benchmarker times
-postgresql-1-2-1-1            : benchmarker timespan job from 1795267858 to 1795267922
-postgresql-1-2-1-1            : benchmarker timespan pods from 1795267870 to 1795267897
-postgresql-1-2-1-1            : benchmarker timespan (start to end single container [s]) = 27
-postgresql-1-2-1-1            : benchmarker times (start/end per pod and container) = [(1795267870, 1795267897)]
-postgresql-1-2-1-1            : found and updated times {'benchmarker': [(1795267870, 1795267897)]}
+postgresql-1-2-1-1            : benchmarker timespan job from 1796457005 to 1796457041
+postgresql-1-2-1-1            : benchmarker timespan pods from 1796457011 to 1796457032
+postgresql-1-2-1-1            : benchmarker timespan (start to end single container [s]) = 21
+postgresql-1-2-1-1            : benchmarker times (start/end per pod and container) = [(1796457011, 1796457032)]
+postgresql-1-2-1-1            : found and updated times {'benchmarker': [(1796457011, 1796457032)]}
 postgresql-1-2-1-1            : needs monitoring (common metrics) for deployment sut
 postgresql-1-2-1-1            : collecting execution metrics of SUT at connection postgresql-1-2-1-1
 postgresql-1-2-1-1            : collecting metrics of benchmarker at connection postgresql-1-2-1-1
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-postgresql-1-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-2-1-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+postgresql-1-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-2-1-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 postgresql-1-2-1-1            : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
+postgresql-1-2-1-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
+postgresql-1-2-1-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+postgresql-1-2-1-1            : WARNING metric missing for benchmarker: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on I/O [sessions]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Active Backends Waiting on Locks [sessions]
-postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (WAL Wait) [s]
 postgresql-1-2-1-1            : WARNING metric missing for benchmarking: Max Transaction Duration (Lock Wait) [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.9s, 0 API requests 0.0s)
-Loop pass                     : took 7.4s (9 kubectl calls 8.4s, 28 API requests 1.1s)
+Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 11.9s, 0 API requests 0.0s)
+Loop pass                     : took 17.2s (7 kubectl calls 17.1s, 29 API requests 2.3s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-2-PostgreSQL-1-1795266994 initialized to 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-2-PostgreSQL-1-1796455992 initialized to 2.
 PostgreSQL-1                  : benchmarks done 1 of 2. This will be client 2
 postgresql-1-2-2-1            : start benchmarking (benchmark_run=1)
 postgresql-1-2-2-1            : needs monitoring (common metrics) for deployment sut
 PostgreSQL-1                  : need application metrics for sut
 PostgreSQL-1                  : load application metrics of type postgresql
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1795266994
-PostgreSQL-1                  : submitted benchmarker job in 41.7s (3 kubectl calls 1.7s, 14 API requests 1.2s)
-Loop pass                     : took 42.7s (3 kubectl calls 1.7s, 38 API requests 2.0s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796455992
+PostgreSQL-1                  : submitted benchmarker job in 45.9s (3 kubectl calls 6.2s, 14 API requests 1.2s)
+Loop pass                     : took 48.2s (3 kubectl calls 6.2s, 38 API requests 2.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 24 API requests 1.1s)
-- waiting 30s -               : done
-postgresql-1-2-2-1            : wrote benchmarking_timespans to D:/data/benchmarks/1795266994/postgresql-1-2-2-1.config
+postgresql-1-2-2-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796455992/postgresql-1-2-2-1.config
 postgresql-1-2-2-1            : showing benchmarker times
-postgresql-1-2-2-1            : benchmarker timespan job from 1795267970 to 1795268035
-postgresql-1-2-2-1            : benchmarker timespan pods from 1795267984 to 1795268001
-postgresql-1-2-2-1            : benchmarker timespan (start to end single container [s]) = 17
-postgresql-1-2-2-1            : benchmarker times (start/end per pod and container) = [(1795267985, 1795268001), (1795267984, 1795268000)]
-postgresql-1-2-2-1            : found and updated times {'benchmarker': [(1795267985, 1795268001), (1795267984, 1795268000)]}
+postgresql-1-2-2-1            : benchmarker timespan job from 1796457098 to 1796457138
+postgresql-1-2-2-1            : benchmarker timespan pods from 1796457113 to 1796457127
+postgresql-1-2-2-1            : benchmarker timespan (start to end single container [s]) = 14
+postgresql-1-2-2-1            : benchmarker times (start/end per pod and container) = [(1796457114, 1796457127), (1796457113, 1796457127)]
+postgresql-1-2-2-1            : found and updated times {'benchmarker': [(1796457114, 1796457127), (1796457113, 1796457127)]}
 postgresql-1-2-2-1            : needs monitoring (common metrics) for deployment sut
 postgresql-1-2-2-1            : collecting execution metrics of SUT at connection postgresql-1-2-2-1
 postgresql-1-2-2-1            : collecting metrics of benchmarker at connection postgresql-1-2-2-1
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx and write to pvc bexhoma-storage-pg-nvme-tpcds-3
-postgresql-1-2-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)postgresql-1-1795266994(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-postgresql-1-2-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1795266994-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt and write to pvc bexhoma-storage-pg-nvme-tpcds-3
+postgresql-1-2-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-postgresql-1-1796455992)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-2-2-1            : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-postgresql-1-1796455992-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Memory Usage, Working Set [MiB]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU Utilization [CPUs]
-postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Memory Usage incl. Page Cache [MiB]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU Throttled Time [s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU System Time [s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU Utilization Time [s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: CPU User Time [s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Network Rx Total [MiB]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Network Tx Total [MiB]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
-postgresql-1-2-2-1            : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarker: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+postgresql-1-2-2-1            : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Number of Active Application Sessions [sessions]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Active Backends Waiting on I/O [sessions]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
@@ -359,26 +352,25 @@ postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Active 
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (WAL Wait) [s]
 postgresql-1-2-2-1            : WARNING metric missing for benchmarking: Max Transaction Duration (Lock Wait) [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.9s, 0 API requests 0.0s)
-Loop pass                     : took 8.8s (11 kubectl calls 9.4s, 32 API requests 1.3s)
+Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 13.0s, 0 API requests 0.0s)
+Loop pass                     : took 18.3s (8 kubectl calls 19.2s, 32 API requests 2.7s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx
-Loop pass                     : took 3.8s (6 kubectl calls 2.5s, 34 API requests 1.1s)
-Experiment                    : ends at 2026-11-21 14:34:05.074679 (529508.6522398) - 1049.74s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt
+Loop pass                     : took 4.2s (1 kubectl calls 1.6s, 36 API requests 1.8s)
+Experiment                    : ends at 2026-12-05 08:52:35.176824 (1718593.0286436) - 1160.36s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
-Result workflow complete
 
 ## Show Summary
 
 ### Workload
 TPC-DS Queries SF=3
 * Type: tpcds
-* Duration: 1050s 
-* Code: 1795266994
+* Duration: 1161s 
+* Code: 1796455992
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=3) data is loaded and benchmark is executed.
@@ -388,8 +380,8 @@ TPC-DS Queries SF=3
   * Timeout per query is 1200.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.2.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for all components.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
@@ -402,7 +394,7 @@ TPC-DS Queries SF=3
   * Benchmarking is run as [1, 2] times the number of benchmarking pods.
   * Experiment is run 2 times.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -412,8 +404,8 @@ TPC-DS Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877127
-  * datadisk:14224
+  * disk:880130
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -425,15 +417,15 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877126
-  * datadisk:14224
+  * disk:880131
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -445,15 +437,15 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 * postgresql-1-1-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877126
-  * datadisk:14224
+  * disk:880131
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -465,15 +457,15 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877128
-  * datadisk:14224
+  * disk:880132
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -485,15 +477,15 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 * postgresql-1-2-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877128
-  * datadisk:14224
+  * disk:880132
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -505,15 +497,15 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 * postgresql-1-2-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:877128
-  * datadisk:14224
+  * disk:880132
+  * datadisk:14225
   * volume_size:49G
   * volume_used:14G
   * cpu_list:0-223
@@ -525,20 +517,21 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795266994
+    * code:1796455992
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
 
 ### Data Parameters of Reused Volumes
+* PostgreSQL-1: DDL values of the volume: index_method=btree
 * PostgreSQL-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1795266994-58bd78688-8vfsv: 0
-* bexhoma-sut-postgresql-1-1795266994-74c8797c89-hrjpx: 0
+* bexhoma-sut-postgresql-1-1796455992-68f588b7b9-7ls5c: 0
+* bexhoma-sut-postgresql-1-1796455992-56449b6d9d-z27wt: 0
 
 ### Workflow
 
@@ -562,8 +555,8 @@ TPC-DS Queries SF=3
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    3 |      226.00 |           2.00 |            2.00 |        142.00 |           73.00 |              8 |         0 |             | None           |             0 | False         |               47.79 | False               |
-| PostgreSQL-1-2 |                2 |    3 |      226.00 |           2.00 |            2.00 |        142.00 |           73.00 |              8 |         0 |             | None           |             0 | False         |               47.79 | True                |
+| PostgreSQL-1-1 |                1 |    3 |      265.00 |           8.00 |            0.00 |        150.00 |           97.00 |              8 |         0 |             | None           |             0 | False         |               40.75 | False               |
+| PostgreSQL-1-2 |                2 |    3 |      265.00 |           8.00 |            0.00 |        150.00 |           97.00 |              8 |         0 |             | None           |             0 | False         |               40.75 | True                |
 
 ### Benchmarking
 
@@ -571,21 +564,21 @@ TPC-DS Queries SF=3
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         11 |            0.21 |            50277.53 |          21600.00 |          -1 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 3.00 |               22 |                  22 |         14 |            0.22 |            50053.23 |          16971.43 |          -1 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 3.00 |               22 |                  22 |         12 |            0.22 |            49860.51 |          19800.00 |          -1 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         27 |            0.30 |            35557.48 |           8800.00 |          -1 |
-| postgresql-1-2-2-1-1 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       1 | 3.00 |               22 |                  22 |         16 |            0.21 |            50642.09 |          14850.00 |          -1 |
-| postgresql-1-2-2-1-2 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       2 | 3.00 |               22 |                  22 |         16 |            0.21 |            50944.79 |          14850.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         14 |            0.29 |            37509.37 |          16971.43 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 3.00 |               22 |                  22 |         14 |            0.29 |            37102.15 |          16971.43 |          -1 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 3.00 |               22 |                  22 |         14 |            0.28 |            38649.40 |          16971.43 |          -1 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         21 |            0.34 |            31797.33 |          11314.29 |          -1 |
+| postgresql-1-2-2-1-1 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       1 | 3.00 |               22 |                  22 |         14 |            0.26 |            40833.75 |          16971.43 |          -1 |
+| postgresql-1-2-2-1-2 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       2 | 3.00 |               22 |                  22 |         13 |            0.26 |            40968.10 |          18276.92 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         11 |            0.21 |            50277.53 |          21600.00 |          -1 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 3.00 |               44 |                  44 |         14 |            0.22 |            49956.78 |          33942.86 |          -1 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         27 |            0.30 |            35557.48 |           8800.00 |          -1 |
-| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 | 3.00 |               44 |                  44 |         16 |            0.21 |            50793.22 |          29700.00 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         14 |            0.29 |            37509.37 |          16971.43 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 3.00 |               44 |                  44 |         14 |            0.29 |            37867.87 |          33942.86 |          -1 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         21 |            0.34 |            31797.33 |          11314.29 |          -1 |
+| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 | 3.00 |               44 |                  44 |         14 |            0.26 |            40900.87 |          33942.86 |          -1 |
 
 #### Query Completion per Phase
 
@@ -601,28 +594,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries    |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |   postgresql-1-1-2-1-2 |   postgresql-1-2-1-1-1 |   postgresql-1-2-2-1-1 |   postgresql-1-2-2-1-2 |
 |:-----------|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|
-| TPC-DS Q1  |                 331.08 |                 415.86 |                 481.00 |                 549.93 |                 236.28 |                 228.57 |
-| TPC-DS Q3  |                 388.31 |                 419.11 |                 375.76 |                3526.92 |                 370.20 |                 398.48 |
-| TPC-DS Q7  |                 513.01 |                 554.02 |                 539.09 |                 916.57 |                 713.74 |                 561.75 |
-| TPC-DS Q13 |                1051.95 |                1067.69 |                1082.44 |                1100.75 |                1069.55 |                1033.58 |
-| TPC-DS Q19 |                 384.83 |                 384.82 |                 378.35 |                 504.21 |                 353.00 |                 375.74 |
-| TPC-DS Q25 |                 685.23 |                 706.89 |                 707.54 |                2910.86 |                 636.57 |                 655.30 |
-| TPC-DS Q34 |                  36.95 |                  39.05 |                  38.79 |                  40.65 |                  39.01 |                  39.56 |
-| TPC-DS Q42 |                 146.30 |                 152.31 |                 147.32 |                 160.01 |                 152.76 |                 152.34 |
-| TPC-DS Q43 |                  44.74 |                  45.84 |                  45.78 |                  53.63 |                  53.00 |                  53.04 |
-| TPC-DS Q46 |                  50.32 |                  51.97 |                  55.22 |                  55.16 |                  57.49 |                  58.08 |
-| TPC-DS Q48 |                1177.58 |                1025.87 |                1051.86 |                1064.97 |                1041.52 |                1071.34 |
-| TPC-DS Q52 |                 151.21 |                 154.08 |                 156.94 |                 160.62 |                 155.41 |                 158.22 |
-| TPC-DS Q55 |                 157.04 |                 161.25 |                 153.91 |                 738.75 |                 154.09 |                 150.53 |
-| TPC-DS Q59 |                 736.88 |                 722.11 |                 723.70 |                 861.93 |                 725.27 |                 714.56 |
-| TPC-DS Q63 |                 189.69 |                 188.83 |                 188.31 |                 183.23 |                 190.73 |                 185.17 |
-| TPC-DS Q68 |                  54.70 |                  53.25 |                  54.31 |                  58.35 |                  57.16 |                  55.16 |
-| TPC-DS Q73 |                  46.76 |                  35.30 |                  34.08 |                  38.18 |                  35.99 |                  33.68 |
-| TPC-DS Q79 |                 257.96 |                 258.59 |                 256.39 |                 281.68 |                 252.29 |                 257.05 |
-| TPC-DS Q89 |                 231.03 |                 229.09 |                 229.57 |                 233.21 |                 227.75 |                 243.35 |
-| TPC-DS Q96 |                 147.68 |                 150.00 |                 156.24 |                 178.31 |                 157.54 |                 148.78 |
-| TPC-DS Q98 |                 378.07 |                 360.13 |                 376.00 |                 493.30 |                 355.07 |                 391.30 |
-| TPC-DS Q99 |                 272.57 |                 268.13 |                 268.30 |                 290.09 |                 277.10 |                 273.60 |
+| TPC-DS Q1  |                 249.85 |                 262.51 |                 254.37 |                 465.63 |                 265.58 |                 265.84 |
+| TPC-DS Q3  |                 482.49 |                 493.05 |                 465.88 |                3170.93 |                 497.34 |                 485.61 |
+| TPC-DS Q7  |                 700.79 |                 697.56 |                 698.88 |                 972.06 |                 681.57 |                 688.49 |
+| TPC-DS Q13 |                1435.63 |                1412.29 |                1443.45 |                1530.96 |                1630.16 |                1653.19 |
+| TPC-DS Q19 |                 475.52 |                 504.27 |                 524.30 |                 584.33 |                 479.86 |                 466.93 |
+| TPC-DS Q25 |                 842.14 |                 873.23 |                 838.48 |                2891.42 |                 809.62 |                 839.05 |
+| TPC-DS Q34 |                  46.06 |                  51.74 |                  49.86 |                  47.64 |                  40.36 |                  40.79 |
+| TPC-DS Q42 |                 191.21 |                 210.21 |                 209.59 |                 183.11 |                 183.87 |                 183.73 |
+| TPC-DS Q43 |                 112.07 |                  70.80 |                  66.31 |                  64.70 |                  58.68 |                  55.80 |
+| TPC-DS Q46 |                 135.29 |                  77.54 |                  71.61 |                  76.71 |                  56.35 |                  56.34 |
+| TPC-DS Q48 |                1369.21 |                1351.67 |                1544.03 |                1333.99 |                1244.77 |                1242.91 |
+| TPC-DS Q52 |                 198.54 |                 405.24 |                 192.37 |                 186.64 |                 189.23 |                 187.81 |
+| TPC-DS Q55 |                 195.09 |                 202.89 |                 195.26 |                 366.24 |                 190.65 |                 190.68 |
+| TPC-DS Q59 |                 942.18 |                1016.41 |                 994.45 |                1024.77 |                 979.54 |                 979.56 |
+| TPC-DS Q63 |                 248.38 |                 252.92 |                 256.06 |                 243.19 |                 236.77 |                 235.16 |
+| TPC-DS Q68 |                  76.70 |                  72.52 |                  79.84 |                  77.90 |                  78.59 |                  77.38 |
+| TPC-DS Q73 |                  43.51 |                  44.82 |                  44.20 |                  41.77 |                  43.87 |                  43.77 |
+| TPC-DS Q79 |                 463.20 |                 481.56 |                 463.82 |                 444.38 |                 461.67 |                 462.63 |
+| TPC-DS Q89 |                 306.05 |                 296.97 |                 296.72 |                 272.56 |                 283.81 |                 281.51 |
+| TPC-DS Q96 |                 197.65 |                 211.50 |                 211.24 |                 198.07 |                 197.74 |                 201.30 |
+| TPC-DS Q98 |                 481.01 |                 481.77 |                 465.09 |                 479.06 |                 445.15 |                 437.83 |
+| TPC-DS Q99 |                 351.13 |                 356.28 |                 358.04 |                 352.65 |                 338.78 |                 337.71 |
 
 ### Errors (failed queries)
 
@@ -638,70 +631,58 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       265.52 |      2.17 |           6.41 |                 13.41 |
-| postgresql-1-1-2-1 |       265.52 |      2.17 |           6.41 |                 13.41 |
+| postgresql-1-1-1-1 |       295.39 |      2.69 |           6.32 |                 13.00 |
+| postgresql-1-1-2-1 |       295.39 |      2.69 |           6.32 |                 13.00 |
 
 ### Loading phase: component data generator
 
 | DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|:-------------|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-| postgresql-1-1-2-1 | n/a          |         0 |           0.00 |                  0.00 |
+| postgresql-1-1-1-1 | n/a          |       nan |           0.00 |                  0.00 |
+| postgresql-1-1-2-1 | n/a          |       nan |           0.00 |                  0.00 |
 
 ### Loading phase: component loader
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        45.08 |      0.85 |           0.01 |                  2.21 |
-| postgresql-1-1-2-1 |        45.08 |      0.85 |           0.01 |                  2.21 |
+| postgresql-1-1-1-1 |        33.69 |      0.33 |           0.01 |                  2.21 |
+| postgresql-1-1-2-1 |        33.69 |      0.33 |           0.01 |                  2.21 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|:-------------|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 | n/a          |      0.08 |           6.32 |                 13.41 |
-| postgresql-1-1-2-1 | n/a          |      0.17 |           6.39 |                 13.48 |
-| postgresql-1-2-1-1 | n/a          |      0.17 |           1.92 |                  3.43 |
-| postgresql-1-2-2-1 | n/a          |      0.00 |           2.84 |                  5.27 |
+| postgresql-1-1-1-1 | n/a          |      0.54 |           6.50 |                 13.59 |
+| postgresql-1-1-2-1 | n/a          |      0.08 |           6.35 |                 13.44 |
+| postgresql-1-2-1-1 | n/a          |      2.29 |           1.74 |                  3.06 |
+| postgresql-1-2-2-1 | n/a          |      0.00 |           2.83 |                  5.26 |
 
 ### Benchmarking phase: component benchmarker
 
 | DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|:-------------|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 | n/a          |      0.00 |           0.00 |                  0.00 |
-| postgresql-1-1-2-1 | n/a          |      0.00 |           0.00 |                  0.00 |
-| postgresql-1-2-1-1 | n/a          |      0.00 |           0.28 |                  0.28 |
-| postgresql-1-2-2-1 | n/a          |      0.00 |           0.00 |                  0.00 |
+| postgresql-1-1-1-1 | n/a          |       nan |           0.00 |                  0.00 |
+| postgresql-1-1-2-1 | n/a          |       nan |           0.00 |                  0.00 |
+| postgresql-1-2-1-1 | n/a          |       nan |           0.00 |                  0.00 |
+| postgresql-1-2-2-1 | n/a          |       nan |         nan    |                nan    |
 
 ### Missing Monitoring Metrics
-* CPU Utilization [CPUs] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Memory Usage incl. Page Cache [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Memory Usage, Working Set [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Utilization Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
-* CPU System Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
-* CPU User Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Network Rx Total [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
+* CPU Utilization [CPUs] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
 * Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* Network Tx Total [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: phase shorter than scrape interval)
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Number of Active Application Sessions [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Memory Usage, Working Set [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage incl. Page Cache [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
 * CPU Utilization [CPUs] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU User Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU System Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
 * Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: series exists only while non-zero)
@@ -712,42 +693,43 @@ No warnings
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Memory Usage, Working Set [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Memory Usage incl. Page Cache [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU User Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* CPU Utilization Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* CPU System Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Network Rx Total [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* CPU Utilization [CPUs] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
-* Network Tx Total [MiB] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
+* Number of Active Application Sessions [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
+* CPU Utilization [CPUs] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: phase shorter than scrape interval)
+* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
+* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on I/O [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Memory Usage, Working Set [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Utilization [CPUs] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
+* Memory Usage incl. Page Cache [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* CPU Throttled Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
+* CPU System Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* CPU Utilization Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* CPU User Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* Network Rx Total [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
+* Network Tx Total [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
+* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Number of Active Application Sessions [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
@@ -762,16 +744,16 @@ No warnings
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
-| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
+| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   2.00 |                                               2.00 |
-| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   4.00 |                                               4.00 |
-| postgresql-1-2-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   1.00 |                                               1.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   0.00 |                                               0.00 |
+| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   0.00 |                                               0.00 |
+| postgresql-1-2-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   2.00 |                                               2.00 |
 | postgresql-1-2-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   0.00 |                                               0.00 |
 
 ### Tests
@@ -782,17 +764,26 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
 * TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
 * TEST skipped: Benchmarking phase: component benchmarker contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (670 metric files)
 * TEST skipped: Monitoring metrics missing (data pre-existing; phase shorter than scrape interval; series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

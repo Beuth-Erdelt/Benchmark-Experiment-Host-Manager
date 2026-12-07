@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1794598670
-Experiment                    : starts at 2026-11-13 20:37:50.812645 (235213.8781578)
+Experiment                    : has code 1796579210
+Experiment                    : starts at 2026-12-06 18:46:51.107215 (1840646.3045525)
 Experiment                    : This experiment compares imported SSB data sets in different DBMS.
 Schema is the star schema (-xsv normal).
 SSB (SF=1) data is loaded and benchmark is executed.
@@ -11,7 +11,7 @@ Query ordering is Q1.1 - Q4.3.
 Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.11.17.
+Experiment uses bexhoma version 0.13.5.
 Experiment is limited to DBMS ['PostgreSQL', 'MonetDB', 'ClickHouse'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -23,7 +23,7 @@ Benchmarking is tested with [1] threads, split into [1] pods.
 Benchmarking is run as [1] times the number of benchmarking pods.
 Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
-Results are validated against basic correctness requirements.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
 Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
@@ -31,8 +31,8 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1794598670
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1794598670
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796579210
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796579210
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost = 1.1
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency = 200
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].io_method = io_uring
@@ -47,8 +47,8 @@ MonetDB-1                     : will start now
 MonetDB-1                     : deployments ['sut']
 MonetDB-1                     : stateful sets []
 MonetDB-1                     : pvcs ['sut']
-MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1794598670
-MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1794598670
+MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796579210
+MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796579210
 MonetDB-1                     : deployment[bexhoma-deployment-postgres] not found in file
 MonetDB-1                     : deployment[bexhoma-deployment-postgres] not found in file
 MonetDB-1                     : deployment[bexhoma-deployment-postgres] not found in file
@@ -63,8 +63,8 @@ ClickHouse-1                  : will start now
 ClickHouse-1                  : deployments ['sut']
 ClickHouse-1                  : stateful sets []
 ClickHouse-1                  : pvcs ['sut']
-ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1794598670
-ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1794598670
+ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1796579210
+ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1796579210
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
@@ -75,155 +75,158 @@ ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not foun
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
 ClickHouse-1                  : deployment[bexhoma-deployment-postgres] not found in file
-Loop pass                     : took 5.2s (3 kubectl calls 3.4s, 19 API requests 1.0s)
+Loop pass                     : took 5.9s (3 kubectl calls 3.3s, 19 API requests 1.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-11-13 19:39:28 (that is in 60 secs)
+MonetDB-1                     : will start loading but not before 2026-12-06 17:48:29 (that is in 60 secs)
 ClickHouse-1                  : is not loaded yet
-ClickHouse-1                  : will start loading but not before 2026-11-13 19:39:28 (that is in 60 secs)
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 40 API requests 1.4s)
+ClickHouse-1                  : will start loading but not before 2026-12-06 17:48:29 (that is in 60 secs)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 40 API requests 1.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-11-13 19:39:28
+MonetDB-1                     : will start loading but not before 2026-12-06 17:48:29
 ClickHouse-1                  : is not loaded yet
-ClickHouse-1                  : will start loading but not before 2026-11-13 19:39:28
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 34 API requests 1.0s)
+ClickHouse-1                  : will start loading but not before 2026-12-06 17:48:29
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 34 API requests 1.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 MonetDB-1                     : is not loaded yet
 MonetDB-1                     : load durability relaxed, scripts []
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1794598670-68f87755dc-6crm7 to load scripts
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796579210-7cb7d55cc5-52hhr to load scripts
 MonetDB-1                     : start asynch loading scripts of type schema
 MonetDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MonetDB-1                     : Schema scripts done after 6s
+MonetDB-1                     : Schema scripts done after 4s
+Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
 MonetDB-1                     : is loading
 ClickHouse-1                  : is not loaded yet
 ClickHouse-1                  : load durability relaxed, scripts []
-ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1794598670-6d6c6c4db8-h4rjj to load scripts
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796579210-7b48f8965d-fz54g to load scripts
 ClickHouse-1                  : start asynch loading scripts of type schema
 ClickHouse-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 ClickHouse-1                  : Schema scripts done after 4s
 ClickHouse-1                  : is loading
-Loop pass                     : took 25.6s (10 kubectl calls 11.2s, 79 API requests 4.4s)
+Loop pass                     : took 31.6s (14 kubectl calls 16.0s, 81 API requests 10.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1794598670-dc65dcd48-w5m8k to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796579210-74578bff45-v2gds to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-1                  : Schema scripts done after 6s
+PostgreSQL-1                  : Schema scripts done after 7s
 PostgreSQL-1                  : is loading
 MonetDB-1                     : is loading
 ClickHouse-1                  : is loading
-Loop pass                     : took 30.6s (8 kubectl calls 10.5s, 99 API requests 4.7s)
+Loop pass                     : took 23.7s (10 kubectl calls 12.8s, 118 API requests 5.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
 MonetDB-1                     : is loading
 ClickHouse-1                  : is loading
-Loop pass                     : took 12.2s (6 kubectl calls 8.6s, 96 API requests 3.2s)
+Loop pass                     : took 4.2s (0 kubectl calls 0.0s, 115 API requests 4.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
 MonetDB-1                     : is loading
-ClickHouse-1                  : showing loader times (ssb-loader)
-ClickHouse-1                  : generator times (start/end per pod and container) [(1794598832, 1794598844), (1794598817, 1794598844), (1794598820, 1794598844), (1794598804, 1794598844), (1794598843, 1794598843), (1794598814, 1794598844), (1794598826, 1794598843), (1794598841, 1794598844)]
-ClickHouse-1                  : loader times (start/end per pod and container) [(1794598863, 1794598864), (1794598862, 1794598863), (1794598863, 1794598863), (1794598863, 1794598865), (1794598863, 1794598864), (1794598863, 1794598864), (1794598863, 1794598864), (1794598863, 1794598864)]
-ClickHouse-1                  : total times (start/end per pod and container) [(1794598832, 1794598844), (1794598817, 1794598844), (1794598820, 1794598844), (1794598804, 1794598844), (1794598843, 1794598843), (1794598814, 1794598844), (1794598826, 1794598843), (1794598841, 1794598844), (1794598863, 1794598864), (1794598862, 1794598863), (1794598863, 1794598863), (1794598863, 1794598865), (1794598863, 1794598864), (1794598863, 1794598864), (1794598863, 1794598864), (1794598863, 1794598864)]
-ClickHouse-1                  : generator timespan (first to last [s]) = 40
-ClickHouse-1                  : loader timespan (first to last [s]) = 3
-ClickHouse-1                  : total timespan (first to last [s]) = 61
-ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1794598670-6d6c6c4db8-h4rjj to load scripts
-ClickHouse-1                  : start asynch loading scripts of type index
 ClickHouse-1                  : is loading
-Loop pass                     : took 57.9s (47 kubectl calls 50.8s, 126 API requests 5.2s)
+Loop pass                     : took 17.1s (8 kubectl calls 10.3s, 132 API requests 5.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (ssb-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1794598870, 1794598905), (1794598903, 1794598905), (1794598874, 1794598905), (1794598880, 1794598905), (1794598883, 1794598905), (1794598904, 1794598904), (1794598876, 1794598905), (1794598889, 1794598905)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1794598914, 1794598918), (1794598914, 1794598917), (1794598914, 1794598917), (1794598914, 1794598917), (1794598915, 1794598917), (1794598914, 1794598917), (1794598914, 1794598916), (1794598914, 1794598917)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1794598870, 1794598905), (1794598903, 1794598905), (1794598874, 1794598905), (1794598880, 1794598905), (1794598883, 1794598905), (1794598904, 1794598904), (1794598876, 1794598905), (1794598889, 1794598905), (1794598914, 1794598918), (1794598914, 1794598917), (1794598914, 1794598917), (1794598914, 1794598917), (1794598915, 1794598917), (1794598914, 1794598917), (1794598914, 1794598916), (1794598914, 1794598917)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 35
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796579405, 1796579446), (1796579445, 1796579445), (1796579416, 1796579446), (1796579435, 1796579446), (1796579428, 1796579446), (1796579429, 1796579445), (1796579439, 1796579446), (1796579431, 1796579445)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796579456, 1796579460), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579458), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579459)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796579405, 1796579446), (1796579445, 1796579445), (1796579416, 1796579446), (1796579435, 1796579446), (1796579428, 1796579446), (1796579429, 1796579445), (1796579439, 1796579446), (1796579431, 1796579445), (1796579456, 1796579460), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579458), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579459), (1796579456, 1796579459)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 41
 PostgreSQL-1                  : loader timespan (first to last [s]) = 4
-PostgreSQL-1                  : total timespan (first to last [s]) = 48
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1794598670-dc65dcd48-w5m8k to load scripts
+PostgreSQL-1                  : total timespan (first to last [s]) = 55
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796579210-74578bff45-v2gds to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
 MonetDB-1                     : showing loader times (ssb-loader)
-MonetDB-1                     : generator times (start/end per pod and container) [(1794598810, 1794598830), (1794598796, 1794598830), (1794598823, 1794598830), (1794598797, 1794598830), (1794598807, 1794598830), (1794598802, 1794598830), (1794598829, 1794598829), (1794598798, 1794598830)]
-MonetDB-1                     : loader times (start/end per pod and container) [(1794598841, 1794598850), (1794598841, 1794598851), (1794598842, 1794598849), (1794598842, 1794598850), (1794598841, 1794598849), (1794598841, 1794598850), (1794598841, 1794598849), (1794598842, 1794598851)]
-MonetDB-1                     : total times (start/end per pod and container) [(1794598810, 1794598830), (1794598796, 1794598830), (1794598823, 1794598830), (1794598797, 1794598830), (1794598807, 1794598830), (1794598802, 1794598830), (1794598829, 1794598829), (1794598798, 1794598830), (1794598841, 1794598850), (1794598841, 1794598851), (1794598842, 1794598849), (1794598842, 1794598850), (1794598841, 1794598849), (1794598841, 1794598850), (1794598841, 1794598849), (1794598842, 1794598851)]
-MonetDB-1                     : generator timespan (first to last [s]) = 34
+MonetDB-1                     : generator times (start/end per pod and container) [(1796579363, 1796579385), (1796579349, 1796579385), (1796579355, 1796579385), (1796579366, 1796579386), (1796579347, 1796579385), (1796579377, 1796579386), (1796579385, 1796579385), (1796579359, 1796579385)]
+MonetDB-1                     : loader times (start/end per pod and container) [(1796579400, 1796579408), (1796579400, 1796579407), (1796579399, 1796579407), (1796579399, 1796579407), (1796579399, 1796579409), (1796579400, 1796579407), (1796579399, 1796579405), (1796579399, 1796579408)]
+MonetDB-1                     : total times (start/end per pod and container) [(1796579363, 1796579385), (1796579349, 1796579385), (1796579355, 1796579385), (1796579366, 1796579386), (1796579347, 1796579385), (1796579377, 1796579386), (1796579385, 1796579385), (1796579359, 1796579385), (1796579400, 1796579408), (1796579400, 1796579407), (1796579399, 1796579407), (1796579399, 1796579407), (1796579399, 1796579409), (1796579400, 1796579407), (1796579399, 1796579405), (1796579399, 1796579408)]
+MonetDB-1                     : generator timespan (first to last [s]) = 39
 MonetDB-1                     : loader timespan (first to last [s]) = 10
-MonetDB-1                     : total timespan (first to last [s]) = 55
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1794598670-68f87755dc-6crm7 to load scripts
+MonetDB-1                     : total timespan (first to last [s]) = 62
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796579210-7cb7d55cc5-52hhr to load scripts
 MonetDB-1                     : start asynch loading scripts of type index
 MonetDB-1                     : is loading
-Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-1-1794598670 initialized to 1.
-ClickHouse-1                  : benchmarks done 0 of 1. This will be client 1
-clickhouse-1-1-1-1            : start benchmarking (benchmark_run=1)
-ClickHouse-1                  : benchmarking results in folder D:\data\benchmarks/1794598670
-ClickHouse-1                  : submitted benchmarker job in 7.4s (4 kubectl calls 4.7s, 24 API requests 2.5s)
-Loop pass                     : took 55.2s (42 kubectl calls 45.9s, 146 API requests 8.0s)
+ClickHouse-1                  : showing loader times (ssb-loader)
+ClickHouse-1                  : generator times (start/end per pod and container) [(1796579404, 1796579404), (1796579370, 1796579405), (1796579353, 1796579405), (1796579375, 1796579404), (1796579372, 1796579404), (1796579381, 1796579404), (1796579401, 1796579405), (1796579390, 1796579405)]
+ClickHouse-1                  : loader times (start/end per pod and container) [(1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579418), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417)]
+ClickHouse-1                  : total times (start/end per pod and container) [(1796579404, 1796579404), (1796579370, 1796579405), (1796579353, 1796579405), (1796579375, 1796579404), (1796579372, 1796579404), (1796579381, 1796579404), (1796579401, 1796579405), (1796579390, 1796579405), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579418), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417), (1796579416, 1796579417)]
+ClickHouse-1                  : generator timespan (first to last [s]) = 52
+ClickHouse-1                  : loader timespan (first to last [s]) = 2
+ClickHouse-1                  : total timespan (first to last [s]) = 65
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796579210-7b48f8965d-fz54g to load scripts
+ClickHouse-1                  : start asynch loading scripts of type index
+ClickHouse-1                  : is loading
+Loop pass                     : took 58.5s (35 kubectl calls 53.3s, 200 API requests 9.3s)
 - waiting 30s -               : done
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1794598670 initialized to 1.
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796579210 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1794598670 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796579210 initialized to 1.
 MonetDB-1                     : benchmarks done 0 of 1. This will be client 1
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-1-1796579210 initialized to 1.
+ClickHouse-1                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
 monetdb-1-1-1-1               : start benchmarking (benchmark_run=1)
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1794598670
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1794598670
-MonetDB-1                     : submitted benchmarker job in 6.0s (3 kubectl calls 3.4s, 23 API requests 2.3s)
-PostgreSQL-1                  : submitted benchmarker job in 9.8s (3 kubectl calls 3.3s, 23 API requests 4.0s)
-Experiment                    : submitted 2 benchmark rounds in 10.2s (2 at once; 6 kubectl calls 6.7s, 48 API requests 6.4s)
-clickhouse-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1794598670/clickhouse-1-1-1-1.config
-clickhouse-1-1-1-1            : showing benchmarker times
-clickhouse-1-1-1-1            : benchmarker timespan job from 1794599070 to 1794599124
-clickhouse-1-1-1-1            : benchmarker timespan pods from 1794599087 to 1794599089
-clickhouse-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 2
-clickhouse-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1794599087, 1794599089)]
-clickhouse-1-1-1-1            : found and updated times {'benchmarker': [(1794599087, 1794599089)]}
-Loop pass                     : took 25.3s (12 kubectl calls 13.1s, 106 API requests 8.8s)
-PostgreSQL-1                  : has running benchmarks
-ClickHouse-1                  : can be stopped
-ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1794598670-6d6c6c4db8-h4rjj
-monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1794598670/monetdb-1-1-1-1.config
-monetdb-1-1-1-1               : showing benchmarker times
-monetdb-1-1-1-1               : benchmarker timespan job from 1794599111 to 1794599150
-monetdb-1-1-1-1               : benchmarker timespan pods from 1794599122 to 1794599125
-monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 3
-monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1794599122, 1794599125)]
-monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1794599122, 1794599125)]}
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1794598670/postgresql-1-1-1-1.config
+clickhouse-1-1-1-1            : start benchmarking (benchmark_run=1)
+ClickHouse-1                  : benchmarking results in folder D:\data\benchmarks/1796579210
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796579210
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796579210
+ClickHouse-1                  : submitted benchmarker job in 9.0s (4 kubectl calls 5.0s, 24 API requests 3.6s)
+MonetDB-1                     : submitted benchmarker job in 11.7s (1 kubectl calls 1.5s, 23 API requests 4.3s)
+PostgreSQL-1                  : submitted benchmarker job in 11.8s (3 kubectl calls 4.2s, 23 API requests 4.3s)
+Experiment                    : submitted 3 benchmark rounds in 11.8s (3 at once; 8 kubectl calls 10.7s, 73 API requests 12.3s)
+Loop pass                     : took 16.2s (8 kubectl calls 10.7s, 131 API requests 16.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796579210/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1794599115 to 1794599150
-postgresql-1-1-1-1            : benchmarker timespan pods from 1794599123 to 1794599131
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 8
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1794599123, 1794599131)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1794599123, 1794599131)]}
-Experiment                    : ended 2 benchmarker jobs in 2.6s (3 at once; 4 kubectl calls 4.2s, 22 API requests 0.9s)
-Loop pass                     : took 22.8s (9 kubectl calls 9.6s, 71 API requests 3.3s)
+postgresql-1-1-1-1            : benchmarker timespan job from 1796579612 to 1796579655
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796579620 to 1796579629
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 9
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796579620, 1796579629)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796579620, 1796579629)]}
+monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796579210/monetdb-1-1-1-1.config
+monetdb-1-1-1-1               : showing benchmarker times
+monetdb-1-1-1-1               : benchmarker timespan job from 1796579612 to 1796579655
+monetdb-1-1-1-1               : benchmarker timespan pods from 1796579619 to 1796579624
+monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 5
+monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796579619, 1796579624)]
+monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796579619, 1796579624)]}
+clickhouse-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796579210/clickhouse-1-1-1-1.config
+clickhouse-1-1-1-1            : showing benchmarker times
+clickhouse-1-1-1-1            : benchmarker timespan job from 1796579609 to 1796579655
+clickhouse-1-1-1-1            : benchmarker timespan pods from 1796579620 to 1796579625
+clickhouse-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 5
+clickhouse-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796579620, 1796579625)]
+clickhouse-1-1-1-1            : found and updated times {'benchmarker': [(1796579620, 1796579625)]}
+Experiment                    : ended 3 benchmarker jobs in 1.9s (3 at once; 3 kubectl calls 3.6s, 33 API requests 1.7s)
+Loop pass                     : took 13.7s (5 kubectl calls 6.1s, 68 API requests 3.9s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1794598670-dc65dcd48-w5m8k
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796579210-74578bff45-v2gds
 MonetDB-1                     : can be stopped
-MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1794598670-68f87755dc-6crm7
-Loop pass                     : took 9.3s (7 kubectl calls 7.1s, 57 API requests 2.2s)
-Experiment                    : ends at 2026-11-13 20:46:02.402574 (235705.4590217) - 491.58s total
+MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796579210-7cb7d55cc5-52hhr
+ClickHouse-1                  : can be stopped
+ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1796579210-7b48f8965d-fz54g
+Loop pass                     : took 10.5s (5 kubectl calls 5.2s, 92 API requests 4.2s)
+Experiment                    : ends at 2026-12-06 18:54:28.766985 (1841103.9540819) - 457.65s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
-Result workflow complete
 
 ## Show Summary
 
 ### Workload
 SSB Data Profiling SF=1
 * Type: ssb
-* Duration: 492s 
-* Code: 1794598670
+* Duration: 458s 
+* Code: 1796579210
 * Row count, count distinct, minimum and maximum of the key and date columns of each table.
 * This experiment compares imported SSB data sets in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -232,7 +235,7 @@ SSB Data Profiling SF=1
   * Timeout per query is 1200.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['PostgreSQL', 'MonetDB', 'ClickHouse'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -244,7 +247,7 @@ SSB Data Profiling SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -255,10 +258,10 @@ SSB Data Profiling SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1149076
-  * datadisk:499
+  * disk:930483
+  * datadisk:500
   * volume_size:1.8T
-  * volume_used:1.1T
+  * volume_used:909G
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:64Gi
@@ -267,14 +270,14 @@ SSB Data Profiling SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794598670
+    * code:1796579210
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1149086
+  * disk:930483
   * datadisk:862
   * cpu_list:0-223
   * requests_cpu:4
@@ -284,17 +287,17 @@ SSB Data Profiling SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794598670
+    * code:1796579210
 * postgresql-1-1-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1149086
+  * disk:930483
   * datadisk:1354
   * volume_size:1.8T
-  * volume_used:1.1T
+  * volume_used:909G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -304,7 +307,7 @@ SSB Data Profiling SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794598670
+    * code:1796579210
 
 ### Ingestion
 * ClickHouse-1: 12 of 12 units ok
@@ -312,9 +315,9 @@ SSB Data Profiling SF=1
 * PostgreSQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-clickhouse-1-1794598670-6d6c6c4db8-h4rjj: 0
-* bexhoma-sut-monetdb-1-1794598670-68f87755dc-6crm7: 0
-* bexhoma-sut-postgresql-1-1794598670-dc65dcd48-w5m8k: 0
+* bexhoma-sut-clickhouse-1-1796579210-7b48f8965d-fz54g: 0
+* bexhoma-sut-monetdb-1-1796579210-7cb7d55cc5-52hhr: 0
+* bexhoma-sut-postgresql-1-1796579210-74578bff45-v2gds: 0
 
 ### Workflow
 
@@ -336,9 +339,9 @@ SSB Data Profiling SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| ClickHouse-1-1 |                1 |    1 |       66.00 |           3.00 |           40.00 |          3.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |               54.55 | False               |
-| MonetDB-1-1    |                1 |    1 |       60.00 |           3.00 |           34.00 |         10.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |               60.00 | False               |
-| PostgreSQL-1-1 |                1 |    1 |       59.00 |           4.00 |           35.00 |          4.00 |            7.00 |              8 |         0 |             | None           |             0 | False         |               61.02 | False               |
+| ClickHouse-1-1 |                1 |    1 |       70.00 |           3.00 |           52.00 |          2.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |               51.43 | False               |
+| MonetDB-1-1    |                1 |    1 |       68.00 |           2.00 |           39.00 |         10.00 |            4.00 |              8 |         0 |             | None           |             0 | False         |               52.94 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       68.00 |           5.00 |           41.00 |          4.00 |            8.00 |              8 |         0 |             | None           |             0 | False         |               52.94 | False               |
 
 ### Benchmarking
 
@@ -346,17 +349,17 @@ SSB Data Profiling SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          2 |            0.03 |           142902.21 |          18000.00 |          -1 |
-| monetdb-1-1-1-1-1    | monetdb-1-1-1    | monetdb-1-1-1-1    |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          3 |            0.04 |            90302.01 |          12000.00 |          -1 |
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          8 |            0.19 |            19704.05 |           4500.00 |          -1 |
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          5 |            0.03 |           141620.52 |           7200.00 |          -1 |
+| monetdb-1-1-1-1-1    | monetdb-1-1-1    | monetdb-1-1-1-1    |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          5 |            0.04 |            91597.09 |           7200.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               10 |                  10 |          9 |            0.18 |            20130.44 |           4000.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          2 |            0.03 |           142902.21 |          18000.00 |          -1 |
-| monetdb-1-1-1    | monetdb-1-1-1    |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          3 |            0.04 |            90302.01 |          12000.00 |          -1 |
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          8 |            0.19 |            19704.05 |           4500.00 |          -1 |
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          5 |            0.03 |           141620.52 |           7200.00 |          -1 |
+| monetdb-1-1-1    | monetdb-1-1-1    |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          5 |            0.04 |            91597.09 |           7200.00 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               10 |                  10 |          9 |            0.18 |            20130.44 |           4000.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -371,16 +374,16 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                             |   clickhouse-1-1-1-1-1 |   monetdb-1-1-1-1-1 |   postgresql-1-1-1-1-1 |
 |:------------------------------------|-----------------------:|--------------------:|-----------------------:|
-| stats about customer.c_custkey      |                 227.33 |               34.12 |                  57.94 |
-| stats about supplier.s_suppkey      |                   7.94 |                3.78 |                   3.59 |
-| stats about part.p_partkey          |                  21.86 |                4.91 |                  59.32 |
-| stats about dates.d_datekey         |                  41.21 |                2.63 |                   2.17 |
-| stats about lineorder.lo_orderkey   |                  36.53 |              348.78 |                1383.64 |
-| stats about lineorder.lo_custkey    |                  17.87 |              190.40 |                 931.47 |
-| stats about lineorder.lo_partkey    |                  37.10 |              275.46 |                1174.03 |
-| stats about lineorder.lo_suppkey    |                  15.28 |               78.17 |                1033.42 |
-| stats about lineorder.lo_orderdate  |                  10.34 |               66.27 |                1284.80 |
-| stats about lineorder.lo_commitdate |                  16.54 |               64.42 |                 770.34 |
+| stats about customer.c_custkey      |                  62.47 |               40.07 |                 126.11 |
+| stats about supplier.s_suppkey      |                   8.65 |                3.39 |                   3.55 |
+| stats about part.p_partkey          |                  20.78 |                4.41 |                  78.43 |
+| stats about dates.d_datekey         |                  72.64 |                4.09 |                   2.51 |
+| stats about lineorder.lo_orderkey   |                  53.49 |              189.65 |                 999.05 |
+| stats about lineorder.lo_custkey    |                  21.15 |              110.09 |                 795.21 |
+| stats about lineorder.lo_partkey    |                  42.37 |              291.78 |                1088.58 |
+| stats about lineorder.lo_suppkey    |                  14.60 |               65.99 |                 764.12 |
+| stats about lineorder.lo_orderdate  |                  13.73 |              100.58 |                 702.29 |
+| stats about lineorder.lo_commitdate |                  14.38 |               88.67 |                 817.62 |
 
 ### Errors (failed queries)
 
@@ -398,11 +401,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

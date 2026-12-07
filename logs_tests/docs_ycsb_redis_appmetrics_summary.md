@@ -3,8 +3,8 @@
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 549s 
-* Code: 1796334290
+* Duration: 613s 
+* Code: 1796525536
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -17,7 +17,7 @@ YCSB SF=3
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['Redis'].
@@ -41,72 +41,72 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:852045
+  * disk:928983
   * datadisk:1
   * cpu_list:0-223
   * args:['--maxclients', '10000', '--io-threads', '64']
   * requests_cpu:4
   * requests_memory:16Gi
   * worker 0
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1045926
-    * datadisk:2187
-    * cpu_list:0-127
-  * worker 1
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:238750
-    * datadisk:2418
+    * disk:515026
+    * datadisk:2156
     * cpu_list:0-255
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:1297509
+    * datadisk:2343
+    * cpu_list:0-127
   * worker 2
     * RAM:540590792704
     * CPU:AMD EPYC 7352 24-Core Processor
     * Cores:96
     * host:6.8.0-146-generic
     * node:cl-worker25
-    * disk:158759
+    * disk:134866
     * datadisk:2187
     * cpu_list:0-95
   * worker 3
-    * RAM:540597825536
-    * CPU:Intel(R) Xeon(R) 6767P
-    * Cores:256
-    * host:6.8.0-137-generic
-    * node:cl-worker39
-    * disk:293434
-    * datadisk:2193
-    * cpu_list:0-255
-  * worker 4
     * RAM:540579299328
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker22
-    * disk:253710
-    * datadisk:2179
+    * disk:351412
+    * datadisk:2178
     * cpu_list:0-127
-  * worker 5
-    * RAM:1081853997056
-    * CPU:Intel(R) Xeon(R) Gold 6438Y+
-    * Cores:128
+  * worker 4
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
     * host:6.8.0-137-generic
-    * node:cl-worker37
-    * disk:485659
-    * datadisk:2354
-    * cpu_list:0-127
+    * node:cl-worker39
+    * disk:141807
+    * datadisk:2193
+    * cpu_list:0-255
+  * worker 5
+    * RAM:540471451648
+    * CPU:AMD EPYC 7542 32-Core Processor
+    * Cores:64
+    * host:6.8.0-147-generic
+    * node:cl-worker21
+    * disk:538812
+    * datadisk:2320
+    * cpu_list:0-63
   * resources_total: 24.25 CPU, 96.5 GiB RAM requested in 7 pods
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
     * worker: 6 x, 24.0 CPU, 96.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796334290
+    * code:1796525536
     * BEXHOMA_REPLICAS:1
     * BEXHOMA_WORKERS:3
 
@@ -114,13 +114,13 @@ YCSB SF=3
 * Redis-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-redis-1-1796334290-6d9c484fdf-dcm8l: 0
-* bx-w-rd-1-1796334290-0: 0
-* bx-w-rd-1-1796334290-1: 0
-* bx-w-rd-1-1796334290-2: 0
-* bx-w-rd-1-1796334290-3: 0
-* bx-w-rd-1-1796334290-4: 0
-* bx-w-rd-1-1796334290-5: 0
+* bexhoma-sut-redis-1-1796525536-5745d746dd-j9m7b: 0
+* bx-w-rd-1-1796525536-0: 0
+* bx-w-rd-1-1796525536-1: 0
+* bx-w-rd-1-1796525536-2: 0
+* bx-w-rd-1-1796525536-3: 0
+* bx-w-rd-1-1796525536-4: 0
+* bx-w-rd-1-1796525536-5: 0
 
 ### Workflow
 
@@ -138,20 +138,20 @@ YCSB SF=3
 
 | connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| redis-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4072.77 |                92075.00 |            375000.00 |                              3973.00 | 3.00 |              117.30 |
-| redis-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4083.14 |                91841.00 |            375000.00 |                              3949.00 | 3.00 |              117.59 |
-| redis-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4075.02 |                92024.00 |            375000.00 |                              3935.00 | 3.00 |              117.36 |
-| redis-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4064.38 |                92265.00 |            375000.00 |                              3959.00 | 3.00 |              117.05 |
-| redis-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4078.35 |                91949.00 |            375000.00 |                              3943.00 | 3.00 |              117.46 |
-| redis-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4077.55 |                91967.00 |            375000.00 |                              3951.00 | 3.00 |              117.43 |
-| redis-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4069.19 |                92156.00 |            375000.00 |                              3945.00 | 3.00 |              117.19 |
-| redis-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4064.34 |                92266.00 |            375000.00 |                              3949.00 | 3.00 |              117.05 |
+| redis-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3899.59 |                96164.00 |            375000.00 |                              3951.00 | 3.00 |              112.31 |
+| redis-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3911.34 |                95875.00 |            375000.00 |                              3945.00 | 3.00 |              112.65 |
+| redis-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3905.60 |                96016.00 |            375000.00 |                              3953.00 | 3.00 |              112.48 |
+| redis-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3903.24 |                96074.00 |            375000.00 |                              3947.00 | 3.00 |              112.41 |
+| redis-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3901.62 |                96114.00 |            375000.00 |                              3959.00 | 3.00 |              112.37 |
+| redis-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3907.96 |                95958.00 |            375000.00 |                              3949.00 | 3.00 |              112.55 |
+| redis-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3900.36 |                96145.00 |            375000.00 |                              3943.00 | 3.00 |              112.33 |
+| redis-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3902.63 |                96089.00 |            375000.00 |                              3963.00 | 3.00 |              112.40 |
 
 #### Per Run
 
 | DBMS      |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Redis-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              117.05 |                        32584.73 |                92266.00 |           3000000.00 |                              3950.50 |
+| Redis-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              112.31 |                        31232.34 |                96164.00 |           3000000.00 |                              3951.25 |
 
 ### Benchmarking
 
@@ -159,13 +159,13 @@ YCSB SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| redis-1-1-1-1-1 | redis-1-1-1 | redis-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        59929.40 |               166863.00 |            4998155 |                            1724.00 |              5001845 |                              1724.00 |
+| redis-1-1-1-1-1 | redis-1-1-1 | redis-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        49072.05 |               203782.00 |            4999313 |                            3097.00 |              5000687 |                              3099.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| redis-1-1-1 | redis-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        59929.40 |               166863.00 |            4998155 |                            1724.00 |              5001845 |                              1724.00 |
+| redis-1-1-1 | redis-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        49072.05 |               203782.00 |            4999313 |                            3097.00 |              5000687 |                              3099.00 |
 
 ### Monitoring
 
@@ -173,13 +173,13 @@ YCSB SF=3
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| redis-1-1-1-1 |       537.30 |      5.78 |           9.05 |                  9.07 |
+| redis-1-1-1-1 |       578.03 |      5.02 |           9.23 |                  9.24 |
 
 ### Benchmarking phase: component worker
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| redis-1-1-1-1 |       612.68 |      5.31 |           9.44 |                  9.45 |
+| redis-1-1-1-1 |       575.21 |      5.42 |           9.95 |                  9.97 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection redis-1-1-1-1 (bexhoma-metrics-redis-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
@@ -193,13 +193,13 @@ YCSB SF=3
 
 | DBMS          |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:--------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| redis-1-1-1-1 |                  6.00 |                      201.00 |                      8.70 |                       3.00 |                                          16561.80 |
+| redis-1-1-1-1 |                  6.00 |                      201.00 |                      8.70 |                       3.00 |                                          16650.54 |
 
 #### Benchmarking phase: component worker
 
 | DBMS          |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:--------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| redis-1-1-1-1 |                  6.00 |                      393.00 |                      8.70 |                       3.00 |                                          17195.55 |
+| redis-1-1-1-1 |                  6.00 |                      393.00 |                      8.70 |                       3.00 |                                          14990.74 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

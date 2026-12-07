@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=6
 * Type: tpch
-* Duration: 3032s 
-* Code: 1793582179
+* Duration: 1199s 
+* Code: 1796440472
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=6) data is loaded and benchmark is executed.
@@ -13,8 +13,8 @@ TPC-H Queries SF=6
   * Timeout per query is 1800.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.12.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for all components.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
@@ -26,7 +26,7 @@ TPC-H Queries SF=6
   * Benchmarking is tested with [1] threads, split into [1] pods.
   * Benchmarking is run as [1, 2] times the number of benchmarking pods.
   * Experiment is run 2 times.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -36,8 +36,8 @@ TPC-H Queries SF=6
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685335
-  * datadisk:16351
+  * disk:923749
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -49,15 +49,15 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685335
-  * datadisk:16351
+  * disk:923831
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -69,15 +69,15 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 * postgresql-1-1-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685335
-  * datadisk:16351
+  * disk:923831
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -89,15 +89,15 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685352
-  * datadisk:16351
+  * disk:923832
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -109,15 +109,15 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 * postgresql-1-2-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685352
-  * datadisk:16351
+  * disk:878729
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -129,15 +129,15 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 * postgresql-1-2-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:685352
-  * datadisk:16351
+  * disk:878729
+  * datadisk:16350
   * volume_size:49G
   * volume_used:16G
   * cpu_list:0-223
@@ -149,18 +149,21 @@ TPC-H Queries SF=6
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1793582179
+    * code:1796440472
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
 
 ### Data Parameters of Reused Volumes
-* PostgreSQL-1: DDL values of the volume: index_method=btree, btree_dedup=on, statistics_target=100, extended_statistics=off
+* PostgreSQL-1: DDL values of the volume: index_method=btree, btree_dedup=on, statistics_target=100, extended_statistics=off, partition_by=none
 * PostgreSQL-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 
+### Ingestion
+* PostgreSQL-1: 50 of 50 units ok
+
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1793582179-644c446c86-94trn: 0
-* bexhoma-sut-postgresql-1-1793582179-7c9fdbbb7d-xvl8q: 0
+* bexhoma-sut-postgresql-1-1796440472-5d95679767-4hz86: 0
+* bexhoma-sut-postgresql-1-1796440472-bc669cbf6-gz2cb: 0
 
 ### Workflow
 
@@ -182,32 +185,32 @@ TPC-H Queries SF=6
 
 #### Per Run
 
-|                |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   terminals | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
-|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|------------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    6 |      204.00 |           3.00 |           19.00 |         52.00 |          126.00 |              8 |           0 |             |                |             0 | False         |              105.88 | False               |
-| PostgreSQL-1-2 |                2 |    6 |      204.00 |           3.00 |           19.00 |         52.00 |          126.00 |              8 |           0 |             |                |             0 | False         |              105.88 | True                |
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    6 |      229.00 |           7.00 |           44.00 |         41.00 |          131.00 |              8 |         0 |             |                |             0 | False         |               94.32 | False               |
+| PostgreSQL-1-2 |                2 |    6 |      229.00 |           7.00 |           44.00 |         41.00 |          131.00 |              8 |         0 |             |                |             0 | False         |               94.32 | True                |
 
 ### Benchmarking
 
 #### Per Connection
 
-| DBMS                 | configuration   | phase            | job                |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id | pod                  |
-|:---------------------|:----------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|:---------------------|
-| postgresql-1-1-1-1-1 | PostgreSQL-1    | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         52 |            1.24 |            17438.08 |           9138.46 |           0 | postgresql-1-1-1-1-1 |
-| postgresql-1-1-2-1-1 | PostgreSQL-1    | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |           1 | 6.00 |               22 |                  22 |         54 |            1.21 |            17905.61 |           8800.00 |           0 | postgresql-1-1-2-1-1 |
-| postgresql-1-1-2-1-2 | PostgreSQL-1    | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |           1 | 6.00 |               22 |                  22 |         54 |            1.23 |            17567.18 |           8800.00 |           0 | postgresql-1-1-2-1-2 |
-| postgresql-1-2-1-1-1 | PostgreSQL-1    | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         65 |            1.57 |            13790.91 |           7310.77 |           0 | postgresql-1-2-1-1-1 |
-| postgresql-1-2-2-1-1 | PostgreSQL-1    | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |           1 | 6.00 |               22 |                  22 |         52 |            1.20 |            17982.06 |           9138.46 |           0 | postgresql-1-2-2-1-1 |
-| postgresql-1-2-2-1-2 | PostgreSQL-1    | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |           1 | 6.00 |               22 |                  22 |         53 |            1.24 |            17353.95 |           8966.04 |           0 | postgresql-1-2-2-1-2 |
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 6.00 |               22 |                  22 |         53 |            1.25 |            17280.26 |           8966.04 |           0 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 6.00 |               22 |                  22 |         50 |            1.18 |            18306.93 |           9504.00 |           0 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 6.00 |               22 |                  22 |         51 |            1.18 |            18240.96 |           9317.65 |           0 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 6.00 |               22 |                  22 |         72 |            1.61 |            13377.15 |           6600.00 |           0 |
+| postgresql-1-2-2-1-1 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       1 | 6.00 |               22 |                  22 |         50 |            1.19 |            18160.96 |           9504.00 |           0 |
+| postgresql-1-2-2-1-2 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       2 | 6.00 |               22 |                  22 |         50 |            1.18 |            18300.11 |           9504.00 |           0 |
 
 #### Per Phase
 
-|                  | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         52 |            1.24 |            17438.08 |           9138.46 |           0 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 6.00 |               44 |                  44 |         54 |            1.22 |            17735.58 |          17600.00 |           0 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         65 |            1.57 |            13790.91 |           7310.77 |           0 |
-| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 | 6.00 |               44 |                  44 |         53 |            1.22 |            17665.21 |          17932.08 |           0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         53 |            1.25 |            17280.26 |           8966.04 |           0 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 6.00 |               44 |                  44 |         51 |            1.18 |            18273.91 |          18635.29 |           0 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 6.00 |               22 |                  22 |         72 |            1.61 |            13377.15 |           6600.00 |           0 |
+| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 | 6.00 |               44 |                  44 |         50 |            1.18 |            18230.40 |          19008.00 |           0 |
 
 #### Query Completion per Phase
 
@@ -223,28 +226,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |   postgresql-1-1-2-1-2 |   postgresql-1-2-1-1-1 |   postgresql-1-2-2-1-1 |   postgresql-1-2-2-1-2 |
 |:----------------------------------------------------|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |                3203.81 |                3709.64 |                3723.82 |                7379.62 |                3268.79 |                3164.10 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |                1314.62 |                1162.70 |                1141.67 |                6306.58 |                1246.95 |                1221.03 |
-| Shipping Priority (TPC-H Q3)                        |                1996.34 |                1494.51 |                1437.91 |                3827.64 |                1071.49 |                1115.60 |
-| Order Priority Checking Query (TPC-H Q4)            |                 753.78 |                 451.19 |                 456.73 |                 611.65 |                 464.52 |                 476.74 |
-| Local Supplier Volume (TPC-H Q5)                    |                1857.57 |                1459.99 |                1459.51 |                1739.08 |                1356.73 |                1379.42 |
-| Forecasting Revenue Change (TPC-H Q6)               |                 689.74 |                1091.97 |                1101.01 |                 783.56 |                 709.77 |                 764.96 |
-| Volume Shipping Query (TPC-H Q7)                    |                1984.88 |                1780.20 |                1753.23 |                1798.60 |                1711.66 |                1644.16 |
-| National Market Share (TPC-H Q8)                    |                 782.81 |                 736.70 |                 736.26 |                5118.11 |                 644.87 |                 675.05 |
-| Product Type Profit Measure (TPC-H Q9)              |                1937.91 |                2108.91 |                2115.26 |                2886.72 |                1866.39 |                2326.13 |
-| Returned Item Reporting Query (TPC-H Q10)           |                1806.84 |                1388.88 |                1496.32 |                1517.45 |                2126.93 |                1578.69 |
-| Important Stock Identification (TPC-H Q11)          |                 407.72 |                 360.44 |                 331.35 |                 360.37 |                 402.76 |                 423.73 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |                1073.83 |                1256.13 |                1220.65 |                1107.30 |                1085.96 |                1086.88 |
-| Customer Distribution (TPC-H Q13)                   |                4568.58 |                4894.13 |                5054.20 |                4214.41 |                4376.88 |                4473.20 |
-| Promotion Effect Query (TPC-H Q14)                  |                 986.12 |                1023.42 |                1085.76 |                1143.64 |                1195.04 |                1177.19 |
-| Top Supplier Query (TPC-H Q15)                      |                1284.82 |                 927.02 |                 890.82 |                 922.35 |                 943.24 |                 957.25 |
-| Parts/Supplier Relationship (TPC-H Q16)             |                 537.69 |                 564.97 |                 980.48 |                 576.38 |                 584.21 |                 852.61 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |                3065.78 |                3616.53 |                2980.37 |                3294.69 |                3988.16 |                3407.64 |
-| Large Volume Customer (TPC-H Q18)                   |               19288.55 |               20814.80 |               20327.72 |               17447.32 |               20437.48 |               21035.77 |
-| Discounted Revenue (TPC-H Q19)                      |                 157.66 |                 143.95 |                 156.16 |                 182.36 |                 179.29 |                 387.12 |
-| Potential Part Promotion (TPC-H Q20)                |                 698.77 |                 758.96 |                 778.12 |                 883.88 |                 926.21 |                 751.37 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                1227.11 |                1314.89 |                1305.64 |                1308.72 |                1498.11 |                1280.17 |
-| Global Sales Opportunity Query (TPC-H Q22)          |                 230.48 |                 270.92 |                 276.10 |                 260.84 |                 257.89 |                 264.25 |
+| Pricing Summary Report (TPC-H Q1)                   |                3180.07 |                3408.82 |                3669.46 |                6676.15 |                3552.21 |                3590.64 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                1468.07 |                1358.04 |                1234.38 |                8065.01 |                1287.76 |                1214.12 |
+| Shipping Priority (TPC-H Q3)                        |                1933.34 |                1182.28 |                1198.68 |                3428.95 |                1130.15 |                1099.27 |
+| Order Priority Checking Query (TPC-H Q4)            |                 618.31 |                 500.68 |                 493.27 |                 620.30 |                 462.61 |                 447.91 |
+| Local Supplier Volume (TPC-H Q5)                    |                1439.09 |                1416.60 |                1361.15 |                1778.25 |                1346.78 |                1283.01 |
+| Forecasting Revenue Change (TPC-H Q6)               |                 898.33 |                 835.03 |                 834.46 |                 826.03 |                 715.24 |                 706.67 |
+| Volume Shipping Query (TPC-H Q7)                    |                1837.97 |                1758.50 |                1654.77 |                1850.06 |                1739.40 |                1640.14 |
+| National Market Share (TPC-H Q8)                    |                 790.98 |                 677.18 |                 660.10 |                5129.86 |                 653.10 |                 687.82 |
+| Product Type Profit Measure (TPC-H Q9)              |                2021.45 |                1935.81 |                1884.65 |                2720.88 |                1793.87 |                1816.29 |
+| Returned Item Reporting Query (TPC-H Q10)           |                1274.49 |                1301.88 |                1255.37 |                1273.47 |                1345.39 |                1359.00 |
+| Important Stock Identification (TPC-H Q11)          |                 411.44 |                 395.36 |                 399.49 |                 361.92 |                 498.87 |                 484.13 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                1206.81 |                1255.48 |                1203.84 |                1095.85 |                1060.84 |                1062.04 |
+| Customer Distribution (TPC-H Q13)                   |                4682.41 |                4976.91 |                5596.17 |                4230.63 |                4293.41 |                4296.61 |
+| Promotion Effect Query (TPC-H Q14)                  |                1129.05 |                1152.08 |                1221.17 |                1160.25 |                1117.93 |                1116.68 |
+| Top Supplier Query (TPC-H Q15)                      |                1051.32 |                 958.56 |                 940.50 |                1272.24 |                 942.51 |                 937.74 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                 577.62 |                 585.55 |                 574.98 |                 581.80 |                 570.65 |                 571.61 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                3482.77 |                3401.94 |                3628.95 |                3322.02 |                3473.11 |                3473.40 |
+| Large Volume Customer (TPC-H Q18)                   |               18996.56 |               18758.20 |               18753.22 |               17816.08 |               18905.07 |               18776.76 |
+| Discounted Revenue (TPC-H Q19)                      |                 182.73 |                 169.39 |                 177.10 |                 183.42 |                 164.73 |                 177.35 |
+| Potential Part Promotion (TPC-H Q20)                |                 817.52 |                 718.72 |                 744.96 |                 905.41 |                 841.27 |                 792.11 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                1351.62 |                1268.63 |                1342.57 |                1321.00 |                1878.99 |                1912.40 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                 235.44 |                 248.47 |                 244.64 |                 365.62 |                 307.63 |                 305.61 |
 
 ### Errors (failed queries)
 
@@ -260,84 +263,79 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       246.14 |      2.03 |           4.45 |                 12.29 |
-| postgresql-1-1-2-1 |       246.14 |      2.03 |           4.45 |                 12.29 |
+| postgresql-1-1-1-1 |       266.08 |      2.53 |           3.92 |                 13.51 |
+| postgresql-1-1-2-1 |       266.08 |      2.53 |           3.92 |                 13.51 |
 
 ### Loading phase: component data generator
 
-| DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:-------------------|:-------------|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-| postgresql-1-1-2-1 | n/a          |         0 |           0.00 |                  0.00 |
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| postgresql-1-1-1-1 |       186.29 |      6.79 |           0.27 |                  1.33 |
+| postgresql-1-1-2-1 |       186.29 |      6.79 |           0.27 |                  1.33 |
 
 ### Loading phase: component loader
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        47.89 |      1.86 |           0.01 |                  0.56 |
-| postgresql-1-1-2-1 |        47.89 |      1.86 |           0.01 |                  0.56 |
+| postgresql-1-1-1-1 |        34.76 |       nan |           0.00 |                  0.00 |
+| postgresql-1-1-2-1 |        34.76 |       nan |           0.00 |                  0.00 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       129.46 |      3.39 |          15.75 |                 25.35 |
-| postgresql-1-1-2-1 |       364.89 |      8.10 |          18.16 |                 37.86 |
-| postgresql-1-2-1-1 |        90.05 |      2.86 |           9.19 |                 17.84 |
-| postgresql-1-2-2-1 |       376.75 |     10.07 |          14.33 |                 33.04 |
+| postgresql-1-1-1-1 |       102.89 |      3.09 |           9.58 |                 19.15 |
+| postgresql-1-1-2-1 |       165.25 |      4.54 |           9.68 |                 19.25 |
+| postgresql-1-2-1-1 |       209.78 |      4.02 |          11.67 |                 25.35 |
+| postgresql-1-2-2-1 |       184.04 |      5.57 |           9.20 |                 17.85 |
 
 ### Benchmarking phase: component benchmarker
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        13.27 |      0.43 |           0.29 |                  0.29 |
-| postgresql-1-1-2-1 |        26.85 |      0.88 |           0.27 |                  0.27 |
-| postgresql-1-2-1-1 |        14.24 |      0.02 |           0.32 |                  0.32 |
-| postgresql-1-2-2-1 |        27.90 |      0.71 |           0.30 |                  0.30 |
+| postgresql-1-1-1-1 |        12.78 |      0.43 |           0.25 |                  0.25 |
+| postgresql-1-1-2-1 |        26.21 |      0.01 |           0.26 |                  0.26 |
+| postgresql-1-2-1-1 |        12.00 |      0.40 |           0.25 |                  0.25 |
+| postgresql-1-2-2-1 |        28.60 |    nan    |           0.29 |                  0.29 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Memory Usage incl. Page Cache [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage, Working Set [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization [CPUs] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU System Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU User Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: data pre-existing)
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: series exists only while non-zero)
+* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: series exists only while non-zero)
+* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-datagenerator.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: series exists only while non-zero)
+* CPU Utilization [CPUs] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: job pods ran shorter than scrape interval)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on I/O [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
+* CPU Utilization [CPUs] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: phase shorter than scrape interval)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on I/O [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -347,35 +345,46 @@ No warnings
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
-| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
+| postgresql-1-1-1-1 |                                 2.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
+| postgresql-1-1-2-1 |                                 2.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 2.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
-| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  12.00 |                                              12.00 |
-| postgresql-1-2-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
-| postgresql-1-2-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  14.00 |                                              14.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
+| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
+| postgresql-1-2-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   5.00 |                                               5.00 |
+| postgresql-1-2-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  12.00 |                                              12.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
 * TEST passed: Data parameters as requested
 * TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
+* TEST passed: Loading phase: component data generator contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Monitoring metrics missing (data pre-existing; series exists only while non-zero)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (670 metric files)
+* TEST skipped: Monitoring metrics missing (job pods ran shorter than scrape interval; phase shorter than scrape interval; series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

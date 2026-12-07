@@ -3,8 +3,8 @@
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 526s 
-* Code: 1794596562
+* Duration: 469s 
+* Code: 1796577146
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there). The queries read the denormalized table lineorder_flat; year, month and week come from lo_orderdate.
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the flat table lineorder_flat (-xsv flat).
@@ -15,7 +15,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['PostgreSQL', 'MonetDB', 'ClickHouse'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,7 +27,7 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -38,10 +38,10 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1155701
-  * datadisk:1608
+  * disk:936798
+  * datadisk:2445
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:915G
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:64Gi
@@ -50,14 +50,14 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794596562
+    * code:1796577146
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1155621
+  * disk:936798
   * datadisk:2153
   * cpu_list:0-223
   * requests_cpu:4
@@ -67,17 +67,17 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794596562
+    * code:1796577146
 * postgresql-1-1-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1155616
+  * disk:936798
   * datadisk:4470
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:915G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -87,10 +87,7 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794596562
-
-### Init Scripts Not in Folder
-* ClickHouse-1: skipped initindexes-ssb-flat.sql, initstatistics-ssb-flat.sql
+    * code:1796577146
 
 ### Ingestion
 * ClickHouse-1: 8 of 8 units ok
@@ -98,9 +95,9 @@ SSB Queries SF=1
 * PostgreSQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-clickhouse-1-1794596562-6b644b4c56-5thmr: 0
-* bexhoma-sut-monetdb-1-1794596562-84c79bdc5f-lcpgt: 0
-* bexhoma-sut-postgresql-1-1794596562-67b9d76cdd-lhzd4: 0
+* bexhoma-sut-clickhouse-1-1796577146-d8499887d-mkd6t: 0
+* bexhoma-sut-monetdb-1-1796577146-5f9786479f-9k69h: 0
+* bexhoma-sut-postgresql-1-1796577146-6bb786f7f7-xjhwp: 0
 
 ### Workflow
 
@@ -122,9 +119,9 @@ SSB Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| ClickHouse-1-1 |                1 |    1 |       58.00 |           3.00 |           37.00 |          5.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |               62.07 | False               |
-| MonetDB-1-1    |                1 |    1 |      108.00 |           2.00 |           28.00 |         46.00 |           15.00 |              8 |         0 |             | None           |             0 | False         |               33.33 | False               |
-| PostgreSQL-1-1 |                1 |    1 |       87.00 |           4.00 |           37.00 |         11.00 |           26.00 |              8 |         0 |             | None           |             0 | False         |               41.38 | False               |
+| ClickHouse-1-1 |                1 |    1 |       71.00 |           3.00 |           37.00 |          3.00 |           12.00 |              8 |         0 |             | None           |             0 | False         |               50.70 | False               |
+| MonetDB-1-1    |                1 |    1 |      118.00 |           4.00 |           46.00 |         42.00 |           16.00 |              8 |         0 |             | None           |             0 | False         |               30.51 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       91.00 |           5.00 |           35.00 |         12.00 |           27.00 |              8 |         0 |             | None           |             0 | False         |               39.56 | False               |
 
 ### Benchmarking
 
@@ -132,17 +129,17 @@ SSB Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          3 |            0.03 |           129285.94 |          15600.00 |          -1 |
-| monetdb-1-1-1-1-1    | monetdb-1-1-1    | monetdb-1-1-1-1    |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          4 |            0.03 |           140706.71 |          11700.00 |          -1 |
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          7 |            0.09 |            45283.96 |           6685.71 |          -1 |
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          5 |            0.03 |           130559.65 |           9360.00 |          -1 |
+| monetdb-1-1-1-1-1    | monetdb-1-1-1    | monetdb-1-1-1-1    |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          4 |            0.03 |           126942.76 |          11700.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          4 |            0.06 |            60262.60 |          11700.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          3 |            0.03 |           129285.94 |          15600.00 |          -1 |
-| monetdb-1-1-1    | monetdb-1-1-1    |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          4 |            0.03 |           140706.71 |          11700.00 |          -1 |
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          7 |            0.09 |            45283.96 |           6685.71 |          -1 |
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          5 |            0.03 |           130559.65 |           9360.00 |          -1 |
+| monetdb-1-1-1    | monetdb-1-1-1    |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          4 |            0.03 |           126942.76 |          11700.00 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          4 |            0.06 |            60262.60 |          11700.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -157,19 +154,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   clickhouse-1-1-1-1-1 |   monetdb-1-1-1-1-1 |   postgresql-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|-----------------------:|--------------------:|-----------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 154.37 |               50.65 |                 460.58 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  12.84 |               22.16 |                  45.36 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                   9.11 |               12.28 |                  11.27 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                  30.89 |               18.89 |                 197.86 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  29.00 |               30.72 |                  98.13 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                  23.49 |               15.93 |                  11.49 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                  56.12 |               25.24 |                 408.26 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                  29.81 |               26.07 |                  60.25 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  21.73 |               29.07 |                  18.50 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  10.59 |               26.18 |                  14.62 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                  53.01 |               27.57 |                 779.41 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                  28.16 |               36.36 |                 286.31 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                  27.69 |               31.47 |                  65.00 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                  64.14 |               50.05 |                 451.49 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  13.48 |               17.87 |                  39.98 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                  12.06 |               15.31 |                   9.90 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                  36.63 |               29.49 |                 174.62 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  28.86 |               28.10 |                  62.39 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                  25.80 |               23.46 |                   9.93 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                  53.76 |               27.75 |                 366.25 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                  30.66 |               34.16 |                  51.82 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  25.84 |               26.98 |                   8.15 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  17.04 |               29.64 |                   7.92 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                  49.14 |               28.32 |                 308.45 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                  20.71 |               35.80 |                 261.75 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                  25.35 |               37.50 |                  64.62 |
 
 ### Errors (failed queries)
 
@@ -187,11 +184,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

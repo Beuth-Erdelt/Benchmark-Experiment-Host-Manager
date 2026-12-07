@@ -3,8 +3,8 @@
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 775s 
-* Code: 1796414096
+* Duration: 770s 
+* Code: 1796569019
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
@@ -35,10 +35,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:890937
+  * disk:983167
   * datadisk:4308
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:961G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
@@ -60,17 +60,17 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796414096
+    * code:1796569019
 * pgbouncer-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891047
-  * datadisk:4309
+  * disk:983248
+  * datadisk:4308
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:961G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
@@ -92,17 +92,17 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796414096
+    * code:1796569019
 * pgbouncer-3-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891050
+  * disk:983250
   * datadisk:4308
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:961G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
@@ -137,17 +137,17 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796414096
+    * code:1796569019
 * pgbouncer-4-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891050
-  * datadisk:4308
+  * disk:983250
+  * datadisk:4309
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:961G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
@@ -182,7 +182,7 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796414096
+    * code:1796569019
 
 ### Ingestion
 * PGBouncer-1: 1 of 1 units ok
@@ -191,16 +191,16 @@ Benchbase Workload tpcc SF=16
 * PGBouncer-4: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-pool-pgbouncer-1-1796414096-86b8c9d864-552kz: 0
-* bexhoma-sut-pgbouncer-1-1796414096-74c56d47f8-d6cz6: 0
-* bexhoma-pool-pgbouncer-2-1796414096-6f78c469b9-rj86l: 0
-* bexhoma-sut-pgbouncer-2-1796414096-bfcc4db59-wgqfx: 0
-* bexhoma-pool-pgbouncer-3-1796414096-9ff9d85fd-cm4tv: 0
-* bexhoma-pool-pgbouncer-3-1796414096-9ff9d85fd-ctlpk: 0
-* bexhoma-sut-pgbouncer-3-1796414096-ccd67db4-pn84x: 0
-* bexhoma-pool-pgbouncer-4-1796414096-84fff566dc-g6wg2: 0
-* bexhoma-pool-pgbouncer-4-1796414096-84fff566dc-lkt46: 0
-* bexhoma-sut-pgbouncer-4-1796414096-65f4db44df-88gc4: 0
+* bexhoma-pool-pgbouncer-1-1796569019-6bb596b88-9mt6w: 0
+* bexhoma-sut-pgbouncer-1-1796569019-564fd46b94-xn5jz: 0
+* bexhoma-pool-pgbouncer-2-1796569019-5fc5b88b65-8cxrf: 0
+* bexhoma-sut-pgbouncer-2-1796569019-6fd76d8f9-qdk4b: 0
+* bexhoma-pool-pgbouncer-3-1796569019-549fcf6f54-4hpvd: 0
+* bexhoma-pool-pgbouncer-3-1796569019-549fcf6f54-kg9r4: 0
+* bexhoma-sut-pgbouncer-3-1796569019-759b9bb5dd-qljn6: 0
+* bexhoma-pool-pgbouncer-4-1796569019-69f4dc77ff-d28df: 0
+* bexhoma-pool-pgbouncer-4-1796569019-69f4dc77ff-v48m8: 0
+* bexhoma-sut-pgbouncer-4-1796569019-69d9b7845c-zgpdk: 0
 
 ### Workflow
 
@@ -224,10 +224,10 @@ Benchbase Workload tpcc SF=16
 
 | DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PGBouncer-1-1 |                1 |   16 |      119.00 |           6.00 |            0.00 |         89.00 |           24.00 |              1 |         0 |             | None           |             0 | False         |              484.03 | False               |
-| PGBouncer-2-1 |                1 |   16 |      136.00 |           5.00 |            0.00 |        107.00 |           24.00 |              1 |         0 |             | None           |             0 | False         |              423.53 | False               |
-| PGBouncer-3-1 |                1 |   16 |      136.00 |           6.00 |            0.00 |        106.00 |           24.00 |              1 |         0 |             | None           |             0 | False         |              423.53 | False               |
-| PGBouncer-4-1 |                1 |   16 |      122.00 |           6.00 |            0.00 |         93.00 |           23.00 |              1 |         0 |             | None           |             0 | False         |              472.13 | False               |
+| PGBouncer-1-1 |                1 |   16 |      126.00 |           5.00 |            0.00 |         96.00 |           25.00 |              1 |         0 |             | None           |             0 | False         |              457.14 | False               |
+| PGBouncer-2-1 |                1 |   16 |      151.00 |           4.00 |            0.00 |        124.00 |           23.00 |              1 |         0 |             | None           |             0 | False         |              381.46 | False               |
+| PGBouncer-3-1 |                1 |   16 |      154.00 |           5.00 |            0.00 |        124.00 |           25.00 |              1 |         0 |             | None           |             0 | False         |              374.03 | False               |
+| PGBouncer-4-1 |                1 |   16 |      144.00 |           4.00 |            0.00 |        117.00 |           23.00 |              1 |         0 |             | None           |             0 | False         |              400.00 | False               |
 
 ### Benchmarking
 
@@ -235,19 +235,19 @@ Benchbase Workload tpcc SF=16
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| pgbouncer-1-1-1-1-1 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        5 |                        2277.45 |                     2258.46 |         0.00 |                                                      30002.00 |                                              14045.00 |
-| pgbouncer-2-1-1-1-1 | pgbouncer-2-1-1 | pgbouncer-2-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        3 |                        2188.15 |                     2169.70 |         0.00 |                                                      30287.00 |                                              14617.00 |
-| pgbouncer-3-1-1-1-1 | pgbouncer-3-1-1 | pgbouncer-3-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        6 |                        4287.16 |                     4251.14 |         0.00 |                                                      17108.00 |                                               7460.00 |
-| pgbouncer-4-1-1-1-1 | pgbouncer-4-1-1 | pgbouncer-4-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        9 |                        4350.87 |                     4314.86 |         0.00 |                                                      15826.00 |                                               7352.00 |
+| pgbouncer-1-1-1-1-1 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        3 |                        2139.55 |                     2121.08 |         0.00 |                                                      31801.00 |                                              14949.00 |
+| pgbouncer-2-1-1-1-1 | pgbouncer-2-1-1 | pgbouncer-2-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        1 |                        2216.40 |                     2197.74 |         0.00 |                                                      29909.00 |                                              14431.00 |
+| pgbouncer-3-1-1-1-1 | pgbouncer-3-1-1 | pgbouncer-3-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        8 |                        4281.69 |                     4246.44 |         0.00 |                                                      16838.00 |                                               7470.00 |
+| pgbouncer-4-1-1-1-1 | pgbouncer-4-1-1 | pgbouncer-4-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 300.00 |        7 |                        4313.31 |                     4276.73 |         0.00 |                                                      16069.00 |                                               7416.00 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        5 |                        2277.45 |                     2258.46 |         0.00 |                                                      30002.00 |                                              14045.00 |
-| pgbouncer-2-1-1 | pgbouncer-2-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        3 |                        2188.15 |                     2169.70 |         0.00 |                                                      30287.00 |                                              14617.00 |
-| pgbouncer-3-1-1 | pgbouncer-3-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        6 |                        4287.16 |                     4251.14 |         0.00 |                                                      17108.00 |                                               7460.00 |
-| pgbouncer-4-1-1 | pgbouncer-4-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        9 |                        4350.87 |                     4314.86 |         0.00 |                                                      15826.00 |                                               7352.00 |
+| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        3 |                        2139.55 |                     2121.08 |         0.00 |                                                      31801.00 |                                              14949.00 |
+| pgbouncer-2-1-1 | pgbouncer-2-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        1 |                        2216.40 |                     2197.74 |         0.00 |                                                      29909.00 |                                              14431.00 |
+| pgbouncer-3-1-1 | pgbouncer-3-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        8 |                        4281.69 |                     4246.44 |         0.00 |                                                      16838.00 |                                               7470.00 |
+| pgbouncer-4-1-1 | pgbouncer-4-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 300.00 |        7 |                        4313.31 |                     4276.73 |         0.00 |                                                      16069.00 |                                               7416.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

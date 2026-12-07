@@ -3,8 +3,8 @@
 ### Workload
 TPC-DS Data Profiling SF=10
 * Type: tpcds
-* Duration: 2673s 
-* Code: 1794655324
+* Duration: 2380s 
+* Code: 1796560318
 * We compute for all columns: Minimum, maximum, average, count, count distinct, count NULL and non NULL entries and coefficient of variation.
 * This experiment compares imported TPC-DS data sets in different DBMS.
   * TPC-DS (SF=10) data is loaded and benchmark is executed.
@@ -14,8 +14,8 @@ TPC-DS Data Profiling SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,7 +27,7 @@ TPC-DS Data Profiling SF=10
   * Benchmarking is run as [1, 1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -38,7 +38,7 @@ TPC-DS Data Profiling SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1246646
+  * disk:927350
   * datadisk:60749
   * volume_size:98G
   * volume_used:60G
@@ -50,14 +50,14 @@ TPC-DS Data Profiling SF=10
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1794655324
+    * code:1796560318
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1390744
+  * disk:927321
   * datadisk:60749
   * volume_size:98G
   * volume_used:60G
@@ -69,16 +69,17 @@ TPC-DS Data Profiling SF=10
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1794655324
+    * code:1796560318
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: PostgreSQL-1
 
 ### Data Parameters of Reused Volumes
 * PostgreSQL-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
+* no label on the volume (loaded before the labels existed), assumed as requested: PostgreSQL-1 index_method
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1794655324-59448459f9-hwd4q: 0
+* bexhoma-sut-postgresql-1-1796560318-74f9d69779-k9qh7: 0
 
 ### Workflow
 
@@ -106,15 +107,15 @@ TPC-DS Data Profiling SF=10
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |              429 |                 429 |       1515 |            0.11 |           349999.48 |          10194.06 |          -1 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |              429 |                 429 |        695 |            0.05 |           707002.24 |          22221.58 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |              429 |                 429 |       1515 |            0.11 |           349999.48 |          10194.06 |          -1 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           1 | 10.00 |              429 |                 429 |        695 |            0.05 |           707002.24 |          22221.58 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
 
 #### Query Completion per Phase
 
@@ -128,435 +129,435 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |
 |:-----------------------------------------------------------------------|-----------------------:|-----------------------:|
-| statistics_tab about call_center.cc_call_center_sk - all               |                 199.01 |                  35.38 |
-| statistics_tab about call_center.cc_call_center_id - all               |                   4.06 |                   2.33 |
-| statistics_tab about call_center.cc_rec_start_date - all               |                   1.56 |                   1.93 |
-| statistics_tab about call_center.cc_rec_end_date - all                 |                   1.21 |                   1.19 |
-| statistics_tab about call_center.cc_closed_date_sk - all               |                   1.02 |                   1.91 |
-| statistics_tab about call_center.cc_open_date_sk - all                 |                   0.87 |                   6.49 |
-| statistics_tab about call_center.cc_name - all                         |                   1.37 |                   2.16 |
-| statistics_tab about call_center.cc_class - all                        |                   1.33 |                   2.05 |
-| statistics_tab about call_center.cc_employees - all                    |                   1.69 |                   1.79 |
-| statistics_tab about call_center.cc_sq_ft - all                        |                   1.05 |                   1.92 |
-| statistics_tab about call_center.cc_hours - all                        |                   1.21 |                   2.30 |
-| statistics_tab about call_center.cc_manager - all                      |                   1.25 |                   2.04 |
-| statistics_tab about call_center.cc_mkt_id - all                       |                   0.95 |                   1.84 |
-| statistics_tab about call_center.cc_mkt_class - all                    |                   1.40 |                   2.12 |
-| statistics_tab about call_center.cc_mkt_desc - all                     |                   2.46 |                   1.99 |
-| statistics_tab about call_center.cc_market_manager - all               |                   1.06 |                   2.03 |
-| statistics_tab about call_center.cc_division - all                     |                   0.73 |                   1.46 |
-| statistics_tab about call_center.cc_division_name - all                |                   0.89 |                   1.78 |
-| statistics_tab about call_center.cc_company - all                      |                   0.78 |                   1.49 |
-| statistics_tab about call_center.cc_company_name - all                 |                   1.13 |                   2.11 |
-| statistics_tab about call_center.cc_street_number - all                |                   1.26 |                   1.85 |
-| statistics_tab about call_center.cc_street_name - all                  |                   1.15 |                   2.10 |
-| statistics_tab about call_center.cc_street_type - all                  |                   1.01 |                   2.23 |
-| statistics_tab about call_center.cc_suite_number - all                 |                   1.28 |                   1.90 |
-| statistics_tab about call_center.cc_city - all                         |                   1.10 |                   1.99 |
-| statistics_tab about call_center.cc_county - all                       |                   1.05 |                   1.85 |
-| statistics_tab about call_center.cc_state - all                        |                   0.81 |                   1.90 |
-| statistics_tab about call_center.cc_zip - all                          |                   0.89 |                   2.21 |
-| statistics_tab about call_center.cc_country - all                      |                   0.94 |                   2.12 |
-| statistics_tab about call_center.cc_gmt_offset - all                   |                   2.15 |                   2.01 |
-| statistics_tab about call_center.cc_tax_percentage - all               |                   1.25 |                   1.65 |
-| statistics_tab about catalog_page.cp_catalog_page_sk - all             |                  17.34 |                   7.38 |
-| statistics_tab about catalog_page.cp_catalog_page_id - all             |                  14.60 |                  13.37 |
-| statistics_tab about catalog_page.cp_start_date_sk - all               |                   3.28 |                   3.68 |
-| statistics_tab about catalog_page.cp_end_date_sk - all                 |                   3.39 |                   4.34 |
-| statistics_tab about catalog_page.cp_department - all                  |                   4.47 |                   4.10 |
-| statistics_tab about catalog_page.cp_catalog_number - all              |                   3.44 |                   3.26 |
-| statistics_tab about catalog_page.cp_catalog_page_number - all         |                   3.24 |                   3.42 |
-| statistics_tab about catalog_page.cp_description - all                 |                  17.31 |                  13.62 |
-| statistics_tab about catalog_page.cp_type - all                        |                   4.46 |                   6.33 |
-| statistics_tab about catalog_returns.cr_returned_date_sk - all         |                8589.82 |                 772.54 |
-| statistics_tab about catalog_returns.cr_returned_time_sk - all         |                 319.31 |                 309.91 |
-| statistics_tab about catalog_returns.cr_item_sk - all                  |                 864.25 |                 832.51 |
-| statistics_tab about catalog_returns.cr_refunded_customer_sk - all     |                 321.73 |                 318.67 |
-| statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all        |                 317.38 |                 514.92 |
-| statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all        |                 268.18 |                 689.83 |
-| statistics_tab about catalog_returns.cr_refunded_addr_sk - all         |                 314.80 |                 457.87 |
-| statistics_tab about catalog_returns.cr_returning_customer_sk - all    |                 880.36 |                 824.91 |
-| statistics_tab about catalog_returns.cr_returning_cdemo_sk - all       |                 330.97 |                 329.51 |
-| statistics_tab about catalog_returns.cr_returning_hdemo_sk - all       |                 275.41 |                 273.49 |
-| statistics_tab about catalog_returns.cr_returning_addr_sk - all        |                 316.72 |                 316.47 |
-| statistics_tab about catalog_returns.cr_call_center_sk - all           |                 269.80 |                 265.74 |
-| statistics_tab about catalog_returns.cr_catalog_page_sk - all          |                 268.23 |                 273.84 |
-| statistics_tab about catalog_returns.cr_ship_mode_sk - all             |                 274.63 |                 671.18 |
-| statistics_tab about catalog_returns.cr_warehouse_sk - all             |                 460.20 |                 886.23 |
-| statistics_tab about catalog_returns.cr_reason_sk - all                |                 283.71 |                 278.18 |
-| statistics_tab about catalog_returns.cr_order_number - all             |                 413.40 |                 307.08 |
-| statistics_tab about catalog_returns.cr_return_quantity - all          |                 282.98 |                 275.30 |
-| statistics_tab about catalog_returns.cr_return_amount - all            |                 494.55 |                 493.10 |
-| statistics_tab about catalog_returns.cr_return_tax - all               |                 461.92 |                 519.20 |
-| statistics_tab about catalog_returns.cr_return_amt_inc_tax - all       |                 511.29 |                 651.29 |
-| statistics_tab about catalog_returns.cr_fee - all                      |                 529.10 |                 461.71 |
-| statistics_tab about catalog_returns.cr_return_ship_cost - all         |                 494.38 |                 489.23 |
-| statistics_tab about catalog_returns.cr_refunded_cash - all            |                 492.02 |                 486.49 |
-| statistics_tab about catalog_returns.cr_reversed_charge - all          |                 478.08 |                 480.70 |
-| statistics_tab about catalog_returns.cr_store_credit - all             |                 707.04 |                 486.33 |
-| statistics_tab about catalog_returns.cr_net_loss - all                 |                 501.18 |                 505.04 |
-| statistics_tab about catalog_sales.cs_sold_date_sk - all               |               34517.16 |                3698.38 |
-| statistics_tab about catalog_sales.cs_sold_time_sk - all               |                2261.68 |                2560.04 |
-| statistics_tab about catalog_sales.cs_ship_date_sk - all               |                2339.32 |                2796.76 |
-| statistics_tab about catalog_sales.cs_bill_customer_sk - all           |                4293.35 |                5329.68 |
-| statistics_tab about catalog_sales.cs_bill_cdemo_sk - all              |                2411.14 |                2774.25 |
-| statistics_tab about catalog_sales.cs_bill_hdemo_sk - all              |                2292.78 |                2317.82 |
-| statistics_tab about catalog_sales.cs_bill_addr_sk - all               |                2422.76 |                2897.54 |
-| statistics_tab about catalog_sales.cs_ship_customer_sk - all           |                4113.78 |                5236.81 |
-| statistics_tab about catalog_sales.cs_ship_cdemo_sk - all              |                2532.91 |                2703.04 |
-| statistics_tab about catalog_sales.cs_ship_hdemo_sk - all              |                2286.58 |                2695.21 |
-| statistics_tab about catalog_sales.cs_ship_addr_sk - all               |                4039.22 |                5257.70 |
-| statistics_tab about catalog_sales.cs_call_center_sk - all             |                3567.96 |                4574.31 |
-| statistics_tab about catalog_sales.cs_catalog_page_sk - all            |                2531.73 |                3161.73 |
-| statistics_tab about catalog_sales.cs_ship_mode_sk - all               |                2275.22 |                2232.54 |
-| statistics_tab about catalog_sales.cs_warehouse_sk - all               |                4827.69 |                7568.03 |
-| statistics_tab about catalog_sales.cs_item_sk - all                    |                9497.30 |               11618.24 |
-| statistics_tab about catalog_sales.cs_promo_sk - all                   |                9370.15 |               11263.83 |
-| statistics_tab about catalog_sales.cs_order_number - all               |                4598.82 |                4473.72 |
-| statistics_tab about catalog_sales.cs_quantity - all                   |                2595.83 |                2681.49 |
-| statistics_tab about catalog_sales.cs_wholesale_cost - all             |                4068.30 |                4248.49 |
-| statistics_tab about catalog_sales.cs_list_price - all                 |                4472.87 |                4498.41 |
-| statistics_tab about catalog_sales.cs_sales_price - all                |                4282.90 |                4249.50 |
-| statistics_tab about catalog_sales.cs_ext_discount_amt - all           |                4739.88 |                4842.00 |
-| statistics_tab about catalog_sales.cs_ext_sales_price - all            |                4933.64 |                4740.66 |
-| statistics_tab about catalog_sales.cs_ext_wholesale_cost - all         |                4734.98 |                4515.42 |
-| statistics_tab about catalog_sales.cs_ext_list_price - all             |                5620.36 |                5416.56 |
-| statistics_tab about catalog_sales.cs_ext_tax - all                    |                4444.91 |                4203.50 |
-| statistics_tab about catalog_sales.cs_coupon_amt - all                 |                3739.83 |                3949.59 |
-| statistics_tab about catalog_sales.cs_ext_ship_cost - all              |                5074.78 |                4661.09 |
-| statistics_tab about catalog_sales.cs_net_paid - all                   |                7150.22 |                5010.39 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_tax - all           |                7931.31 |                4700.53 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_ship - all          |                8959.87 |                5247.83 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all      |                8578.43 |                5111.95 |
-| statistics_tab about catalog_sales.cs_net_profit - all                 |                8139.04 |                4996.89 |
-| statistics_tab about customer.c_customer_sk - all                      |                 701.33 |                 125.17 |
-| statistics_tab about customer.c_customer_id - all                      |                1270.82 |                 680.96 |
-| statistics_tab about customer.c_current_cdemo_sk - all                 |                 611.49 |                 259.66 |
-| statistics_tab about customer.c_current_hdemo_sk - all                 |                 245.61 |                 109.35 |
-| statistics_tab about customer.c_current_addr_sk - all                  |                 653.97 |                 239.58 |
-| statistics_tab about customer.c_first_shipto_date_sk - all             |                 218.46 |                 104.43 |
-| statistics_tab about customer.c_first_sales_date_sk - all              |                 222.63 |                 109.22 |
-| statistics_tab about customer.c_salutation - all                       |                 252.76 |                 126.85 |
-| statistics_tab about customer.c_first_name - all                       |                 347.16 |                 181.05 |
-| statistics_tab about customer.c_last_name - all                        |                 386.90 |                 197.20 |
-| statistics_tab about customer.c_preferred_cust_flag - all              |                 238.14 |                 114.37 |
-| statistics_tab about customer.c_birth_day - all                        |                 213.10 |                  91.35 |
-| statistics_tab about customer.c_birth_month - all                      |                 207.00 |                  91.90 |
-| statistics_tab about customer.c_birth_year - all                       |                 216.63 |                  96.11 |
-| statistics_tab about customer.c_birth_country - all                    |                 512.45 |                 207.01 |
-| statistics_tab about customer.c_login - all                            |                 221.98 |                  89.25 |
-| statistics_tab about customer.c_email_address - all                    |                1560.79 |                 711.44 |
-| statistics_tab about customer.c_last_review_date - all                 |                 392.03 |                 178.70 |
-| statistics_tab about customer_address.ca_address_sk - all              |                 391.03 |                  58.16 |
-| statistics_tab about customer_address.ca_address_id - all              |                 611.84 |                 281.38 |
-| statistics_tab about customer_address.ca_street_number - all           |                 115.58 |                  76.27 |
-| statistics_tab about customer_address.ca_street_name - all             |                 134.68 |                  76.68 |
-| statistics_tab about customer_address.ca_street_type - all             |                 155.40 |                  67.40 |
-| statistics_tab about customer_address.ca_suite_number - all            |                 130.44 |                  66.24 |
-| statistics_tab about customer_address.ca_city - all                    |                 113.50 |                  66.08 |
-| statistics_tab about customer_address.ca_county - all                  |                 168.97 |                  92.01 |
-| statistics_tab about customer_address.ca_state - all                   |                 163.98 |                  58.91 |
-| statistics_tab about customer_address.ca_zip - all                     |                 179.96 |                  75.87 |
-| statistics_tab about customer_address.ca_country - all                 |                 126.99 |                  54.23 |
-| statistics_tab about customer_address.ca_gmt_offset - all              |                 124.80 |                  56.08 |
-| statistics_tab about customer_address.ca_location_type - all           |                 148.42 |                  67.60 |
-| statistics_tab about customer_demographics.cd_demo_sk - all            |                2205.55 |                 425.26 |
-| statistics_tab about customer_demographics.cd_gender - all             |                 459.67 |                 305.68 |
-| statistics_tab about customer_demographics.cd_marital_status - all     |                 474.66 |                 356.63 |
-| statistics_tab about customer_demographics.cd_education_status - all   |                 715.79 |                 654.77 |
-| statistics_tab about customer_demographics.cd_purchase_estimate - all  |                 397.51 |                 315.42 |
-| statistics_tab about customer_demographics.cd_credit_rating - all      |                 531.89 |                 354.92 |
-| statistics_tab about customer_demographics.cd_dep_count - all          |                 388.05 |                 303.39 |
-| statistics_tab about customer_demographics.cd_dep_employed_count - all |                 607.73 |                 309.89 |
-| statistics_tab about customer_demographics.cd_dep_college_count - all  |                 644.79 |                 318.45 |
-| statistics_tab about date_dim.d_date_sk - all                          |                 108.30 |                  18.17 |
-| statistics_tab about date_dim.d_date_id - all                          |                 130.74 |                  74.10 |
-| statistics_tab about date_dim.d_date - all                             |                 118.10 |                  40.74 |
-| statistics_tab about date_dim.d_month_seq - all                        |                  34.91 |                  10.54 |
-| statistics_tab about date_dim.d_week_seq - all                         |                  29.25 |                  10.89 |
-| statistics_tab about date_dim.d_quarter_seq - all                      |                  30.29 |                  15.34 |
-| statistics_tab about date_dim.d_year - all                             |                  25.04 |                  13.97 |
-| statistics_tab about date_dim.d_dow - all                              |                  28.56 |                  11.27 |
-| statistics_tab about date_dim.d_moy - all                              |                  29.15 |                  11.43 |
-| statistics_tab about date_dim.d_dom - all                              |                  30.57 |                  12.12 |
-| statistics_tab about date_dim.d_qoy - all                              |                  20.69 |                  11.40 |
-| statistics_tab about date_dim.d_fy_year - all                          |                  30.80 |                  11.35 |
-| statistics_tab about date_dim.d_fy_quarter_seq - all                   |                  32.44 |                  11.73 |
-| statistics_tab about date_dim.d_fy_week_seq - all                      |                  29.95 |                  11.50 |
-| statistics_tab about date_dim.d_day_name - all                         |                  51.14 |                  19.50 |
-| statistics_tab about date_dim.d_quarter_name - all                     |                  49.26 |                  18.30 |
-| statistics_tab about date_dim.d_holiday - all                          |                  50.29 |                  18.27 |
-| statistics_tab about date_dim.d_weekend - all                          |                  51.53 |                  18.57 |
-| statistics_tab about date_dim.d_following_holiday - all                |                  59.42 |                  19.08 |
-| statistics_tab about date_dim.d_first_dom - all                        |                  37.38 |                  12.53 |
-| statistics_tab about date_dim.d_last_dom - all                         |                  40.85 |                  13.77 |
-| statistics_tab about date_dim.d_same_day_ly - all                      |                  36.78 |                  12.43 |
-| statistics_tab about date_dim.d_same_day_lq - all                      |                  20.81 |                  12.76 |
-| statistics_tab about date_dim.d_current_day - all                      |                  52.63 |                  19.72 |
-| statistics_tab about date_dim.d_current_week - all                     |                  53.83 |                  19.97 |
-| statistics_tab about date_dim.d_current_month - all                    |                  54.50 |                  21.03 |
-| statistics_tab about date_dim.d_current_quarter - all                  |                  55.06 |                  22.29 |
-| statistics_tab about date_dim.d_current_year - all                     |                  56.08 |                  21.52 |
-| statistics_tab about dbgen_version.dv_version - all                    |                   3.05 |                   1.55 |
-| statistics_tab about dbgen_version.dv_create_date - all                |                   1.73 |                   1.78 |
-| statistics_tab about dbgen_version.dv_create_time - all                |                   1.96 |                   1.96 |
-| statistics_tab about dbgen_version.dv_cmdline_args - all               |                   2.97 |                   1.63 |
-| statistics_tab about household_demographics.hd_demo_sk - all           |                  17.00 |                   2.90 |
-| statistics_tab about household_demographics.hd_income_band_sk - all    |                   4.00 |                   2.51 |
-| statistics_tab about household_demographics.hd_buy_potential - all     |                   4.12 |                   3.15 |
-| statistics_tab about household_demographics.hd_dep_count - all         |                   3.49 |                   2.61 |
-| statistics_tab about household_demographics.hd_vehicle_count - all     |                   2.66 |                   2.35 |
-| statistics_tab about income_band.ib_income_band_sk - all               |                   3.00 |                   1.51 |
-| statistics_tab about income_band.ib_lower_bound - all                  |                   1.68 |                   1.49 |
-| statistics_tab about income_band.ib_upper_bound - all                  |                   1.47 |                   1.33 |
-| statistics_tab about inventory.inv_date_sk - all                       |              141856.36 |               20824.79 |
-| statistics_tab about inventory.inv_item_sk - all                       |              212578.64 |               51021.21 |
-| statistics_tab about inventory.inv_warehouse_sk - all                  |               42986.22 |               20101.54 |
-| statistics_tab about inventory.inv_quantity_on_hand - all              |               76974.08 |               23956.80 |
-| statistics_tab about item.i_item_sk - all                              |                 855.38 |                  91.36 |
-| statistics_tab about item.i_item_id - all                              |                 466.59 |                  88.12 |
-| statistics_tab about item.i_rec_start_date - all                       |                 152.94 |                  32.07 |
-| statistics_tab about item.i_rec_end_date - all                         |                 184.08 |                  37.98 |
-| statistics_tab about item.i_item_desc - all                            |                 643.62 |                 127.20 |
-| statistics_tab about item.i_current_price - all                        |                 149.66 |                  38.58 |
-| statistics_tab about item.i_wholesale_cost - all                       |                 158.34 |                  34.71 |
-| statistics_tab about item.i_brand_id - all                             |                 163.34 |                  23.39 |
-| statistics_tab about item.i_brand - all                                |                 498.76 |                  83.90 |
-| statistics_tab about item.i_class_id - all                             |                 205.69 |                  20.65 |
-| statistics_tab about item.i_class - all                                |                 509.61 |                  64.45 |
-| statistics_tab about item.i_category_id - all                          |                 306.16 |                  21.99 |
-| statistics_tab about item.i_category - all                             |                 716.05 |                  47.68 |
-| statistics_tab about item.i_manufact_id - all                          |                 286.10 |                  24.91 |
-| statistics_tab about item.i_manufact - all                             |                 481.44 |                  64.98 |
-| statistics_tab about item.i_size - all                                 |                 421.19 |                  46.43 |
-| statistics_tab about item.i_formulation - all                          |                 920.10 |                  85.88 |
-| statistics_tab about item.i_color - all                                |                 462.13 |                  48.60 |
-| statistics_tab about item.i_units - all                                |                 402.89 |                  43.45 |
-| statistics_tab about item.i_container - all                            |                 362.28 |                  47.88 |
-| statistics_tab about item.i_manager_id - all                           |                 231.31 |                  24.59 |
-| statistics_tab about item.i_product_name - all                         |                1183.16 |                 226.52 |
-| statistics_tab about promotion.p_promo_sk - all                        |                   9.07 |                   1.28 |
-| statistics_tab about promotion.p_promo_id - all                        |                  10.02 |                   1.62 |
-| statistics_tab about promotion.p_start_date_sk - all                   |                   6.12 |                   0.97 |
-| statistics_tab about promotion.p_end_date_sk - all                     |                   8.02 |                   1.15 |
-| statistics_tab about promotion.p_item_sk - all                         |                   6.19 |                   1.06 |
-| statistics_tab about promotion.p_cost - all                            |                   6.13 |                   0.99 |
-| statistics_tab about promotion.p_response_target - all                 |                   6.92 |                   1.04 |
-| statistics_tab about promotion.p_promo_name - all                      |                   9.01 |                   1.25 |
-| statistics_tab about promotion.p_channel_dmail - all                   |                   7.93 |                   1.14 |
-| statistics_tab about promotion.p_channel_email - all                   |                   8.47 |                   1.13 |
-| statistics_tab about promotion.p_channel_catalog - all                 |                   4.66 |                   1.12 |
-| statistics_tab about promotion.p_channel_tv - all                      |                   6.62 |                   1.09 |
-| statistics_tab about promotion.p_channel_radio - all                   |                   6.74 |                   1.01 |
-| statistics_tab about promotion.p_channel_press - all                   |                   6.93 |                   1.14 |
-| statistics_tab about promotion.p_channel_event - all                   |                   8.27 |                   1.14 |
-| statistics_tab about promotion.p_channel_demo - all                    |                   7.11 |                   1.16 |
-| statistics_tab about promotion.p_channel_details - all                 |                   7.51 |                   1.48 |
-| statistics_tab about promotion.p_purpose - all                         |                   6.35 |                   1.08 |
-| statistics_tab about promotion.p_discount_active - all                 |                   8.79 |                   1.16 |
-| statistics_tab about reason.r_reason_sk - all                          |                   8.65 |                   1.08 |
-| statistics_tab about reason.r_reason_id - all                          |                   5.63 |                   1.01 |
-| statistics_tab about reason.r_reason_desc - all                        |                   3.33 |                   1.00 |
-| statistics_tab about ship_mode.sm_ship_mode_sk - all                   |                   6.90 |                   1.00 |
-| statistics_tab about ship_mode.sm_ship_mode_id - all                   |                   5.39 |                   0.98 |
-| statistics_tab about ship_mode.sm_type - all                           |                   6.75 |                   0.85 |
-| statistics_tab about ship_mode.sm_code - all                           |                   4.29 |                   0.86 |
-| statistics_tab about ship_mode.sm_carrier - all                        |                   3.90 |                   1.04 |
-| statistics_tab about ship_mode.sm_contract - all                       |                   5.71 |                   0.77 |
-| statistics_tab about store.s_store_sk - all                            |                  12.76 |                   1.03 |
-| statistics_tab about store.s_store_id - all                            |                   8.77 |                   0.94 |
-| statistics_tab about store.s_rec_start_date - all                      |                   4.66 |                   0.95 |
-| statistics_tab about store.s_rec_end_date - all                        |                   4.41 |                   1.02 |
-| statistics_tab about store.s_closed_date_sk - all                      |                   3.88 |                   0.83 |
-| statistics_tab about store.s_store_name - all                          |                   5.17 |                   0.90 |
-| statistics_tab about store.s_number_employees - all                    |                   3.94 |                   0.79 |
-| statistics_tab about store.s_floor_space - all                         |                   5.09 |                   1.16 |
-| statistics_tab about store.s_hours - all                               |                   5.58 |                   1.45 |
-| statistics_tab about store.s_manager - all                             |                   3.89 |                   4.59 |
-| statistics_tab about store.s_market_id - all                           |                   2.76 |                   0.77 |
-| statistics_tab about store.s_geography_class - all                     |                   3.85 |                   0.91 |
-| statistics_tab about store.s_market_desc - all                         |                   5.62 |                   1.05 |
-| statistics_tab about store.s_market_manager - all                      |                   3.56 |                   1.18 |
-| statistics_tab about store.s_division_id - all                         |                   3.92 |                   0.81 |
-| statistics_tab about store.s_division_name - all                       |                   5.51 |                   0.89 |
-| statistics_tab about store.s_company_id - all                          |                   2.94 |                   1.57 |
-| statistics_tab about store.s_company_name - all                        |                   4.98 |                   1.65 |
-| statistics_tab about store.s_street_number - all                       |                   5.56 |                   1.22 |
-| statistics_tab about store.s_street_name - all                         |                   6.07 |                   1.18 |
-| statistics_tab about store.s_street_type - all                         |                   4.61 |                   1.06 |
-| statistics_tab about store.s_suite_number - all                        |                   8.07 |                   1.06 |
-| statistics_tab about store.s_city - all                                |                   6.70 |                   1.26 |
-| statistics_tab about store.s_county - all                              |                   5.59 |                   1.19 |
-| statistics_tab about store.s_state - all                               |                   7.13 |                   1.12 |
-| statistics_tab about store.s_zip - all                                 |                   7.27 |                   1.35 |
-| statistics_tab about store.s_country - all                             |                   9.07 |                   1.22 |
-| statistics_tab about store.s_gmt_offset - all                          |                   6.06 |                   0.88 |
-| statistics_tab about store.s_tax_precentage - all                      |                   5.50 |                   0.93 |
-| statistics_tab about store_returns.sr_returned_date_sk - all           |               27864.13 |                1673.51 |
-| statistics_tab about store_returns.sr_return_time_sk - all             |                1117.04 |                 521.37 |
-| statistics_tab about store_returns.sr_item_sk - all                    |                6158.16 |                1643.25 |
-| statistics_tab about store_returns.sr_customer_sk - all                |                8684.12 |                1430.76 |
-| statistics_tab about store_returns.sr_cdemo_sk - all                   |                1339.80 |                 618.10 |
-| statistics_tab about store_returns.sr_hdemo_sk - all                   |                1446.88 |                 500.52 |
-| statistics_tab about store_returns.sr_addr_sk - all                    |                1611.12 |                 569.08 |
-| statistics_tab about store_returns.sr_store_sk - all                   |                7639.19 |                1342.03 |
-| statistics_tab about store_returns.sr_reason_sk - all                  |                2253.55 |                 520.38 |
-| statistics_tab about store_returns.sr_ticket_number - all              |                2131.93 |                 835.36 |
-| statistics_tab about store_returns.sr_return_quantity - all            |                1336.42 |                 530.50 |
-| statistics_tab about store_returns.sr_return_amt - all                 |                2430.95 |                 895.33 |
-| statistics_tab about store_returns.sr_return_tax - all                 |                4271.63 |                 819.42 |
-| statistics_tab about store_returns.sr_return_amt_inc_tax - all         |                2718.01 |                 909.62 |
-| statistics_tab about store_returns.sr_fee - all                        |                1758.57 |                 844.77 |
-| statistics_tab about store_returns.sr_return_ship_cost - all           |                2366.19 |                 874.60 |
-| statistics_tab about store_returns.sr_refunded_cash - all              |                2468.32 |                 899.49 |
-| statistics_tab about store_returns.sr_reversed_charge - all            |                2635.12 |                 874.62 |
-| statistics_tab about store_returns.sr_store_credit - all               |                1377.46 |                 862.37 |
-| statistics_tab about store_returns.sr_net_loss - all                   |                3255.08 |                 932.02 |
-| statistics_tab about store_sales.ss_sold_date_sk - all                 |              166167.84 |                9997.83 |
-| statistics_tab about store_sales.ss_sold_time_sk - all                 |                6758.40 |                4507.82 |
-| statistics_tab about store_sales.ss_item_sk - all                      |               33838.60 |               25425.89 |
-| statistics_tab about store_sales.ss_customer_sk - all                  |               11252.80 |                9739.52 |
-| statistics_tab about store_sales.ss_cdemo_sk - all                     |                7726.42 |                4977.74 |
-| statistics_tab about store_sales.ss_hdemo_sk - all                     |                6911.76 |                4623.84 |
-| statistics_tab about store_sales.ss_addr_sk - all                      |                9773.21 |                4697.65 |
-| statistics_tab about store_sales.ss_store_sk - all                     |               10673.56 |                9700.67 |
-| statistics_tab about store_sales.ss_promo_sk - all                     |               31099.34 |               25571.49 |
-| statistics_tab about store_sales.ss_ticket_number - all                |                8015.52 |                5022.48 |
-| statistics_tab about store_sales.ss_quantity - all                     |                7087.68 |                4934.41 |
-| statistics_tab about store_sales.ss_wholesale_cost - all               |               17020.11 |                8571.26 |
-| statistics_tab about store_sales.ss_list_price - all                   |               13904.04 |                8923.67 |
-| statistics_tab about store_sales.ss_sales_price - all                  |               16477.16 |                8714.23 |
-| statistics_tab about store_sales.ss_ext_discount_amt - all             |               10409.62 |                7189.12 |
-| statistics_tab about store_sales.ss_ext_sales_price - all              |               14565.56 |                9200.22 |
-| statistics_tab about store_sales.ss_ext_wholesale_cost - all           |               17574.92 |                9285.17 |
-| statistics_tab about store_sales.ss_ext_list_price - all               |               15041.96 |               10398.59 |
-| statistics_tab about store_sales.ss_ext_tax - all                      |               13441.21 |                9428.71 |
-| statistics_tab about store_sales.ss_coupon_amt - all                   |               15221.49 |                8099.54 |
-| statistics_tab about store_sales.ss_net_paid - all                     |               18934.29 |                9800.65 |
-| statistics_tab about store_sales.ss_net_paid_inc_tax - all             |               17709.97 |               10388.51 |
-| statistics_tab about store_sales.ss_net_profit - all                   |               18452.85 |               10227.38 |
-| statistics_tab about time_dim.t_time_sk - all                          |                  83.29 |                  22.75 |
-| statistics_tab about time_dim.t_time_id - all                          |                 114.63 |                  99.69 |
-| statistics_tab about time_dim.t_time - all                             |                  89.86 |                  13.80 |
-| statistics_tab about time_dim.t_hour - all                             |                  21.55 |                  12.72 |
-| statistics_tab about time_dim.t_minute - all                           |                  21.55 |                  13.51 |
-| statistics_tab about time_dim.t_second - all                           |                  22.70 |                  14.10 |
-| statistics_tab about time_dim.t_am_pm - all                            |                  47.60 |                  32.42 |
-| statistics_tab about time_dim.t_shift - all                            |                  50.95 |                  33.62 |
-| statistics_tab about time_dim.t_sub_shift - all                        |                  53.42 |                  33.03 |
-| statistics_tab about time_dim.t_meal_time - all                        |                  47.51 |                  28.94 |
-| statistics_tab about warehouse.w_warehouse_sk - all                    |                   8.01 |                   1.07 |
-| statistics_tab about warehouse.w_warehouse_id - all                    |                   7.02 |                   1.01 |
-| statistics_tab about warehouse.w_warehouse_name - all                  |                   4.08 |                   1.11 |
-| statistics_tab about warehouse.w_warehouse_sq_ft - all                 |                   4.92 |                   1.09 |
-| statistics_tab about warehouse.w_street_number - all                   |                   5.89 |                   1.45 |
-| statistics_tab about warehouse.w_street_name - all                     |                   4.85 |                   1.18 |
-| statistics_tab about warehouse.w_street_type - all                     |                   6.12 |                   1.14 |
-| statistics_tab about warehouse.w_suite_number - all                    |                   6.29 |                   1.18 |
-| statistics_tab about warehouse.w_city - all                            |                   5.71 |                   1.13 |
-| statistics_tab about warehouse.w_county - all                          |                   7.69 |                   1.24 |
-| statistics_tab about warehouse.w_state - all                           |                   3.28 |                   1.28 |
-| statistics_tab about warehouse.w_zip - all                             |                   5.70 |                   1.32 |
-| statistics_tab about warehouse.w_country - all                         |                   5.52 |                   1.41 |
-| statistics_tab about warehouse.w_gmt_offset - all                      |                   2.66 |                   1.32 |
-| statistics_tab about web_page.wp_web_page_sk - all                     |                   7.01 |                   1.68 |
-| statistics_tab about web_page.wp_web_page_id - all                     |                   5.36 |                   1.54 |
-| statistics_tab about web_page.wp_rec_start_date - all                  |                   5.86 |                   1.16 |
-| statistics_tab about web_page.wp_rec_end_date - all                    |                   6.02 |                   1.37 |
-| statistics_tab about web_page.wp_creation_date_sk - all                |                   2.67 |                   1.31 |
-| statistics_tab about web_page.wp_access_date_sk - all                  |                   3.56 |                   1.36 |
-| statistics_tab about web_page.wp_autogen_flag - all                    |                   3.88 |                   1.48 |
-| statistics_tab about web_page.wp_customer_sk - all                     |                   3.87 |                   1.56 |
-| statistics_tab about web_page.wp_url - all                             |                   4.74 |                   1.46 |
-| statistics_tab about web_page.wp_type - all                            |                   7.95 |                   1.44 |
-| statistics_tab about web_page.wp_char_count - all                      |                   4.11 |                   1.60 |
-| statistics_tab about web_page.wp_link_count - all                      |                   6.86 |                   1.47 |
-| statistics_tab about web_page.wp_image_count - all                     |                   4.45 |                   1.41 |
-| statistics_tab about web_page.wp_max_ad_count - all                    |                   5.92 |                   1.22 |
-| statistics_tab about web_returns.wr_returned_date_sk - all             |                5160.52 |                 413.82 |
-| statistics_tab about web_returns.wr_returned_time_sk - all             |                 197.95 |                 173.10 |
-| statistics_tab about web_returns.wr_item_sk - all                      |                 478.12 |                 396.56 |
-| statistics_tab about web_returns.wr_refunded_customer_sk - all         |                 219.44 |                 180.63 |
-| statistics_tab about web_returns.wr_refunded_cdemo_sk - all            |                 534.76 |                 184.15 |
-| statistics_tab about web_returns.wr_refunded_hdemo_sk - all            |                 274.24 |                 161.24 |
-| statistics_tab about web_returns.wr_refunded_addr_sk - all             |                 199.29 |                 181.05 |
-| statistics_tab about web_returns.wr_returning_customer_sk - all        |                 408.30 |                 412.50 |
-| statistics_tab about web_returns.wr_returning_cdemo_sk - all           |                 350.89 |                 187.42 |
-| statistics_tab about web_returns.wr_returning_hdemo_sk - all           |                 361.11 |                 156.33 |
-| statistics_tab about web_returns.wr_returning_addr_sk - all            |                 240.13 |                 177.08 |
-| statistics_tab about web_returns.wr_web_page_sk - all                  |                 264.30 |                 138.97 |
-| statistics_tab about web_returns.wr_reason_sk - all                    |                 415.09 |                 150.37 |
-| statistics_tab about web_returns.wr_order_number - all                 |                 226.37 |                 165.84 |
-| statistics_tab about web_returns.wr_return_quantity - all              |                 458.69 |                 157.04 |
-| statistics_tab about web_returns.wr_return_amt - all                   |                 533.22 |                 290.37 |
-| statistics_tab about web_returns.wr_return_tax - all                   |                 456.93 |                 255.59 |
-| statistics_tab about web_returns.wr_return_amt_inc_tax - all           |                 393.86 |                 270.89 |
-| statistics_tab about web_returns.wr_fee - all                          |                 292.97 |                 258.37 |
-| statistics_tab about web_returns.wr_return_ship_cost - all             |                 289.68 |                 279.10 |
-| statistics_tab about web_returns.wr_refunded_cash - all                |                 300.98 |                 277.01 |
-| statistics_tab about web_returns.wr_reversed_charge - all              |                 308.70 |                 270.01 |
-| statistics_tab about web_returns.wr_account_credit - all               |                 298.51 |                 402.58 |
-| statistics_tab about web_returns.wr_net_loss - all                     |                 336.89 |                 286.16 |
-| statistics_tab about web_sales.ws_sold_date_sk - all                   |               56588.18 |                2528.97 |
-| statistics_tab about web_sales.ws_sold_time_sk - all                   |                1484.56 |                1377.61 |
-| statistics_tab about web_sales.ws_ship_date_sk - all                   |                5386.14 |                4917.64 |
-| statistics_tab about web_sales.ws_item_sk - all                        |                6294.13 |                5748.01 |
-| statistics_tab about web_sales.ws_bill_customer_sk - all               |                2488.54 |                2198.43 |
-| statistics_tab about web_sales.ws_bill_cdemo_sk - all                  |                1423.74 |                1448.19 |
-| statistics_tab about web_sales.ws_bill_hdemo_sk - all                  |                2450.30 |                1329.87 |
-| statistics_tab about web_sales.ws_bill_addr_sk - all                   |                1743.96 |                1361.96 |
-| statistics_tab about web_sales.ws_ship_customer_sk - all               |                3032.39 |                2436.47 |
-| statistics_tab about web_sales.ws_ship_cdemo_sk - all                  |                2545.14 |                1436.31 |
-| statistics_tab about web_sales.ws_ship_hdemo_sk - all                  |                3234.38 |                1302.71 |
-| statistics_tab about web_sales.ws_ship_addr_sk - all                   |                3072.42 |                2356.08 |
-| statistics_tab about web_sales.ws_web_page_sk - all                    |                1346.39 |                1446.40 |
-| statistics_tab about web_sales.ws_web_site_sk - all                    |                4171.60 |                4812.42 |
-| statistics_tab about web_sales.ws_ship_mode_sk - all                   |                1236.52 |                1341.16 |
-| statistics_tab about web_sales.ws_warehouse_sk - all                   |                3790.84 |                3887.78 |
-| statistics_tab about web_sales.ws_promo_sk - all                       |                6369.92 |                5449.67 |
-| statistics_tab about web_sales.ws_order_number - all                   |                1556.20 |                1677.64 |
-| statistics_tab about web_sales.ws_quantity - all                       |                1688.31 |                1505.83 |
-| statistics_tab about web_sales.ws_wholesale_cost - all                 |                2691.27 |                2352.66 |
-| statistics_tab about web_sales.ws_list_price - all                     |                3412.56 |                2556.04 |
-| statistics_tab about web_sales.ws_sales_price - all                    |                3143.40 |                2553.94 |
-| statistics_tab about web_sales.ws_ext_discount_amt - all               |                4754.04 |                2983.26 |
-| statistics_tab about web_sales.ws_ext_sales_price - all                |                4191.30 |                3012.00 |
-| statistics_tab about web_sales.ws_ext_wholesale_cost - all             |                3809.11 |                2670.19 |
-| statistics_tab about web_sales.ws_ext_list_price - all                 |                4624.62 |                3850.31 |
-| statistics_tab about web_sales.ws_ext_tax - all                        |                2856.29 |                2525.11 |
-| statistics_tab about web_sales.ws_coupon_amt - all                     |                3339.56 |                2310.69 |
-| statistics_tab about web_sales.ws_ext_ship_cost - all                  |                3425.14 |                3019.24 |
-| statistics_tab about web_sales.ws_net_paid - all                       |                2670.72 |                2970.49 |
-| statistics_tab about web_sales.ws_net_paid_inc_tax - all               |                3721.94 |                2993.94 |
-| statistics_tab about web_sales.ws_net_paid_inc_ship - all              |                2647.86 |                2973.09 |
-| statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all          |                4025.61 |                3208.29 |
-| statistics_tab about web_sales.ws_net_profit - all                     |                3456.15 |                2854.34 |
-| statistics_tab about web_site.web_site_sk - all                        |                   5.94 |                   1.15 |
-| statistics_tab about web_site.web_site_id - all                        |                   1.50 |                   1.17 |
-| statistics_tab about web_site.web_rec_start_date - all                 |                   1.52 |                   1.01 |
-| statistics_tab about web_site.web_rec_end_date - all                   |                   1.03 |                   1.16 |
-| statistics_tab about web_site.web_name - all                           |                   1.05 |                   0.94 |
-| statistics_tab about web_site.web_open_date_sk - all                   |                   0.65 |                   0.96 |
-| statistics_tab about web_site.web_close_date_sk - all                  |                   0.89 |                   0.93 |
-| statistics_tab about web_site.web_class - all                          |                   0.97 |                   1.07 |
-| statistics_tab about web_site.web_manager - all                        |                   1.08 |                   0.82 |
-| statistics_tab about web_site.web_mkt_id - all                         |                   0.97 |                   0.82 |
-| statistics_tab about web_site.web_mkt_class - all                      |                   1.06 |                   0.72 |
-| statistics_tab about web_site.web_mkt_desc - all                       |                   1.04 |                   0.86 |
-| statistics_tab about web_site.web_market_manager - all                 |                   1.28 |                   0.79 |
-| statistics_tab about web_site.web_company_id - all                     |                   0.83 |                   1.01 |
-| statistics_tab about web_site.web_company_name - all                   |                   1.28 |                   0.90 |
-| statistics_tab about web_site.web_street_number - all                  |                   0.88 |                   1.15 |
-| statistics_tab about web_site.web_street_name - all                    |                   1.34 |                   1.09 |
-| statistics_tab about web_site.web_street_type - all                    |                   0.94 |                   1.06 |
-| statistics_tab about web_site.web_suite_number - all                   |                   1.03 |                   1.37 |
-| statistics_tab about web_site.web_city - all                           |                   1.01 |                   1.38 |
-| statistics_tab about web_site.web_county - all                         |                   0.89 |                   0.91 |
-| statistics_tab about web_site.web_state - all                          |                   0.91 |                   0.92 |
-| statistics_tab about web_site.web_zip - all                            |                   1.05 |                   0.86 |
-| statistics_tab about web_site.web_country - all                        |                   1.20 |                   0.88 |
-| statistics_tab about web_site.web_gmt_offset - all                     |                   1.07 |                   0.83 |
-| statistics_tab about web_site.web_tax_percentage - all                 |                   0.80 |                   1.11 |
+| statistics_tab about call_center.cc_call_center_sk - all               |                 153.05 |                 121.05 |
+| statistics_tab about call_center.cc_call_center_id - all               |                   4.32 |                   2.55 |
+| statistics_tab about call_center.cc_rec_start_date - all               |                   1.83 |                   2.28 |
+| statistics_tab about call_center.cc_rec_end_date - all                 |                   1.77 |                   1.83 |
+| statistics_tab about call_center.cc_closed_date_sk - all               |                   1.55 |                   1.36 |
+| statistics_tab about call_center.cc_open_date_sk - all                 |                   1.55 |                   1.44 |
+| statistics_tab about call_center.cc_name - all                         |                   1.83 |                   1.93 |
+| statistics_tab about call_center.cc_class - all                        |                   1.85 |                   1.79 |
+| statistics_tab about call_center.cc_employees - all                    |                   1.87 |                   1.70 |
+| statistics_tab about call_center.cc_sq_ft - all                        |                   1.75 |                   1.54 |
+| statistics_tab about call_center.cc_hours - all                        |                   1.66 |                   1.66 |
+| statistics_tab about call_center.cc_manager - all                      |                   1.78 |                   1.86 |
+| statistics_tab about call_center.cc_mkt_id - all                       |                   1.65 |                   1.76 |
+| statistics_tab about call_center.cc_mkt_class - all                    |                   1.76 |                   2.01 |
+| statistics_tab about call_center.cc_mkt_desc - all                     |                   3.79 |                   1.90 |
+| statistics_tab about call_center.cc_market_manager - all               |                   2.15 |                   1.70 |
+| statistics_tab about call_center.cc_division - all                     |                   1.73 |                   1.62 |
+| statistics_tab about call_center.cc_division_name - all                |                   2.00 |                   1.77 |
+| statistics_tab about call_center.cc_company - all                      |                   1.63 |                   1.83 |
+| statistics_tab about call_center.cc_company_name - all                 |                   1.96 |                   2.24 |
+| statistics_tab about call_center.cc_street_number - all                |                   1.87 |                   1.96 |
+| statistics_tab about call_center.cc_street_name - all                  |                   1.62 |                   1.62 |
+| statistics_tab about call_center.cc_street_type - all                  |                   2.12 |                   1.66 |
+| statistics_tab about call_center.cc_suite_number - all                 |                   1.48 |                   1.66 |
+| statistics_tab about call_center.cc_city - all                         |                   1.65 |                   1.56 |
+| statistics_tab about call_center.cc_county - all                       |                   1.78 |                   1.74 |
+| statistics_tab about call_center.cc_state - all                        |                   1.35 |                   1.41 |
+| statistics_tab about call_center.cc_zip - all                          |                   2.22 |                   1.52 |
+| statistics_tab about call_center.cc_country - all                      |                   1.66 |                   1.25 |
+| statistics_tab about call_center.cc_gmt_offset - all                   |                   2.77 |                   1.58 |
+| statistics_tab about call_center.cc_tax_percentage - all               |                   1.50 |                   1.26 |
+| statistics_tab about catalog_page.cp_catalog_page_sk - all             |                  17.39 |                   5.37 |
+| statistics_tab about catalog_page.cp_catalog_page_id - all             |                  15.63 |                  13.10 |
+| statistics_tab about catalog_page.cp_start_date_sk - all               |                   3.17 |                   3.16 |
+| statistics_tab about catalog_page.cp_end_date_sk - all                 |                   3.14 |                   3.06 |
+| statistics_tab about catalog_page.cp_department - all                  |                   4.84 |                   4.17 |
+| statistics_tab about catalog_page.cp_catalog_number - all              |                   3.23 |                   3.15 |
+| statistics_tab about catalog_page.cp_catalog_page_number - all         |                  55.21 |                   3.39 |
+| statistics_tab about catalog_page.cp_description - all                 |                 310.25 |                  13.61 |
+| statistics_tab about catalog_page.cp_type - all                        |                   4.51 |                   4.37 |
+| statistics_tab about catalog_returns.cr_returned_date_sk - all         |               10056.46 |                 686.98 |
+| statistics_tab about catalog_returns.cr_returned_time_sk - all         |                 323.94 |                 308.62 |
+| statistics_tab about catalog_returns.cr_item_sk - all                  |                 700.35 |                 792.81 |
+| statistics_tab about catalog_returns.cr_refunded_customer_sk - all     |                 329.27 |                 324.35 |
+| statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all        |                 319.55 |                 376.92 |
+| statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all        |                 266.95 |                 394.30 |
+| statistics_tab about catalog_returns.cr_refunded_addr_sk - all         |                 301.41 |                 455.06 |
+| statistics_tab about catalog_returns.cr_returning_customer_sk - all    |                 755.52 |                 826.53 |
+| statistics_tab about catalog_returns.cr_returning_cdemo_sk - all       |                 338.90 |                 329.43 |
+| statistics_tab about catalog_returns.cr_returning_hdemo_sk - all       |                 289.82 |                 307.28 |
+| statistics_tab about catalog_returns.cr_returning_addr_sk - all        |                 334.65 |                 307.74 |
+| statistics_tab about catalog_returns.cr_call_center_sk - all           |                 275.15 |                 264.77 |
+| statistics_tab about catalog_returns.cr_catalog_page_sk - all          |                 264.14 |                 272.54 |
+| statistics_tab about catalog_returns.cr_ship_mode_sk - all             |                 268.19 |                 266.92 |
+| statistics_tab about catalog_returns.cr_warehouse_sk - all             |                 543.18 |                 642.60 |
+| statistics_tab about catalog_returns.cr_reason_sk - all                |                 268.01 |                 411.18 |
+| statistics_tab about catalog_returns.cr_order_number - all             |                 418.97 |                 469.18 |
+| statistics_tab about catalog_returns.cr_return_quantity - all          |                 277.74 |                 280.80 |
+| statistics_tab about catalog_returns.cr_return_amount - all            |                 485.63 |                 502.16 |
+| statistics_tab about catalog_returns.cr_return_tax - all               |                 440.30 |                 451.30 |
+| statistics_tab about catalog_returns.cr_return_amt_inc_tax - all       |                 500.35 |                 513.04 |
+| statistics_tab about catalog_returns.cr_fee - all                      |                 455.86 |                 466.01 |
+| statistics_tab about catalog_returns.cr_return_ship_cost - all         |                 474.32 |                 486.98 |
+| statistics_tab about catalog_returns.cr_refunded_cash - all            |                 494.82 |                 498.88 |
+| statistics_tab about catalog_returns.cr_reversed_charge - all          |                 467.70 |                 475.47 |
+| statistics_tab about catalog_returns.cr_store_credit - all             |                 475.03 |                 478.35 |
+| statistics_tab about catalog_returns.cr_net_loss - all                 |                 500.59 |                 495.93 |
+| statistics_tab about catalog_sales.cs_sold_date_sk - all               |               40815.72 |                3726.19 |
+| statistics_tab about catalog_sales.cs_sold_time_sk - all               |                2502.68 |                2909.46 |
+| statistics_tab about catalog_sales.cs_ship_date_sk - all               |                2843.92 |                2455.81 |
+| statistics_tab about catalog_sales.cs_bill_customer_sk - all           |                4243.56 |                4859.96 |
+| statistics_tab about catalog_sales.cs_bill_cdemo_sk - all              |                2364.25 |                2873.71 |
+| statistics_tab about catalog_sales.cs_bill_hdemo_sk - all              |                2136.36 |                2164.94 |
+| statistics_tab about catalog_sales.cs_bill_addr_sk - all               |                2628.70 |                2358.85 |
+| statistics_tab about catalog_sales.cs_ship_customer_sk - all           |                4391.25 |                4772.25 |
+| statistics_tab about catalog_sales.cs_ship_cdemo_sk - all              |                2484.79 |                2603.47 |
+| statistics_tab about catalog_sales.cs_ship_hdemo_sk - all              |                2311.30 |                2591.56 |
+| statistics_tab about catalog_sales.cs_ship_addr_sk - all               |                4278.74 |                3974.52 |
+| statistics_tab about catalog_sales.cs_call_center_sk - all             |                3798.68 |                3560.81 |
+| statistics_tab about catalog_sales.cs_catalog_page_sk - all            |                2751.42 |                2366.05 |
+| statistics_tab about catalog_sales.cs_ship_mode_sk - all               |                2228.48 |                2575.11 |
+| statistics_tab about catalog_sales.cs_warehouse_sk - all               |                5584.71 |                5236.52 |
+| statistics_tab about catalog_sales.cs_item_sk - all                    |                8968.52 |                8329.15 |
+| statistics_tab about catalog_sales.cs_promo_sk - all                   |                9748.14 |                8355.41 |
+| statistics_tab about catalog_sales.cs_order_number - all               |                4858.53 |                3545.66 |
+| statistics_tab about catalog_sales.cs_quantity - all                   |                2430.51 |                3210.46 |
+| statistics_tab about catalog_sales.cs_wholesale_cost - all             |                4676.04 |                4646.54 |
+| statistics_tab about catalog_sales.cs_list_price - all                 |                4263.35 |                5069.93 |
+| statistics_tab about catalog_sales.cs_sales_price - all                |                4324.37 |                4910.89 |
+| statistics_tab about catalog_sales.cs_ext_discount_amt - all           |                4812.85 |                4848.01 |
+| statistics_tab about catalog_sales.cs_ext_sales_price - all            |                4665.13 |                4840.93 |
+| statistics_tab about catalog_sales.cs_ext_wholesale_cost - all         |                4668.95 |                5805.56 |
+| statistics_tab about catalog_sales.cs_ext_list_price - all             |                5507.68 |                5993.92 |
+| statistics_tab about catalog_sales.cs_ext_tax - all                    |                4200.55 |                4643.83 |
+| statistics_tab about catalog_sales.cs_coupon_amt - all                 |                3710.90 |                5043.44 |
+| statistics_tab about catalog_sales.cs_ext_ship_cost - all              |                4931.13 |                5123.14 |
+| statistics_tab about catalog_sales.cs_net_paid - all                   |                4958.98 |                5664.70 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_tax - all           |                4955.97 |                5819.74 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship - all          |                5534.55 |                6116.65 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all      |                5157.16 |                5970.76 |
+| statistics_tab about catalog_sales.cs_net_profit - all                 |                5080.33 |                5352.05 |
+| statistics_tab about customer.c_customer_sk - all                      |                1475.42 |                 139.48 |
+| statistics_tab about customer.c_customer_id - all                      |                 626.69 |                1129.45 |
+| statistics_tab about customer.c_current_cdemo_sk - all                 |                 362.81 |                 246.72 |
+| statistics_tab about customer.c_current_hdemo_sk - all                 |                 104.51 |                 109.71 |
+| statistics_tab about customer.c_current_addr_sk - all                  |                 314.61 |                 240.58 |
+| statistics_tab about customer.c_first_shipto_date_sk - all             |                  95.23 |                  99.98 |
+| statistics_tab about customer.c_first_sales_date_sk - all              |                  95.18 |                 192.30 |
+| statistics_tab about customer.c_salutation - all                       |                 116.09 |                 136.87 |
+| statistics_tab about customer.c_first_name - all                       |                 170.60 |                 179.30 |
+| statistics_tab about customer.c_last_name - all                        |                 193.39 |                 192.53 |
+| statistics_tab about customer.c_preferred_cust_flag - all              |                 110.81 |                 123.53 |
+| statistics_tab about customer.c_birth_day - all                        |                  89.88 |                  94.42 |
+| statistics_tab about customer.c_birth_month - all                      |                  86.01 |                  94.50 |
+| statistics_tab about customer.c_birth_year - all                       |                  90.01 |                 100.67 |
+| statistics_tab about customer.c_birth_country - all                    |                 199.43 |                 394.77 |
+| statistics_tab about customer.c_login - all                            |                  81.80 |                  89.28 |
+| statistics_tab about customer.c_email_address - all                    |                 717.36 |                1131.98 |
+| statistics_tab about customer.c_last_review_date - all                 |                 177.22 |                 197.12 |
+| statistics_tab about customer_address.ca_address_sk - all              |                 525.12 |                 108.21 |
+| statistics_tab about customer_address.ca_address_id - all              |                 278.87 |                 282.90 |
+| statistics_tab about customer_address.ca_street_number - all           |                  76.57 |                  95.58 |
+| statistics_tab about customer_address.ca_street_name - all             |                  77.31 |                  82.58 |
+| statistics_tab about customer_address.ca_street_type - all             |                  67.47 |                  72.53 |
+| statistics_tab about customer_address.ca_suite_number - all            |                  66.38 |                  68.58 |
+| statistics_tab about customer_address.ca_city - all                    |                  69.94 |                  66.51 |
+| statistics_tab about customer_address.ca_county - all                  |                 104.67 |                  85.02 |
+| statistics_tab about customer_address.ca_state - all                   |                  61.12 |                 117.71 |
+| statistics_tab about customer_address.ca_zip - all                     |                  74.51 |                  84.27 |
+| statistics_tab about customer_address.ca_country - all                 |                  57.81 |                  67.24 |
+| statistics_tab about customer_address.ca_gmt_offset - all              |                  55.92 |                  70.77 |
+| statistics_tab about customer_address.ca_location_type - all           |                  72.61 |                 121.87 |
+| statistics_tab about customer_demographics.cd_demo_sk - all            |                4887.72 |                 572.15 |
+| statistics_tab about customer_demographics.cd_gender - all             |                 328.48 |                 416.44 |
+| statistics_tab about customer_demographics.cd_marital_status - all     |                 321.01 |                 426.14 |
+| statistics_tab about customer_demographics.cd_education_status - all   |                 412.88 |                 441.03 |
+| statistics_tab about customer_demographics.cd_purchase_estimate - all  |                 309.39 |                 304.36 |
+| statistics_tab about customer_demographics.cd_credit_rating - all      |                 405.93 |                 420.40 |
+| statistics_tab about customer_demographics.cd_dep_count - all          |                 296.77 |                 294.49 |
+| statistics_tab about customer_demographics.cd_dep_employed_count - all |                 307.03 |                 290.64 |
+| statistics_tab about customer_demographics.cd_dep_college_count - all  |                 299.27 |                 302.43 |
+| statistics_tab about date_dim.d_date_sk - all                          |                 163.96 |                  18.53 |
+| statistics_tab about date_dim.d_date_id - all                          |                  70.82 |                 137.67 |
+| statistics_tab about date_dim.d_date - all                             |                  40.06 |                  41.29 |
+| statistics_tab about date_dim.d_month_seq - all                        |                  12.98 |                  17.48 |
+| statistics_tab about date_dim.d_week_seq - all                         |                  10.55 |                  14.99 |
+| statistics_tab about date_dim.d_quarter_seq - all                      |                  10.40 |                  17.84 |
+| statistics_tab about date_dim.d_year - all                             |                  20.53 |                  16.83 |
+| statistics_tab about date_dim.d_dow - all                              |                  10.98 |                  12.32 |
+| statistics_tab about date_dim.d_moy - all                              |                  11.20 |                  11.87 |
+| statistics_tab about date_dim.d_dom - all                              |                  12.09 |                  12.24 |
+| statistics_tab about date_dim.d_qoy - all                              |                  11.24 |                  13.20 |
+| statistics_tab about date_dim.d_fy_year - all                          |                  11.36 |                  11.50 |
+| statistics_tab about date_dim.d_fy_quarter_seq - all                   |                  11.21 |                  21.08 |
+| statistics_tab about date_dim.d_fy_week_seq - all                      |                  11.64 |                  17.32 |
+| statistics_tab about date_dim.d_day_name - all                         |                  18.87 |                  19.15 |
+| statistics_tab about date_dim.d_quarter_name - all                     |                  19.29 |                  20.55 |
+| statistics_tab about date_dim.d_holiday - all                          |                  17.99 |                  17.98 |
+| statistics_tab about date_dim.d_weekend - all                          |                  18.58 |                  18.66 |
+| statistics_tab about date_dim.d_following_holiday - all                |                  18.77 |                  21.43 |
+| statistics_tab about date_dim.d_first_dom - all                        |                  12.43 |                  13.06 |
+| statistics_tab about date_dim.d_last_dom - all                         |                  13.63 |                  14.22 |
+| statistics_tab about date_dim.d_same_day_ly - all                      |                  12.59 |                  13.00 |
+| statistics_tab about date_dim.d_same_day_lq - all                      |                  12.90 |                  13.17 |
+| statistics_tab about date_dim.d_current_day - all                      |                  20.16 |                  20.43 |
+| statistics_tab about date_dim.d_current_week - all                     |                  20.30 |                  20.56 |
+| statistics_tab about date_dim.d_current_month - all                    |                  21.69 |                  21.19 |
+| statistics_tab about date_dim.d_current_quarter - all                  |                  21.85 |                  21.47 |
+| statistics_tab about date_dim.d_current_year - all                     |                  21.87 |                  21.66 |
+| statistics_tab about dbgen_version.dv_version - all                    |                   5.06 |                   1.96 |
+| statistics_tab about dbgen_version.dv_create_date - all                |                   1.77 |                   2.00 |
+| statistics_tab about dbgen_version.dv_create_time - all                |                   1.80 |                   3.71 |
+| statistics_tab about dbgen_version.dv_cmdline_args - all               |                   1.90 |                   1.82 |
+| statistics_tab about household_demographics.hd_demo_sk - all           |                  15.59 |                   4.00 |
+| statistics_tab about household_demographics.hd_income_band_sk - all    |                   2.56 |                   4.65 |
+| statistics_tab about household_demographics.hd_buy_potential - all     |                   3.29 |                   6.80 |
+| statistics_tab about household_demographics.hd_dep_count - all         |                   2.66 |                   4.19 |
+| statistics_tab about household_demographics.hd_vehicle_count - all     |                   2.90 |                   4.37 |
+| statistics_tab about income_band.ib_income_band_sk - all               |                  11.40 |                   2.33 |
+| statistics_tab about income_band.ib_lower_bound - all                  |                   1.75 |                   1.67 |
+| statistics_tab about income_band.ib_upper_bound - all                  |                   1.51 |                   1.50 |
+| statistics_tab about inventory.inv_date_sk - all                       |              145857.45 |               22672.31 |
+| statistics_tab about inventory.inv_item_sk - all                       |               68165.31 |               53746.78 |
+| statistics_tab about inventory.inv_warehouse_sk - all                  |               35052.48 |               21564.53 |
+| statistics_tab about inventory.inv_quantity_on_hand - all              |               21662.61 |               23316.11 |
+| statistics_tab about item.i_item_sk - all                              |                 266.49 |                  36.66 |
+| statistics_tab about item.i_item_id - all                              |                  85.27 |                  79.97 |
+| statistics_tab about item.i_rec_start_date - all                       |                  34.92 |                  30.45 |
+| statistics_tab about item.i_rec_end_date - all                         |                  27.78 |                  35.49 |
+| statistics_tab about item.i_item_desc - all                            |                 198.06 |                 265.47 |
+| statistics_tab about item.i_current_price - all                        |                  54.22 |                  36.69 |
+| statistics_tab about item.i_wholesale_cost - all                       |                  42.71 |                  35.11 |
+| statistics_tab about item.i_brand_id - all                             |                  29.20 |                  24.67 |
+| statistics_tab about item.i_brand - all                                |                  87.58 |                  83.25 |
+| statistics_tab about item.i_class_id - all                             |                  21.51 |                  22.31 |
+| statistics_tab about item.i_class - all                                |                  54.37 |                  64.20 |
+| statistics_tab about item.i_category_id - all                          |                  21.08 |                  21.29 |
+| statistics_tab about item.i_category - all                             |                  48.56 |                  63.26 |
+| statistics_tab about item.i_manufact_id - all                          |                  33.01 |                  24.64 |
+| statistics_tab about item.i_manufact - all                             |                  85.20 |                  62.46 |
+| statistics_tab about item.i_size - all                                 |                  60.22 |                  41.23 |
+| statistics_tab about item.i_formulation - all                          |                  97.54 |                  84.44 |
+| statistics_tab about item.i_color - all                                |                  55.10 |                  62.15 |
+| statistics_tab about item.i_units - all                                |                  51.58 |                  53.72 |
+| statistics_tab about item.i_container - all                            |                  50.63 |                  39.14 |
+| statistics_tab about item.i_manager_id - all                           |                  25.37 |                  27.06 |
+| statistics_tab about item.i_product_name - all                         |                 201.21 |                 200.75 |
+| statistics_tab about promotion.p_promo_sk - all                        |                   8.49 |                   1.71 |
+| statistics_tab about promotion.p_promo_id - all                        |                   1.88 |                   2.03 |
+| statistics_tab about promotion.p_start_date_sk - all                   |                   1.54 |                   1.40 |
+| statistics_tab about promotion.p_end_date_sk - all                     |                   1.34 |                   1.47 |
+| statistics_tab about promotion.p_item_sk - all                         |                   1.34 |                   2.15 |
+| statistics_tab about promotion.p_cost - all                            |                   1.36 |                   1.55 |
+| statistics_tab about promotion.p_response_target - all                 |                   1.41 |                   1.43 |
+| statistics_tab about promotion.p_promo_name - all                      |                   2.13 |                   1.52 |
+| statistics_tab about promotion.p_channel_dmail - all                   |                   1.45 |                   1.62 |
+| statistics_tab about promotion.p_channel_email - all                   |                   1.43 |                   1.64 |
+| statistics_tab about promotion.p_channel_catalog - all                 |                   1.41 |                   1.56 |
+| statistics_tab about promotion.p_channel_tv - all                      |                   1.49 |                   1.76 |
+| statistics_tab about promotion.p_channel_radio - all                   |                   1.51 |                   1.85 |
+| statistics_tab about promotion.p_channel_press - all                   |                   1.70 |                   1.90 |
+| statistics_tab about promotion.p_channel_event - all                   |                   2.12 |                   1.65 |
+| statistics_tab about promotion.p_channel_demo - all                    |                   2.26 |                   2.23 |
+| statistics_tab about promotion.p_channel_details - all                 |                   2.12 |                   3.40 |
+| statistics_tab about promotion.p_purpose - all                         |                   1.58 |                   2.79 |
+| statistics_tab about promotion.p_discount_active - all                 |                  12.31 |                   7.22 |
+| statistics_tab about reason.r_reason_sk - all                          |                   3.84 |                   7.90 |
+| statistics_tab about reason.r_reason_id - all                          |                   1.42 |                   1.58 |
+| statistics_tab about reason.r_reason_desc - all                        |                   1.38 |                   1.53 |
+| statistics_tab about ship_mode.sm_ship_mode_sk - all                   |                   2.69 |                   1.49 |
+| statistics_tab about ship_mode.sm_ship_mode_id - all                   |                   1.37 |                   1.55 |
+| statistics_tab about ship_mode.sm_type - all                           |                   1.29 |                   1.47 |
+| statistics_tab about ship_mode.sm_code - all                           |                   1.08 |                   1.54 |
+| statistics_tab about ship_mode.sm_carrier - all                        |                   1.91 |                   1.16 |
+| statistics_tab about ship_mode.sm_contract - all                       |                   1.77 |                   1.39 |
+| statistics_tab about store.s_store_sk - all                            |                 136.47 |                   1.42 |
+| statistics_tab about store.s_store_id - all                            |                   1.42 |                   1.40 |
+| statistics_tab about store.s_rec_start_date - all                      |                   1.59 |                   1.59 |
+| statistics_tab about store.s_rec_end_date - all                        |                   1.43 |                   1.55 |
+| statistics_tab about store.s_closed_date_sk - all                      |                   1.37 |                   1.80 |
+| statistics_tab about store.s_store_name - all                          |                   1.58 |                   1.52 |
+| statistics_tab about store.s_number_employees - all                    |                   1.29 |                   1.39 |
+| statistics_tab about store.s_floor_space - all                         |                   2.30 |                   1.63 |
+| statistics_tab about store.s_hours - all                               |                   2.52 |                   1.56 |
+| statistics_tab about store.s_manager - all                             |                   1.69 |                   1.80 |
+| statistics_tab about store.s_market_id - all                           |                   1.40 |                   1.57 |
+| statistics_tab about store.s_geography_class - all                     |                   1.66 |                   1.52 |
+| statistics_tab about store.s_market_desc - all                         |                   1.69 |                   1.57 |
+| statistics_tab about store.s_market_manager - all                      |                   1.68 |                   1.71 |
+| statistics_tab about store.s_division_id - all                         |                   1.78 |                   1.56 |
+| statistics_tab about store.s_division_name - all                       |                   1.72 |                   1.36 |
+| statistics_tab about store.s_company_id - all                          |                   1.40 |                   1.55 |
+| statistics_tab about store.s_company_name - all                        |                   1.60 |                   1.66 |
+| statistics_tab about store.s_street_number - all                       |                   1.56 |                   1.69 |
+| statistics_tab about store.s_street_name - all                         |                   2.10 |                   1.93 |
+| statistics_tab about store.s_street_type - all                         |                   1.76 |                   2.10 |
+| statistics_tab about store.s_suite_number - all                        |                   1.90 |                   3.00 |
+| statistics_tab about store.s_city - all                                |                   1.80 |                   1.72 |
+| statistics_tab about store.s_county - all                              |                   1.61 |                   1.59 |
+| statistics_tab about store.s_state - all                               |                   1.54 |                   2.49 |
+| statistics_tab about store.s_zip - all                                 |                   1.89 |                   1.72 |
+| statistics_tab about store.s_country - all                             |                   1.85 |                   1.62 |
+| statistics_tab about store.s_gmt_offset - all                          |                   1.66 |                   1.60 |
+| statistics_tab about store.s_tax_precentage - all                      |                   1.54 |                   1.54 |
+| statistics_tab about store_returns.sr_returned_date_sk - all           |               74398.11 |                1749.42 |
+| statistics_tab about store_returns.sr_return_time_sk - all             |                 534.40 |                 531.65 |
+| statistics_tab about store_returns.sr_item_sk - all                    |                1472.99 |                1591.11 |
+| statistics_tab about store_returns.sr_customer_sk - all                |                1295.99 |                1392.65 |
+| statistics_tab about store_returns.sr_cdemo_sk - all                   |                 623.45 |                 641.04 |
+| statistics_tab about store_returns.sr_hdemo_sk - all                   |                 510.86 |                 557.25 |
+| statistics_tab about store_returns.sr_addr_sk - all                    |                 563.37 |                 563.11 |
+| statistics_tab about store_returns.sr_store_sk - all                   |                1149.76 |                1235.89 |
+| statistics_tab about store_returns.sr_reason_sk - all                  |                 500.79 |                 548.04 |
+| statistics_tab about store_returns.sr_ticket_number - all              |                 812.59 |                 634.11 |
+| statistics_tab about store_returns.sr_return_quantity - all            |                 539.10 |                 786.46 |
+| statistics_tab about store_returns.sr_return_amt - all                 |                 882.44 |                1020.55 |
+| statistics_tab about store_returns.sr_return_tax - all                 |                 844.90 |                 866.15 |
+| statistics_tab about store_returns.sr_return_amt_inc_tax - all         |                1088.85 |                1018.90 |
+| statistics_tab about store_returns.sr_fee - all                        |                 858.44 |                 951.47 |
+| statistics_tab about store_returns.sr_return_ship_cost - all           |                 905.94 |                 889.59 |
+| statistics_tab about store_returns.sr_refunded_cash - all              |                 958.01 |                 935.23 |
+| statistics_tab about store_returns.sr_reversed_charge - all            |                 901.45 |                 901.37 |
+| statistics_tab about store_returns.sr_store_credit - all               |                 941.44 |                 977.18 |
+| statistics_tab about store_returns.sr_net_loss - all                   |                 989.30 |                 976.54 |
+| statistics_tab about store_sales.ss_sold_date_sk - all                 |              258847.97 |                8491.47 |
+| statistics_tab about store_sales.ss_sold_time_sk - all                 |                4455.75 |                4610.21 |
+| statistics_tab about store_sales.ss_item_sk - all                      |               22277.43 |               20706.98 |
+| statistics_tab about store_sales.ss_customer_sk - all                  |                8686.47 |                8626.06 |
+| statistics_tab about store_sales.ss_cdemo_sk - all                     |                4939.50 |                5100.50 |
+| statistics_tab about store_sales.ss_hdemo_sk - all                     |                4652.52 |                4975.55 |
+| statistics_tab about store_sales.ss_addr_sk - all                      |                4765.99 |                4869.81 |
+| statistics_tab about store_sales.ss_store_sk - all                     |                8518.53 |                8392.28 |
+| statistics_tab about store_sales.ss_promo_sk - all                     |               19125.19 |               19609.16 |
+| statistics_tab about store_sales.ss_ticket_number - all                |                5042.92 |                5255.85 |
+| statistics_tab about store_sales.ss_quantity - all                     |                4643.67 |                4940.06 |
+| statistics_tab about store_sales.ss_wholesale_cost - all               |                8584.51 |                8635.60 |
+| statistics_tab about store_sales.ss_list_price - all                   |                8465.64 |                8856.68 |
+| statistics_tab about store_sales.ss_sales_price - all                  |                8931.84 |                8470.04 |
+| statistics_tab about store_sales.ss_ext_discount_amt - all             |                7703.84 |                7196.95 |
+| statistics_tab about store_sales.ss_ext_sales_price - all              |                9121.90 |                9473.36 |
+| statistics_tab about store_sales.ss_ext_wholesale_cost - all           |                9598.40 |                9637.49 |
+| statistics_tab about store_sales.ss_ext_list_price - all               |               10384.07 |               10300.80 |
+| statistics_tab about store_sales.ss_ext_tax - all                      |                8534.63 |                9364.96 |
+| statistics_tab about store_sales.ss_coupon_amt - all                   |                7541.29 |                8401.13 |
+| statistics_tab about store_sales.ss_net_paid - all                     |                9768.61 |                9653.92 |
+| statistics_tab about store_sales.ss_net_paid_inc_tax - all             |                9505.95 |                9661.26 |
+| statistics_tab about store_sales.ss_net_profit - all                   |               10022.34 |                9830.51 |
+| statistics_tab about time_dim.t_time_sk - all                          |                  74.95 |                  20.87 |
+| statistics_tab about time_dim.t_time_id - all                          |                  83.92 |                  85.01 |
+| statistics_tab about time_dim.t_time - all                             |                  13.17 |                  12.96 |
+| statistics_tab about time_dim.t_hour - all                             |                  12.54 |                  12.24 |
+| statistics_tab about time_dim.t_minute - all                           |                  13.12 |                  15.17 |
+| statistics_tab about time_dim.t_second - all                           |                  13.90 |                  15.39 |
+| statistics_tab about time_dim.t_am_pm - all                            |                  30.66 |                  30.14 |
+| statistics_tab about time_dim.t_shift - all                            |                  29.59 |                  34.06 |
+| statistics_tab about time_dim.t_sub_shift - all                        |                  29.68 |                  30.64 |
+| statistics_tab about time_dim.t_meal_time - all                        |                  25.68 |                  33.23 |
+| statistics_tab about warehouse.w_warehouse_sk - all                    |                   2.93 |                   1.64 |
+| statistics_tab about warehouse.w_warehouse_id - all                    |                   1.64 |                   1.78 |
+| statistics_tab about warehouse.w_warehouse_name - all                  |                   1.59 |                   1.60 |
+| statistics_tab about warehouse.w_warehouse_sq_ft - all                 |                   1.37 |                   1.31 |
+| statistics_tab about warehouse.w_street_number - all                   |                   1.53 |                   1.41 |
+| statistics_tab about warehouse.w_street_name - all                     |                   1.63 |                   2.63 |
+| statistics_tab about warehouse.w_street_type - all                     |                   1.52 |                   1.43 |
+| statistics_tab about warehouse.w_suite_number - all                    |                   1.52 |                   1.87 |
+| statistics_tab about warehouse.w_city - all                            |                   1.43 |                   1.43 |
+| statistics_tab about warehouse.w_county - all                          |                   1.41 |                   1.44 |
+| statistics_tab about warehouse.w_state - all                           |                   1.60 |                   1.39 |
+| statistics_tab about warehouse.w_zip - all                             |                   1.50 |                   1.32 |
+| statistics_tab about warehouse.w_country - all                         |                   1.56 |                   1.32 |
+| statistics_tab about warehouse.w_gmt_offset - all                      |                   1.46 |                   1.31 |
+| statistics_tab about web_page.wp_web_page_sk - all                     |                   4.60 |                   1.76 |
+| statistics_tab about web_page.wp_web_page_id - all                     |                   1.63 |                   1.78 |
+| statistics_tab about web_page.wp_rec_start_date - all                  |                   1.73 |                   1.24 |
+| statistics_tab about web_page.wp_rec_end_date - all                    |                   1.68 |                   1.31 |
+| statistics_tab about web_page.wp_creation_date_sk - all                |                   1.37 |                   1.28 |
+| statistics_tab about web_page.wp_access_date_sk - all                  |                   1.50 |                   1.36 |
+| statistics_tab about web_page.wp_autogen_flag - all                    |                   1.47 |                   1.12 |
+| statistics_tab about web_page.wp_customer_sk - all                     |                   1.44 |                   1.41 |
+| statistics_tab about web_page.wp_url - all                             |                   1.38 |                   1.69 |
+| statistics_tab about web_page.wp_type - all                            |                   1.60 |                   1.55 |
+| statistics_tab about web_page.wp_char_count - all                      |                   1.53 |                   1.54 |
+| statistics_tab about web_page.wp_link_count - all                      |                   1.57 |                   1.35 |
+| statistics_tab about web_page.wp_image_count - all                     |                   1.58 |                   1.63 |
+| statistics_tab about web_page.wp_max_ad_count - all                    |                   1.63 |                   1.55 |
+| statistics_tab about web_returns.wr_returned_date_sk - all             |                6089.40 |                 338.01 |
+| statistics_tab about web_returns.wr_returned_time_sk - all             |                 165.74 |                 165.13 |
+| statistics_tab about web_returns.wr_item_sk - all                      |                 323.28 |                 307.86 |
+| statistics_tab about web_returns.wr_refunded_customer_sk - all         |                 175.27 |                 211.43 |
+| statistics_tab about web_returns.wr_refunded_cdemo_sk - all            |                 171.09 |                 217.00 |
+| statistics_tab about web_returns.wr_refunded_hdemo_sk - all            |                 139.84 |                 148.00 |
+| statistics_tab about web_returns.wr_refunded_addr_sk - all             |                 169.18 |                 244.75 |
+| statistics_tab about web_returns.wr_returning_customer_sk - all        |                 322.38 |                 337.81 |
+| statistics_tab about web_returns.wr_returning_cdemo_sk - all           |                 169.88 |                 181.67 |
+| statistics_tab about web_returns.wr_returning_hdemo_sk - all           |                 146.95 |                 147.83 |
+| statistics_tab about web_returns.wr_returning_addr_sk - all            |                 173.58 |                 169.69 |
+| statistics_tab about web_returns.wr_web_page_sk - all                  |                 130.34 |                 132.57 |
+| statistics_tab about web_returns.wr_reason_sk - all                    |                 128.72 |                 125.88 |
+| statistics_tab about web_returns.wr_order_number - all                 |                 196.84 |                 146.36 |
+| statistics_tab about web_returns.wr_return_quantity - all              |                 133.45 |                 132.86 |
+| statistics_tab about web_returns.wr_return_amt - all                   |                 264.62 |                 286.66 |
+| statistics_tab about web_returns.wr_return_tax - all                   |                 235.33 |                 222.92 |
+| statistics_tab about web_returns.wr_return_amt_inc_tax - all           |                 263.13 |                 247.94 |
+| statistics_tab about web_returns.wr_fee - all                          |                 235.96 |                 243.94 |
+| statistics_tab about web_returns.wr_return_ship_cost - all             |                 255.12 |                 259.14 |
+| statistics_tab about web_returns.wr_refunded_cash - all                |                 257.58 |                 321.09 |
+| statistics_tab about web_returns.wr_reversed_charge - all              |                 250.50 |                 255.19 |
+| statistics_tab about web_returns.wr_account_credit - all               |                 246.66 |                 261.81 |
+| statistics_tab about web_returns.wr_net_loss - all                     |                 336.99 |                 269.35 |
+| statistics_tab about web_sales.ws_sold_date_sk - all                   |               64318.21 |                2084.07 |
+| statistics_tab about web_sales.ws_sold_time_sk - all                   |                1273.98 |                1299.61 |
+| statistics_tab about web_sales.ws_ship_date_sk - all                   |                4306.73 |                3972.31 |
+| statistics_tab about web_sales.ws_item_sk - all                        |                4267.01 |                4330.19 |
+| statistics_tab about web_sales.ws_bill_customer_sk - all               |                1721.95 |                1712.56 |
+| statistics_tab about web_sales.ws_bill_cdemo_sk - all                  |                1320.50 |                1431.53 |
+| statistics_tab about web_sales.ws_bill_hdemo_sk - all                  |                1222.55 |                1212.77 |
+| statistics_tab about web_sales.ws_bill_addr_sk - all                   |                1545.00 |                1310.69 |
+| statistics_tab about web_sales.ws_ship_customer_sk - all               |                2084.99 |                2147.59 |
+| statistics_tab about web_sales.ws_ship_cdemo_sk - all                  |                1327.33 |                1326.71 |
+| statistics_tab about web_sales.ws_ship_hdemo_sk - all                  |                1228.64 |                1284.25 |
+| statistics_tab about web_sales.ws_ship_addr_sk - all                   |                2027.15 |                2079.14 |
+| statistics_tab about web_sales.ws_web_page_sk - all                    |                1297.47 |                1366.92 |
+| statistics_tab about web_sales.ws_web_site_sk - all                    |                3980.46 |                3717.70 |
+| statistics_tab about web_sales.ws_ship_mode_sk - all                   |                1358.09 |                1345.52 |
+| statistics_tab about web_sales.ws_warehouse_sk - all                   |                3179.15 |                2871.39 |
+| statistics_tab about web_sales.ws_promo_sk - all                       |                4271.36 |                4238.42 |
+| statistics_tab about web_sales.ws_order_number - all                   |                1491.59 |                1388.50 |
+| statistics_tab about web_sales.ws_quantity - all                       |                1321.27 |                1418.02 |
+| statistics_tab about web_sales.ws_wholesale_cost - all                 |                2342.61 |                2427.68 |
+| statistics_tab about web_sales.ws_list_price - all                     |                2228.30 |                2260.06 |
+| statistics_tab about web_sales.ws_sales_price - all                    |                2192.26 |                2214.56 |
+| statistics_tab about web_sales.ws_ext_discount_amt - all               |                2507.05 |                2490.68 |
+| statistics_tab about web_sales.ws_ext_sales_price - all                |                2512.99 |                2599.26 |
+| statistics_tab about web_sales.ws_ext_wholesale_cost - all             |                2575.96 |                2688.00 |
+| statistics_tab about web_sales.ws_ext_list_price - all                 |                2842.41 |                2951.86 |
+| statistics_tab about web_sales.ws_ext_tax - all                        |                2245.22 |                2231.47 |
+| statistics_tab about web_sales.ws_coupon_amt - all                     |                2008.06 |                2002.72 |
+| statistics_tab about web_sales.ws_ext_ship_cost - all                  |                2390.60 |                2370.32 |
+| statistics_tab about web_sales.ws_net_paid - all                       |                2676.85 |                2761.79 |
+| statistics_tab about web_sales.ws_net_paid_inc_tax - all               |                2538.33 |                2535.90 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship - all              |                2690.93 |                2796.21 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all          |                2803.39 |                2842.85 |
+| statistics_tab about web_sales.ws_net_profit - all                     |                2588.22 |                2541.06 |
+| statistics_tab about web_site.web_site_sk - all                        |                   5.54 |                   1.89 |
+| statistics_tab about web_site.web_site_id - all                        |                   1.80 |                   1.61 |
+| statistics_tab about web_site.web_rec_start_date - all                 |                   1.57 |                   1.44 |
+| statistics_tab about web_site.web_rec_end_date - all                   |                   1.50 |                   1.57 |
+| statistics_tab about web_site.web_name - all                           |                   1.30 |                   1.82 |
+| statistics_tab about web_site.web_open_date_sk - all                   |                   1.26 |                   1.48 |
+| statistics_tab about web_site.web_close_date_sk - all                  |                   1.48 |                   1.73 |
+| statistics_tab about web_site.web_class - all                          |                   1.20 |                   1.56 |
+| statistics_tab about web_site.web_manager - all                        |                   1.65 |                   1.67 |
+| statistics_tab about web_site.web_mkt_id - all                         |                   1.42 |                   1.51 |
+| statistics_tab about web_site.web_mkt_class - all                      |                   1.44 |                   1.78 |
+| statistics_tab about web_site.web_mkt_desc - all                       |                   1.37 |                   2.03 |
+| statistics_tab about web_site.web_market_manager - all                 |                   1.50 |                   1.48 |
+| statistics_tab about web_site.web_company_id - all                     |                   1.48 |                   1.27 |
+| statistics_tab about web_site.web_company_name - all                   |                   1.66 |                   1.68 |
+| statistics_tab about web_site.web_street_number - all                  |                   1.41 |                   1.59 |
+| statistics_tab about web_site.web_street_name - all                    |                   1.96 |                   1.59 |
+| statistics_tab about web_site.web_street_type - all                    |                   1.51 |                   1.68 |
+| statistics_tab about web_site.web_suite_number - all                   |                   1.52 |                   1.81 |
+| statistics_tab about web_site.web_city - all                           |                   1.37 |                   1.45 |
+| statistics_tab about web_site.web_county - all                         |                   1.73 |                   1.83 |
+| statistics_tab about web_site.web_state - all                          |                   1.35 |                   1.94 |
+| statistics_tab about web_site.web_zip - all                            |                   1.22 |                   1.73 |
+| statistics_tab about web_site.web_country - all                        |                   1.19 |                   1.76 |
+| statistics_tab about web_site.web_gmt_offset - all                     |                   1.06 |                   2.74 |
+| statistics_tab about web_site.web_tax_percentage - all                 |                   1.26 |                   1.52 |
 
 ### Errors (failed queries)
 
@@ -572,15 +573,8 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |      1622.27 |      2.78 |          20.92 |                 41.17 |
-| postgresql-1-1-2-1 |       931.98 |      1.93 |          22.69 |                 43.92 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        26.36 |      0.47 |           0.28 |                  0.29 |
-| postgresql-1-1-2-1 |        25.67 |      0.08 |           0.28 |                  0.29 |
+| postgresql-1-1-1-1 |       875.98 |      1.96 |          20.92 |                 41.18 |
+| postgresql-1-1-2-1 |       907.35 |      1.92 |          23.72 |                 44.31 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -590,19 +584,27 @@ No warnings
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: PostgreSQL-1)
-* TEST passed: Data parameters as requested
+* TEST skipped: Data parameters as requested (unknown, assumed: PostgreSQL-1 index_method)
 * TEST passed: Init scripts without errors
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (58 metric files)
 * TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
