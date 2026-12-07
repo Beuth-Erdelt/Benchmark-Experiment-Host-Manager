@@ -594,7 +594,7 @@ class MetricsCollector:
             dict(row, connection=target, source='copy')
             for row in (expected_metrics.read(cfg.path) or [])
             if row['connection'] == source and row['component_type'] in component_types])
-        script = cfg.experiment.ensure_copy_metrics_script()
+        script = cfg.experiment.results.ensure_copy_metrics_script()
         cmd = 'sh /results/{code}/{script} /results/{code} {source} {target} {types}'.format(
             code=cfg.code, script=script, source=source, target=target, types=' '.join(component_types))
         _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(

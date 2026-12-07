@@ -31,6 +31,7 @@ from bexhoma.configurations.loading import LoadingCoordinator
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 from bexhoma.benchmarks.ycsb.experiment import YcsbExperiment
+from bexhoma.experiments.results import ResultStore
 
 from .test_resource_sweep import _AnyDockers, _AnyVolumes, _SweepStubCluster
 
@@ -304,6 +305,7 @@ class SummaryTest(unittest.TestCase):
 
     def results(self, *checks):
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
         experiment._test_results = []
         connections = [{'name': f'c{i}', 'configuration': f'C-{i}', 'volume_check': check}
                        for i, check in enumerate(checks)]
@@ -320,6 +322,7 @@ class SummaryTest(unittest.TestCase):
 
     def test_old_results_record_nothing(self):
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
         experiment._test_results = []
         experiment._show_volume_checks([{'name': 'c'}])
         self.assertEqual(experiment._test_results, [])
@@ -356,6 +359,7 @@ class InitScriptsTest(unittest.TestCase):
                 with open(os.path.join(folder, name), 'w', encoding='utf-8') as file:
                     file.write(text)
             experiment = ExperimentBase.__new__(ExperimentBase)
+            experiment.results = ResultStore(experiment)
             experiment._test_results = []
             experiment.path = folder
             experiment.appname = 'bexhoma'
@@ -393,6 +397,7 @@ class InitScriptsTest(unittest.TestCase):
                     with open(os.path.join(folder, name), 'w', encoding='utf-8') as file:
                         file.write(text)
                 experiment = ExperimentBase.__new__(ExperimentBase)
+                experiment.results = ResultStore(experiment)
                 experiment._test_results, experiment.path, experiment.appname = [], folder, 'bexhoma'
                 experiment._show_init_script_checks(connections)
         return experiment._test_results, [str(c) for c in printed.call_args_list]

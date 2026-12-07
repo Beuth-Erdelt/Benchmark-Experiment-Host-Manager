@@ -89,7 +89,7 @@
    }
   ],
   [
-   "experiment._record_runtime_failure",
+   "experiment.results.record_runtime_failure",
    [
     "Start and end times of job bexhoma-loading-postgresql-1-42-1"
    ],

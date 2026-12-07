@@ -21,6 +21,7 @@ from bexhoma.benchmarks.tpch import cli as tpch
 from bexhoma import spec as catalog_spec
 from bexhoma.cli_args import make_base_parser, resolve_keep_sut
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 from tests.test_tpch_catalog_max_sut import _BASE_SPEC as _TPCH_SPEC, _CATALOG_FILE
 from tests.test_ycsb_catalog import _BASE_SPEC as _YCSB_SPEC
 
@@ -68,6 +69,7 @@ def _config(name: str, docker: str = 'PostgreSQL', done: bool = False, sut_exist
 
 def _experiment(configurations: list, max_sut=None, cluster_max_sut=None) -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
+    experiment.results = ResultStore(experiment)
     experiment.configurations = configurations
     experiment.max_sut = max_sut
     experiment.cluster = SimpleNamespace(max_sut=cluster_max_sut)

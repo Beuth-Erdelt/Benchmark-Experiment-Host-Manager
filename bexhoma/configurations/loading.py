@@ -1168,7 +1168,7 @@ class LoadingCoordinator:
         }
         if not timing_total:
             print(f"{cfg.configuration:30s}: no timing data found for job {job}")
-            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
+            cfg.experiment.results.record_runtime_failure(f"Start and end times of job {job}")
         if len(timing_datagenerator) > 0:
             cluster.logger.debug(
                 f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
@@ -1353,7 +1353,7 @@ class LoadingCoordinator:
             per_container = cfg.experiment.cluster.api.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-            filename = cfg.experiment.result_filename_local(
+            filename = cfg.experiment.results.result_filename_local(
                 f"bexhoma-sut-{cfg.configuration}-{cfg.code}-{experiment_run}-restarts.json".lower())
             snapshot = {}
             if os.path.isfile(filename):

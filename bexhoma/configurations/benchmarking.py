@@ -106,7 +106,7 @@ class BenchmarkRunner:
         if len(pods) > 0:
             # one copy and one exec for all four; the upload creates /results/{code};
             # merged with the uploads of configurations submitting at the same time
-            cfg.experiment.upload_result_files(
+            cfg.experiment.results.upload_result_files(
                 ['queries.config', c['name'] + '.config', 'connections.config', 'protocol.json'])
         bm_entry = self._fill_queues(app, component, connection, client, parallelism, benchmark_run)
         if not only_prepare:
@@ -220,7 +220,7 @@ class BenchmarkRunner:
         experiments_configfolder = cfg.experiment.experiments_configfolder
         # connections.config, protocol.json and experiments.config are read and
         # rewritten by every connection: one configuration at a time
-        with cfg.experiment.result_files_lock():
+        with cfg.experiment.results.result_files_lock():
             cfg.benchmark = benchmarker.benchmarker(
                 fixedConnection=connection,
                 fixedQuery=query,

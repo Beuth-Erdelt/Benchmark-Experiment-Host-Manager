@@ -39,6 +39,7 @@ from unittest import mock
 
 from bexhoma.experiments import base
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'main_loop')
 UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
@@ -413,6 +414,7 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
                     abort_at_wait=None, skip_rounds=0) -> ExperimentBase:
     """An experiment whose helpers that talk to the cluster in depth are stubs."""
     e = ExperimentBase.__new__(ExperimentBase)
+    e.results = ResultStore(e)
     sim.experiment = e
     e.cluster = FakeCluster(sim, cluster_max_sut, cluster_monitoring)
     skipped = []
@@ -427,7 +429,7 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
     e.args = types.SimpleNamespace(mode=mode)
     e.max_parallel_steps = 1
     e.max_parallel_fetches = 1
-    e.result_filename_local = lambda name: os.path.join(folder, name)
+    e.results.result_filename_local = lambda name: os.path.join(folder, name)
 
     def start_sut(config):
         sim.record('_start_sut_or_abort', config.configuration)
@@ -473,7 +475,7 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
         return False
     e._skip_benchmark_round_if_not_started = skip_round
     e._upload_ended_job_files = lambda uploads: sim.record('_upload_ended_job_files', len(uploads))
-    e._record_runtime_failure = lambda message: sim.record('_record_runtime_failure', message)
+    e.results.record_runtime_failure = lambda message: sim.record('_record_runtime_failure', message)
     e.remove_experiment = lambda: sim.record('remove_experiment')
     return e
 

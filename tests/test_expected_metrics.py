@@ -16,6 +16,7 @@ from pathlib import Path
 from bexhoma import expected_metrics as em
 from bexhoma.configurations.metrics import MetricsCollector
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 
 def _row(connection, component_type, metric, configuration="PostgreSQL-1", source="fetch"):
@@ -258,7 +259,7 @@ class CollectorTest(unittest.TestCase):
         self.workload = {}
         self.cfg = types.SimpleNamespace(
             path=self.folder, code="1", configuration="PostgreSQL-1", benchmark=types.SimpleNamespace(dbms=dbms),
-            experiment=types.SimpleNamespace(workload=self.workload))
+            experiment=types.SimpleNamespace(workload=self.workload, results=types.SimpleNamespace()))
         self.collector = MetricsCollector(self.cfg)
 
     def tearDown(self):
@@ -267,7 +268,7 @@ class CollectorTest(unittest.TestCase):
     def test_expect_and_copy(self):
         self.collector.expect("pg-1", "loader", "loader", "metrics", 1, 2)
         self.collector.expect("pg-1", "sut", "loading", "metrics", 1, 2)
-        self.cfg.experiment.ensure_copy_metrics_script = lambda: "copy.sh"
+        self.cfg.experiment.results.ensure_copy_metrics_script = lambda: "copy.sh"
         self.cfg.experiment.cluster = types.SimpleNamespace(
             exec=types.SimpleNamespace(execute_command_in_pod=lambda **kwargs: ("", "", "")))
         self.cfg.logger = types.SimpleNamespace(debug=lambda *a: None)
@@ -289,6 +290,7 @@ class SummaryTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.experiment = ExperimentBase.__new__(ExperimentBase)
+        self.experiment.results = ResultStore(self.experiment)
         self.experiment._test_results = []
         self.experiment.evaluator = types.SimpleNamespace(path=self.folder)
         self.experiment.workload = {'monitoring_components': {'loading': 'Loading phase: SUT deployment'}}

@@ -19,6 +19,7 @@ import unittest
 from types import SimpleNamespace
 
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 
 def _config(name: str, client: int = 1, rounds: int = 2, done: int = 0, repetitions: int = 1,
@@ -35,6 +36,7 @@ def _config(name: str, client: int = 1, rounds: int = 2, done: int = 0, repetiti
 
 def _experiment(configs: list) -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
+    experiment.results = ResultStore(experiment)
     experiment.configurations = configs
     experiment.tenant_per = 'container'
     experiment.code = '123'

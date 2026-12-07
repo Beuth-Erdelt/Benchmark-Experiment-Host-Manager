@@ -1,5 +1,14 @@
 # bexhoma/experiments
 
+`ExperimentBase` (`base.py`) is split by composition, like `Kubernetes` (`bexhoma/cluster/`) and
+`SutConfiguration` (`bexhoma/configurations/`). A part is an attribute of the experiment; the
+experiment has no delegates for it, and `tests/test_experiment_components.py` keeps its methods off
+`ExperimentBase`:
+
+| Attribute | Class | What it does |
+|---|---|---|
+| `results` | `ResultStore` (`results.py`) | paths in the result folder, uploads to and downloads from the dashboard pod, the zip, failed tests found while the experiment ran (`record_runtime_failure()`, `runtime_test_results()`) |
+
 ---
 
 ## How benchmarker results are collected

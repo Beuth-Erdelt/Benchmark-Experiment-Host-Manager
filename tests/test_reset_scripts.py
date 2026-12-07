@@ -28,6 +28,7 @@ from bexhoma.benchmarks.tpcds.benchmark import TPCDS
 from bexhoma.benchmarks.tpch.benchmark import TPCH
 from bexhoma.configurations.loading import LoadingCoordinator, script_failed
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 from .test_load_mode_workload import _FakeExperiment
 from .test_resource_sweep import _AnyDockers, _AnyVolumes, _dbms_choices, _SweepStubCluster
@@ -271,6 +272,7 @@ class ResetCompletenessTest(unittest.TestCase):
     def test_refresh_stream_must_come_before_the_configurations(self):
         from bexhoma.benchmarks.tpch.experiment import TpchExperiment
         experiment = TpchExperiment.__new__(TpchExperiment)
+        experiment.results = ResultStore(experiment)
         experiment.configurations = [object()]
         with self.assertRaisesRegex(RuntimeError, 'before the configurations'):
             experiment.enable_refresh_stream()

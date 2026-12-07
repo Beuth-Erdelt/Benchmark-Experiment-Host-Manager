@@ -15,6 +15,7 @@ from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.components import ClusterComponents
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -155,6 +156,7 @@ class PortForwardTest(unittest.TestCase):
     def test_summary_command(self) -> None:
         from bexhoma.experiments.base import ExperimentBase
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
         experiment.cluster = mock.Mock(context='other', port=9092)
         self.assertEqual(experiment.generate_port_forward('bexhoma-sut-pg-1'),
                          'kubectl --context other port-forward service/bexhoma-sut-pg-1 9092:port-dbms')

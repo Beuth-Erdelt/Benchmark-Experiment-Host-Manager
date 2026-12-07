@@ -24,6 +24,7 @@ from bexhoma.experiments import base
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
+from bexhoma.experiments.results import ResultStore
 
 T0 = datetime(2026, 11, 30, 12, 0, 0)
 
@@ -85,6 +86,7 @@ class ExperimentIdleCheckTest(unittest.TestCase):
 
     def experiment(self, monitoring=True, idle_minutes=LOADING_IDLE_MINUTES):
         e = ExperimentBase.__new__(ExperimentBase)
+        e.results = ResultStore(e)
         e.monitoring_active = monitoring
         e.max_loading_idle_minutes = idle_minutes
         e.max_loading_minutes = None

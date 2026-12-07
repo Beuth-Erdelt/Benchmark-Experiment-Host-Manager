@@ -15,6 +15,7 @@ from bexhoma.configurations.loading import LoadingCoordinator, loading_script_er
 from bexhoma.experiments.base import LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES, ExperimentBase
 from bexhoma.loading_checks import (check_loader_pods, parse_ingest_markers,
                                     parse_job_failed_pods, parse_pod_description)
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -108,6 +109,7 @@ class FolderTest(unittest.TestCase):
 
 def experiment(folder: str = '') -> ExperimentBase:
     e = ExperimentBase.__new__(ExperimentBase)
+    e.results = ResultStore(e)
     e.path, e.appname, e.code = folder, 'bexhoma', '42'
     e._test_results = []
     return e
@@ -404,7 +406,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cluster.api.get_pod_restart_counts.return_value = {}
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1', load_durability='unsafe',
-            experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
+            experiment=SimpleNamespace(code='42', cluster=cluster, results=SimpleNamespace()), logger=mock.Mock(),
             loading_started=False, loading_finished=False, loading_active=True,
             loading_failed=[], loading_failed_fatal='',
             apply_load_durability=mock.Mock(),
@@ -427,7 +429,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cluster.api.get_pod_uid.return_value = uid_now
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1',
-            experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
+            experiment=SimpleNamespace(code='42', cluster=cluster, results=SimpleNamespace()), logger=mock.Mock(),
             loading_started=False, loading_finished=False, loading_active=True,
             loading_failed=[], loading_failed_fatal='', sut_pod_uid_at_loading_start=uid_first,
             apply_load_durability=mock.Mock(), load_durability_conflicts=mock.Mock(return_value=[]))
@@ -467,7 +469,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cfg.code, cfg.num_experiment_to_apply_done = '42', 0
         cfg.experiment.cluster.api.get_pod_restart_counts.return_value = {'dbms': 0, 'monitor': 0}
         with tempfile.TemporaryDirectory() as folder:
-            cfg.experiment.result_filename_local = lambda name: os.path.join(folder, name)
+            cfg.experiment.results.result_filename_local = lambda name: os.path.join(folder, name)
             with contextlib_quiet():
                 self.assertFalse(coordinator.start_exec())
             with open(os.path.join(folder, 'bexhoma-sut-dbms-1-42-1-restarts.json')) as handle:

@@ -24,7 +24,6 @@ import json
 import ast
 import copy
 import functools
-import threading
 from collections import Counter
 from types import SimpleNamespace
 from importlib.metadata import version
@@ -44,10 +43,11 @@ from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
 from bexhoma import sut_restarts
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
-from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, OrderedUpload, run_steps
+from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS, run_steps
 from bexhoma.cluster_calls import CALL_STATS, stored_pods
 from bexhoma.cluster.archive import log_file_paths
 from bexhoma.configurations.manifest import JobSpec
+from bexhoma.experiments.results import ResultStore
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
 
@@ -286,6 +286,7 @@ class ExperimentBase():
         if not path.isdir(self.path):
             makedirs(self.path)
         self.cluster.archive.set_code(self.code)
+        self.results = ResultStore(self)                                # result files, uploads, runtime failures (#1052)
         self.set_connection_management(
             numProcesses = 1,
             runsPerConnection = 0,
@@ -300,12 +301,10 @@ class ExperimentBase():
                 "dbmsbenchmarker": True
             }
         }
-        self.pod_dashboard = ""                                         # name of the dashboard pod
         self.num_experiment_to_apply = num_experiment_to_apply          # how many times should the experiment run in a row?
         self.max_sut = None                                             # max number of SUT in the cluster at the same time
         self.max_parallel_fetches = DEFAULT_MAX_PARALLEL_FETCHES        # metrics.py runs at the same time after a loop pass (1 = one by one)
         self.max_parallel_steps = DEFAULT_MAX_PARALLEL_STEPS            # configurations whose job submissions / job ends of a loop pass run at the same time (1 = one by one)
-        self._copy_metrics_script = ""                                  # name of the uploaded copy script, see ensure_copy_metrics_script()
         self.keep_sut = False                                          # keep each configuration's last SUT running at the end (-ks/-ss, resolved in prepare_testbed)
         self.load_durability = LOAD_DURABILITY_DEFAULT                 # durability of the DBMS during the load (-xld): durable, relaxed or unsafe
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
@@ -491,108 +490,11 @@ class ExperimentBase():
         if printed:
             print("\nTest successful!")
         return 0
-    def _has_result_files(self) -> bool:
-        """Whether the result folder has the files a summary is built from.
-
-        ``queries.config`` and ``connections.config`` are written with the first
-        benchmarking round (or at the end of a load-only run); an experiment
-        aborted before that (e.g. a load that failed before it ran) has neither.
-
-        :rtype: bool
-        """
-        return all(os.path.isfile(self.result_filename_local(name))
-                   for name in ('queries.config', 'connections.config'))
-
-    #: Result file with the failed tests found while the experiment ran (one reason per entry).
-    RUNTIME_FAILURES_FILE = 'bexhoma-runtime-failures.json'
-
-    def _record_runtime_failure(self, reason: str) -> None:
-        """Record a failed test found while the experiment ran, once per reason.
-
-        The reasons are also written to :attr:`RUNTIME_FAILURES_FILE` in the result
-        folder, so a later ``bexhoma summary`` shows them as well
-        (:meth:`runtime_test_results`).
-
-        :param reason: Label of the failed test.
-        """
-        if (False, reason) in self._runtime_test_results:
-            return
-        self._runtime_test_results.append((False, reason))
-        filename = self._runtime_failures_filename()
-        if filename is None:
-            # stand-ins without a result folder; the reason is kept in memory
-            return
-        try:
-            reasons = self._read_runtime_failures(filename)
-            if reason not in reasons:
-                reasons.append(reason)
-                tmp_filename = filename + '.tmp'
-                with open(tmp_filename, 'w', encoding='utf-8') as handle:
-                    json.dump(reasons, handle, indent=2)
-                os.replace(tmp_filename, filename)
-        except OSError as exc:
-            print(f"{'Experiment':30s}: runtime failure not stored in the result folder: {exc}")
-
-    def _runtime_failures_filename(self):
-        """Path of :attr:`RUNTIME_FAILURES_FILE`, or ``None`` without an existing result folder.
-
-        :rtype: str | None
-        """
-        folder = getattr(self, 'path', '')
-        if not folder or not os.path.isdir(folder):
-            return None
-        return self.result_filename_local(self.RUNTIME_FAILURES_FILE)
-
-    @staticmethod
-    def _read_runtime_failures(filename: str) -> list:
-        """The reasons stored in a :attr:`RUNTIME_FAILURES_FILE`; empty if there is none.
-
-        :param filename: Path of the file.
-        :rtype: list[str]
-        """
-        if not os.path.isfile(filename):
-            return []
-        try:
-            with open(filename, encoding='utf-8') as handle:
-                reasons = json.load(handle)
-        except (OSError, ValueError):
-            return []
-        return [str(reason) for reason in reasons] if isinstance(reasons, list) else []
-
-    def runtime_test_results(self) -> list:
-        """Failed tests found while the experiment ran: in memory and stored in the result folder.
-
-        A summary built later (``bexhoma summary``) has nothing in memory; the
-        stored reasons are its only source. Each reason appears once.
-
-        :return: ``(False, reason)`` pairs.
-        :rtype: list[tuple[bool, str]]
-        """
-        results = list(getattr(self, '_runtime_test_results', []))
-        filename = self._runtime_failures_filename()
-        for reason in (self._read_runtime_failures(filename) if filename else []):
-            if (False, reason) not in results:
-                results.append((False, reason))
-        return results
-
-    def _record_runtime_gaps(self) -> None:
-        """Record what the cluster layer gave up on while the experiment ran as failed tests.
-
-        So far: pod logs that could not be stored (:meth:`bexhoma.cluster.archive.ClusterArchive.store_pod_log`).
-        A missing benchmarker log is also caught by ``Results of all benchmarker pods``;
-        a missing loader log would otherwise go unnoticed. And kubectl commands
-        that had to work and did not (:meth:`bexhoma.cluster.exec.ClusterExec.kubectl_checked`),
-        e.g. a ``create`` or a cleanup ``delete``.
-        """
-        for filename in sorted(set(getattr(getattr(getattr(self, 'cluster', None), 'archive', None), 'logs_not_stored', []) or [])):
-            self._record_runtime_failure(f"Pod log stored: {filename}")
-        for call in sorted(set(getattr(getattr(self, 'cluster', None), 'calls_failed', []) or [])):
-            self._record_runtime_failure(f"Cluster call: {call}")
 
     def _show_summary_or_abort_note(self) -> None:
         """Print the summary, or a short one when the experiment ended before its first result."""
-        self._record_runtime_gaps()
-        if self._has_result_files():
+        self.results.record_runtime_gaps()
+        if self.results.has_result_files():
             self.show_summary(write_report=getattr(self.args, 'write_report', False))
         else:
             self.show_summary_aborted()
@@ -609,7 +511,7 @@ class ExperimentBase():
         if self.workload.get('info'):
             print("* " + self.workload['info'].replace('\n', '\n  * '))
         print("* No results: the experiment ended before its first result was written, see the tests")
-        self._test_results = self.runtime_test_results()
+        self._test_results = self.results.runtime_test_results()
         # the logs of the loading scripts and loader pods are in the result folder even then
         connections = [{'name': c.configuration, 'configuration': c.configuration}
                        for c in getattr(self, 'configurations', [])]
@@ -639,155 +541,6 @@ class ExperimentBase():
         if 'loading_active' in self.workload:
             self.loading_deactivated = not self.workload['loading_active']
         return not self.loading_deactivated
-    def result_filename_local(self, filename: str) -> str:
-        """
-        Returns filename including path in result folder.
-
-        :param filename: name of a file in a result folder
-        :param posix: iff posix format should be used
-        :return: self.path / filename
-        """
-        return self.result_filename(filename, False)
-    def result_filename_remote(self, filename: str, posix: bool = True) -> str:
-        """
-        Returns filename including path in result folder.
-
-        :param filename: name of a file in a result folder
-        :param posix: iff posix format should be used
-        :return: self.path / filename
-        """
-        path = Path(r"/results") / filename
-        if posix:
-            return path.as_posix()
-        else:
-            return str(path)
-    def result_filename(self, filename: str, posix: bool = True) -> str:
-        """
-        Returns filename including path in a local result folder.
-
-        :param filename: name of a file in a result folder
-        :param posix: iff posix format should be used
-        :return: self.path / filename
-        """
-        path = Path(self.path) / filename
-        if posix:
-            return path.as_posix()
-        else:
-            return str(path)
-    def upload_experiment_file(self, filename: str) -> str:
-        """
-        Upload a result file to the dashboard pod.
-
-        :param filename: Name of the file relative to the experiment result folder.
-        :return: Output of the upload command, or empty string when no dashboard pod is available.
-        """
-        if not len(self.pod_dashboard):
-            pods = self.cluster.api.get_pods(component='dashboard')
-            if len(pods) > 0:
-                self.pod_dashboard = pods[0]
-            else:
-                return ""
-        filename_local = self.path+'/.' if not filename else self.path+'/'+filename
-        filename_remote = '/results/'+str(self.code)+'/'+filename
-        return self.cluster.exec.upload_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
-    def upload_experiment_files(self, filenames: list) -> str:
-        """
-        Upload several result files to the dashboard pod in one go (see ``cluster.exec.upload_files()``).
-
-        :param filenames: Names of files relative to the experiment result folder.
-        :return: Output of the upload command, or empty string when no dashboard pod is available.
-        """
-        filenames = list(dict.fromkeys(filenames))
-        if not filenames:
-            return ""
-        if len(filenames) == 1:
-            return self.upload_experiment_file(filenames[0])
-        if not len(self.pod_dashboard):
-            pods = self.cluster.api.get_pods(component='dashboard')
-            if len(pods) > 0:
-                self.pod_dashboard = pods[0]
-            else:
-                return ""
-        return self.cluster.exec.upload_files(
-            filenames_local=[self.path+'/'+filename for filename in filenames],
-            dir_remote='/results/'+str(self.code), pod=self.pod_dashboard)
-    def result_files_lock(self) -> threading.RLock:
-        """Lock for the result files every connection reads and rewrites.
-
-        ``connections.config``, ``protocol.json`` and ``experiments.config``
-        are read, changed and written again by each job submission and job
-        end; with several configurations at once (see
-        :func:`~bexhoma.parallel_steps.run_steps`) only one may do so at a time.
-
-        :return: The lock of this experiment.
-        """
-        return self.__dict__.setdefault('_result_files_lock', threading.RLock())
-    def upload_result_files(self, filenames: list) -> None:
-        """Upload result files that other configurations may rewrite meanwhile.
-
-        Like :meth:`upload_experiment_files`, but uploads requested by several
-        threads at the same time are merged and never overtake each other (see
-        :class:`~bexhoma.parallel_steps.OrderedUpload`): the pod always ends
-        with the newest local version.
-
-        :param filenames: Names of files relative to the experiment result folder.
-        """
-        with self.result_files_lock():
-            uploader = self.__dict__.get('_ordered_upload')
-            if uploader is None:
-                uploader = self._ordered_upload = OrderedUpload(
-                    lambda names: self.upload_experiment_files(names))
-        uploader.upload(filenames)
-    #: Copies metric CSVs of one connection to another (``MetricsCollector.copy_fetched``).
-    #: Shipped as a file, because ``$`` in an inline ``sh -c`` would be expanded by
-    #: the local shell on Linux and not on Windows.
-    COPY_METRICS_SCRIPT = (
-        '#!/bin/sh\n'
-        '# usage: bexhoma-copy-metrics.sh FOLDER SOURCE TARGET COMPONENT_TYPE...\n'
-        'folder=$1; src=$2; tgt=$3; shift 3\n'
-        'cd "$folder" || exit 1\n'
-        'for t in "$@"; do\n'
-        '  for f in query_${t}_metric_*_${src}.csv; do\n'
-        '    [ -f "$f" ] || continue\n'
-        '    g="${f%_${src}.csv}_${tgt}.csv"\n'
-        '    { echo "$tgt"; tail -n +2 "$f"; } > "$g.tmp" && mv "$g.tmp" "$g"\n'
-        '  done\n'
-        'done\n'
-    )
-    def ensure_copy_metrics_script(self) -> str:
-        """Write and upload the metrics copy script once per experiment.
-
-        :return: Its filename in the result folder.
-        """
-        filename = 'bexhoma-copy-metrics.sh'
-        if self._copy_metrics_script != filename:
-            with open(self.result_filename_local(filename), 'w', newline='\n') as f:
-                f.write(self.COPY_METRICS_SCRIPT)
-            self.upload_experiment_file(filename)
-            self._copy_metrics_script = filename
-        return filename
-    def download_experiment_file(self, filename: str) -> str:
-        """
-        Download a result file from the dashboard pod.
-
-        An empty ``filename`` downloads the whole experiment result folder,
-        packed into a single archive in the pod (see
-        :meth:`bexhoma.cluster.exec.ClusterExec.download_folder`).
-
-        :param filename: Name of the file relative to the experiment result folder.
-        :return: Output of the download command, or empty string when no dashboard pod is available.
-        """
-        if not len(self.pod_dashboard):
-            pods = self.cluster.api.get_pods(component='dashboard')
-            if len(pods) > 0:
-                self.pod_dashboard = pods[0]
-            else:
-                return ""
-        if not filename:
-            return self.cluster.exec.download_folder(folder_remote='/results/'+str(self.code), folder_local=self.path, pod=self.pod_dashboard)
-        filename_local = self.path+'/'+filename
-        filename_remote = '/results/'+str(self.code)+'/'+filename
-        return self.cluster.exec.download_file(filename_local=filename_local, filename_remote=filename_remote, pod=self.pod_dashboard)
     def get_parameter_as_list(self,
                               parameter: str) -> list:
         """
@@ -1754,29 +1507,6 @@ class ExperimentBase():
                 }
             })
         self.monitoring_active = True
-    def zip(self):
-        """
-        Zip the result folder in the dashboard pod.
-        """
-        # remote:
-        pod_dashboard = self.cluster.components.get_dashboard_pod_name(component='dashboard')
-        if len(pod_dashboard) > 0:
-            #pod_dashboard = pods[0]
-            status = self.cluster.api.get_pod_status(pod_dashboard)
-            print(pod_dashboard, status)
-            while status != "Running":
-                self.wait(10)
-                status = self.cluster.api.get_pod_status(pod_dashboard)
-                print(pod_dashboard, status)
-            cmd = {}
-            # only zip first level
-            #cmd['zip_results'] = 'cd /results;zip {code}.zip {code}/*'.format(code=self.code)
-            # zip complete folder
-            cmd['zip_results'] = f'cd /results;zip -r {self.code}.zip {self.code}'
-            # include sub directories
-            #cmd['zip_results'] = 'cd /results;zip -r {code}.zip {code}'.format(code=self.code)
-            #fullcommand = 'kubectl exec '+pod_dashboard+' -- bash -c "'+cmd['zip_results'].replace('"','\\"')+'"'
-            self.cluster.exec.execute_command_in_pod(command=cmd['zip_results'], pod=pod_dashboard, container="dashboard")#self.yamlfolder+deployment)
             #print(fullcommand)
             #proc = subprocess.Popen(fullcommand, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
             #stdout, stderr = proc.communicate()
@@ -1821,10 +1551,10 @@ class ExperimentBase():
         local result folder (logs, descriptions) is uploaded.
         """
         self.cluster.logger.debug('base.evaluate_results()')
-        if not self._has_result_files():
+        if not self.results.has_result_files():
             print("{:30s}: no results to evaluate (the experiment ended before its first result)".format("Experiment"))
             print("{:30s}: uploading full results".format("Experiment"))
-            self.upload_experiment_file(filename='')
+            self.results.upload_experiment_file(filename='')
             return
         self.evaluator.evaluate_results(pod_dashboard)
         self.workload['workflow_errors'] = self.evaluator.workflow_errors
@@ -1841,9 +1571,9 @@ class ExperimentBase():
                 print("{:30s}: transforming metrics for {} completed".format("Experiment", component_type))
         # download evaluation cubes
         print("{:30s}: downloading partial results".format("Experiment"))
-        self.download_experiment_file(filename='')
+        self.results.download_experiment_file(filename='')
         print("{:30s}: uploading full results".format("Experiment"))
-        self.upload_experiment_file(filename='')
+        self.results.upload_experiment_file(filename='')
     def stop_loading(self):
         """
         Stop all loading jobs of this experiment.
@@ -2494,7 +2224,7 @@ class ExperimentBase():
             if len(self.workload) > 0:
                 #configuration = self.configurations[0]
                 # write appended query config
-                filename = self.result_filename_local("queries.config")#self.path+"/queries.config"
+                filename = self.results.result_filename_local("queries.config")#self.path+"/queries.config"
                 # queries.config is only written once run_pod() submits the first
                 # benchmarker job; it may not exist yet if the experiment was aborted
                 # (e.g. --experiment-timeout) during loading or before the first round.
@@ -2511,10 +2241,10 @@ class ExperimentBase():
                         outp.write(str(queryconfig))
                     os.replace(tmp_filename, filename)
         filename = 'queries.config'
-        filename_local = self.result_filename_local(filename)
+        filename_local = self.results.result_filename_local(filename)
         if os.path.isfile(filename_local):
             print("{:30s}: uploading workload file".format("Experiment"))
-            self.upload_experiment_file(filename=filename)
+            self.results.upload_experiment_file(filename=filename)
 
     def _loading_abort_reason(
         self,
@@ -2682,7 +2412,7 @@ class ExperimentBase():
             f"{'Experiment':30s}: {reason}; capturing diagnostics and "
             "removing all components"
         )
-        self._record_runtime_failure(reason)
+        self.results.record_runtime_failure(reason)
         self.remove_experiment()
         return True
 
@@ -2715,7 +2445,7 @@ class ExperimentBase():
                       f"loading time of repetition {config.num_experiment_to_apply_done + 1} "
                       f"includes it if other pods, or this pod's generator, already run")
             print(f"{config.configuration:30s}: {reason}")
-            self._record_runtime_failure(reason)
+            self.results.record_runtime_failure(reason)
 
     def _benchmark_start_abort_reason(
         self,
@@ -2764,7 +2494,7 @@ class ExperimentBase():
         if reason is None:
             return False
         print(f"{config.configuration:30s}: {reason}; capturing diagnostics and skipping the round")
-        self._record_runtime_failure(reason)
+        self.results.record_runtime_failure(reason)
         pods = self.cluster.jobs.get_job_pods(
             app=self.cluster.appname, component='benchmarker',
             experiment=self.code, configuration=config.configuration)
@@ -2899,16 +2629,16 @@ class ExperimentBase():
         if not filenames:
             return
         try:
-            self.upload_experiment_files(filenames)
+            self.results.upload_experiment_files(filenames)
             return
         except RuntimeError as exc:
             print("{:30s}: WARNING - joint upload failed, uploading one by one: {}".format("Experiment", exc))
         for filename in filenames:
             if filename == 'connections.config':
-                self.upload_experiment_file(filename=filename)
+                self.results.upload_experiment_file(filename=filename)
                 continue
             try:
-                self.upload_experiment_file(filename=filename)
+                self.results.upload_experiment_file(filename=filename)
             except Exception as exc:
                 print("{:30s}: WARNING - could not upload {}: {}".format("Experiment", filename, exc))
 
@@ -3184,7 +2914,7 @@ class ExperimentBase():
                     continue
                 reason = f"Benchmarking job {job} for {configuration} reached Kubernetes' terminal Failed condition"
                 print(f"{'Experiment':30s}: {reason}")
-                self._record_runtime_failure(reason)
+                self.results.record_runtime_failure(reason)
             # status per pod
             for p in pods:
                 status = self.cluster.api.get_pod_status(p)
@@ -3314,7 +3044,7 @@ class ExperimentBase():
         for config in self.configurations:
             if config.experiment_dict["loader"] or config.experiment_dict["benchmarker"]:
                 filename = f"bexhoma-experiment-dict-{config.configuration}-{self.code}.json".lower()
-                filepath = self.result_filename_local(filename)
+                filepath = self.results.result_filename_local(filename)
                 with open(filepath, 'w') as _f:
                     json.dump(config.experiment_dict, _f, indent=2)
 
@@ -3330,7 +3060,7 @@ class ExperimentBase():
         if elapsed_minutes < self.max_experiment_minutes:
             return False
         print("{:30s}: exceeded maximum timeout of {} minutes ({:.1f} elapsed) - stopping and removing all components".format("Experiment", self.max_experiment_minutes, elapsed_minutes))
-        self._record_runtime_failure(
+        self.results.record_runtime_failure(
             f"Experiment ended by --experiment-timeout after {self.max_experiment_minutes} minutes")
         self.remove_experiment()
         return True
@@ -3748,7 +3478,7 @@ class ExperimentBase():
                 restarts, per_container, uid=self.cluster.api.get_pod_uid(pod))
             summary = sut_restarts.format_restart_summary(restarts, per_container)
             print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
-        restarts_filename = self.result_filename_local(
+        restarts_filename = self.results.result_filename_local(
             f"bexhoma-sut-{config.configuration}-{self.code}-{number}-restarts.json".lower())
         with open(restarts_filename, 'w') as _f:
             json.dump(pod_restarts, _f, indent=2)
@@ -3934,14 +3664,14 @@ class ExperimentBase():
             filename = os.fsdecode(file)
             if pattern_logfile.fullmatch(filename):
                 self.cluster.logger.debug(f"Found jobcontainer file {filename}")
-                filename_local = self.result_filename_local(filename)
+                filename_local = self.results.result_filename_local(filename)
                 (timing_start, timing_end) = get_job_timing(filename_local)
                 #(timing_start, timing_end) = get_job_timing(self.path+"/"+filename)
                 self.cluster.logger.debug(f"Found times {(timing_start, timing_end)}")
                 if (timing_start, timing_end) == (0,0):
                     print(f"Error in {filename}: no start and end times")
                     # the pod is left out of the job's timing, so the phase may look shorter
-                    self._record_runtime_failure(f"Start and end time in pod log {filename}")
+                    self.results.record_runtime_failure(f"Start and end time in pod log {filename}")
                 else:
                     timing.append((timing_start, timing_end))
             # when log does not contain container name (when is it true?)
@@ -3977,7 +3707,7 @@ class ExperimentBase():
         """
         def upload(filename: str) -> str:
             if pending_uploads is None:
-                return self.upload_experiment_file(filename=filename)
+                return self.results.upload_experiment_file(filename=filename)
             pending_uploads.append(filename)
             return ""
         def fetch(**kwargs) -> None:
@@ -3993,7 +3723,7 @@ class ExperimentBase():
                 return
         evaluator = self._evaluator_of_job(jobname)
         # the evaluator keeps counters; parsing is CPU-bound and gains nothing from threads
-        with self.result_files_lock():
+        with self.results.result_files_lock():
             evaluator.end_benchmarking(jobname)
 
     def _evaluator_of_job(self, jobname: str):
@@ -4025,7 +3755,7 @@ class ExperimentBase():
         timing_benchmarker = self.get_job_timing_benchmarking(jobname)
         if not timing_benchmarker:
             print(f"{jobname:30s}: no timing data found for job {jobname}")
-            self._record_runtime_failure(f"Start and end times of job {jobname}")
+            self.results.record_runtime_failure(f"Start and end times of job {jobname}")
             return False
         # Unzip the pairs into two separate lists: firsts and seconds
         firsts, seconds = zip(*timing_benchmarker)
@@ -4106,7 +3836,7 @@ class ExperimentBase():
         filename = 'connections.config'
         connectionfile = self.path+"/"+filename
         # jobs of other configurations may end at the same time (see parallel_steps)
-        with self.result_files_lock():
+        with self.results.result_files_lock():
             config.benchmark.getConnectionsFromFile(filename=connectionfile)
             for k,c in enumerate(config.benchmark.connections):
                 if c['name'] == connection:

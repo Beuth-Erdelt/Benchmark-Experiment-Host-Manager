@@ -14,6 +14,7 @@ from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.lifecycle import LifecycleManager
 from bexhoma.configurations.loading import LoadingCoordinator
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -42,6 +43,7 @@ class LoadingFailureTest(unittest.TestCase):
     def test_load_abort_reason_covers_failure_and_per_configuration_timeout(self) -> None:
         """Failure and timeout must both stop a load, while an active load may continue."""
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
         experiment.max_loading_minutes = 2
         experiment.max_loading_idle_minutes = 0
         experiment.cluster = mock.Mock()

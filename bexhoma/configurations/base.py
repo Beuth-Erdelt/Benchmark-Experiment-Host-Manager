@@ -1241,7 +1241,7 @@ class SutConfiguration:
         :param filename: Path of the file to upload.
         :return: Result of the upload operation.
         """
-        return self.experiment.upload_experiment_file(filename)
+        return self.experiment.results.upload_experiment_file(filename)
 
     def download_experiment_file(self, filename: str):
         """Download a file from the experiment's result storage.
@@ -1249,7 +1249,7 @@ class SutConfiguration:
         :param filename: Path of the file to download.
         :return: Result of the download operation.
         """
-        return self.experiment.download_experiment_file(filename)
+        return self.experiment.results.download_experiment_file(filename)
 
     # ------------------------------------------------------------------
     # SUT lifecycle helpers

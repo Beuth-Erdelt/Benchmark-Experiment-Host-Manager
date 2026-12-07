@@ -23,12 +23,14 @@ from bexhoma.cluster_calls import (
 )
 from bexhoma.experiments.base import ExperimentBase, MAX_FOLLOW_UP_WAITS_IN_A_ROW
 from bexhoma.parallel_steps import OrderedUpload, run_steps
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
 
 def _experiment() -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
+    experiment.results = ResultStore(experiment)
     experiment.cluster = mock.Mock()
     experiment.cluster.__dict__['_stored_pods'] = set()
     return experiment
@@ -68,20 +70,20 @@ class LoopTest(unittest.TestCase):
 
     def test_files_of_ended_jobs_in_one_upload(self) -> None:
         experiment = _experiment()
-        experiment.upload_experiment_files = mock.Mock()
-        experiment.upload_experiment_file = mock.Mock()
+        experiment.results.upload_experiment_files = mock.Mock()
+        experiment.results.upload_experiment_file = mock.Mock()
         experiment._upload_ended_job_files(['a.config', 'connections.config', 'b.config', 'connections.config'])
-        experiment.upload_experiment_files.assert_called_once_with(['a.config', 'connections.config', 'b.config'])
-        experiment.upload_experiment_file.assert_not_called()
+        experiment.results.upload_experiment_files.assert_called_once_with(['a.config', 'connections.config', 'b.config'])
+        experiment.results.upload_experiment_file.assert_not_called()
 
     def test_failed_joint_upload_goes_file_by_file(self) -> None:
         experiment = _experiment()
-        experiment.upload_experiment_files = mock.Mock(side_effect=RuntimeError('cp failed'))
-        experiment.upload_experiment_file = mock.Mock(side_effect=[RuntimeError('a'), ''])
+        experiment.results.upload_experiment_files = mock.Mock(side_effect=RuntimeError('cp failed'))
+        experiment.results.upload_experiment_file = mock.Mock(side_effect=[RuntimeError('a'), ''])
         with mock.patch('builtins.print'):
             experiment._upload_ended_job_files(['a.config', 'connections.config'])
-        self.assertEqual(experiment.upload_experiment_file.call_count, 2)
-        experiment.upload_experiment_file = mock.Mock(side_effect=RuntimeError('connections'))
+        self.assertEqual(experiment.results.upload_experiment_file.call_count, 2)
+        experiment.results.upload_experiment_file = mock.Mock(side_effect=RuntimeError('connections'))
         with mock.patch('builtins.print'), self.assertRaises(RuntimeError):
             experiment._upload_ended_job_files(['connections.config'])
 
@@ -99,7 +101,7 @@ class LoopTest(unittest.TestCase):
         experiment.monitoring_active = False
         experiment.benchmarks = []
         experiment.evaluator = mock.Mock()
-        experiment.upload_experiment_file = mock.Mock()
+        experiment.results.upload_experiment_file = mock.Mock()
         experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
         experiment.cluster.api.get_pods.return_value = ['dashboard-pod']
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
@@ -107,7 +109,7 @@ class LoopTest(unittest.TestCase):
         with mock.patch('builtins.print'):
             experiment.end_benchmarking(job, config, pending_uploads=pending)
         self.assertEqual(pending, ['conn.config'])
-        experiment.upload_experiment_file.assert_not_called()
+        experiment.results.upload_experiment_file.assert_not_called()
         self.assertEqual(config.benchmarking_timespans, {'benchmarker': [(100, 200)]})
 
     def test_end_benchmarking_without_timing_is_a_failed_test(self) -> None:
@@ -123,13 +125,13 @@ class LoopTest(unittest.TestCase):
         experiment.monitoring_active = False
         experiment.benchmarks = []
         experiment.evaluator = mock.Mock()
-        experiment.upload_experiment_file = mock.Mock()
-        experiment._record_runtime_failure = mock.Mock()
+        experiment.results.upload_experiment_file = mock.Mock()
+        experiment.results.record_runtime_failure = mock.Mock()
         experiment.cluster.jobs.get_jobs_labels.return_value = {job: {'start_time': '90', 'connection': 'conn'}}
         config = SimpleNamespace(benchmarking_timespans=None, benchmark=None)
         with mock.patch('builtins.print'):
             experiment.end_benchmarking(job, config, pending_uploads=[])
-        experiment._record_runtime_failure.assert_called_once_with(f'Start and end times of job {job}')
+        experiment.results.record_runtime_failure.assert_called_once_with(f'Start and end times of job {job}')
         self.assertIsNone(config.benchmarking_timespans)
 
 
@@ -271,9 +273,9 @@ class ParallelStepsTest(unittest.TestCase):
 
     def test_result_files_are_uploaded_in_order(self) -> None:
         experiment = _experiment()
-        experiment.upload_experiment_files = mock.Mock()
-        experiment.upload_result_files(['connections.config', 'a.config'])
-        experiment.upload_experiment_files.assert_called_once_with(['connections.config', 'a.config'])
+        experiment.results.upload_experiment_files = mock.Mock()
+        experiment.results.upload_result_files(['connections.config', 'a.config'])
+        experiment.results.upload_experiment_files.assert_called_once_with(['connections.config', 'a.config'])
 
 
 if __name__ == '__main__':

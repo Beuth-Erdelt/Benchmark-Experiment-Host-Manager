@@ -11,6 +11,7 @@ from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
 from bexhoma.experiments.base import BENCHMARK_START_TIMEOUT_MINUTES, ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -25,6 +26,7 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
     def setUp(self) -> None:
         """Build an experiment with one configuration whose round was just submitted."""
         self.experiment = ExperimentBase.__new__(ExperimentBase)
+        self.experiment.results = ResultStore(self.experiment)
         self.experiment.code = "42"
         self.experiment.cluster = mock.Mock()
         self.experiment.cluster.appname = "bexhoma"

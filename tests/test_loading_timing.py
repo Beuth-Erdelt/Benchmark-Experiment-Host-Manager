@@ -11,6 +11,7 @@ from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 from bexhoma.configurations import loading
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -88,6 +89,7 @@ class ImagePullWaitTest(unittest.TestCase):
 
     def make_experiment(self, reasons: list[str]) -> tuple[ExperimentBase, SimpleNamespace]:
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
         experiment._runtime_test_results = []
         experiment._image_pull_waits_seen = set()
         experiment.cluster = mock.Mock()

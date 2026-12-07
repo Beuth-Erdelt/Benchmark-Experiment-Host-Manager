@@ -119,6 +119,7 @@ files = [
     "bexhoma/spec_argv.py",
     "bexhoma/system_descriptors.py",
     "bexhoma/benchmarks/registry.py",
+    "bexhoma/experiments/results.py",
     "bexhoma/experiments/system_builder.py",
 ]
 # Imported modules that are not in `files` yet are not reported.
