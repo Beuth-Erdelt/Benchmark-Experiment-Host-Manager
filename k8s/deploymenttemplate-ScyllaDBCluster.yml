@@ -115,7 +115,9 @@ spec:
         # disk on software RAID, and production mode refuses to start without its result
         # ("Bad I/O Scheduler configuration"). Linux AIO requests are a
         # setting of the node (fs.aio-max-nr), shared by all pods there; each shard
-        # reserves 10000 for networking by default, fewer when the node has fewer free.
+        # needs 1026 for storage and reserves 10000 for networking by default. A ScyllaDB
+        # takes at most half of the node's requests, so a second one fits next to it
+        # (e.g. the pod of the previous configuration, still draining).
         # ScyllaDB requires its work directory to belong to its user, the root of a new
         # volume belongs to root: the work directory is a folder in the volume.
         command:
@@ -133,8 +135,11 @@ spec:
             SMP_LICENCE=$(( ${SCYLLA_VCPU_BUDGET:-50} / NODES ))
             if [ "$SMP" -gt "$SMP_LICENCE" ]; then SMP=$SMP_LICENCE; fi
             if [ "$SMP" -lt 1 ]; then echo "ERROR: ${MEMORY_MIB} MiB are not enough for one shard" >&2; exit 1; fi
-            AIO_FREE=$(( $(cat /proc/sys/fs/aio-max-nr) - $(cat /proc/sys/fs/aio-nr) ))
-            NET_BLOCKS=$(( AIO_FREE * 9 / 10 / SMP - 1100 ))
+            AIO_MAX=$(cat /proc/sys/fs/aio-max-nr)
+            AIO_FREE=$(( AIO_MAX - $(cat /proc/sys/fs/aio-nr) ))
+            AIO_SHARE=$(( AIO_MAX / 2 ))
+            if [ "$AIO_FREE" -lt "$AIO_SHARE" ]; then AIO_SHARE=$AIO_FREE; fi
+            NET_BLOCKS=$(( AIO_SHARE * 9 / 10 / SMP - 1100 ))
             if [ "$NET_BLOCKS" -gt 10000 ]; then NET_BLOCKS=10000; fi
             if [ "$NET_BLOCKS" -lt 100 ]; then echo "ERROR: only $AIO_FREE AIO requests free on the node for $SMP shards" >&2; exit 1; fi
             echo "smp=$SMP memory=${MEMORY_MIB}M aio_free=$AIO_FREE max_networking_io_control_blocks=$NET_BLOCKS"

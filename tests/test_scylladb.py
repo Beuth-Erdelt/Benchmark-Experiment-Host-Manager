@@ -133,7 +133,8 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         script = _start_script(container)
         script = script[:script.index('exec /docker-entrypoint.py')]
         script = script.replace("grep -q '^workdir:' /etc/scylla/scylla.yaml || echo \"workdir: /var/lib/scylla/scylla\" >> /etc/scylla/scylla.yaml\n", '')
-        script = script.replace('$(cat /proc/sys/fs/aio-max-nr)', '$AIO_MAX').replace('$(cat /proc/sys/fs/aio-nr)', '$AIO_NR')
+        script = script.replace('AIO_MAX=$(cat /proc/sys/fs/aio-max-nr)', 'AIO_MAX=$AIO_MAX_NODE')
+        script = script.replace('$(cat /proc/sys/fs/aio-nr)', '$AIO_NR')
         script = re.sub(r'until getent hosts .*\n', '', script)
         bash = shutil.which('bash')
         if not bash:
@@ -141,7 +142,7 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         # the whole environment: bash of Git for Windows does not start without it
         variables = {k: v for k, v in os.environ.items()
                      if k not in ('SCYLLA_SMP', 'SCYLLA_VCPU_BUDGET', 'BEXHOMA_WORKERS')}
-        variables.update({'AIO_MAX': '1048576', 'AIO_NR': '0', 'CPU_LIMIT': '16', 'MEMORY_LIMIT_MIB': '131072'})
+        variables.update({'AIO_MAX_NODE': '1048576', 'AIO_NR': '0', 'CPU_LIMIT': '16', 'MEMORY_LIMIT_MIB': '131072'})
         variables.update({k: str(v) for k, v in env.items()})
         result = subprocess.run([bash, '-c', script], env=variables, capture_output=True, text=True, timeout=30)
         values = dict(re.findall(r'(\w+)=(\S+)', result.stdout))
@@ -171,10 +172,15 @@ class ScyllaDBTemplateTest(unittest.TestCase):
 
     def test_networking_aio_follows_what_the_node_has_free(self):
         """fs.aio-max-nr is a setting of the node (never changed by bexhoma)."""
-        code, values, _ = self._run(self.nodes[0], AIO_MAX=65536, AIO_NR=0)
+        # at most half of the node: a second ScyllaDB fits next to it
+        code, values, _ = self._run(self.nodes[0], AIO_MAX_NODE=65536, AIO_NR=0)
         self.assertEqual(code, 0)
-        self.assertEqual(values['max_networking_io_control_blocks'], str(65536 * 9 // 10 // 16 - 1100))
-        code, _, stderr = self._run(self.nodes[0], AIO_MAX=65536, AIO_NR=60000)
+        self.assertEqual(values['max_networking_io_control_blocks'], str(32768 * 9 // 10 // 16 - 1100))
+        # fewer free than half
+        code, values, _ = self._run(self.nodes[0], AIO_MAX_NODE=65536, AIO_NR=40000)
+        self.assertEqual(code, 0)
+        self.assertEqual(values['max_networking_io_control_blocks'], str(25536 * 9 // 10 // 16 - 1100))
+        code, _, stderr = self._run(self.nodes[0], AIO_MAX_NODE=65536, AIO_NR=60000)
         self.assertNotEqual(code, 0)
         self.assertIn('AIO requests free', stderr)
 
