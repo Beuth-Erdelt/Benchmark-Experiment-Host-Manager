@@ -10,7 +10,9 @@ from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.cluster.queue import ClusterQueue
 from bexhoma.clusters import Kubernetes
-from bexhoma.experiments.base import BENCHMARK_START_TIMEOUT_MINUTES, ExperimentBase
+from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import BENCHMARK_START_TIMEOUT_MINUTES, MainLoop
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -25,6 +27,8 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
     def setUp(self) -> None:
         """Build an experiment with one configuration whose round was just submitted."""
         self.experiment = ExperimentBase.__new__(ExperimentBase)
+        self.experiment.results = ResultStore(self.experiment)
+        self.experiment.main_loop = MainLoop(self.experiment)
         self.experiment.code = "42"
         self.experiment.cluster = mock.Mock()
         self.experiment.cluster.appname = "bexhoma"
@@ -33,19 +37,19 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
             lambda pod: "Running" if pod == "pod-running" else "Pending")
         self.experiment.cluster.api.get_pod_containers.return_value = ["dbmsbenchmarker"]
         self.experiment._runtime_test_results = []
-        self.experiment._benchmark_rounds_starting = {"PostgreSQL-1": (ROUND_KEY, SUBMITTED_AT)}
+        self.experiment.main_loop._benchmark_rounds_starting = {"PostgreSQL-1": (ROUND_KEY, SUBMITTED_AT)}
         self.config = SimpleNamespace(configuration="PostgreSQL-1")
 
     def _skip(self, minutes_after_submission: float) -> bool:
         """Run the check the given number of minutes after submission."""
         now = SUBMITTED_AT + timedelta(minutes=minutes_after_submission)
-        return self.experiment._skip_benchmark_round_if_not_started(self.config, [JOB], now)
+        return self.experiment.main_loop._skip_benchmark_round_if_not_started(self.config, [JOB], now)
 
     def test_started_round_is_never_skipped_however_long_it_runs(self) -> None:
         """Once all pods are in, a long benchmark must not be cut short."""
         self.experiment.cluster.queue.get_pod_counter.return_value = 0
         self.assertFalse(self._skip(1))
-        self.assertNotIn("PostgreSQL-1", self.experiment._benchmark_rounds_starting)
+        self.assertNotIn("PostgreSQL-1", self.experiment.main_loop._benchmark_rounds_starting)
         # Hours later the round is no longer tracked, so nothing is checked.
         self.assertFalse(self._skip(600))
         self.experiment.cluster.queue.get_pod_counter.assert_called_once_with(ROUND_KEY)
@@ -85,7 +89,7 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
         passed, reason = self.experiment._runtime_test_results[0]
         self.assertFalse(passed)
         self.assertIn("1 pods still missing", reason)
-        self.assertNotIn("PostgreSQL-1", self.experiment._benchmark_rounds_starting)
+        self.assertNotIn("PostgreSQL-1", self.experiment.main_loop._benchmark_rounds_starting)
 
     def test_counter_reply_is_read_as_number_or_unknown(self) -> None:
         """A missing key or failed read must not look like a started round."""
@@ -102,7 +106,7 @@ class BenchmarkStartTimeoutTest(unittest.TestCase):
 
     def test_configuration_without_a_starting_round_is_not_checked(self) -> None:
         """Rounds submitted before tracking, or already started, cost no Redis read."""
-        self.experiment._benchmark_rounds_starting = {}
+        self.experiment.main_loop._benchmark_rounds_starting = {}
         self.assertFalse(self._skip(BENCHMARK_START_TIMEOUT_MINUTES + 60))
         self.experiment.cluster.queue.get_pod_counter.assert_not_called()
 

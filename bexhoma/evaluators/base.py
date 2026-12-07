@@ -17,6 +17,8 @@ import re
 import json
 import ast
 from datetime import datetime
+
+from ..literal_files import read_literal_file
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -107,7 +109,8 @@ class EvaluatorBase:
     :param name: Short identifier matching the ``"name"`` field of this
         benchmark's experiment dict entries; empty means unset.
     """
-    def __init__(self, code, path, include_loading=False, include_benchmarking=True, benchmark_run: int = 0, name: str = ''):
+    def __init__(self, code, path, include_loading=False, include_benchmarking=True, benchmark_run: int = 0,
+                 name: str = ''):
         """
         :param code: Experiment identifier — also the name of the result sub-folder.
         :param path: Root path that contains the result folders.
@@ -451,11 +454,13 @@ class EvaluatorBase:
         if self.include_benchmarking:
             self.transform_all_logs_benchmarking()
             # only sensible for logger classes:
-            self._collect_dfs(filename_result="bexhoma-benchmarker.all.df.pickle" , filename_source_start="bexhoma-benchmarker", filename_source_end=".log.df.pickle")
+            self._collect_dfs(filename_result="bexhoma-benchmarker.all.df.pickle",
+                              filename_source_start="bexhoma-benchmarker", filename_source_end=".log.df.pickle")
         if self.include_loading:
             self.transform_all_logs_loading()
             # only sensible for logger classes:
-            self._collect_dfs(filename_result="bexhoma-loading.all.df.pickle" , filename_source_start="bexhoma-loading", filename_source_end=".log.df.pickle")
+            self._collect_dfs(filename_result="bexhoma-loading.all.df.pickle",
+                              filename_source_start="bexhoma-loading", filename_source_end=".log.df.pickle")
     def get_df_benchmarking(self):
         """
         Returns the DataFrame containing all benchmarking-phase results.
@@ -608,7 +613,9 @@ class EvaluatorBase:
         :param result: Accumulator dict that maps connection IDs to metadata rows.
         :type result: dict
         """
-        num_loading_pods = len(c['hostsystem']['loading_timespans']['sensor']) if 'loading_timespans' in c['hostsystem'] and 'sensor' in c['hostsystem']['loading_timespans'] else 0
+        num_loading_pods = 0
+        if 'loading_timespans' in c['hostsystem'] and 'sensor' in c['hostsystem']['loading_timespans']:
+            num_loading_pods = len(c['hostsystem']['loading_timespans']['sensor'])
         # absent entirely for benchmark types with no loading phase at all (e.g.
         # Hardware) — run_pod() only sets connection_parameter['loading_parameters']
         # when cfg.loading_parameters is non-empty
@@ -703,8 +710,7 @@ class EvaluatorBase:
         :return: DataFrame of connection metadata, one row per pod/client.
         :rtype: pandas.DataFrame
         """
-        with open(self.path + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/connections.config")
         # Collect names already covered (both current name and orig_name for per-pod entries)
         covered_names = set()
         for conn in connections:

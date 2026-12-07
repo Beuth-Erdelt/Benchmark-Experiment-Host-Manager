@@ -17,6 +17,7 @@ import contextlib
 import glob
 import io
 import os
+import tempfile
 import types
 import unittest
 
@@ -209,6 +210,18 @@ class RepositoryScriptsTest(unittest.TestCase):
             with self.subTest(path=os.path.relpath(path, _REPO)):
                 self.assertNotIn('saved_settings', text)
                 self.assertNotIn('synchronous_commit = off', text)
+
+
+class ServerWideSettingsTest(unittest.TestCase):
+    """The ``-- server-wide:`` line of a durability script (#1059)."""
+
+    def test_a_value_may_hold_an_equals_sign(self):
+        from bexhoma.load_durability import server_wide_settings
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'durability-unsafe.sql'), 'w', encoding='utf-8') as file:
+                file.write('-- server-wide: fsync=off options=-c=x\nSELECT 1;\n')
+            self.assertEqual(server_wide_settings(['durability-unsafe.sql', 'absent.sql'], folder),
+                             {'fsync': 'off', 'options': '-c=x'})
 
 
 if __name__ == '__main__':

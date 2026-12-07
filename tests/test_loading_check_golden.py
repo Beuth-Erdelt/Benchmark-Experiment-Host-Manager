@@ -175,10 +175,10 @@ class RecordingCluster:
 
 
 def _config(cluster: RecordingCluster, **overrides) -> types.SimpleNamespace:
-    experiment = types.SimpleNamespace(cluster=cluster, code='42')
+    experiment = types.SimpleNamespace(cluster=cluster, code='42', results=types.SimpleNamespace())
     experiment.end_loading = lambda job: cluster._record('experiment.end_loading', job)
     experiment.get_job_timing_loading = lambda job: cluster.state.get('timing', ([], [], []))
-    experiment._record_runtime_failure = lambda reason: cluster._record('experiment._record_runtime_failure', reason)
+    experiment.results.record_runtime_failure = lambda reason: cluster._record('experiment.results.record_runtime_failure', reason)
     cfg = types.SimpleNamespace(
         experiment=experiment, appname='bexhoma', code='42', configuration='PostgreSQL-1',
         loading_deactivated=False, loading_active=False, loading_started=False, loading_finished=False,

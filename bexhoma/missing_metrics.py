@@ -9,7 +9,8 @@ and stores NaN for every step of the window (DBMSBenchmarker before 0.18.0
 stored a series of zeros, which then reads like a measured idle component).
 A failed request is logged as ``Caught an error fetching`` and writes no file
 (before 0.18.0: zeros). Only a metric marked ``sparse`` is 0 again, when
-:meth:`bexhoma.evaluators.logger.LogEvaluator.get_monitoring_metric` reads it. The logs of the fetching processes are in the result folder:
+:meth:`bexhoma.evaluators.logger.LogEvaluator.get_monitoring_metric` reads it. The logs of the fetching
+processes are in the result folder:
 
 * ``bexhoma-metrics-{connection}-{component_type}.log`` — output of
   ``metrics.py`` in the dashboard pod, written by
@@ -54,12 +55,12 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-import ast
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
+from .literal_files import read_literal_file
 from .monitoring_math import job_lifetime, min_measurable_window, read_connections, scoped_job_connections
 
 __all__ = [
@@ -242,12 +243,12 @@ def _sparse_titles(result_dir: Path) -> tuple[set[str], set[tuple[str, str]], di
     :rtype: tuple[set[str], set[tuple[str, str]], dict[str, str]]
     """
     try:
-        connections = ast.literal_eval((Path(result_dir) / "connections.config").read_text(encoding="utf-8"))
+        connections = read_literal_file(Path(result_dir) / "connections.config")
     except (OSError, SyntaxError, ValueError):
         return set(), set(), {}
-    titles = set()
-    pairs = set()
-    activity = {}
+    titles: set = set()
+    pairs: set = set()
+    activity: dict = {}
     # The map is by title, not per connection and metric set: a reference that is
     # inactive or absent in any of them would excuse a gap without evidence there.
     unreferenced = set()
@@ -304,7 +305,7 @@ def collect_missing_metrics(
     files = sorted({path for pattern in _LOG_PATTERNS for path in Path(result_dir).glob(pattern)})
     optional = set(optional_components)
     sparse, sparse_components, activity = _sparse_titles(result_dir)
-    missing: dict[tuple[str, str, str], MissingMetric] = {}
+    missing: dict[tuple[str, str, str, str], MissingMetric] = {}
     scoped_by_component: dict[str, set] = {}
     connections = read_connections(result_dir)
 
@@ -323,7 +324,6 @@ def collect_missing_metrics(
         except OSError:
             continue
         window = _WINDOW.search(text) if _FETCH_LOG.match(path.name) else None
-        too_short = (scrape_interval is not None and window is not None)
         for entry in parse_missing_metrics(text, path.name):
             # gaps of optional components (pre-existing data) are decided below, once all gaps are known
             if entry.failed:
@@ -331,7 +331,7 @@ def collect_missing_metrics(
                 pass
             elif entry.title in sparse or (entry.title, entry.component) in sparse_components:
                 entry = replace(entry, expected=EXPECTED_SPARSE)
-            elif too_short:
+            elif scrape_interval is not None and window is not None:
                 seconds = int(window.group("seconds"))
                 lifetime = job_lifetime(connections, entry.connection, entry.component)
                 threshold = min_measurable_window(

@@ -594,7 +594,7 @@ class MetricsCollector:
             dict(row, connection=target, source='copy')
             for row in (expected_metrics.read(cfg.path) or [])
             if row['connection'] == source and row['component_type'] in component_types])
-        script = cfg.experiment.ensure_copy_metrics_script()
+        script = cfg.experiment.results.ensure_copy_metrics_script()
         cmd = 'sh /results/{code}/{script} /results/{code} {source} {target} {types}'.format(
             code=cfg.code, script=script, source=source, target=target, types=' '.join(component_types))
         _, stdout, stderr = cfg.experiment.cluster.exec.execute_command_in_pod(
@@ -604,5 +604,6 @@ class MetricsCollector:
         for component_type in component_types:
             log_source = os.path.join(cfg.path, missing_metrics.fetch_log_name(source, component_type))
             if os.path.isfile(log_source):
-                shutil.copyfile(log_source, os.path.join(cfg.path, missing_metrics.fetch_log_name(target, component_type)))
+                shutil.copyfile(log_source,
+                                os.path.join(cfg.path, missing_metrics.fetch_log_name(target, component_type)))
         print("{:30s}: reused loading metrics of {} ({})".format(target, source, ', '.join(component_types)))

@@ -12,9 +12,11 @@ from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.loading import LoadingCoordinator, loading_script_errors
-from bexhoma.experiments.base import LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES, ExperimentBase
+from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import LOADING_UNSCHEDULABLE_TIMEOUT_MINUTES, MainLoop
 from bexhoma.loading_checks import (check_loader_pods, parse_ingest_markers,
                                     parse_job_failed_pods, parse_pod_description)
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -108,6 +110,8 @@ class FolderTest(unittest.TestCase):
 
 def experiment(folder: str = '') -> ExperimentBase:
     e = ExperimentBase.__new__(ExperimentBase)
+    e.results = ResultStore(e)
+    e.main_loop = MainLoop(e)
     e.path, e.appname, e.code = folder, 'bexhoma', '42'
     e._test_results = []
     return e
@@ -148,7 +152,7 @@ class SummaryTest(unittest.TestCase):
         e = experiment()
         config = SimpleNamespace(configuration='DBMS-1', loading_failed_fatal='index scripts could not be uploaded: x',
                                  loading_started=True, loading_finished=True)
-        self.assertIn('index scripts could not be uploaded', e._loading_abort_reason(config, None))
+        self.assertIn('index scripts could not be uploaded', e.main_loop._loading_abort_reason(config, None))
 
 
 class ScriptFailedTest(unittest.TestCase):
@@ -350,12 +354,12 @@ class RefusedSutTest(unittest.TestCase):
         cfg.loader = LoadingCoordinator(cfg)
         cfg.lifecycle.start_sut.side_effect = ValueError(
             'DBMS-1: existing storage pvc holds an unfinished load (loaded=False); remove it (-rsr)')
-        self.assertFalse(e._start_sut_or_abort(cfg))
+        self.assertFalse(e.main_loop._start_sut_or_abort(cfg))
         e.remove_experiment.assert_called_once()
         self.assertEqual(e._runtime_test_results, [(False, 'Loading of DBMS-1 failed: existing storage pvc holds '
                                                            'an unfinished load (loaded=False); remove it (-rsr)')])
         cfg.lifecycle.start_sut.side_effect = None
-        self.assertTrue(e._start_sut_or_abort(cfg))
+        self.assertTrue(e.main_loop._start_sut_or_abort(cfg))
 
 
 class LoadDurabilityTest(unittest.TestCase):
@@ -404,7 +408,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cluster.api.get_pod_restart_counts.return_value = {}
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1', load_durability='unsafe',
-            experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
+            experiment=SimpleNamespace(code='42', cluster=cluster, results=SimpleNamespace()), logger=mock.Mock(),
             loading_started=False, loading_finished=False, loading_active=True,
             loading_failed=[], loading_failed_fatal='',
             apply_load_durability=mock.Mock(),
@@ -417,7 +421,7 @@ class LoadDurabilityTest(unittest.TestCase):
         self.assertIn('fsync=on', cfg.loading_failed_fatal)
         self.assertTrue(cfg.loading_finished)
         # the experiment loop aborts in its next pass
-        self.assertIn('fsync=on', experiment()._loading_abort_reason(cfg, None))
+        self.assertIn('fsync=on', experiment().main_loop._loading_abort_reason(cfg, None))
 
     def _coordinator(self, uid_now: str, uid_first: str):
         cluster = mock.Mock()
@@ -427,7 +431,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cluster.api.get_pod_uid.return_value = uid_now
         cfg = SimpleNamespace(
             appname='bexhoma', configuration='DBMS-1',
-            experiment=SimpleNamespace(code='42', cluster=cluster), logger=mock.Mock(),
+            experiment=SimpleNamespace(code='42', cluster=cluster, results=SimpleNamespace()), logger=mock.Mock(),
             loading_started=False, loading_finished=False, loading_active=True,
             loading_failed=[], loading_failed_fatal='', sut_pod_uid_at_loading_start=uid_first,
             apply_load_durability=mock.Mock(), load_durability_conflicts=mock.Mock(return_value=[]))
@@ -447,7 +451,7 @@ class LoadDurabilityTest(unittest.TestCase):
         coordinator.load_data.assert_not_called()
         self.assertIn('replaced during loading (UID uid-old -> uid-new)', cfg.loading_failed_fatal)
         self.assertEqual(cfg.sut_pod_uid_at_loading_start, 'uid-old')
-        self.assertIn('replaced', experiment()._loading_abort_reason(cfg, None))
+        self.assertIn('replaced', experiment().main_loop._loading_abort_reason(cfg, None))
 
     def test_replaced_sut_pod_during_benchmarking(self) -> None:
         """The labels of the new pod are gone during benchmarking as well; the message names the phase."""
@@ -467,7 +471,7 @@ class LoadDurabilityTest(unittest.TestCase):
         cfg.code, cfg.num_experiment_to_apply_done = '42', 0
         cfg.experiment.cluster.api.get_pod_restart_counts.return_value = {'dbms': 0, 'monitor': 0}
         with tempfile.TemporaryDirectory() as folder:
-            cfg.experiment.result_filename_local = lambda name: os.path.join(folder, name)
+            cfg.experiment.results.result_filename_local = lambda name: os.path.join(folder, name)
             with contextlib_quiet():
                 self.assertFalse(coordinator.start_exec())
             with open(os.path.join(folder, 'bexhoma-sut-dbms-1-42-1-restarts.json')) as handle:
@@ -516,7 +520,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.cluster.api.get_pod_unschedulable.return_value = (since, message)
         cfg = SimpleNamespace(configuration='DBMS-1', appname='bexhoma', code='42', loading_failed_fatal='',
                               loading_started=True, loading_finished=False, loading_started_at=None)
-        reason = e._loading_abort_reason(cfg, self.NOW)
+        reason = e.main_loop._loading_abort_reason(cfg, self.NOW)
         if minutes_unschedulable is not None:
             e.cluster.api.get_pods.assert_called_once_with(app='bexhoma', component='loading', experiment='42',
                                                        configuration='DBMS-1', status='Pending')
@@ -543,7 +547,7 @@ class UnschedulableLoaderTest(unittest.TestCase):
         e.cluster.api.get_pod_unschedulable.return_value = None
         cfg = SimpleNamespace(configuration='DBMS-1', appname='bexhoma', code='42', loading_failed_fatal='',
                               loading_started=True, loading_finished=False, loading_started_at=None)
-        self.assertIsNone(e._loading_abort_reason(cfg, self.NOW))
+        self.assertIsNone(e.main_loop._loading_abort_reason(cfg, self.NOW))
 
     def test_cluster_reads_the_pod_scheduled_condition(self) -> None:
         from bexhoma.clusters import Kubernetes

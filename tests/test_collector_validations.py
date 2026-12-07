@@ -55,6 +55,7 @@ def test_every_zip_belongs_to_a_log():
         "- left over from an earlier test-docs-collector run, delete them")
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("name", sorted(LOGS))
 def test_validator(name):
     script = os.path.join(_SCRIPTS, f"validate_collector_{name}.py")

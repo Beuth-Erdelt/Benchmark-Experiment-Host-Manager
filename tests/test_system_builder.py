@@ -148,6 +148,10 @@ class LoadingVariantsTest(unittest.TestCase):
             layouts = list(builder.loading_layouts(dockers, 'tpch', args, [1], [4, 8], [8]))
         self.assertEqual(len(layouts), 2)
         printed.assert_called_once_with('A                             : the loader does not use loading threads, ignoring -nlt 8')
+        with mock.patch('builtins.print') as printed, \
+                mock.patch.object(builder, 'selected_dockers', return_value=['A']):
+            list(builder.loading_layouts(dockers, 'tpch', args, [1], [4], [8]))
+        printed.assert_called_once_with('A                             : the loader does not use loading threads, ignoring -nlt 8')
 
 
 class TenantTest(unittest.TestCase):
@@ -411,6 +415,33 @@ class LoadingTemplateInTheScriptsTest(unittest.TestCase):
                 import importlib
                 source = open(importlib.import_module(f'bexhoma.benchmarks.{module}.experiment').__file__, encoding='utf-8').read()
                 self.assertNotIn('jobtemplate-loading-' + module + '-PostgreSQL.yml', source)
+
+
+class BuildConfigurationDefaultsTest(unittest.TestCase):
+    """What build_configuration() does when the command line lacks an option (#1059)."""
+
+    def build(self, docker_entry: dict, entry: dict, **args):
+        dockers = {'A': {'storage_prefix': 'a', **docker_entry, 'benchmarks': {'x': entry}}}
+        experiment = types.SimpleNamespace(cluster=types.SimpleNamespace(dockers=dockers))
+        config = mock.MagicMock()
+        with mock.patch.object(builder.configurations, 'default', return_value=config) as default, \
+                mock.patch.object(builder, 'set_loading_template'):
+            builder.build_configuration(experiment, 'A', 'x', types.SimpleNamespace(num_worker=3, **args))
+        return default.call_args.kwargs, config
+
+    def test_workers_only_for_a_dbms_that_takes_them(self) -> None:
+        self.assertNotIn('worker', self.build({}, {})[0])
+        self.assertEqual(self.build({'workers': True}, {})[0]['worker'], 3)
+
+    def test_options_missing_on_the_command_line_are_off(self) -> None:
+        _, config = self.build({}, {'option_parameters': {'X_ON': 'xon'},
+                                    'option_experiment': {'xon': {'script': 's'}}})
+        config.set_sut_parameters.assert_called_once_with(X_ON='false')
+        config.set_experiment.assert_not_called()
+        self.assertIsNot(config.loading_deactivated, True)
+
+    def test_tenancy_without_options(self) -> None:
+        self.assertEqual(builder._tenancy(types.SimpleNamespace()), (0, ''))
 
 
 if __name__ == '__main__':

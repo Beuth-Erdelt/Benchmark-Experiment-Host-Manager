@@ -743,7 +743,7 @@ class LoadingCoordinator:
                 conflicts = cfg.load_durability_conflicts()
                 if conflicts:
                     # nothing loaded yet: the experiment aborts with diagnostics
-                    # (ExperimentBase._loading_abort_reason), no load time is spent
+                    # (MainLoop._loading_abort_reason), no load time is spent
                     reason = "-xld {} cannot take effect: {}".format(cfg.load_durability, "; ".join(conflicts))
                     print(f"{cfg.configuration:30s}: {reason}")
                     self.fail_loading_fatally(reason)
@@ -1168,7 +1168,7 @@ class LoadingCoordinator:
         }
         if not timing_total:
             print(f"{cfg.configuration:30s}: no timing data found for job {job}")
-            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
+            cfg.experiment.results.record_runtime_failure(f"Start and end times of job {job}")
         if len(timing_datagenerator) > 0:
             cluster.logger.debug(
                 f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
@@ -1230,7 +1230,7 @@ class LoadingCoordinator:
                 script_type='index')
         except RuntimeError as exc:
             # no 'index' label will come: the experiment aborts
-            # with diagnostics (see ExperimentBase._loading_abort_reason)
+            # with diagnostics (see MainLoop._loading_abort_reason)
             reason = f"index scripts could not be uploaded: {exc}"
             print(f"{cfg.configuration:30s}: {reason}")
             cfg.loading_failed.append(reason)
@@ -1353,7 +1353,7 @@ class LoadingCoordinator:
             per_container = cfg.experiment.cluster.api.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-            filename = cfg.experiment.result_filename_local(
+            filename = cfg.experiment.results.result_filename_local(
                 f"bexhoma-sut-{cfg.configuration}-{cfg.code}-{experiment_run}-restarts.json".lower())
             snapshot = {}
             if os.path.isfile(filename):
@@ -1371,7 +1371,7 @@ class LoadingCoordinator:
         Loading counts as started and finished (nothing waits for a label that
         will not come, no loading job is created), and the reason is recorded as
         fatal: the experiment loop aborts with diagnostics in its next pass
-        (:meth:`ExperimentBase._loading_abort_reason`), instead of benchmarking
+        (:meth:`MainLoop._loading_abort_reason`), instead of benchmarking
         an unloaded SUT.
 
         :param reason: Why loading cannot run.

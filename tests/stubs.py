@@ -19,11 +19,14 @@ from __future__ import annotations
 import copy
 import os
 import types
+from unittest import mock
 
+from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
+from bexhoma.cluster.exec import ClusterExec
 from bexhoma.system_descriptors import load_dockers
 
-__all__ = ["StubCluster"]
+__all__ = ["StubCluster", "bare_cluster"]
 
 _MAIN_CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'k8s-cluster.config')
 
@@ -105,3 +108,16 @@ class StubCluster:
         """Mirror ``Kubernetes.get_available_storage_types`` without cluster-context storage classes."""
         return [None, '', 'ramdisk'] + list(self.storage_classes)
 
+
+def bare_cluster():
+    """A :class:`~bexhoma.clusters.Kubernetes` without config or connection, with real ``exec`` and ``api`` parts."""
+    from bexhoma.clusters import Kubernetes
+    cluster = Kubernetes.__new__(Kubernetes)
+    cluster.exec = ClusterExec(cluster)
+    cluster.api = ClusterApi(cluster)
+    cluster.context = 'test'
+    cluster.namespace = 'benchmarks'
+    cluster.appname = 'bexhoma'
+    cluster.logger = mock.Mock()
+    cluster.wait = mock.Mock()
+    return cluster

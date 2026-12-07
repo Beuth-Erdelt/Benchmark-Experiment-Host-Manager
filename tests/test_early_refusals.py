@@ -55,24 +55,21 @@ class DbmsChoicesTest(unittest.TestCase):
 
 
 class RefusedBeforeTheClusterTest(unittest.TestCase):
-    """0.2: each refusal is exit code 2 with the reason, and no cluster object was made."""
+    """0.2: each refusal is exit code 2 with the reason, and no cluster object was made.
+
+    The refusals of TPC-H are tested where their option is: tenancy in tests/test_tenancy.py
+    (``test_other_dbms_are_refused_by_tpch``), ``-xdim distributed`` in tests/test_tpch_dimensions.py
+    (``test_citus_distributed_refused``).
+    """
 
     def assert_refused(self, script: str, argv: list, reason: str) -> None:
         code, _, stderr = _run_main(script, 'run', *argv)
         self.assertEqual(code, 2, stderr)
         self.assertIn(reason, stderr)
 
-    def test_tenancy_by_database_for_mysql_in_tpch(self) -> None:
-        self.assert_refused('tpch.py', ['-dbms', 'MySQL', '-mtn', '2', '-mtb', 'database'],
-                            'MySQL does not support this tenancy in tpch')
-
     def test_tenancy_by_schema_for_mysql_in_benchbase(self) -> None:
         self.assert_refused('benchbase.py', ['-dbms', 'MySQL', '-mtn', '2', '-mtb', 'schema'],
                             'MySQL does not support this tenancy in benchbase')
-
-    def test_distributed_dimensions_for_citus(self) -> None:
-        self.assert_refused('tpch.py', ['-dbms', 'Citus', '-xdim', 'distributed'],
-                            '-xdim distributed is not supported for Citus')
 
     def test_refresh_stream_is_not_refused_for_dbms_with_different_refresh_jobs(self) -> None:
         """Each DBMS runs its own refresh job: the selection passes to run(), here the patched cluster.

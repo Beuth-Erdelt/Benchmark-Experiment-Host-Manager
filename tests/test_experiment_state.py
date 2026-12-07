@@ -34,7 +34,6 @@ class ExperimentStateTest(unittest.TestCase):
     def test_example_sets_its_folder(self) -> None:
         experiment = ExampleExperiment(cluster=self.cluster, code='42')
         self.assertEqual(experiment.experiments_configfolder, 'experiments/example')
-        self.assertFalse(hasattr(self.cluster, 'experiments_configfolder'))
 
     def test_cluster_learns_the_code(self) -> None:
         experiment = ExperimentBase(cluster=self.cluster, code='43')

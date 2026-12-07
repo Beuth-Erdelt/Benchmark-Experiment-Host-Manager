@@ -15,8 +15,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install ruff==0.17.6
+      - run: pip install ruff==0.17.6 mypy==2.4.1
       - run: ruff check --output-format=github bexhoma agent experiment.py
+      # Type checks of the modules listed in [tool.mypy] files of pyproject.toml (#1057)
+      - run: mypy
 
   # Every Python from the oldest that pyproject.toml allows (requires-python) to
   # the newest; 3.12 is the one of the images and the cluster runner, and coverage

@@ -38,11 +38,12 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-import ast
 from pathlib import Path
 from typing import Iterable, Optional
 
 import pandas as pd
+
+from .literal_files import read_literal_file
 
 __all__ = [
     "JOB_COMPONENTS", "JOB_QUERY_SETS", "JOB_TIMESPANS", "DEFAULT_SCRAPE_INTERVAL_SECONDS", "SCRAPE_JITTER",
@@ -126,6 +127,8 @@ def job_lifetime(connections: list, connection: str, component: str) -> Optional
         return None
     by_name = {c.get('name'): c for c in connections}
     found = by_name.get(connection) or by_name.get(connection.rsplit('-', 1)[0])
+    if found is None:
+        return None
     try:
         spans = found['hostsystem'][keys[0]][keys[1]]
         return int(max(end for _, end in spans) - min(start for start, _ in spans))
@@ -187,7 +190,7 @@ def counter_total(df: pd.DataFrame, component: str, scoped: Iterable[str] = ()) 
 def _connection_dicts(path: Path) -> list:
     """The connection dicts in one ``*.config`` file; empty for other files."""
     try:
-        content = ast.literal_eval(path.read_text(encoding='utf-8'))
+        content = read_literal_file(path)
     except (OSError, SyntaxError, ValueError, TypeError, MemoryError, RecursionError):
         return []
     if not isinstance(content, list):

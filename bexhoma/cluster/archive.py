@@ -53,8 +53,8 @@ class ClusterArchive:
 
     def __init__(self, cluster: Kubernetes) -> None:
         self._cluster = cluster
-        self.code = None                                                # experiment whose files are archived, see set_code()
-        self.logs_not_stored: list[str] = []                            # logs that could not be read; failed tests of the experiment
+        self.code = None                            # experiment whose files are archived, see set_code()
+        self.logs_not_stored: list[str] = []        # logs that could not be read; failed tests of the experiment
 
     def set_code(self, code) -> None:
         """
@@ -235,7 +235,7 @@ class ClusterArchive:
                     attempt += 1
             # An empty log can be right (a container that prints nothing); only a log
             # that could not be read at all is a gap. The experiment records these as
-            # failed tests (ExperimentBase._record_runtime_gaps).
+            # failed tests (ResultStore.record_runtime_gaps).
             if stdout is None:
                 print(f"{'Bexhoma':30s}: gave up storing log {filename_log}")
                 self.logs_not_stored.append(os.path.basename(filename_log))
