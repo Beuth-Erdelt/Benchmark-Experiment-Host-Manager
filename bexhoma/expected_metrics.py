@@ -328,7 +328,7 @@ def write_check(path, result: CheckResult) -> None:
                                      metric="", source="", status=STATUS_NOT_FETCHED))
 
 
-def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, list[str]]]:
+def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, str]]:
     """Misses grouped per (connection, component type), largest first.
 
     A failed fetch loses all metrics of its component at once, so one line per

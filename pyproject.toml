@@ -101,6 +101,28 @@ select = [
 [tool.ruff.lint.mccabe]
 max-complexity = 25
 
+# Type checks (#1057), module by module: a module joins `files` once mypy passes on it,
+# and stays clean from then on (lint job of .github/workflows/tests.yml).
+[tool.mypy]
+python_version = "3.10"
+files = [
+    "bexhoma/cli_args.py",
+    "bexhoma/cluster_calls.py",
+    "bexhoma/expected_metrics.py",
+    "bexhoma/load_durability.py",
+    "bexhoma/metric_fetching.py",
+    "bexhoma/missing_metrics.py",
+    "bexhoma/monitoring_math.py",
+    "bexhoma/spec_argv.py",
+    "bexhoma/system_descriptors.py",
+    "bexhoma/benchmarks/registry.py",
+    "bexhoma/experiments/system_builder.py",
+]
+# Imported modules that are not in `files` yet are not reported.
+follow_imports = "silent"
+ignore_missing_imports = true
+check_untyped_defs = true
+
 # ---- Dynamic metadata sources ----
 [tool.setuptools.dynamic]
 version = { attr = "bexhoma.__version__.__version__" }

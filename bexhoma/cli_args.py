@@ -439,7 +439,7 @@ QUERY_CLIENT_SPLIT_UNUSED = {
 }
 
 
-def make_base_parser(unused: dict = None):
+def make_base_parser(unused: dict | None = None):
     """
     Returns an :class:`~argparse.ArgumentParser` (with ``add_help=False``) pre-loaded
     with all arguments common to the bexhoma benchmark entry-point scripts.

@@ -245,9 +245,9 @@ def _sparse_titles(result_dir: Path) -> tuple[set[str], set[tuple[str, str]], di
         connections = ast.literal_eval((Path(result_dir) / "connections.config").read_text(encoding="utf-8"))
     except (OSError, SyntaxError, ValueError):
         return set(), set(), {}
-    titles = set()
-    pairs = set()
-    activity = {}
+    titles: set = set()
+    pairs: set = set()
+    activity: dict = {}
     # The map is by title, not per connection and metric set: a reference that is
     # inactive or absent in any of them would excuse a gap without evidence there.
     unreferenced = set()
@@ -304,7 +304,7 @@ def collect_missing_metrics(
     files = sorted({path for pattern in _LOG_PATTERNS for path in Path(result_dir).glob(pattern)})
     optional = set(optional_components)
     sparse, sparse_components, activity = _sparse_titles(result_dir)
-    missing: dict[tuple[str, str, str], MissingMetric] = {}
+    missing: dict[tuple[str, str, str, str], MissingMetric] = {}
     scoped_by_component: dict[str, set] = {}
     connections = read_connections(result_dir)
 
@@ -323,7 +323,6 @@ def collect_missing_metrics(
         except OSError:
             continue
         window = _WINDOW.search(text) if _FETCH_LOG.match(path.name) else None
-        too_short = (scrape_interval is not None and window is not None)
         for entry in parse_missing_metrics(text, path.name):
             # gaps of optional components (pre-existing data) are decided below, once all gaps are known
             if entry.failed:
@@ -331,7 +330,7 @@ def collect_missing_metrics(
                 pass
             elif entry.title in sparse or (entry.title, entry.component) in sparse_components:
                 entry = replace(entry, expected=EXPECTED_SPARSE)
-            elif too_short:
+            elif scrape_interval is not None and window is not None:
                 seconds = int(window.group("seconds"))
                 lifetime = job_lifetime(connections, entry.connection, entry.component)
                 threshold = min_measurable_window(

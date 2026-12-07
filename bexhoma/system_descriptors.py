@@ -480,7 +480,7 @@ def validate_descriptors(dockers: dict, benchmarks: set, template_folder: str = 
                 continue
             problems += _entry_problems(where, entry, template_folder)
     for field in ('alias', 'docker_alias'):
-        owners = {}
+        owners: dict = {}
         for name, docker in dockers.items():
             value = (docker.get('template') or {}).get(field)
             if value:
@@ -559,7 +559,7 @@ def _key_problems(where: str, entry: dict) -> list:
             problems.append(f"{where}.{key}: must be {ENTRY_KEYS[key].__name__}, got {value!r}")
         elif ENTRY_KEYS[key] is str and not value:
             problems.append(f"{where}.{key}: must not be empty (leave the key out)")
-        elif key == 'sut_attributes':
+        elif key == 'sut_attributes' and isinstance(value, dict):
             problems += _sut_attribute_problems(f"{where}.sut_attributes", value)
     return problems
 

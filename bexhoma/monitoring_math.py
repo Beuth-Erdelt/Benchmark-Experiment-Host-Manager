@@ -126,6 +126,8 @@ def job_lifetime(connections: list, connection: str, component: str) -> Optional
         return None
     by_name = {c.get('name'): c for c in connections}
     found = by_name.get(connection) or by_name.get(connection.rsplit('-', 1)[0])
+    if found is None:
+        return None
     try:
         spans = found['hostsystem'][keys[0]][keys[1]]
         return int(max(end for _, end in spans) - min(start for start, _ in spans))

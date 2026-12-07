@@ -46,7 +46,7 @@ def context_of(args) -> dict:
     return context
 
 
-def _context(args, context: dict = None) -> dict:
+def _context(args, context: dict | None = None) -> dict:
     """The command line (:func:`context_of`) with the values a benchmark adds (they win)."""
     return {**context_of(args), **(context or {})}
 
@@ -139,7 +139,7 @@ def selected_dockers(dockers: dict, benchmark: str, dbms: list, args=None) -> li
     return selected
 
 
-def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict = None) -> dict:
+def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict | None = None) -> dict:
     """The entry of the DBMS for the benchmark with the ``variants`` applied that the command line selects.
 
     :param context: Values the benchmark adds to the command line.
@@ -150,7 +150,7 @@ def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict = N
     return descriptors.effective_entry(descriptors.benchmark_entry(dockers, docker, benchmark), _context(args, context))
 
 
-def entry_parameters(dockers: dict, docker: str, benchmark: str, key: str, args, context: dict = None) -> dict:
+def entry_parameters(dockers: dict, docker: str, benchmark: str, key: str, args, context: dict | None = None) -> dict:
     """A parameter dict of the DBMS's entry for the benchmark, expanded with the command line.
 
     :param key: ``loading_parameters``, ``benchmarking_parameters``, ``sut_parameters`` or ``eval_parameters``.
@@ -272,7 +272,7 @@ def limit_loading_pods(entry: dict, docker: str, total: int, parallel: int) -> t
     return min(total, limit), min(parallel, limit)
 
 
-def loading_variants(entry: dict, threads: list, docker: str = None) -> list:
+def loading_variants(entry: dict, threads: list, docker: str | None = None) -> list:
     """The loading parameters of the configurations to build for a DBMS: one set, or one per ``-nlt`` value.
 
     A DBMS whose entry declares ``per_loading_threads`` gets a configuration per thread count
@@ -328,8 +328,9 @@ def loading_layouts(dockers: dict, benchmark: str, args, splits: list, pods: lis
 
 
 def build_configuration(experiment, docker: str, benchmark: str, args,
-                        reset_name: str = None, loading_parameters: dict = None,
-                        storage_configuration: str = None, context: dict = None, pooling: dict = None):
+                        reset_name: str | None = None, loading_parameters: dict | None = None,
+                        storage_configuration: str | None = None, context: dict | None = None,
+                        pooling: dict | None = None):
     """Create and set up the configuration of ``docker`` for ``benchmark``.
 
     Takes script folder, reset scripts, storage, SUT/loading/evaluation parameters,

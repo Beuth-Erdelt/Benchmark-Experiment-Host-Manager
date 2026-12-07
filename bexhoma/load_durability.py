@@ -63,7 +63,7 @@ def expand_durability_placeholders(scripts: list, level: str, folder: str) -> li
     :return: The list with every placeholder replaced (possibly by nothing).
     :rtype: list
     """
-    expanded = []
+    expanded: list = []
     for script in scripts:
         if script in PLACEHOLDERS:
             expanded.extend(s for s in PLACEHOLDERS[script][level]

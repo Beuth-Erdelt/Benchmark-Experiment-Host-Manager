@@ -52,9 +52,12 @@ While the major version is 0, a minor release may contain incompatible changes; 
 Bexhoma follows [PEP 8](https://peps.python.org/pep-0008/) and [PEP 257](https://peps.python.org/pep-0257/). These rules apply to the Python code you write or change. [Ruff](https://docs.astral.sh/ruff/) checks part of them in CI (rules and version in `pyproject.toml` and `.github/workflows/tests.yml`); run it before a pull request:
 
 ```bash
-pip install ruff==0.17.6
+pip install ruff==0.17.6 mypy==2.4.1
 ruff check bexhoma agent experiment.py
+mypy
 ```
+
+[mypy](https://mypy.readthedocs.io/) checks the type annotations of the modules listed in `[tool.mypy] files` of `pyproject.toml`. Add a module to the list once `mypy` passes on it; a module in the list must stay clean.
 
 Existing findings carry a `# noqa: <rule>` comment so that only new code fails; do not add such comments to new code, fix it instead. A function may have a cyclomatic complexity of at most 25 (rule `C901`); split a longer one into helpers. Line length (120) is not checked yet. Older code does not follow all of the rules (line length, f-strings, `__all__`, type annotations); do not reformat code you do not otherwise touch, and put clean-ups in their own pull request. When cleaning up existing code: do not change logic or public names (classes, public methods, public attributes), verify that all references (imports, call sites, attribute accesses) still resolve correctly after the change, and check how similar things are already done elsewhere in the codebase before introducing a new pattern.
 
@@ -161,7 +164,7 @@ Every pull request runs two workflows; neither needs a Kubernetes cluster.
 - `tests.yml`: ruff (see Code style), and the unit tests in `tests/` on Python 3.10 (the oldest that `pyproject.toml` allows) to 3.14, one job per version (the classifiers in `pyproject.toml` list the same versions), `python -m pytest tests` (one file: `python -m pytest tests/test_cli.py`). They build experiments against a stub cluster (`tests/stubs.py`) and include the collector validations on the archived results in `tests/validations/` (`scripts/validate_collector_*.py --zips`, see [scripts/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/scripts/README.md)). The workflow also measures the test coverage of `bexhoma` and `agent`, which must not fall below the floor in `pyproject.toml` (`python -m coverage run -m pytest tests`, then `python -m coverage combine` and `python -m coverage report`), on 3.12. A pull request into `dev` must also cover at least 80% of the lines it adds or changes (`diff-cover coverage.xml --compare-branch=origin/dev --fail-under=80`); the result is in the job summary, and below 80% the build fails.
 - `demo-runs.yml`: `logs_tests/SUMMARY.md` and the badge file match the committed logs. After committing logs, run `python scripts/demo-runs.py` and commit both files.
 
-A pull request into `dev` can only be merged when the checks `lint`, `pytest (3.10)`, `pytest (3.12)` (with the coverage floor and the diff coverage) and `summary` have passed; they are required in the branch protection of `dev`. Run `ruff check bexhoma agent experiment.py` with the version pinned in `tests.yml` before pushing: a failed `lint` blocks the merge like a failed test.
+A pull request into `dev` can only be merged when the checks `lint`, `pytest (3.10)`, `pytest (3.12)` (with the coverage floor and the diff coverage) and `summary` have passed; they are required in the branch protection of `dev`. Run `ruff check bexhoma agent experiment.py` and `mypy` with the versions pinned in `tests.yml` before pushing: a failed `lint` blocks the merge like a failed test.
 
 A pull request into `master` also runs the job `release-gate` of `tests.yml`. It shows whether the merge would qualify for a release, see the [release checklist](#release-checklist), and never blocks the merge.
 

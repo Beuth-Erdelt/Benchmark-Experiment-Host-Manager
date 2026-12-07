@@ -431,7 +431,7 @@ class SutConfiguration:
         }
         self.experiment_dict['benchmarker'][-1].append(entry)
 
-    def set_benchmark_resetscript(self, scripts: list, name: str = None) -> None:
+    def set_benchmark_resetscript(self, scripts: list, name: str | None = None) -> None:
         """Attach a reset-script list to entries of the benchmarker round template.
 
         Sets ``resetscript`` on entries of ``experiment_dict["benchmarker"][0]``,
