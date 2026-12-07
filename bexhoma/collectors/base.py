@@ -17,6 +17,7 @@ import ast
 
 
 from bexhoma import evaluators
+from bexhoma.literal_files import read_literal_file
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 
 __all__ = ["CollectorBase", "get_non_constant", "metric_is_active"]
@@ -409,8 +410,7 @@ class CollectorBase:
         """
         if evaluation is None:
             evaluation = self.get_evaluator()
-        with open(self.path + "/" + evaluation.code + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/" + evaluation.code + "/connections.config")
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
         metrics_dict = dict()
         for conn in connections_sorted:

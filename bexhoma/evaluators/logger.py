@@ -15,8 +15,8 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 import pickle
-import ast
 from dbmsbenchmarker import monitor
+from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
 from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
 pd.set_option("display.max_rows", None)
@@ -604,8 +604,7 @@ class LogEvaluator(EvaluatorBase):
         :return: List of connection configuration dicts.
         :rtype: list[dict]
         """
-        with open(self.path + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/connections.config")
         return sorted(connections, key=lambda conn: conn['name'])
 
     #: Each benchmarker pod writes one result of its own (``log_to_df``), named

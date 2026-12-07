@@ -54,12 +54,12 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-import ast
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
+from .literal_files import read_literal_file
 from .monitoring_math import job_lifetime, min_measurable_window, read_connections, scoped_job_connections
 
 __all__ = [
@@ -242,7 +242,7 @@ def _sparse_titles(result_dir: Path) -> tuple[set[str], set[tuple[str, str]], di
     :rtype: tuple[set[str], set[tuple[str, str]], dict[str, str]]
     """
     try:
-        connections = ast.literal_eval((Path(result_dir) / "connections.config").read_text(encoding="utf-8"))
+        connections = read_literal_file(Path(result_dir) / "connections.config")
     except (OSError, SyntaxError, ValueError):
         return set(), set(), {}
     titles: set = set()

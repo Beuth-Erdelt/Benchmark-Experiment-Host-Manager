@@ -17,6 +17,8 @@ import re
 import json
 import ast
 from datetime import datetime
+
+from ..literal_files import read_literal_file
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -703,8 +705,7 @@ class EvaluatorBase:
         :return: DataFrame of connection metadata, one row per pod/client.
         :rtype: pandas.DataFrame
         """
-        with open(self.path + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/connections.config")
         # Collect names already covered (both current name and orig_name for per-pod entries)
         covered_names = set()
         for conn in connections:
