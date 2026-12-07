@@ -84,6 +84,25 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         mounts = {m['name']: m['mountPath'] for m in _dbms_container(self.cluster, 'StatefulSet')['volumeMounts']}
         self.assertEqual(mounts['bxw'], self.dockers['ScyllaDBCluster']['datadir'])
 
+    def test_tar_for_kubectl_cp(self):
+        """The image has no tar: kubectl cp of the scripts failed. A static busybox is tar, on the PATH of every pod."""
+        from bexhoma.configurations.lifecycle import INIT_CONTAINERS_WITHOUT_STORAGE
+        for manifests, kind in ((self.single, 'Deployment'), (self.cluster, 'Deployment'), (self.cluster, 'StatefulSet')):
+            pod = _pod(manifests, kind)
+            init = pod['initContainers'][0]
+            # kept in a SUT without storage
+            self.assertIn(init['name'], INIT_CONTAINERS_WITHOUT_STORAGE)
+            # the glibc build needs a newer glibc than the image has
+            self.assertTrue(init['image'].startswith('busybox:') and init['image'].endswith('-musl'), init['image'])
+            self.assertIn('ln -sf busybox /cli/tar', init['command'][-1])
+            self.assertIn({'name': 'cli', 'emptyDir': {}}, pod['volumes'])
+            container = _dbms_container(manifests, kind)
+            self.assertIn({'mountPath': '/cli', 'name': 'cli'}, container['volumeMounts'])
+            path = {e['name']: e.get('value') for e in container['env']}['PATH'].split(':')
+            # the PATH of the image (python of the entrypoint first), then the folder of tar
+            self.assertEqual(path[0], '/opt/scylladb/python3/bin')
+            self.assertEqual(path[-1], '/cli')
+
     def test_work_directory_belongs_to_scylla(self):
         """ScyllaDB refuses a work directory owned by another user; the root of a new volume belongs to root."""
         for manifests, kind in ((self.single, 'Deployment'), (self.cluster, 'StatefulSet')):
@@ -92,11 +111,12 @@ class ScyllaDBTemplateTest(unittest.TestCase):
             self.assertIn('workdir: /var/lib/scylla/scylla', script)
             self.assertIn("grep -q '^workdir:'", script)
 
-    def test_production_mode(self):
-        """#916: --developer-mode off; the image turns it on without the option."""
+    def test_developer_mode_without_iotune(self):
+        """#916: iotune fails on software RAID (md), and production mode refuses to start without its results."""
         for container in self.nodes:
             script = _start_script(container)
-            self.assertIn('--developer-mode 0', script)
+            self.assertIn('--developer-mode 1', script)
+            self.assertIn('--io-setup 0', script)
             self.assertIn('exec /docker-entrypoint.py', script)
 
     def test_shards_and_memory_follow_the_limits(self):
@@ -104,7 +124,7 @@ class ScyllaDBTemplateTest(unittest.TestCase):
             script = _start_script(container)
             self.assertIn('--smp "$SMP"', script)
             self.assertIn('--memory "${MEMORY_MIB}M"', script)
-            env = {e['name']: e['valueFrom']['resourceFieldRef']['resource'] for e in container['env']}
+            env = {e['name']: e['valueFrom']['resourceFieldRef']['resource'] for e in container['env'] if 'valueFrom' in e}
             self.assertEqual(env['CPU_LIMIT'], 'limits.cpu')
             self.assertEqual(env['MEMORY_LIMIT_MIB'], 'limits.memory')
 
@@ -131,14 +151,14 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         code, values, _ = self._run(self.nodes[0])
         self.assertEqual(code, 0)
         self.assertEqual(values['smp'], '16')
-        self.assertEqual(values['memory'], f'{131072 * 9 // 10}M')
+        self.assertEqual(values['memory'], f'{131072 * 8 // 10}M')
         self.assertEqual(values['max_networking_io_control_blocks'], '10000')
 
     def test_at_least_1_gib_per_shard(self):
         """Without developer mode ScyllaDB terminates below 1 GiB per shard."""
         code, values, _ = self._run(self.nodes[0], MEMORY_LIMIT_MIB=8192)
         self.assertEqual(code, 0)
-        self.assertEqual(values['smp'], str(8192 * 9 // 10 // 1100))
+        self.assertEqual(values['smp'], str(8192 * 8 // 10 // 1100))
 
     def test_licence_budget_is_shared_by_the_workers(self):
         """#915: at most 50 vCPUs for all nodes of the cluster together."""
@@ -170,7 +190,8 @@ class ScyllaDBTemplateTest(unittest.TestCase):
         self.assertEqual(_dbms_container(self.cluster, 'StatefulSet')['readinessProbe']['tcpSocket']['port'], 9042)
 
     def test_cluster_has_no_data_in_the_placeholder(self):
-        self.assertNotIn('volumeMounts', _dbms_container(self.cluster, 'Deployment'))
+        # only the folder of tar
+        self.assertEqual([m['name'] for m in _dbms_container(self.cluster, 'Deployment')['volumeMounts']], ['cli'])
         self.assertLessEqual(len(_dbms_container(self.cluster, 'Deployment')['resources']), 2)
 
     def test_default_limits_stay_within_the_licence(self):

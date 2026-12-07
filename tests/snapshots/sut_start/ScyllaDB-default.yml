@@ -8,7 +8,8 @@ configuration:
         containers:
         - dbms
         data_path: /var/lib/scylla
-        init_containers: []
+        init_containers:
+        - include-client
         name: bexhoma-sut-<configuration>-<code>
         name_service: bexhoma-sut-<configuration>-<code>
         pods: []

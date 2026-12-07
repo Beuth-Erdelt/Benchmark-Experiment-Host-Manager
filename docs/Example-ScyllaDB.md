@@ -89,7 +89,7 @@ bexhoma ycsb \
 
 This
 * starts a clean instance of ScyllaDB (`-dbms`)
-  * with 8 shards (`-lc`) and 90% of 16 GiB (`-lr`) for them
+  * with 8 shards (`-lc`) and 80% of 16 GiB (`-lr`) for them
   * data directory inside a Docker container
 * creates the keyspace `ycsb` and the table `usertable`
 * starts 8 loader pods (`-nlp`)
@@ -418,12 +418,13 @@ The workers get `BEXHOMA_WORKERS`, the number of workers, which the start script
   * The nodes start one after the other, and bexhoma starts loading when the last one has joined.
   * The SUT pod is a placeholder that runs `cqlsh` for the scripts.
 * The driver connects to every node it discovers on the port of its contact points. So YCSB reaches a cluster through the workers on port 9042 and a single node through the SUT service on port 9091.
-* ScyllaDB runs in production mode (`--developer-mode 0`). At every start of a node, `iotune` measures the disk for the I/O scheduler, which takes a minute or two before the CQL port opens.
+* ScyllaDB runs in developer mode (`--developer-mode 1`) and without `iotune` at start (`--io-setup 0`). In production mode, the image measures the disk with `iotune` at every start and does not start when that fails, which it does on software RAID; ScyllaDB itself refuses to start in production mode without the measured disk properties ("Bad I/O Scheduler configuration"). Developer mode turns off these checks of the environment (also the check for XFS); shards, memory and the other options are set explicitly as below. The I/O scheduler runs without measured disk properties.
 * Seastar would size itself from the node, not from the container. The start script derives the options from the limits of the container:
-  * `--smp`: the CPU limit, at most one shard per 1.1 GiB of memory (ScyllaDB refuses to start in production mode below 1 GiB per shard), at most the share of the licence. Set it per run with `--set deployment[bexhoma-deployment-scylladb].container[dbms].env.SCYLLA_SMP=4` (for the cluster workers: `statefulset[bexhoma-worker]`).
-  * `--memory`: 90% of the memory limit, the rest is left for the process outside of Seastar.
+  * `--smp`: the CPU limit, at most one shard per 1.1 GiB of memory (1 GiB per shard is the minimum of ScyllaDB), at most the share of the licence. Set it per run with `--set deployment[bexhoma-deployment-scylladb].container[dbms].env.SCYLLA_SMP=4` (for the cluster workers: `statefulset[bexhoma-worker]`).
+  * `--memory`: 80% of the memory limit. Seastar keeps a reserve for the process outside of it and refuses to start when `--memory` and the reserve exceed the limit (with 90% of 16 GiB it did).
   * `--max-networking-io-control-blocks`: Linux AIO requests are limited per node (`fs.aio-max-nr`, often 65536), shared by all pods there, and Seastar reserves 10000 per shard for networking. The start script reserves fewer when the node has fewer free, and stops with an error when even 100 per shard do not fit. Bexhoma does not change the settings of nodes.
   * `--overprovisioned` stays on (the default of the image), since the pods share cores with others.
+* The image has no `tar`, which `kubectl cp` needs to copy the scripts into the pod and results out of it. An init container `include-client` copies a static `busybox` (`busybox:1.37-musl`) into an `emptyDir` as `tar`, and the `PATH` of the container is the one of the image with that folder appended.
 * The image runs as the user `scylla`, and ScyllaDB requires its work directory to belong to that user. The root of a new volume belongs to root, so the work directory is the folder `scylla` in the volume, and the pod gets an `fsGroup` to create it.
 
 ### Schema and Scripts

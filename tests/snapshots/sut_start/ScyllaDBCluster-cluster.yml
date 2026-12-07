@@ -11,7 +11,8 @@ configuration:
       sut:
         containers:
         - dbms
-        init_containers: []
+        init_containers:
+        - include-client
         name: bexhoma-sut-<configuration>-<code>
         name_service: bexhoma-sut-<configuration>-<code>
         pods: []
@@ -22,7 +23,8 @@ configuration:
         containers:
         - dbms
         data_path: /var/lib/scylla
-        init_containers: []
+        init_containers:
+        - include-client
         mount_path: /var/lib/scylla
         name: bx-w-<configuration>-nvme-tpch-1
         name_service: bx-w-<configuration>-nvme-tpch-1

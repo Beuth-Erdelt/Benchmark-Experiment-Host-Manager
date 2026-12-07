@@ -10,7 +10,8 @@ configuration:
         containers:
         - dbms
         data_path: /var/lib/scylla
-        init_containers: []
+        init_containers:
+        - include-client
         mount_path: /var/lib/scylla
         name: bexhoma-sut-<configuration>-<code>
         name_pvc: bexhoma-storage-<configuration>-nvme-tpch-1

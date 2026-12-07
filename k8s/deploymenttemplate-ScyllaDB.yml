@@ -47,12 +47,22 @@ spec:
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+      # the ScyllaDB image has no tar, which kubectl cp needs (scripts in, results out):
+      # a static busybox as tar, on the PATH of the dbms container
+      - name: include-client
+        image: busybox:1.37-musl
+        command: ["sh", "-c", "cp /bin/busybox /cli/busybox && ln -sf busybox /cli/tar"]
+        volumeMounts:
+        - {mountPath: /cli, name: cli}
       containers:
       - name: dbms
         image: scylladb/scylla:2026.4.0
         # Seastar sizes shards and memory from the node, not from the limits of the
         # container: --smp and --memory come from the limits (at least 1 GiB per shard,
-        # or ScyllaDB refuses to start without developer mode). Linux AIO requests are a
+        # the minimum of ScyllaDB). Developer mode without iotune: iotune cannot measure a
+        # disk on software RAID, and production mode refuses to start without its result
+        # ("Bad I/O Scheduler configuration"). Linux AIO requests are a
         # setting of the node (fs.aio-max-nr), shared by all pods there; each shard
         # reserves 10000 for networking by default, fewer when the node has fewer free.
         # ScyllaDB requires its work directory to belong to its user, the root of a new
@@ -62,7 +72,7 @@ spec:
           - "-c"
           - |
             grep -q '^workdir:' /etc/scylla/scylla.yaml || echo "workdir: /var/lib/scylla/scylla" >> /etc/scylla/scylla.yaml
-            MEMORY_MIB=$(( MEMORY_LIMIT_MIB * 9 / 10 ))
+            MEMORY_MIB=$(( MEMORY_LIMIT_MIB * 8 / 10 ))
             SMP="${SCYLLA_SMP:-$CPU_LIMIT}"
             SMP_MEMORY=$(( MEMORY_MIB / 1100 ))
             if [ "$SMP" -gt "$SMP_MEMORY" ]; then SMP=$SMP_MEMORY; fi
@@ -78,13 +88,16 @@ spec:
             if [ "$NET_BLOCKS" -lt 100 ]; then echo "ERROR: only $AIO_FREE AIO requests free on the node for $SMP shards" >&2; exit 1; fi
             echo "smp=$SMP memory=${MEMORY_MIB}M aio_free=$AIO_FREE max_networking_io_control_blocks=$NET_BLOCKS"
             exec /docker-entrypoint.py \
-              --developer-mode 0 \
+              --developer-mode 1 \
+              --io-setup 0 \
               --smp "$SMP" \
               --memory "${MEMORY_MIB}M" \
               --cluster-name bexhoma \
               --max-networking-io-control-blocks "$NET_BLOCKS" \
               --prometheus-address 0.0.0.0
         env:
+          - name: PATH
+            value: /opt/scylladb/python3/bin:/usr/bin:/usr/sbin:/cli
           - name: CPU_LIMIT
             valueFrom:
               resourceFieldRef:
@@ -102,7 +115,7 @@ spec:
             name: server
           - containerPort: 9180
             name: metrics
-        # the CQL port opens after iotune (--developer-mode 0) and commit log replay
+        # the CQL port opens after commit log replay
         startupProbe:
           tcpSocket:
             port: 9042
@@ -131,7 +144,10 @@ spec:
         volumeMounts:
         #- {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /var/lib/scylla, name: benchmark-storage-volume}
+        - {mountPath: /cli, name: cli}
       volumes:
+      - name: cli
+        emptyDir: {}
       - name: benchmark-data-volume
         persistentVolumeClaim: {claimName: bexhoma-data}
       - name: benchmark-storage-volume

@@ -89,6 +89,8 @@ spec:
         command:
         - /bin/sh
         env:
+        - name: PATH
+          value: /opt/scylladb/python3/bin:/usr/bin:/usr/sbin:/cli
         - name: BEXHOMA_WORKER_LIST
           value: ''
         - name: BEXHOMA_WORKER_LIST_SPACE
@@ -108,7 +110,23 @@ spec:
           requests:
             cpu: '4'
             memory: 16Gi
+        volumeMounts:
+        - mountPath: /cli
+          name: cli
       imagePullSecrets:
       - name: dockerhub
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - cp /bin/busybox /cli/busybox && ln -sf busybox /cli/tar
+        image: busybox:1.37-musl
+        name: include-client
+        volumeMounts:
+        - mountPath: /cli
+          name: cli
       nodeSelector: {}
       tolerations: null
+      volumes:
+      - emptyDir: {}
+        name: cli
