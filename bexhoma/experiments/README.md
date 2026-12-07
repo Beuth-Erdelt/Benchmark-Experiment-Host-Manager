@@ -2,8 +2,8 @@
 
 `ExperimentBase` (`base.py`) is split by composition, like `Kubernetes` (`bexhoma/cluster/`) and
 `SutConfiguration` (`bexhoma/configurations/`). A part is an attribute of the experiment; the
-experiment has no delegates for it, and `tests/test_experiment_components.py` keeps its methods off
-`ExperimentBase`:
+experiment has no delegates for it (`tests/test_experiment_components.py` checks that every method is
+on its part):
 
 | Attribute | Class | What it does |
 |---|---|---|

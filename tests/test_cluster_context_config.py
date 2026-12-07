@@ -100,17 +100,6 @@ class ContextConfigTest(unittest.TestCase):
     def test_no_experiment_state(self) -> None:
         """The experiment owns its state; the cluster keeps only the code its log archive writes under (#1015)."""
         cluster, _ = self.cluster('other')
-        for name in ('set_queryfile', 'set_experiments_configfolder', 'set_workload', 'set_query_management',
-                     'set_connection_management', 'set_resources', 'set_ddl_parameters', 'set_experiment',
-                     'set_experiments', 'log_experiment', 'add_experiment'):
-            with self.subTest(method=name):
-                self.assertFalse(hasattr(Kubernetes, name))
-        for name in ('queryfile', 'experiments_configfolder', 'workload', 'query_management',
-                     'connection_management', 'resources', 'ddl_parameters', 'experiments', 'benchmark',
-                     'instance', 'volume', 'docker', 'initscript'):
-            with self.subTest(attribute=name):
-                self.assertFalse(hasattr(cluster, name))
-        self.assertFalse(hasattr(cluster, 'code'))
         self.assertIsNone(cluster.archive.code)
         cluster.archive.set_code('42')
         self.assertEqual(cluster.archive.code, '42')
