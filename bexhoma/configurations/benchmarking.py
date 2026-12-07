@@ -118,7 +118,8 @@ class BenchmarkRunner:
             # No waiting for the pod here: the experiment loop watches the job, and a
             # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.
             # Waiting per job made N tenants start one after another.
-            print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({CALL_STATS.since(calls_started, own_thread=True)})")
+            calls = CALL_STATS.since(calls_started, own_thread=True)
+            print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({calls})")
         pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
         if len(pods) > 0 and cfg.monitoring_active and cfg.monitor_loading:
             self._loading_metrics(connection, c['name'] + '.config', pods[0], fetch_batch)

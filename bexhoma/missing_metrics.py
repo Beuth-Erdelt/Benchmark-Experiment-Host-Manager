@@ -9,7 +9,8 @@ and stores NaN for every step of the window (DBMSBenchmarker before 0.18.0
 stored a series of zeros, which then reads like a measured idle component).
 A failed request is logged as ``Caught an error fetching`` and writes no file
 (before 0.18.0: zeros). Only a metric marked ``sparse`` is 0 again, when
-:meth:`bexhoma.evaluators.logger.LogEvaluator.get_monitoring_metric` reads it. The logs of the fetching processes are in the result folder:
+:meth:`bexhoma.evaluators.logger.LogEvaluator.get_monitoring_metric` reads it. The logs of the fetching
+processes are in the result folder:
 
 * ``bexhoma-metrics-{connection}-{component_type}.log`` — output of
   ``metrics.py`` in the dashboard pod, written by

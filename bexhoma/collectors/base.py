@@ -274,10 +274,12 @@ class CollectorBase:
             df['num_tenants'] = workload['num_tenants']
             df['vol_tenants'] = workload['multi_tenant_volume']
             df_aggregated = evaluation.benchmarking_aggregate_by_parallel_pods(
-                df, columns=['code', 'experiment_run', 'client', 'benchmark_run', 'type_tenants', 'num_tenants', 'tenant_id']
+                df, columns=['code', 'experiment_run', 'client', 'benchmark_run', 'type_tenants', 'num_tenants',
+                             'tenant_id']
             )
             df_aggregated['phase'] = df_aggregated['code'].astype(str) + "-" + df_aggregated['phase'].astype(str)
-            df_aggregated['configuration'] = df_aggregated['code'].astype(str) + "-" + df_aggregated['configuration'].astype(str)
+            df_aggregated['configuration'] = (df_aggregated['code'].astype(str) + "-"
+                                              + df_aggregated['configuration'].astype(str))
             if df_aggregated.empty:
                 continue
             df_aggregated['type_tenants'] = workload['tenant_per']

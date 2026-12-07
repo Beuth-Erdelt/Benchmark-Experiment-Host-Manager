@@ -97,7 +97,67 @@ select = [
     "B006",                     # mutable default argument
     "UP031", "UP032",           # % formatting, .format() instead of f-string
     "C901",                     # complexity of a function, limit below (#1014)
+    "E501",                     # line longer than line-length (#1058)
 ]
+
+# Modules that still have lines longer than line-length (#1058), with their count on 2026-12-07.
+# Shorten the lines of a module a pull request changes anyway, then remove its entry; no bulk
+# reformat. A module not listed must stay clean. tests/test_long_lines.py fails for an entry
+# whose module has no long line any more.
+[tool.ruff.lint.per-file-ignores]
+"bexhoma/benchmarks/base.py" = ["E501"]  # 6
+"bexhoma/benchmarks/benchbase/benchmark.py" = ["E501"]  # 3
+"bexhoma/benchmarks/benchbase/cli.py" = ["E501"]  # 20
+"bexhoma/benchmarks/benchbase/collector.py" = ["E501"]  # 1
+"bexhoma/benchmarks/benchbase/evaluator.py" = ["E501"]  # 17
+"bexhoma/benchmarks/clickbench/benchmark.py" = ["E501"]  # 6
+"bexhoma/benchmarks/clickbench/cli.py" = ["E501"]  # 15
+"bexhoma/benchmarks/clickbench/experiment.py" = ["E501"]  # 1
+"bexhoma/benchmarks/dbmsbenchmarker/__init__.py" = ["E501"]  # 1
+"bexhoma/benchmarks/dbmsbenchmarker/benchmark.py" = ["E501"]  # 3
+"bexhoma/benchmarks/dbmsbenchmarker/evaluator.py" = ["E501"]  # 10
+"bexhoma/benchmarks/dbmsbenchmarker/experiment.py" = ["E501"]  # 14
+"bexhoma/benchmarks/hammerdb/benchmark.py" = ["E501"]  # 2
+"bexhoma/benchmarks/hammerdb/cli.py" = ["E501"]  # 10
+"bexhoma/benchmarks/hammerdb/collector.py" = ["E501"]  # 3
+"bexhoma/benchmarks/hammerdb/evaluator.py" = ["E501"]  # 13
+"bexhoma/benchmarks/hardware/benchmark.py" = ["E501"]  # 5
+"bexhoma/benchmarks/hardware/cli.py" = ["E501"]  # 18
+"bexhoma/benchmarks/hardware/evaluator.py" = ["E501"]  # 3
+"bexhoma/benchmarks/ssb/benchmark.py" = ["E501"]  # 5
+"bexhoma/benchmarks/ssb/cli.py" = ["E501"]  # 22
+"bexhoma/benchmarks/ssb/experiment.py" = ["E501"]  # 1
+"bexhoma/benchmarks/tpcds/benchmark.py" = ["E501"]  # 3
+"bexhoma/benchmarks/tpcds/cli.py" = ["E501"]  # 18
+"bexhoma/benchmarks/tpcds/experiment.py" = ["E501"]  # 1
+"bexhoma/benchmarks/tpch/benchmark.py" = ["E501"]  # 5
+"bexhoma/benchmarks/tpch/catalog.py" = ["E501"]  # 1
+"bexhoma/benchmarks/tpch/cli.py" = ["E501"]  # 23
+"bexhoma/benchmarks/tpch/experiment.py" = ["E501"]  # 1
+"bexhoma/benchmarks/ycsb/benchmark.py" = ["E501"]  # 1
+"bexhoma/benchmarks/ycsb/cli.py" = ["E501"]  # 17
+"bexhoma/benchmarks/ycsb/collector.py" = ["E501"]  # 1
+"bexhoma/benchmarks/ycsb/evaluator.py" = ["E501"]  # 25
+"bexhoma/cli_args.py" = ["E501"]  # 33
+"bexhoma/cluster/api.py" = ["E501"]  # 34
+"bexhoma/cluster/exec.py" = ["E501"]  # 7
+"bexhoma/cluster/jobs.py" = ["E501"]  # 1
+"bexhoma/cluster/queue.py" = ["E501"]  # 3
+"bexhoma/cluster_calls.py" = ["E501"]  # 1
+"bexhoma/clusters.py" = ["E501"]  # 3
+"bexhoma/configurations/base.py" = ["E501"]  # 102
+"bexhoma/configurations/host.py" = ["E501"]  # 1
+"bexhoma/configurations/lifecycle.py" = ["E501"]  # 3
+"bexhoma/configurations/loading.py" = ["E501"]  # 12
+"bexhoma/configurations/manifest.py" = ["E501"]  # 4
+"bexhoma/configurations/status.py" = ["E501"]  # 1
+"bexhoma/environment.py" = ["E501"]  # 1
+"bexhoma/experiments/base.py" = ["E501"]  # 89
+"bexhoma/metric_fetching.py" = ["E501"]  # 2
+"bexhoma/report_writer.py" = ["E501"]  # 23
+"bexhoma/scripts/cli.py" = ["E501"]  # 1
+"bexhoma/scripts/experimentsmanager.py" = ["E501"]  # 10
+"bexhoma/spec_argv.py" = ["E501"]  # 1
 
 # Functions above the limit carry "# noqa: C901"; a split removes the comment (#1014, #959).
 [tool.ruff.lint.mccabe]

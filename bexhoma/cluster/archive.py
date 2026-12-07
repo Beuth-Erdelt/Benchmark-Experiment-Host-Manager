@@ -53,8 +53,8 @@ class ClusterArchive:
 
     def __init__(self, cluster: Kubernetes) -> None:
         self._cluster = cluster
-        self.code = None                                                # experiment whose files are archived, see set_code()
-        self.logs_not_stored: list[str] = []                            # logs that could not be read; failed tests of the experiment
+        self.code = None                            # experiment whose files are archived, see set_code()
+        self.logs_not_stored: list[str] = []        # logs that could not be read; failed tests of the experiment
 
     def set_code(self, code) -> None:
         """

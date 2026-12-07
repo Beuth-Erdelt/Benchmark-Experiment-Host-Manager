@@ -17,9 +17,22 @@ from bexhoma import configurations
 from bexhoma import system_descriptors as descriptors
 from bexhoma.cli_args import threads_per_pod_error
 
-__all__ = ["context_of", "selected_dockers", "entry_of", "set_loading_template", "entry_parameters", "limit_loading_pods", "loading_variants",
-           "pooling_variants", "apply_sut_attributes", "tenant_ids", "tenancy_error", "argument_error", "loading_layouts",
-           "build_configuration"]
+__all__ = [
+    "context_of",
+    "selected_dockers",
+    "entry_of",
+    "set_loading_template",
+    "entry_parameters",
+    "limit_loading_pods",
+    "loading_variants",
+    "pooling_variants",
+    "apply_sut_attributes",
+    "tenant_ids",
+    "tenancy_error",
+    "argument_error",
+    "loading_layouts",
+    "build_configuration",
+]
 
 #: Thread total and pod count of each split a benchmark can declare
 #: (``BenchmarkDescriptor.thread_splits``): argparse names and option names.
@@ -250,7 +263,8 @@ def pooling_variants(entry: dict, pods: list, connections_in: list, connections_
     declared = entry.get('pooling')
     if not declared:
         return [{}]
-    return [descriptors.expand(declared, {'pool_pods': count_pods, 'pool_in': int(count_in), 'pool_out': int(count_out)})
+    return [descriptors.expand(declared,
+                               {'pool_pods': count_pods, 'pool_in': int(count_in), 'pool_out': int(count_out)})
             for count_pods in pods for count_in in connections_in for count_out in connections_out]
 
 
@@ -395,7 +409,8 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
         config.loading_deactivated = True
     set_loading_template(config, entry, docker, benchmark)
     # loading environment: the DBMS's, the benchmark's on top
-    loading ={**_without_none(descriptors.expand(entry.get('loading_parameters') or {}, context)), **(loading_parameters or {})}
+    loading = {**_without_none(descriptors.expand(entry.get('loading_parameters') or {}, context)),
+               **(loading_parameters or {})}
     if loading:
         config.set_loading_parameters(**loading)
     if entry.get('max_sut_dbms') is not None:

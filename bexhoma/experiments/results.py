@@ -58,10 +58,10 @@ class ResultStore:
 
     def __init__(self, experiment: ExperimentBase) -> None:
         self._experiment = experiment
-        self.pod_dashboard = ""                                         # name of the dashboard pod, found on first use
-        self._copy_metrics_script = ""                                  # name of the uploaded copy script, see ensure_copy_metrics_script()
-        self._lock = threading.RLock()                                  # see result_files_lock()
-        self._ordered_upload: OrderedUpload | None = None               # see upload_result_files()
+        self.pod_dashboard = ""  # name of the dashboard pod, found on first use
+        self._copy_metrics_script = ""  # the uploaded copy script, see ensure_copy_metrics_script()
+        self._lock = threading.RLock()  # see result_files_lock()
+        self._ordered_upload: OrderedUpload | None = None  # see upload_result_files()
 
     # ------------------------------------------------------------------
     # Paths

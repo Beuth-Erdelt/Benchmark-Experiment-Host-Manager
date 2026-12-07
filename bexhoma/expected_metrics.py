@@ -352,6 +352,7 @@ def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, str
             text = "not fetched (the phase ran, but no fetch was queued)"
         else:
             shown = ", ".join(sorted(metrics)[:examples]) + (", ..." if len(metrics) > examples else "")
-            text = f"{len(metrics)} of {totals.get((connection, component_type), len(metrics))} metrics missing ({shown})"
+            total = totals.get((connection, component_type), len(metrics))
+            text = f"{len(metrics)} of {total} metrics missing ({shown})"
         lines.append((connection, component_type, text))
     return lines

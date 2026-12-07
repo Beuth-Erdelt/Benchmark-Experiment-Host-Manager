@@ -46,7 +46,8 @@ the entry script of that benchmark needs to configure the DBMS:
     ``{tenant_by}``, ``{num_tenants}`` and ``{tenant_id}`` are filled in.
 ``pooling``
     For a DBMS behind a connection pooler: ``{'sut_parameters': ..., 'resources': ...}`` applied to one configuration
-    per combination of ``-xnpp``, ``-xnpi`` and ``-xnpo``; ``{pool_pods}``, ``{pool_in}`` and ``{pool_out}`` are filled in.
+    per combination of ``-xnpp``, ``-xnpi`` and ``-xnpo``; ``{pool_pods}``, ``{pool_in}`` and ``{pool_out}``
+    are filled in.
 ``multi_tenancy``
     The tenancy modes (``-mtb``: ``container``, ``schema``, ``database``) the DBMS supports in the benchmark.
     A run with ``-mtn`` is refused for a DBMS that does not list the requested mode (:func:`unsupported_tenancy`).
@@ -90,10 +91,33 @@ import ast
 import operator
 import os
 
-__all__ = ["IncompatibleBenchmark", "ENTRY_KEYS", "SUT_SETTERS", "SUT_ATTRIBUTES", "SUT_STATEFULSETS","evaluate", "effective_entry", "TENANCY_MODES", "unsupported_tenancy", "load_dockers", "dbms_choices", "benchmark_entry", "compatible_dockers",
-           "default_dockers", "dimension_dockers", "unsupported_dimension", "notes", "base_system",
-           "storage_prefix", "alias", "dialect", "experiment_yaml_dockers", "refresh_template", "expand",
-           "validate_descriptors"]
+__all__ = [
+    "IncompatibleBenchmark",
+    "ENTRY_KEYS",
+    "SUT_SETTERS",
+    "SUT_ATTRIBUTES",
+    "SUT_STATEFULSETS",
+    "evaluate",
+    "effective_entry",
+    "TENANCY_MODES",
+    "unsupported_tenancy",
+    "load_dockers",
+    "dbms_choices",
+    "benchmark_entry",
+    "compatible_dockers",
+    "default_dockers",
+    "dimension_dockers",
+    "unsupported_dimension",
+    "notes",
+    "base_system",
+    "storage_prefix",
+    "alias",
+    "dialect",
+    "experiment_yaml_dockers",
+    "refresh_template",
+    "expand",
+    "validate_descriptors",
+]
 
 #: Keys a benchmark entry may carry, with the type of their value.
 ENTRY_KEYS = {
@@ -534,7 +558,8 @@ def _entry_problems(where: str, entry: dict, template_folder: str) -> list:
         # a variant takes the keys of an entry, with their types, but no variants of its own
         if 'variants' in variant:
             problems.append(f"{label}: unknown key 'variants' (a variant has no variants)")
-        problems += _key_problems(label, {key: value for key, value in variant.items() if key not in ('when', 'variants')})
+        problems += _key_problems(label, {key: value for key, value in variant.items()
+                                          if key not in ('when', 'variants')})
     modes = entry.get('multi_tenancy')
     if isinstance(modes, list):
         unknown = [mode for mode in modes if mode not in TENANCY_MODES]
@@ -550,7 +575,10 @@ def _entry_problems(where: str, entry: dict, template_folder: str) -> list:
 
 
 def _key_problems(where: str, entry: dict) -> list:
-    """Unknown keys and wrong types of an entry or variant (:data:`ENTRY_KEYS`; a ``$by`` selector stands for any type)."""
+    """Unknown keys and wrong types of an entry or variant.
+
+    See :data:`ENTRY_KEYS`; a ``$by`` selector stands for any type.
+    """
     problems = []
     for key, value in entry.items():
         if key not in ENTRY_KEYS:
