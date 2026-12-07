@@ -16,6 +16,15 @@ Exact performance depends on a number of parameters.
 You may get different results.
 These examples are solely to illustrate how to use bexhoma and show the result evaluation.**
 
+ScyllaDB expects some settings of the nodes it runs on, which bexhoma does not change, for example:
+
+* `fs.aio-max-nr` high enough for all shards on the node (Seastar takes 1026 Linux AIO requests per shard for storage and 10000 for networking; often the limit is 65536)
+* the data directory on XFS, on a device that `iotune` can measure (not, for example, ext4 on a software RAID)
+* `nomerges = 2` for the block devices of the data
+
+So that ScyllaDB starts without them, the templates run it in developer mode, without measured I/O properties, and with fewer AIO requests for networking when the node has fewer (see [Deployment](#deployment)).
+The results are then only illustrative, not those of ScyllaDB in production setup.
+
 References:
 1. [ScyllaDB](https://www.scylladb.com/)
 1. [ScyllaDB Source Available License](https://github.com/scylladb/scylladb/blob/master/LICENSE-ScyllaDB-Source-Available.md)
