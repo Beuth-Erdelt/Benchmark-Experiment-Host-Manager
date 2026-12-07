@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MariaDB                       : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1795665821
-Experiment                    : starts at 2026-11-26 05:03:42.391545 (927277.2200357)
+Experiment                    : has code 1796469385
+Experiment                    : starts at 2026-12-05 12:16:27.466900 (1730825.0435072)
 Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
 TPC-DS (SF=1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q99.
@@ -13,8 +13,8 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes and constraints after loading and recomputes statistics.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.12.4.
-System metrics are monitored by a cluster-wide installation.
+Experiment uses bexhoma version 0.13.5.
+System metrics are monitored by a cluster-wide installation for the SUT.
 Experiment is limited to DBMS ['MariaDB'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -26,6 +26,7 @@ Benchmarking is tested with [1] threads, split into [1] pods.
 Benchmarking is run as [1, 2] times the number of benchmarking pods.
 Experiment is run 2 times.
 Maximum DBMS across the whole cluster is 10.
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
 SUT requests 4 CPU and 128Gi RAM. RAM limit is 128Gi.
 Cluster monitoring            : is running
 MariaDB-1                     : will start now
@@ -33,237 +34,213 @@ MariaDB-1                     : deployments ['sut']
 MariaDB-1                     : stateful sets []
 MariaDB-1                     : pvcs ['sut']
 MariaDB-1                     : found labels on pvc = []
-MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1795665821
-MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1795665821
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796469385
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796469385
 MariaDB-1                     : name of SUT PVC name = bexhoma-storage-ma-nvme-tpcds-1
 MariaDB-1                     : storage bexhoma-storage-ma-nvme-tpcds-1 should be removed
 - waiting 10s -               : done
 MariaDB-1                     : storage bexhoma-storage-ma-nvme-tpcds-1 is gone
-Loop pass                     : took 11.7s (1 kubectl calls 0.5s, 12 API requests 0.8s)
+Loop pass                     : took 14.3s (1 kubectl calls 1.6s, 12 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.5s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-26 04:07:28 (that is in 60 secs)
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 16 API requests 0.5s)
+MariaDB-1                     : will start loading but not before 2026-12-05 11:20:21 (that is in 60 secs)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-26 04:07:28
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 13 API requests 0.6s)
+MariaDB-1                     : will start loading but not before 2026-12-05 11:20:21
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
 MariaDB-1                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx to load scripts
 MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-nvme-tpcds-1']
 MariaDB-1                     : will be labeling bexhoma-storage-ma-nvme-tpcds-1
 MariaDB-1                     : start asynch loading scripts of type schema
 MariaDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-1                     : Schema scripts done after 4s
+MariaDB-1                     : Schema scripts done after 10s
 MariaDB-1                     : is loading
-Loop pass                     : took 11.4s (8 kubectl calls 4.2s, 36 API requests 2.1s)
+Loop pass                     : took 26.8s (12 kubectl calls 20.5s, 39 API requests 3.2s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 43 API requests 1.4s)
+Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 46 API requests 2.0s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.3s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 16.7s (21 kubectl calls 14.6s, 42 API requests 1.3s)
+Loop pass                     : took 16.2s (7 kubectl calls 11.5s, 59 API requests 2.9s)
 - waiting 30s -               : done
 MariaDB-1                     : showing loader times (tpcds-loader)
-MariaDB-1                     : generator times (start/end per pod and container) [(1795666086, 1795666086), (1795666087, 1795666087), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666087)]
-MariaDB-1                     : loader times (start/end per pod and container) [(1795666100, 1795666122), (1795666100, 1795666122), (1795666100, 1795666183), (1795666100, 1795666121), (1795666101, 1795666122), (1795666100, 1795666122), (1795666100, 1795666122), (1795666100, 1795666122)]
-MariaDB-1                     : total times (start/end per pod and container) [(1795666086, 1795666086), (1795666087, 1795666087), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666086), (1795666086, 1795666087), (1795666100, 1795666122), (1795666100, 1795666122), (1795666100, 1795666183), (1795666100, 1795666121), (1795666101, 1795666122), (1795666100, 1795666122), (1795666100, 1795666122), (1795666100, 1795666122)]
+MariaDB-1                     : generator times (start/end per pod and container) [(1796469681, 1796469681), (1796469681, 1796469681), (1796469680, 1796469680), (1796469681, 1796469681), (1796469680, 1796469680), (1796469681, 1796469681), (1796469680, 1796469680), (1796469680, 1796469680)]
+MariaDB-1                     : loader times (start/end per pod and container) [(1796469689, 1796469711), (1796469689, 1796469712), (1796469690, 1796469712), (1796469689, 1796469711), (1796469689, 1796469764), (1796469689, 1796469711), (1796469690, 1796469712), (1796469689, 1796469711)]
+MariaDB-1                     : total times (start/end per pod and container) [(1796469681, 1796469681), (1796469681, 1796469681), (1796469680, 1796469680), (1796469681, 1796469681), (1796469680, 1796469680), (1796469681, 1796469681), (1796469680, 1796469680), (1796469680, 1796469680), (1796469689, 1796469711), (1796469689, 1796469712), (1796469690, 1796469712), (1796469689, 1796469711), (1796469689, 1796469764), (1796469689, 1796469711), (1796469690, 1796469712), (1796469689, 1796469711)]
 MariaDB-1                     : generator timespan (first to last [s]) = 1
-MariaDB-1                     : loader timespan (first to last [s]) = 83
-MariaDB-1                     : total timespan (first to last [s]) = 97
+MariaDB-1                     : loader timespan (first to last [s]) = 75
+MariaDB-1                     : total timespan (first to last [s]) = 84
 MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-nvme-tpcds-1']
 MariaDB-1                     : will be labeling bexhoma-storage-ma-nvme-tpcds-1
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx to load scripts
 MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-nvme-tpcds-1']
 MariaDB-1                     : will be labeling bexhoma-storage-ma-nvme-tpcds-1
 MariaDB-1                     : start asynch loading scripts of type index
 MariaDB-1                     : is loading
-Loop pass                     : took 14.5s (21 kubectl calls 11.7s, 49 API requests 2.3s)
+Loop pass                     : took 33.4s (18 kubectl calls 29.9s, 56 API requests 3.3s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-nvme-tpcds-1']
 MariaDB-1                     : will be labeling bexhoma-storage-ma-nvme-tpcds-1
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1795665821 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796469385 initialized to 1.
 MariaDB-1                     : benchmarks done 0 of 2. This will be client 1
 mariadb-1-1-1-1               : start benchmarking (benchmark_run=1)
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1795665821
-MariaDB-1                     : submitted benchmarker job in 25.4s (5 kubectl calls 3.9s, 30 API requests 4.7s)
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796469385
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MariaDB-1                     : submitted benchmarker job in 53.2s (4 kubectl calls 6.6s, 32 API requests 4.6s)
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-1-1-1               : collecting loading metrics of SUT at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : collecting metrics of data generator at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : collecting metrics of data injector at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-mariadb-1-1795665821-1-.+", namespace="perdelt", container="datagenerator"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-mariadb-1-1795665821-1-.+", namespace="perdelt", container="datagenerator"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-mariadb-1-1795665821-1-.+", namespace="perdelt", container="sensor"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-mariadb-1-1795665821-1-.+", namespace="perdelt", container="sensor"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-1-1-1               : WARNING metric missing for loader: CPU Throttling Rate [s/s]
-mariadb-1-1-1-1               : WARNING metric missing for loader: CPU Throttled Time [s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: Memory Usage, Working Set [MiB]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: Memory Usage incl. Page Cache [MiB]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU Throttling Rate [s/s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU Utilization [CPUs]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU Utilization Time [s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU Throttled Time [s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU User Time [s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: CPU System Time [s]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: Filesystem Read Total, Largest Device (RAID Counted Once) [MiB]
-mariadb-1-1-1-1               : WARNING metric missing for datagenerator: Filesystem Write Total, Largest Device (RAID Counted Once) [MiB]
+mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-1-1-1               : WARNING metric missing for loading: CPU Throttling Rate [s/s]
 mariadb-1-1-1-1               : WARNING metric missing for loading: CPU Throttled Time [s]
-Experiment                    : fetched 3 metric sets in 4s (3 at once, 0 repeated, 0 follow-up actions; 5 kubectl calls 10.5s, 0 API requests 0.0s)
-Loop pass                     : took 32.4s (13 kubectl calls 15.6s, 52 API requests 5.9s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.7s, 0 API requests 0.0s)
+Loop pass                     : took 64.4s (7 kubectl calls 13.4s, 56 API requests 6.8s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 21 API requests 1.1s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795665821/mariadb-1-1-1-1.config
+mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796469385/mariadb-1-1-1-1.config
 mariadb-1-1-1-1               : showing benchmarker times
-mariadb-1-1-1-1               : benchmarker timespan job from 1795666365 to 1795666712
-mariadb-1-1-1-1               : benchmarker timespan pods from 1795666376 to 1795666689
-mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 313
-mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1795666376, 1795666689)]
-mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1795666376, 1795666689)]}
+mariadb-1-1-1-1               : benchmarker timespan job from 1796470006 to 1796470337
+mariadb-1-1-1-1               : benchmarker timespan pods from 1796470009 to 1796470301
+mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 292
+mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796470009, 1796470301)]
+mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796470009, 1796470301)]}
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-1-1-1               : collecting execution metrics of SUT at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : collecting metrics of benchmarker at connection mariadb-1-1-1-1
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mariadb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 7.0s, 0 API requests 0.0s)
-Loop pass                     : took 8.0s (9 kubectl calls 9.7s, 26 API requests 1.0s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.8s, 0 API requests 0.0s)
+Loop pass                     : took 16.6s (6 kubectl calls 11.6s, 27 API requests 2.3s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MariaDB-1-1795665821 initialized to 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MariaDB-1-1796469385 initialized to 2.
 MariaDB-1                     : benchmarks done 0 of 2. This will be client 2
 mariadb-1-1-2-1               : start benchmarking (benchmark_run=1)
 mariadb-1-1-2-1               : needs monitoring (common metrics) for deployment sut
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1795665821
-MariaDB-1                     : submitted benchmarker job in 26.7s (3 kubectl calls 1.7s, 14 API requests 1.5s)
-mariadb-1-1-2-1               : reused loading metrics of mariadb-1-1-1-1 (loading, datagenerator, loader)
-Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 4s
-Loop pass                     : took 32.0s (6 kubectl calls 6.0s, 36 API requests 2.4s)
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796469385
+MariaDB-1                     : submitted benchmarker job in 36.6s (3 kubectl calls 5.0s, 14 API requests 1.2s)
+mariadb-1-1-2-1               : reused loading metrics of mariadb-1-1-1-1 (loading)
+Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 6s
+Loop pass                     : took 45.4s (6 kubectl calls 10.7s, 36 API requests 2.6s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 22 API requests 0.9s)
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 22 API requests 2.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 20 API requests 0.8s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 20 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 20 API requests 0.9s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 20 API requests 0.8s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 20 API requests 0.8s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 20 API requests 1.0s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 20 API requests 0.8s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 20 API requests 1.0s)
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 20 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 20 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 20 API requests 0.7s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 20 API requests 1.0s)
 - waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 20 API requests 1.0s)
-- waiting 30s -               : done
-mariadb-1-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795665821/mariadb-1-1-2-1.config
+mariadb-1-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796469385/mariadb-1-1-2-1.config
 mariadb-1-1-2-1               : showing benchmarker times
-mariadb-1-1-2-1               : benchmarker timespan job from 1795666745 to 1795667125
-mariadb-1-1-2-1               : benchmarker timespan pods from 1795666752 to 1795667112
-mariadb-1-1-2-1               : benchmarker timespan (start to end single container [s]) = 360
-mariadb-1-1-2-1               : benchmarker times (start/end per pod and container) = [(1795666752, 1795667112), (1795666752, 1795667111)]
-mariadb-1-1-2-1               : found and updated times {'benchmarker': [(1795666752, 1795667112), (1795666752, 1795667111)]}
+mariadb-1-1-2-1               : benchmarker timespan job from 1796470385 to 1796470750
+mariadb-1-1-2-1               : benchmarker timespan pods from 1796470391 to 1796470735
+mariadb-1-1-2-1               : benchmarker timespan (start to end single container [s]) = 344
+mariadb-1-1-2-1               : benchmarker times (start/end per pod and container) = [(1796470391, 1796470734), (1796470391, 1796470735)]
+mariadb-1-1-2-1               : found and updated times {'benchmarker': [(1796470391, 1796470734), (1796470391, 1796470735)]}
 mariadb-1-1-2-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-1-2-1               : collecting execution metrics of SUT at connection mariadb-1-1-2-1
-mariadb-1-1-2-1               : collecting metrics of benchmarker at connection mariadb-1-1-2-1
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-mariadb-1-1-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-1-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+mariadb-1-1-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-1-2-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mariadb-1-1-2-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.4s, 0 API requests 0.0s)
-Loop pass                     : took 8.5s (11 kubectl calls 9.7s, 30 API requests 1.2s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.0s, 0 API requests 0.0s)
+Loop pass                     : took 16.2s (7 kubectl calls 13.4s, 32 API requests 2.7s)
 MariaDB-1                     : can be stopped
-MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7
-Loop pass                     : took 2.7s (3 kubectl calls 1.2s, 32 API requests 1.3s)
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx
+Loop pass                     : took 3.8s (1 kubectl calls 1.5s, 34 API requests 1.4s)
 - waiting 30s -               : done
 MariaDB-1                     : starts again
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 7 API requests 0.3s)
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 7 API requests 0.5s)
 MariaDB-1                     : will start now
 MariaDB-1                     : deployments ['sut']
 MariaDB-1                     : stateful sets []
 MariaDB-1                     : pvcs ['sut']
 MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-nvme-tpcds-1']
 MariaDB-1                     : storage bexhoma-storage-ma-nvme-tpcds-1 exists
-MariaDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '1', 'time_index': '99', 'time_ingested': '83', 'time_initconstraints': '33', 'time_initindexes': '63', 'time_initschema': '1', 'time_initstatistics': '1', 'time_loading': '199', 'time_loading_end': '1795666314', 'time_loading_start': '1795666054', 'time_schema': '3'}
-MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1795665821
-MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1795665821
+MariaDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '1', 'time_index': '104', 'time_ingested': '75', 'time_initconstraints': '33', 'time_initindexes': '61', 'time_initschema': '2', 'time_initstatistics': '2', 'time_loading': '195', 'time_loading_end': '1796469928', 'time_loading_start': '1796469637', 'time_schema': '7'}
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796469385
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796469385
 MariaDB-1                     : name of SUT PVC name = bexhoma-storage-ma-nvme-tpcds-1
 MariaDB-1                     : DDL values taken from the volume: histograms=off, row_format=default
 MariaDB-1                     : loading values taken from the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
@@ -272,172 +249,183 @@ MariaDB-1                     : copied label index = True
 MariaDB-1                     : copied label loaded = True
 MariaDB-1                     : copied label schema = True
 MariaDB-1                     : copied label time_generated = 1
-MariaDB-1                     : copied label time_index = 99
-MariaDB-1                     : copied label time_ingested = 83
+MariaDB-1                     : copied label time_index = 104
+MariaDB-1                     : copied label time_ingested = 75
 MariaDB-1                     : copied label time_initconstraints = 33
-MariaDB-1                     : copied label time_initindexes = 63
-MariaDB-1                     : copied label time_initschema = 1
-MariaDB-1                     : copied label time_initstatistics = 1
-MariaDB-1                     : copied label time_loading = 199
-MariaDB-1                     : copied label time_loading_end = 1795666314
-MariaDB-1                     : copied label time_loading_start = 1795666054
-MariaDB-1                     : copied label time_schema = 3
+MariaDB-1                     : copied label time_initindexes = 61
+MariaDB-1                     : copied label time_initschema = 2
+MariaDB-1                     : copied label time_initstatistics = 2
+MariaDB-1                     : copied label time_loading = 195
+MariaDB-1                     : copied label time_loading_end = 1796469928
+MariaDB-1                     : copied label time_loading_start = 1796469637
+MariaDB-1                     : copied label time_schema = 7
 MariaDB-1                     : loading is set to finished
-Loop pass                     : took 1.0s (1 kubectl calls 0.5s, 12 API requests 0.4s)
+Loop pass                     : took 2.8s (1 kubectl calls 1.7s, 12 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 15 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 15 API requests 0.4s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
-MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 15 API requests 0.5s)
-- waiting 30s -               : done
-MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 11.8s (0 kubectl calls 0.0s, 16 API requests 1.1s)
 - waiting 30s -               : done
-MariaDB-1                     : will start benchmarking but not before 2026-11-26 04:30:12 (that is in 60 secs)
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 15 API requests 0.4s)
+MariaDB-1                     : waits for health check to succeed
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
-MariaDB-1                     : will start benchmarking but not before 2026-11-26 04:30:12
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 12 API requests 0.4s)
+MariaDB-1                     : will start benchmarking but not before 2026-12-05 11:43:48 (that is in 60 secs)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+- waiting 30s -               : done
+MariaDB-1                     : will start benchmarking but not before 2026-12-05 11:43:48
+Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 12 API requests 0.6s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MariaDB-1-1795665821 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MariaDB-1-1796469385 initialized to 1.
 MariaDB-1                     : benchmarks done 1 of 2. This will be client 1
 mariadb-1-2-1-1               : start benchmarking (benchmark_run=1)
 mariadb-1-2-1-1               : needs monitoring (common metrics) for deployment sut
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1795665821
-MariaDB-1                     : submitted benchmarker job in 29.7s (3 kubectl calls 2.3s, 27 API requests 2.2s)
-Loop pass                     : took 31.0s (3 kubectl calls 2.3s, 46 API requests 3.3s)
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796469385
+MariaDB-1                     : submitted benchmarker job in 39.6s (3 kubectl calls 6.3s, 27 API requests 3.2s)
+Loop pass                     : took 43.2s (3 kubectl calls 6.3s, 46 API requests 5.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 19 API requests 2.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.5s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.7s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 10.6s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 17 API requests 0.7s)
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 0.8s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.5s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 17 API requests 0.5s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
-mariadb-1-2-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795665821/mariadb-1-2-1-1.config
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+mariadb-1-2-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796469385/mariadb-1-2-1-1.config
 mariadb-1-2-1-1               : showing benchmarker times
-mariadb-1-2-1-1               : benchmarker timespan job from 1795667444 to 1795667785
-mariadb-1-2-1-1               : benchmarker timespan pods from 1795667458 to 1795667774
-mariadb-1-2-1-1               : benchmarker timespan (start to end single container [s]) = 316
-mariadb-1-2-1-1               : benchmarker times (start/end per pod and container) = [(1795667458, 1795667774)]
-mariadb-1-2-1-1               : found and updated times {'benchmarker': [(1795667458, 1795667774)]}
+mariadb-1-2-1-1               : benchmarker timespan job from 1796471070 to 1796471499
+mariadb-1-2-1-1               : benchmarker timespan pods from 1796471075 to 1796471471
+mariadb-1-2-1-1               : benchmarker timespan (start to end single container [s]) = 396
+mariadb-1-2-1-1               : benchmarker times (start/end per pod and container) = [(1796471075, 1796471471)]
+mariadb-1-2-1-1               : found and updated times {'benchmarker': [(1796471075, 1796471471)]}
 mariadb-1-2-1-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-2-1-1               : collecting execution metrics of SUT at connection mariadb-1-2-1-1
-mariadb-1-2-1-1               : collecting metrics of benchmarker at connection mariadb-1-2-1-1
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-mariadb-1-2-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-2-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-2-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-2-1-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+mariadb-1-2-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-2-1-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.1s, 0 API requests 0.0s)
-Loop pass                     : took 8.3s (9 kubectl calls 9.5s, 24 API requests 1.2s)
+mariadb-1-2-1-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.7s, 0 API requests 0.0s)
+Loop pass                     : took 16.2s (6 kubectl calls 13.7s, 25 API requests 2.4s)
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-2-MariaDB-1-1795665821 initialized to 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-2-MariaDB-1-1796469385 initialized to 2.
 MariaDB-1                     : benchmarks done 1 of 2. This will be client 2
 mariadb-1-2-2-1               : start benchmarking (benchmark_run=1)
 mariadb-1-2-2-1               : needs monitoring (common metrics) for deployment sut
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1795665821
-MariaDB-1                     : submitted benchmarker job in 30.3s (3 kubectl calls 1.9s, 14 API requests 2.0s)
-Loop pass                     : took 31.3s (3 kubectl calls 1.9s, 34 API requests 2.8s)
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796469385
+MariaDB-1                     : submitted benchmarker job in 40.6s (3 kubectl calls 5.0s, 14 API requests 2.2s)
+Loop pass                     : took 43.6s (3 kubectl calls 5.0s, 34 API requests 4.4s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 20 API requests 0.8s)
+Loop pass                     : took 4.5s (0 kubectl calls 0.0s, 20 API requests 3.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.5s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 18 API requests 0.6s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 18 API requests 0.6s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 18 API requests 0.6s)
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 0.7s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 18 API requests 0.5s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.5s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 18 API requests 0.5s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.4s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.7s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 0.7s)
-- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-mariadb-1-2-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1795665821/mariadb-1-2-2-1.config
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 11.9s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 18 API requests 0.9s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+mariadb-1-2-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796469385/mariadb-1-2-2-1.config
 mariadb-1-2-2-1               : showing benchmarker times
-mariadb-1-2-2-1               : benchmarker timespan job from 1795667822 to 1795668230
-mariadb-1-2-2-1               : benchmarker timespan pods from 1795667835 to 1795668192
-mariadb-1-2-2-1               : benchmarker timespan (start to end single container [s]) = 357
-mariadb-1-2-2-1               : benchmarker times (start/end per pod and container) = [(1795667835, 1795668192), (1795667835, 1795668190)]
-mariadb-1-2-2-1               : found and updated times {'benchmarker': [(1795667835, 1795668192), (1795667835, 1795668190)]}
+mariadb-1-2-2-1               : benchmarker timespan job from 1796471563 to 1796472059
+mariadb-1-2-2-1               : benchmarker timespan pods from 1796471567 to 1796472038
+mariadb-1-2-2-1               : benchmarker timespan (start to end single container [s]) = 471
+mariadb-1-2-2-1               : benchmarker times (start/end per pod and container) = [(1796471567, 1796472038), (1796471568, 1796472038)]
+mariadb-1-2-2-1               : found and updated times {'benchmarker': [(1796471567, 1796472038), (1796471568, 1796472038)]}
 mariadb-1-2-2-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-2-2-1               : collecting execution metrics of SUT at connection mariadb-1-2-2-1
-mariadb-1-2-2-1               : collecting metrics of benchmarker at connection mariadb-1-2-2-1
-MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7 and write to pvc bexhoma-storage-ma-nvme-tpcds-1
-mariadb-1-2-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)mariadb-1-1795665821(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-mariadb-1-2-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-mariadb-1-1795665821-2-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr and write to pvc bexhoma-storage-ma-nvme-tpcds-1
+mariadb-1-2-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796469385)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-2-2-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mariadb-1-2-2-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.2s, 0 API requests 0.0s)
-Loop pass                     : took 11.9s (11 kubectl calls 9.4s, 29 API requests 1.5s)
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 8.1s, 0 API requests 0.0s)
+Loop pass                     : took 18.3s (7 kubectl calls 15.3s, 30 API requests 2.6s)
 MariaDB-1                     : can be stopped
-MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7
-Loop pass                     : took 2.5s (3 kubectl calls 1.2s, 30 API requests 1.2s)
-Experiment                    : ends at 2026-11-26 05:43:58.028725 (929692.8097806) - 2415.59s total
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr
+Loop pass                     : took 6.2s (1 kubectl calls 2.7s, 32 API requests 2.7s)
+Experiment                    : ends at 2026-12-05 13:01:19.172692 (1733516.6955859) - 2691.65s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:180: 
+bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
 PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has 
 poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use 
 `newframe = frame.copy()`
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-mariadb.ps1:203 Zeichen:1
+In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-mariadb.ps1:199 Zeichen:1
 + bexhoma tpcds `
 + ~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (C:\Users\Patric...= frame.copy()`:String) [], RemoteException
@@ -454,8 +442,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 2416s 
-* Code: 1795665821
+* Duration: 2692s 
+* Code: 1796469385
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -465,8 +453,8 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -478,6 +466,7 @@ TPC-DS Queries SF=1
   * Benchmarking is run as [1, 2] times the number of benchmarking pods.
   * Experiment is run 2 times.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 128Gi RAM. RAM limit is 128Gi.
 
 ### Connections
@@ -487,8 +476,8 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:659363
-  * datadisk:4474
+  * disk:886238
+  * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -500,15 +489,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 * mariadb-1-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:660934
-  * datadisk:4474
+  * disk:886240
+  * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -520,15 +509,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 * mariadb-1-1-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:660934
-  * datadisk:4474
+  * disk:886240
+  * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -540,15 +529,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 * mariadb-1-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:655442
-  * datadisk:4475
+  * disk:886250
+  * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -560,15 +549,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 * mariadb-1-2-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:661743
-  * datadisk:4475
+  * disk:886253
+  * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -580,15 +569,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 * mariadb-1-2-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:661743
-  * datadisk:4475
+  * disk:886253
+  * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -600,7 +589,7 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795665821
+    * code:1796469385
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -613,8 +602,8 @@ TPC-DS Queries SF=1
 * MariaDB-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1795665821-6ffb7b8bf6-vcts7: 0
-* bexhoma-sut-mariadb-1-1795665821-747854cf4f-tjsr7: 0
+* bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx: 0
+* bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr: 0
 
 ### Workflow
 
@@ -638,8 +627,8 @@ TPC-DS Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |      199.00 |           3.00 |            1.00 |         83.00 |           99.00 |              8 |         0 |             | None           |             0 | False         |               18.09 | False               |
-| MariaDB-1-2 |                2 |    1 |      199.00 |           3.00 |            1.00 |         83.00 |           99.00 |              8 |         0 |             | None           |             0 | False         |               18.09 | True                |
+| MariaDB-1-1 |                1 |    1 |      195.00 |           7.00 |            1.00 |         75.00 |          104.00 |              8 |         0 |             | None           |             0 | False         |               18.46 | False               |
+| MariaDB-1-2 |                2 |    1 |      195.00 |           7.00 |            1.00 |         75.00 |          104.00 |              8 |         0 |             | None           |             0 | False         |               18.46 | True                |
 
 ### Benchmarking
 
@@ -647,21 +636,21 @@ TPC-DS Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        313 |            0.67 |             5433.47 |           1138.66 |          -1 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        360 |            0.75 |             4882.83 |            990.00 |          -1 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        359 |            0.76 |             4787.43 |            992.76 |          -1 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        316 |            0.71 |             5134.18 |           1127.85 |          -1 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        355 |            0.75 |             4886.83 |           1003.94 |          -1 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        357 |            0.74 |             4920.38 |            998.32 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        292 |            0.68 |             5387.86 |           1220.55 |          -1 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        343 |            0.80 |             4552.06 |           1039.07 |          -1 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        344 |            0.80 |             4552.57 |           1036.05 |          -1 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        396 |            1.05 |             3455.09 |            900.00 |          -1 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        471 |            1.09 |             3328.44 |            756.69 |          -1 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        470 |            1.09 |             3340.00 |            758.30 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        313 |            0.67 |             5433.47 |           1138.66 |          -1 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        360 |            0.76 |             4834.89 |           1980.00 |          -1 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        316 |            0.71 |             5134.18 |           1127.85 |          -1 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        357 |            0.75 |             4903.58 |           1996.64 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        292 |            0.68 |             5387.86 |           1220.55 |          -1 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        344 |            0.80 |             4552.31 |           2072.09 |          -1 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        396 |            1.05 |             3455.09 |            900.00 |          -1 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        471 |            1.09 |             3334.22 |           1513.38 |          -1 |
 
 #### Query Completion per Phase
 
@@ -677,105 +666,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mariadb-1-1-1-1-1 |   mariadb-1-1-2-1-1 |   mariadb-1-1-2-1-2 |   mariadb-1-2-1-1-1 |   mariadb-1-2-2-1-1 |   mariadb-1-2-2-1-2 |
 |:--------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| TPC-DS Q1     |               14.08 |               13.71 |               19.26 |               32.66 |               13.51 |               16.93 |
-| TPC-DS Q2     |             4275.47 |             3546.06 |             3421.15 |             8470.97 |             3551.90 |             3468.31 |
-| TPC-DS Q3     |                7.08 |                6.80 |                7.12 |              127.27 |                9.02 |                6.65 |
-| TPC-DS Q4     |            10564.03 |            10695.56 |             9754.36 |             9094.98 |             9705.47 |             9599.33 |
-| TPC-DS Q5     |             6728.93 |             8674.65 |             9436.74 |             7396.29 |             8768.31 |             8876.69 |
-| TPC-DS Q6     |              738.24 |              911.67 |              987.60 |              735.01 |              835.76 |              863.26 |
-| TPC-DS Q7     |             2580.26 |             3644.36 |             3641.18 |             2675.24 |             3622.21 |             3707.53 |
-| TPC-DS Q8     |              241.24 |              306.50 |              308.63 |              237.31 |              254.05 |              300.12 |
-| TPC-DS Q9     |             3743.97 |             3879.15 |             3880.65 |             3298.68 |             3287.63 |             3324.41 |
-| TPC-DS Q10    |               41.40 |               50.09 |               49.88 |               75.28 |               41.97 |               31.41 |
-| TPC-DS Q11    |             6375.61 |             7044.11 |             6943.23 |             6137.07 |             7764.49 |             7755.25 |
-| TPC-DS Q12    |              188.67 |              212.43 |              215.22 |              187.68 |              243.67 |              249.50 |
-| TPC-DS Q13    |              708.61 |             1218.89 |              917.86 |              760.56 |              951.38 |              943.42 |
-| TPC-DS Q14a+b |            37609.07 |            40772.02 |            41146.17 |            37493.70 |            45439.57 |            43867.15 |
-| TPC-DS Q15    |              111.90 |              137.24 |              135.98 |              114.91 |              388.67 |              125.46 |
-| TPC-DS Q16    |             7536.59 |             8851.75 |             8656.16 |             7043.00 |             8752.46 |             9203.39 |
-| TPC-DS Q17    |              504.68 |              679.52 |              678.89 |              526.15 |              491.66 |              567.12 |
-| TPC-DS Q18    |             1883.87 |             2552.16 |             2540.04 |             1420.81 |             2471.35 |             1442.73 |
-| TPC-DS Q19    |              174.45 |              156.85 |              169.49 |              167.67 |              372.40 |              197.42 |
-| TPC-DS Q20    |              344.99 |              480.02 |              482.33 |              340.94 |              366.99 |              346.26 |
-| TPC-DS Q21    |             3719.30 |             4229.88 |             4229.29 |             4111.81 |             3590.73 |             4834.34 |
-| TPC-DS Q22    |             8753.02 |            12455.45 |            12359.97 |             8349.77 |            10933.99 |            11435.49 |
-| TPC-DS Q23a+b |            46539.96 |            55032.00 |            54195.02 |            44242.95 |            51645.85 |            52585.75 |
-| TPC-DS Q24a+b |               22.82 |               21.26 |               23.28 |               22.39 |               22.64 |               20.34 |
-| TPC-DS Q25    |              115.47 |              100.73 |              109.33 |              116.97 |              142.56 |              120.75 |
-| TPC-DS Q26    |              644.90 |             1144.91 |              626.50 |              632.45 |              814.91 |              810.84 |
-| TPC-DS Q27    |             2730.12 |             3336.41 |             3535.12 |             2457.91 |             3572.19 |             3490.13 |
-| TPC-DS Q28    |             2613.22 |             3174.24 |             2942.90 |             2542.87 |             2739.41 |             2732.14 |
-| TPC-DS Q29    |               64.99 |               63.90 |               73.38 |               72.06 |               58.27 |               70.57 |
-| TPC-DS Q30    |               29.24 |               24.15 |               27.04 |               31.55 |               35.64 |               35.25 |
-| TPC-DS Q31    |             1307.47 |              964.97 |             1024.54 |             1012.44 |             1113.87 |             1109.69 |
-| TPC-DS Q32    |                4.81 |                4.62 |                4.59 |                4.75 |                4.88 |                4.95 |
-| TPC-DS Q33    |              120.26 |              106.35 |              119.02 |              119.83 |               98.14 |              111.25 |
-| TPC-DS Q34    |             2384.68 |             3779.30 |             3751.48 |             3130.67 |             2969.98 |             2983.51 |
-| TPC-DS Q35    |              835.09 |              853.67 |              851.79 |              872.38 |              820.37 |              827.41 |
-| TPC-DS Q36    |             2554.54 |             2606.26 |             2621.14 |             2267.46 |             2813.86 |             2775.78 |
-| TPC-DS Q37    |             2985.37 |             3591.15 |             3606.50 |             4270.84 |             3394.80 |             3575.11 |
-| TPC-DS Q38    |             7061.56 |             6884.00 |             6828.29 |             6187.75 |             7354.12 |             6422.68 |
-| TPC-DS Q39a+b |              967.33 |             1625.30 |             2184.24 |              972.16 |              970.41 |             1275.92 |
-| TPC-DS Q40    |              137.33 |              164.31 |              161.27 |              134.27 |              127.91 |              131.83 |
-| TPC-DS Q41    |              359.08 |              362.91 |              394.00 |              361.82 |              359.89 |              366.86 |
-| TPC-DS Q42    |              167.39 |              165.24 |              170.18 |              169.14 |              161.08 |              169.52 |
-| TPC-DS Q43    |              792.39 |              887.45 |              937.90 |              800.99 |              771.55 |              790.61 |
-| TPC-DS Q44    |                1.81 |                1.34 |                1.34 |                1.48 |                1.62 |                1.62 |
-| TPC-DS Q45    |               94.99 |               93.75 |               96.12 |              121.57 |               95.60 |               95.40 |
-| TPC-DS Q46    |             3903.16 |             3979.82 |             3518.72 |             2726.31 |             3431.75 |             3239.96 |
-| TPC-DS Q47    |            12009.19 |            15759.48 |            16690.15 |            14107.89 |            14805.87 |            14723.69 |
-| TPC-DS Q48    |             1077.31 |             1575.30 |             1129.18 |              855.55 |              829.84 |              861.51 |
-| TPC-DS Q49    |               84.34 |               81.56 |              267.82 |               96.02 |               87.29 |               91.43 |
-| TPC-DS Q50    |               20.81 |               19.62 |               53.89 |               20.36 |               19.27 |               23.49 |
-| TPC-DS Q51    |             6704.16 |             7720.11 |             7779.43 |             6248.71 |             8170.85 |             7135.29 |
-| TPC-DS Q52    |              161.63 |              142.80 |              160.29 |              158.64 |              165.20 |              547.88 |
-| TPC-DS Q53    |              105.25 |              108.75 |              105.64 |              106.43 |              106.52 |              161.45 |
-| TPC-DS Q54    |             1094.47 |              847.55 |              871.72 |              921.75 |              861.09 |              901.81 |
-| TPC-DS Q55    |              502.13 |              517.09 |              161.90 |              157.08 |              187.59 |              182.91 |
-| TPC-DS Q56    |              106.23 |              115.11 |              109.81 |              112.01 |               99.34 |              107.38 |
-| TPC-DS Q57    |             6238.87 |             5873.71 |             6516.56 |             5061.04 |             6402.16 |             6491.09 |
-| TPC-DS Q58    |             4889.01 |             6470.34 |             5542.29 |             5040.17 |             5965.59 |             5953.03 |
-| TPC-DS Q59    |             7773.47 |             9565.32 |             8512.53 |             6855.92 |             8792.16 |             9095.91 |
-| TPC-DS Q60    |              535.33 |              501.01 |              684.04 |              521.94 |              493.79 |              491.54 |
-| TPC-DS Q61    |              261.41 |              267.02 |              266.65 |              270.51 |              353.52 |              256.13 |
-| TPC-DS Q62    |             1291.97 |             2321.46 |             1552.85 |             1332.88 |             1566.55 |             1409.81 |
-| TPC-DS Q63    |              126.25 |              410.25 |              122.47 |              121.92 |              156.03 |              124.96 |
-| TPC-DS Q64    |              525.79 |              506.70 |              465.51 |              503.25 |              491.20 |             1277.59 |
-| TPC-DS Q65    |             4596.42 |             6462.47 |             5886.88 |             4402.34 |             5922.86 |             5746.69 |
-| TPC-DS Q66    |             1205.58 |              919.06 |              829.31 |             1320.95 |              858.37 |             1655.80 |
-| TPC-DS Q67    |             5146.15 |             6103.36 |             7226.85 |             5526.19 |             6074.55 |             6464.65 |
-| TPC-DS Q68    |             2384.87 |             3902.11 |             2677.94 |             2718.47 |             2995.87 |             3016.55 |
-| TPC-DS Q69    |              287.64 |              299.39 |              310.09 |              326.90 |              254.85 |              268.17 |
-| TPC-DS Q70    |             6449.48 |             7869.16 |             8712.44 |             7211.49 |             8164.43 |             8748.46 |
-| TPC-DS Q71    |              331.38 |              383.11 |              348.26 |              408.20 |              406.89 |              407.75 |
-| TPC-DS Q72    |              623.96 |              584.18 |              601.28 |              617.32 |              740.44 |              742.76 |
-| TPC-DS Q73    |             2441.44 |             2121.50 |             3518.89 |             2124.01 |             2966.74 |             2989.59 |
-| TPC-DS Q74    |             4552.44 |             5108.69 |             5411.59 |             4480.74 |             5375.62 |             5375.31 |
-| TPC-DS Q75    |             4613.53 |             4511.65 |             4931.42 |             5337.39 |             4593.23 |             4593.62 |
-| TPC-DS Q76    |              335.78 |              369.25 |              343.50 |              367.04 |              436.85 |              437.94 |
-| TPC-DS Q77    |             5534.00 |             5914.75 |             6378.82 |             5804.53 |             6820.47 |             6820.43 |
-| TPC-DS Q78    |             4629.71 |             5242.44 |             5402.91 |             5161.64 |             4780.13 |             4736.96 |
-| TPC-DS Q79    |             2424.74 |             3423.38 |             3102.10 |             2793.72 |             3241.27 |             3258.87 |
-| TPC-DS Q80    |              385.30 |              381.84 |              629.31 |              415.75 |              578.86 |              578.98 |
-| TPC-DS Q81    |              153.66 |              151.11 |              155.91 |              155.66 |              174.26 |              171.81 |
-| TPC-DS Q82    |             3465.91 |             2994.81 |             3161.99 |             2983.94 |             4106.12 |             4599.71 |
-| TPC-DS Q83    |              703.07 |             2008.57 |              700.31 |              801.45 |              756.72 |              738.67 |
-| TPC-DS Q84    |               41.89 |               40.61 |               39.46 |               74.22 |               43.57 |               32.89 |
-| TPC-DS Q85    |               96.85 |              104.17 |               96.99 |              187.22 |               97.09 |              107.23 |
-| TPC-DS Q86    |              622.61 |              839.97 |             1977.62 |              737.41 |              721.18 |              777.51 |
-| TPC-DS Q87    |             6104.86 |             6517.10 |             6956.44 |             6022.51 |             6915.50 |             7608.49 |
-| TPC-DS Q88    |             7008.17 |             7155.43 |             7134.99 |             7945.30 |             7446.22 |             7985.41 |
-| TPC-DS Q89    |             1088.75 |             1491.54 |             1057.06 |             1010.89 |             1107.02 |             2093.29 |
-| TPC-DS Q90    |              100.50 |               77.82 |               81.21 |              108.77 |               86.11 |               80.37 |
-| TPC-DS Q91    |               12.02 |               10.07 |               12.86 |               16.68 |               14.46 |                9.59 |
-| TPC-DS Q92    |                6.58 |                6.53 |                6.12 |                6.55 |               19.78 |                6.53 |
-| TPC-DS Q93    |               34.44 |               25.54 |               74.23 |               33.03 |               78.61 |               27.59 |
-| TPC-DS Q94    |              366.89 |              369.40 |              635.44 |              364.41 |              394.89 |              362.70 |
-| TPC-DS Q95    |              582.66 |              618.51 |              587.29 |              580.89 |              603.49 |              620.25 |
-| TPC-DS Q96    |              499.86 |              488.72 |              477.93 |              488.19 |              656.95 |              494.45 |
-| TPC-DS Q97    |             4052.31 |             5136.06 |             5257.23 |             4641.42 |             6209.73 |             6085.27 |
-| TPC-DS Q98    |              705.18 |              783.53 |              866.84 |              677.43 |              699.17 |              687.47 |
-| TPC-DS Q99    |             2926.51 |             3320.68 |             3499.82 |             2563.32 |             2915.84 |             3765.53 |
+| TPC-DS Q1     |               15.61 |               15.76 |               14.85 |               41.56 |               18.62 |               17.06 |
+| TPC-DS Q2     |             3631.43 |             3632.16 |             3658.89 |             9115.19 |             5445.09 |             5412.43 |
+| TPC-DS Q3     |                7.18 |                7.40 |                9.40 |              150.18 |               14.22 |               10.16 |
+| TPC-DS Q4     |             8860.97 |             8970.09 |             9101.54 |             9922.81 |            15224.44 |            15020.51 |
+| TPC-DS Q5     |             6801.71 |             8659.99 |             8633.85 |             6996.95 |            11346.41 |            11456.95 |
+| TPC-DS Q6     |              735.00 |              885.00 |              885.87 |              961.27 |             1219.60 |             1145.80 |
+| TPC-DS Q7     |             2462.36 |             3353.82 |             3416.40 |             2897.11 |             5138.85 |             4871.73 |
+| TPC-DS Q8     |              276.36 |              280.14 |              261.05 |              288.30 |              436.52 |              387.53 |
+| TPC-DS Q9     |             3338.22 |             3428.02 |             3428.79 |             3675.26 |             4616.91 |             4625.71 |
+| TPC-DS Q10    |               26.68 |               26.87 |               27.84 |              475.94 |               66.87 |               45.80 |
+| TPC-DS Q11    |             6055.89 |             6470.83 |             6472.05 |             6406.84 |             9317.87 |             9316.92 |
+| TPC-DS Q12    |              186.68 |              247.86 |              248.13 |              190.79 |              322.81 |              334.94 |
+| TPC-DS Q13    |              753.67 |              865.49 |              870.92 |              836.82 |             1319.47 |             1323.65 |
+| TPC-DS Q14a+b |            36245.64 |            42594.68 |            42600.67 |            39897.62 |            59445.46 |            59456.31 |
+| TPC-DS Q15    |              117.21 |              130.87 |              125.25 |              156.50 |              178.10 |              180.59 |
+| TPC-DS Q16    |             7335.59 |             8485.54 |             8491.67 |            10803.82 |            12738.29 |            12739.28 |
+| TPC-DS Q17    |              502.23 |              553.89 |              551.67 |              646.78 |              952.08 |             1006.53 |
+| TPC-DS Q18    |             1420.07 |             1906.77 |             1852.40 |             1846.36 |             2577.96 |             2575.50 |
+| TPC-DS Q19    |              181.95 |              175.61 |              196.46 |              226.09 |              348.29 |              370.17 |
+| TPC-DS Q20    |              340.30 |              437.98 |              453.20 |              444.48 |              579.11 |              588.63 |
+| TPC-DS Q21    |              892.72 |             1317.73 |             1326.17 |             1754.28 |             1351.63 |             1637.54 |
+| TPC-DS Q22    |            13013.65 |            16569.69 |            16740.32 |            21255.63 |            22587.22 |            22591.77 |
+| TPC-DS Q23a+b |            41778.21 |            50585.54 |            50519.70 |            62369.98 |            71742.85 |            71753.77 |
+| TPC-DS Q24a+b |             1549.66 |             1973.07 |             1971.52 |             2197.67 |             2664.04 |             2736.38 |
+| TPC-DS Q25    |               84.90 |              110.85 |              112.09 |              113.28 |              128.61 |               94.88 |
+| TPC-DS Q26    |              624.66 |              787.34 |              786.43 |              844.01 |             1026.79 |              923.20 |
+| TPC-DS Q27    |             2403.25 |             3413.34 |             3337.10 |             3632.58 |             4769.62 |             4721.19 |
+| TPC-DS Q28    |             2602.30 |             2914.88 |             3112.63 |             3515.69 |             3548.32 |             3617.84 |
+| TPC-DS Q29    |               65.87 |               80.61 |               82.14 |              106.37 |              109.06 |               84.75 |
+| TPC-DS Q30    |               73.47 |               87.11 |               88.67 |              108.47 |              109.58 |              119.10 |
+| TPC-DS Q31    |              958.11 |             1130.14 |             1128.30 |             1578.17 |             1574.63 |             1563.59 |
+| TPC-DS Q32    |                6.04 |                5.51 |                5.61 |               10.00 |                9.73 |                7.95 |
+| TPC-DS Q33    |              113.09 |              148.58 |              148.80 |              177.49 |              202.76 |              210.62 |
+| TPC-DS Q34    |             2485.94 |             3722.54 |             3686.59 |             3500.80 |             4144.26 |             4156.43 |
+| TPC-DS Q35    |              817.33 |             1098.62 |             1097.71 |             1252.05 |             1682.41 |             1685.08 |
+| TPC-DS Q36    |             2156.99 |             3195.13 |             3196.18 |             2966.84 |             4323.12 |             4377.67 |
+| TPC-DS Q37    |             2921.82 |             3755.27 |             3754.66 |             4360.67 |             4286.07 |             4369.92 |
+| TPC-DS Q38    |             5240.91 |             6710.66 |             6859.17 |             7761.28 |             9337.53 |             9006.69 |
+| TPC-DS Q39a+b |              914.48 |             1024.98 |             1015.65 |             1326.90 |             1397.22 |             1521.73 |
+| TPC-DS Q40    |              132.42 |              155.65 |              154.69 |              194.60 |              207.08 |              230.22 |
+| TPC-DS Q41    |              362.91 |              365.79 |              368.27 |              543.80 |              501.44 |              522.52 |
+| TPC-DS Q42    |              160.35 |              185.84 |              177.76 |              307.84 |              258.40 |              261.15 |
+| TPC-DS Q43    |             1387.37 |             1359.11 |             1363.58 |             1791.80 |             1894.06 |             1891.32 |
+| TPC-DS Q44    |             1030.28 |             1031.25 |             1029.68 |             1445.11 |             1480.01 |             1502.53 |
+| TPC-DS Q45    |               98.51 |              116.81 |              116.64 |              291.01 |              142.35 |              150.56 |
+| TPC-DS Q46    |             2697.07 |             3688.98 |             3763.33 |             4044.55 |             4817.43 |             4723.25 |
+| TPC-DS Q47    |            11672.38 |            13792.56 |            13806.50 |            16856.13 |            18383.51 |            18525.57 |
+| TPC-DS Q48    |              825.60 |             1074.58 |             1073.85 |             1326.90 |             1378.68 |             1275.60 |
+| TPC-DS Q49    |               85.79 |               91.68 |               90.91 |              130.50 |              141.81 |              146.42 |
+| TPC-DS Q50    |               17.15 |               18.03 |               17.37 |               27.73 |               26.17 |               22.23 |
+| TPC-DS Q51    |             6402.22 |             7674.72 |             7668.08 |             9278.48 |            10972.63 |            10979.95 |
+| TPC-DS Q52    |              164.08 |              219.56 |              220.86 |              298.66 |              303.29 |              303.70 |
+| TPC-DS Q53    |              120.38 |              156.70 |              156.65 |              178.67 |              199.23 |              208.94 |
+| TPC-DS Q54    |              829.60 |              834.51 |              832.57 |             1344.04 |             1318.11 |             1318.85 |
+| TPC-DS Q55    |              151.15 |              217.30 |              217.17 |              212.45 |              274.35 |              274.31 |
+| TPC-DS Q56    |              217.01 |              243.73 |              242.14 |              386.99 |              327.75 |              327.82 |
+| TPC-DS Q57    |             4563.91 |             4880.88 |             4831.89 |             6660.11 |             6865.08 |             6854.27 |
+| TPC-DS Q58    |             4259.52 |             6103.79 |             5928.94 |             6507.79 |             7513.62 |             7356.70 |
+| TPC-DS Q59    |             6984.91 |             8617.03 |             8555.54 |            10037.33 |            11079.83 |            11180.79 |
+| TPC-DS Q60    |              293.36 |              250.79 |              264.78 |              453.34 |              409.79 |              406.56 |
+| TPC-DS Q61    |              295.96 |              250.35 |              273.59 |              404.09 |              470.85 |              476.50 |
+| TPC-DS Q62    |             1486.98 |             1531.10 |             1513.34 |             1833.32 |             2012.05 |             2047.74 |
+| TPC-DS Q63    |              112.59 |              132.33 |              136.25 |              154.24 |              334.08 |              349.79 |
+| TPC-DS Q64    |              457.89 |              472.32 |              547.03 |              622.22 |              678.36 |              664.68 |
+| TPC-DS Q65    |             4346.15 |             6298.83 |             6463.25 |             6393.21 |             7813.03 |             7704.00 |
+| TPC-DS Q66    |              880.59 |             1027.29 |              983.35 |             1661.39 |             1379.75 |             1389.04 |
+| TPC-DS Q67    |             5671.46 |             6105.79 |             6132.22 |             7282.56 |             8002.67 |             7835.54 |
+| TPC-DS Q68    |             2517.28 |             3216.06 |             3220.95 |             3718.52 |             4061.95 |             4215.54 |
+| TPC-DS Q69    |                1.94 |                1.99 |                1.78 |                2.14 |                1.61 |                2.28 |
+| TPC-DS Q70    |             5985.78 |             8077.46 |             8089.89 |             8822.87 |            10069.17 |            10129.51 |
+| TPC-DS Q71    |              309.41 |              425.93 |              414.89 |              506.54 |              681.62 |              646.23 |
+| TPC-DS Q72    |              754.33 |              754.76 |              756.28 |              870.56 |              994.06 |              989.44 |
+| TPC-DS Q73    |             2098.71 |             3244.19 |             3134.11 |             3116.53 |             3697.28 |             3779.85 |
+| TPC-DS Q74    |             4262.71 |             4716.09 |             4826.10 |             6426.93 |             6893.23 |             7052.84 |
+| TPC-DS Q75    |             3907.75 |             4549.38 |             4561.63 |             5977.35 |             6327.13 |             6160.74 |
+| TPC-DS Q76    |              618.74 |              629.97 |              629.07 |              895.35 |              891.44 |              871.08 |
+| TPC-DS Q77    |             4871.67 |             6560.87 |             6505.63 |             6760.22 |             8228.22 |             8226.57 |
+| TPC-DS Q78    |             4039.45 |             4695.69 |             4776.88 |             6002.62 |             7214.44 |             7197.15 |
+| TPC-DS Q79    |             2565.64 |             3600.24 |             3505.78 |             3932.88 |             4346.88 |             4346.56 |
+| TPC-DS Q80    |              381.87 |              466.39 |              475.17 |              575.69 |              692.69 |              646.85 |
+| TPC-DS Q81    |              148.51 |              183.89 |              183.43 |              212.26 |              217.26 |              236.90 |
+| TPC-DS Q82    |             3122.07 |             3475.84 |             3478.52 |             4127.55 |             4587.07 |             4559.75 |
+| TPC-DS Q83    |              697.05 |              884.81 |              882.85 |             1011.67 |             1059.99 |             1048.36 |
+| TPC-DS Q84    |               38.69 |               49.38 |               43.63 |               55.19 |               52.91 |               63.04 |
+| TPC-DS Q85    |               96.47 |              149.53 |              148.11 |              174.78 |              146.00 |              142.66 |
+| TPC-DS Q86    |              621.85 |              935.12 |              931.68 |             1105.72 |             1148.39 |              993.26 |
+| TPC-DS Q87    |             5215.30 |             6815.09 |             6817.68 |             8113.01 |             8567.69 |             8723.95 |
+| TPC-DS Q88    |             7428.56 |             9752.70 |             9752.69 |            11156.96 |            12520.04 |            12786.14 |
+| TPC-DS Q89    |              996.79 |             1194.08 |             1193.41 |             1483.53 |             1828.73 |             1789.06 |
+| TPC-DS Q90    |              239.15 |              313.75 |              315.80 |              394.55 |              350.19 |              414.97 |
+| TPC-DS Q91    |               16.79 |               17.40 |               15.61 |               47.04 |               15.61 |               21.99 |
+| TPC-DS Q92    |                4.37 |                4.75 |                4.65 |                7.34 |                6.08 |                6.12 |
+| TPC-DS Q93    |               27.37 |               28.92 |               26.08 |               44.92 |               34.07 |               35.82 |
+| TPC-DS Q94    |              347.54 |              349.85 |              342.96 |              525.99 |              505.94 |              503.46 |
+| TPC-DS Q95    |              567.31 |              568.89 |              573.00 |             1100.99 |              845.37 |              824.42 |
+| TPC-DS Q96    |              482.41 |              557.88 |              519.50 |              811.53 |              827.29 |              780.68 |
+| TPC-DS Q97    |             3998.67 |             5316.41 |             5297.28 |             6060.23 |             7562.96 |             7758.69 |
+| TPC-DS Q98    |              643.17 |              863.64 |              859.97 |              950.64 |             1215.39 |             1212.10 |
+| TPC-DS Q99    |             2742.02 |             2931.14 |             3029.14 |             3523.32 |             4037.13 |             4191.12 |
 
 ### Errors (failed queries)
 
@@ -791,62 +780,27 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       269.21 |      4.96 |           4.20 |                  4.21 |
-| mariadb-1-1-2-1 |       269.21 |      4.96 |           4.20 |                  4.21 |
-
-### Loading phase: component data generator
-
-| DBMS            | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|:-------------|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-| mariadb-1-1-2-1 | n/a          |         0 |           0.00 |                  0.00 |
-
-### Loading phase: component loader
-
-| DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |         3.91 |      0.06 |           0.01 |                  0.76 |
-| mariadb-1-1-2-1 |         3.91 |      0.06 |           0.01 |                  0.76 |
+| mariadb-1-1-1-1 |       255.30 |      4.28 |           4.13 |                  4.23 |
+| mariadb-1-1-2-1 |       255.30 |      4.28 |           4.13 |                  4.23 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       274.91 |      1.00 |           4.45 |                  4.46 |
-| mariadb-1-1-2-1 |       638.15 |      2.00 |           4.48 |                  4.49 |
-| mariadb-1-2-1-1 |       286.19 |      0.99 |           2.60 |                  2.60 |
-| mariadb-1-2-2-1 |       614.68 |      2.00 |           2.90 |                  2.91 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        19.61 |      0.04 |           0.31 |                  0.32 |
-| mariadb-1-1-2-1 |        42.81 |      1.13 |           0.34 |                  0.34 |
-| mariadb-1-2-1-1 |        19.22 |      0.04 |           0.33 |                  0.34 |
-| mariadb-1-2-2-1 |        42.02 |      1.37 |           0.30 |                  0.31 |
+| mariadb-1-1-1-1 |       250.13 |      0.99 |           4.43 |                  4.44 |
+| mariadb-1-1-2-1 |       657.58 |      2.00 |           4.50 |                  4.52 |
+| mariadb-1-2-1-1 |       370.99 |      1.00 |           2.80 |                  2.80 |
+| mariadb-1-2-2-1 |       876.13 |      2.00 |           2.99 |                  3.00 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Memory Usage, Working Set [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage incl. Page Cache [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization [CPUs] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU User Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU System Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-2-1 (bexhoma-metrics-mariadb-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-1-2-1 (bexhoma-metrics-mariadb-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection mariadb-1-2-1-1 (bexhoma-metrics-mariadb-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-2-1-1 (bexhoma-metrics-mariadb-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection mariadb-1-2-1-1 (bexhoma-metrics-mariadb-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-2-2-1 (bexhoma-metrics-mariadb-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-2-2-1 (bexhoma-metrics-mariadb-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -861,17 +815,16 @@ No warnings
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
-* TEST skipped: Monitoring metrics missing (data pre-existing; series exists only while non-zero)
+* TEST passed: All expected metrics present (174 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned

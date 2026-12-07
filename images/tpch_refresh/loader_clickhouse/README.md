@@ -1,7 +1,7 @@
 # TPC-H Refresh Loader — ClickHouse
 
 Applies TPC-H RF1 (INSERT) and RF2 (DELETE) operations to a ClickHouse database, single node
-or cluster. Reads pre-generated update files from `/data/tpch-refresh/SF<SF>/` on the PVC.
+or cluster. Reads pre-generated update files from `/bexhoma-data/tpch-refresh/SF<SF>/` on the PVC.
 Runs as the main container (`benchmark_run=2`) of the refresh benchmarker job, in parallel
 with the query-stream benchmarker (`benchmark_run=1`).
 
@@ -14,7 +14,7 @@ See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Ex
 | `SF` | `1` | TPC-H scaling factor |
 | `TPCH_REFRESH_STREAMS` | `1` | Number of RF1+RF2 pairs to apply |
 | `TPCH_REFRESH_STREAM_OFFSET` | `0` | Start from set `OFFSET+1` |
-| `STORE_RAW_DATA` | `1` | `1` = read from `/data/tpch-refresh/SF<SF>/`; `0` = `/tmp/...` |
+| `STORE_RAW_DATA` | `1` | `1` = read from `/bexhoma-data/tpch-refresh/SF<SF>/`; `0` = `/tmp/...` |
 | `BEXHOMA_HOST` | `www.example.com` | ClickHouse host |
 | `BEXHOMA_PORT` | `9091` | HTTP port of the service (JDBC; not used here) |
 | `CLICKHOUSE_PORT` | `9000` | Native port used by `clickhouse-client` |

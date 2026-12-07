@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 1285s 
-* Code: 1795664514
+* Duration: 1393s 
+* Code: 1796436649
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
@@ -14,8 +14,8 @@ TPC-H Queries SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
@@ -28,6 +28,7 @@ TPC-H Queries SF=10
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 128Gi RAM. RAM limit is 128Gi.
 
 ### Connections
@@ -37,8 +38,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:624636
-  * datadisk:51245
+  * disk:878543
+  * datadisk:51297
   * volume_size:129G
   * volume_used:51G
   * cpu_list:0-223
@@ -50,13 +51,13 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795664514
+    * code:1796436649
 
 ### Ingestion
 * MySQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1795664514-559777d4b9-cwg8n: 0
+* bexhoma-sut-mysql-1-1796436649-84586d45b9-7vhzz: 0
 
 ### Workflow
 
@@ -74,7 +75,7 @@ TPC-H Queries SF=10
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   10 |      277.00 |           3.00 |           18.00 |        118.00 |          131.00 |              8 |         0 |             |                |             0 | False         |              129.96 | False               |
+| MySQL-1-1 |                1 |   10 |      289.00 |           5.00 |           26.00 |        108.00 |          143.00 |              8 |         0 |             |                |             0 | False         |              124.57 | False               |
 
 ### Benchmarking
 
@@ -82,13 +83,13 @@ TPC-H Queries SF=10
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        580 |           10.85 |             3374.96 |           1365.52 |           0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        636 |           11.72 |             3108.06 |           1245.28 |           0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        580 |           10.85 |             3374.96 |           1365.52 |           0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        636 |           11.72 |             3108.06 |           1245.28 |           0 |
 
 #### Query Completion per Phase
 
@@ -101,28 +102,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mysql-1-1-1-1-1 |
 |:----------------------------------------------------|------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |          63883.01 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |            591.26 |
-| Shipping Priority (TPC-H Q3)                        |          21336.52 |
-| Order Priority Checking Query (TPC-H Q4)            |           5529.77 |
-| Local Supplier Volume (TPC-H Q5)                    |          14039.20 |
-| Forecasting Revenue Change (TPC-H Q6)               |          13942.61 |
-| Volume Shipping Query (TPC-H Q7)                    |          12354.63 |
-| National Market Share (TPC-H Q8)                    |          33705.28 |
-| Product Type Profit Measure (TPC-H Q9)              |          32819.93 |
-| Returned Item Reporting Query (TPC-H Q10)           |          14846.43 |
-| Important Stock Identification (TPC-H Q11)          |           2712.90 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |          18796.53 |
-| Customer Distribution (TPC-H Q13)                   |          59698.82 |
-| Promotion Effect Query (TPC-H Q14)                  |          16212.07 |
-| Top Supplier Query (TPC-H Q15)                      |         185279.41 |
-| Parts/Supplier Relationship (TPC-H Q16)             |           2863.30 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |           2283.21 |
-| Large Volume Customer (TPC-H Q18)                   |          17959.65 |
-| Discounted Revenue (TPC-H Q19)                      |           1273.68 |
-| Potential Part Promotion (TPC-H Q20)                |           3690.91 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          44807.85 |
-| Global Sales Opportunity Query (TPC-H Q22)          |           1033.68 |
+| Pricing Summary Report (TPC-H Q1)                   |          80351.57 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            784.12 |
+| Shipping Priority (TPC-H Q3)                        |          22744.19 |
+| Order Priority Checking Query (TPC-H Q4)            |           6098.14 |
+| Local Supplier Volume (TPC-H Q5)                    |          15044.07 |
+| Forecasting Revenue Change (TPC-H Q6)               |          14196.40 |
+| Volume Shipping Query (TPC-H Q7)                    |          11560.84 |
+| National Market Share (TPC-H Q8)                    |          33982.19 |
+| Product Type Profit Measure (TPC-H Q9)              |          36985.55 |
+| Returned Item Reporting Query (TPC-H Q10)           |          15464.41 |
+| Important Stock Identification (TPC-H Q11)          |           3429.62 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |          17748.04 |
+| Customer Distribution (TPC-H Q13)                   |          58340.18 |
+| Promotion Effect Query (TPC-H Q14)                  |          16018.39 |
+| Top Supplier Query (TPC-H Q15)                      |         184150.17 |
+| Parts/Supplier Relationship (TPC-H Q16)             |           2810.70 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |           2590.17 |
+| Large Volume Customer (TPC-H Q18)                   |          15249.90 |
+| Discounted Revenue (TPC-H Q19)                      |           1284.94 |
+| Potential Part Promotion (TPC-H Q20)                |           4376.31 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          51140.36 |
+| Global Sales Opportunity Query (TPC-H Q22)          |           1807.11 |
 
 ### Errors (failed queries)
 
@@ -138,47 +139,17 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1134.56 |      7.79 |          59.97 |                 59.97 |
-
-### Loading phase: component data generator
-
-| DBMS          | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|:-------------|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-
-### Loading phase: component loader
-
-| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        28.71 |      0.73 |           0.01 |                  1.14 |
+| mysql-1-1-1-1 |      1059.69 |      7.77 |          60.11 |                 60.11 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       573.54 |      1.06 |          60.24 |                 60.24 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        23.23 |      0.37 |           0.37 |                  0.37 |
+| mysql-1-1-1-1 |       600.87 |      1.07 |          60.28 |                 60.28 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage incl. Page Cache [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage, Working Set [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU User Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU System Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 
@@ -188,7 +159,7 @@ No warnings
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                             1.63 |                            0.01 |                            0.06 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                             1.88 |                            0.01 |                            0.07 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
@@ -207,17 +178,16 @@ No warnings
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
-* TEST skipped: Monitoring metrics missing (data pre-existing; series exists only while non-zero)
+* TEST passed: All expected metrics present (76 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned

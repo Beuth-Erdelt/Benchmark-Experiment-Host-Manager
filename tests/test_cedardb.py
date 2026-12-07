@@ -106,10 +106,6 @@ class CedarDBScriptsTest(unittest.TestCase):
                 postgresql = query['DBMS'].get('PostgreSQL', query['query'])
                 self.assertEqual(query['DBMS']['CedarDB'], re.sub(r"date\('([^']+)'\)", r"date '\1'", postgresql))
 
-    def test_tpch_uses_the_cedardb_dialect(self):
-        from bexhoma.system_descriptors import dialect, load_dockers
-        self.assertEqual(dialect(load_dockers('k8s-cluster.config'), 'CedarDB'), 'CedarDB')
-
 
 if __name__ == '__main__':
     unittest.main()

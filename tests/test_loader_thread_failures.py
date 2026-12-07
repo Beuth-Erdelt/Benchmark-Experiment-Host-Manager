@@ -24,6 +24,8 @@ from bexhoma.cluster import process
 from bexhoma.configurations import loading
 from bexhoma.configurations.loading import LoaderThreadFailure, LoadingCoordinator
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 
 def _process(returncode=0, stdout=b'', stderr=b'', hang=False):
@@ -213,7 +215,9 @@ class CoordinatorTest(unittest.TestCase):
         self.assertIn('could not be written', cfg.loading_failed_fatal)
         self.assertTrue(cfg.loading_finished)
         e = ExperimentBase.__new__(ExperimentBase)
-        self.assertIn('could not be written', e._loading_abort_reason(cfg, None))
+        e.results = ResultStore(e)
+        e.main_loop = MainLoop(e)
+        self.assertIn('could not be written', e.main_loop._loading_abort_reason(cfg, None))
 
     def test_volume_failure_is_a_loading_failure(self):
         coordinator, cfg = self.coordinator()

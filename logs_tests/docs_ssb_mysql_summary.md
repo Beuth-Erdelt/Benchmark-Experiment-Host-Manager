@@ -3,8 +3,8 @@
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 598s 
-* Code: 1794601146
+* Duration: 563s 
+* Code: 1796581590
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -15,7 +15,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,19 +27,20 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
 * mysql-1-1-1-1-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1157244
+  * disk:962161
   * datadisk:34417
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:940G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -49,13 +50,13 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794601146
+    * code:1796581590
 
 ### Ingestion
 * MySQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1794601146-6dd88f4977-jl6px: 0
+* bexhoma-sut-mysql-1-1796581590-7466bd64cc-pnn5z: 0
 
 ### Workflow
 
@@ -73,7 +74,7 @@ SSB Queries SF=1
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    1 |       91.00 |           3.00 |           23.00 |         10.00 |           47.00 |              8 |         0 |             | None           |             0 | False         |               39.56 | False               |
+| MySQL-1-1 |                1 |    1 |      102.00 |           5.00 |           25.00 |         11.00 |           51.00 |              8 |         0 |             | None           |             0 | False         |               35.29 | False               |
 
 ### Benchmarking
 
@@ -81,13 +82,13 @@ SSB Queries SF=1
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         22 |            0.52 |             7014.68 |           2127.27 |          -1 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         28 |            0.65 |             5562.43 |           1671.43 |          -1 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         22 |            0.52 |             7014.68 |           2127.27 |          -1 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         28 |            0.65 |             5562.43 |           1671.43 |          -1 |
 
 #### Query Completion per Phase
 
@@ -100,19 +101,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   mysql-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |           1445.71 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |             94.41 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |             23.20 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |           2382.05 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |            334.77 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |             41.99 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |           5200.79 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |            688.74 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |            182.25 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |            172.91 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |           4297.92 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |           2839.51 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |           1172.88 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |           1642.26 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |            119.65 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |             36.56 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |           2512.56 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |            431.21 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |             50.96 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |           6661.44 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |            913.42 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |            212.52 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |            259.52 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |           5773.94 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |           3491.49 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |           1302.61 |
 
 ### Errors (failed queries)
 
@@ -130,11 +131,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

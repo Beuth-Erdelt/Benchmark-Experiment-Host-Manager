@@ -28,6 +28,8 @@ from bexhoma.benchmarks.tpcds.benchmark import TPCDS
 from bexhoma.benchmarks.tpch.benchmark import TPCH
 from bexhoma.configurations.loading import LoadingCoordinator, script_failed
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 from .test_load_mode_workload import _FakeExperiment
 from .test_resource_sweep import _AnyDockers, _AnyVolumes, _dbms_choices, _SweepStubCluster
@@ -61,6 +63,7 @@ EXPECTED = {
         'Valkey': ['save-snapshot.sh'],
         'Garnet': ['save-snapshot.sh'],
         'Cassandra': ['save-snapshot.sh'],
+        'ScyllaDB': ['save-snapshot.sh'],
         'Aerospike': ['save-snapshot.sh'],
     },
     'benchbase.py': {
@@ -101,6 +104,7 @@ EXPECTED = {
         'DB2': ['reset-tpch.sql'],
         'ClickHouse': [_FLUSH],
         'ClickHouseCluster': ['reset-tpch.sql', _FLUSH],
+        'ClickHouseKeeper': ['reset-tpch.sql', _FLUSH],
         'StarRocks': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
     },
@@ -113,6 +117,7 @@ EXPECTED = {
         'DB2': ['reset-tpcds.sql'],
         'ClickHouse': [_FLUSH],
         'ClickHouseCluster': ['reset-tpcds.sql', _FLUSH],
+        'ClickHouseKeeper': ['reset-tpcds.sql', _FLUSH],
         'StarRocks': [_FLUSH],
         'StarRocksCluster': [_FLUSH],
     },
@@ -121,6 +126,7 @@ EXPECTED = {
         'MonetDB': ['reset-ssb.sql'],
         'ClickHouse': [_FLUSH],
         'ClickHouseCluster': ['reset-ssb.sql', _FLUSH],
+        'ClickHouseKeeper': ['reset-ssb.sql', _FLUSH],
         'PgDuckDB': ['reset-ssb.sql'],
         'Citus': ['reset-ssb.sql'],
         'CedarDB': ['reset-ssb.sql'],
@@ -271,6 +277,8 @@ class ResetCompletenessTest(unittest.TestCase):
     def test_refresh_stream_must_come_before_the_configurations(self):
         from bexhoma.benchmarks.tpch.experiment import TpchExperiment
         experiment = TpchExperiment.__new__(TpchExperiment)
+        experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.configurations = [object()]
         with self.assertRaisesRegex(RuntimeError, 'before the configurations'):
             experiment.enable_refresh_stream()

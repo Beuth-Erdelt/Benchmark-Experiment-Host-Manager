@@ -406,7 +406,7 @@ usage: ycsb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
                [--set SETS]
-               [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
+               [-dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]]
                [-xnlf NUM_LOADING_TARGET_FACTORS] [-xnsr NUM_SUT_REPLICAS]
                [-xnpd NUM_PD_NODES] [-xnbf NUM_BENCHMARKING_TARGET_FACTORS]
                [-xnpp NUM_POOLING_PODS] [-xnpi NUM_POOLING_IN]
@@ -587,7 +587,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]
+  -dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...], --dbms [{PostgreSQL,OrioleDB,CedarDB,PGBouncer,MySQL,MariaDB,YugabyteDB,CockroachDB,Dragonfly,Redis,Cassandra,ScyllaDB,Valkey,Garnet,Aerospike,Citus,TiDB,SQLServer,OracleDB,DB2,DatabaseService} ...]
                         one or more DBMS engines to test
   -xnlf NUM_LOADING_TARGET_FACTORS, --xnum-loading-target-factors NUM_LOADING_TARGET_FACTORS
                         comma-separated multipliers for the loading ops target

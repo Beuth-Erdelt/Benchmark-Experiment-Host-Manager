@@ -21,6 +21,8 @@ from bexhoma.benchmarks.tpch import cli as tpch
 from bexhoma import spec as catalog_spec
 from bexhoma.cli_args import make_base_parser, resolve_keep_sut
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 from tests.test_tpch_catalog_max_sut import _BASE_SPEC as _TPCH_SPEC, _CATALOG_FILE
 from tests.test_ycsb_catalog import _BASE_SPEC as _YCSB_SPEC
 
@@ -68,6 +70,8 @@ def _config(name: str, docker: str = 'PostgreSQL', done: bool = False, sut_exist
 
 def _experiment(configurations: list, max_sut=None, cluster_max_sut=None) -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
+    experiment.results = ResultStore(experiment)
+    experiment.main_loop = MainLoop(experiment)
     experiment.configurations = configurations
     experiment.max_sut = max_sut
     experiment.cluster = SimpleNamespace(max_sut=cluster_max_sut)
@@ -80,7 +84,7 @@ class LeavesSutRunningTest(unittest.TestCase):
 
     def decide(self, experiment, config, stop_after_starting=False, keep=True):
         with mock.patch('builtins.print'):
-            return experiment._leaves_sut_running(config, stop_after_starting, keep)
+            return experiment.main_loop._leaves_sut_running(config, stop_after_starting, keep)
 
     def test_only_the_last_repetition_keeps_the_sut(self):
         config = _config('PostgreSQL-1', repetitions=3)
@@ -152,20 +156,20 @@ class PrepareNextRepetitionTest(unittest.TestCase):
         experiment = _experiment([config], cluster_max_sut=1)
         experiment.wait = mock.Mock()
         with mock.patch('builtins.print'):
-            experiment._prepare_next_repetition(config)
+            experiment.main_loop._prepare_next_repetition(config)
             # it does not block the loop until the stopped SUT is gone
             experiment.wait.assert_not_called()
             config.reset_sut.assert_called_once_with()
             config.lifecycle.start_sut.assert_not_called()
             self.assertEqual(experiment.client, 0)
             # while its old SUT is removed it already counts as waiting for a slot
-            self.assertEqual(experiment._waits_for_slot(_config('PostgreSQL-1')), 'PostgreSQL-2')
+            self.assertEqual(experiment.main_loop._waits_for_slot(_config('PostgreSQL-1')), 'PostgreSQL-2')
             # the loop skips it while the SUT exists, then lets it start again
-            self.assertTrue(experiment._sut_still_removing(config))
-            self.assertFalse(experiment._sut_still_removing(config))
+            self.assertTrue(experiment.main_loop._sut_still_removing(config))
+            self.assertFalse(experiment.main_loop._sut_still_removing(config))
             self.assertFalse(config.sut_removing)
         # after removal it counts as waiting for a slot, like a configuration that has not started yet
-        self.assertEqual(experiment._waits_for_slot(_config('PostgreSQL-1')), 'PostgreSQL-2')
+        self.assertEqual(experiment.main_loop._waits_for_slot(_config('PostgreSQL-1')), 'PostgreSQL-2')
 
 
 class PrepareTestbedKeepSutTest(unittest.TestCase):

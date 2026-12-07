@@ -111,7 +111,7 @@ spec:
           limits: {cpu: 16000m, memory: 50Gi}
           requests: {cpu: 1000m, memory: 50Gi}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /dev/shm, name: dshm}
         - {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
         args:

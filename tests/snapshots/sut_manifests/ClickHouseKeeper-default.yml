@@ -1,0 +1,154 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 8123
+  - name: port-sut-native
+    port: 9000
+    protocol: TCP
+    targetPort: 9000
+  - name: port-sut-keeper
+    port: 9181
+    protocol: TCP
+    targetPort: 9181
+  - name: port-sut-interserver
+    port: 9009
+    protocol: TCP
+    targetPort: 9009
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -ec
+        - "ulimit -S -n \"$(ulimit -H -n)\" || true\nshards=\"\"\nkeepers=\"\"\nworkers=0\nfor host in $BEXHOMA_WORKER_LIST_SPACE; do\n  shards=\"$shards<shard><replica><host>${host%%:*}</host><port>9000</port></replica></shard>\"\n  if [ \"$workers\" -lt 3 ]; then keepers=\"$keepers<node><host>${host%%:*}</host><port>9181</port></node>\"; fi\n  workers=$((workers + 1))\ndone\nif [ \"$workers\" -ge 3 ]; then\n  # Keeper ensemble on the first 3 workers\n  keeper_server=\"\"\n  zookeeper=\"$keepers\"\nelse\n  # fewer than 3 workers: single-node Keeper in the coordinator\n  keeper_server=\"<keeper_server><tcp_port>9181</tcp_port><server_id>1</server_id><log_storage_path>/var/lib/clickhouse/coordination/log</log_storage_path><snapshot_storage_path>/var/lib/clickhouse/coordination/snapshots</snapshot_storage_path><raft_configuration><server><id>1</id><hostname>localhost</hostname><port>9234</port></server></raft_configuration></keeper_server>\"\n  zookeeper=\"<node><host>localhost</host><port>9181</port></node>\"\nfi\ncat > /etc/clickhouse-server/config.d/bexhoma-cluster.xml <<EOF\n<clickhouse>\n  <remote_servers>\n    <bexhoma>$shards</bexhoma>\n  </remote_servers>\n  $keeper_server\n  <zookeeper>$zookeeper</zookeeper>\n  <macros>\n    <cluster>bexhoma</cluster>\n    <replica>coordinator</replica>\n  </macros>\n  <default_replica_path>/clickhouse/tables/{database}/{table}</default_replica_path>\n  <default_replica_name>{replica}</default_replica_name>\n  <interserver_http_host>${BEXHOMA_SUT_NAME}</interserver_http_host>\n  <!-- application metrics (-ma) -->\n  <prometheus>\n    <port>9363</port>\n    <endpoint>/metrics</endpoint>\n    <metrics>true</metrics>\n    <events>true</events>\n    <asynchronous_metrics>true</asynchronous_metrics>\n  </prometheus>\n</clickhouse>\nEOF\ncat /etc/clickhouse-server/config.d/bexhoma-cluster.xml\n# SQL-standard results: outer joins fill NULL (not 0 or ''), ROLLUP/CUBE subtotal keys are\n# NULL (not ''), UNION means DISTINCT,\n# CAST keeps NULL, mixed Decimal/Float branches (CASE, COALESCE) get a numeric\n# common type;\n# a Distributed table inside a join or IN is read once and sent to all shards\n# (GLOBAL), which is correct whatever the sharding keys of the tables are\ncat > /etc/clickhouse-server/users.d/bexhoma.xml <<EOF\n<clickhouse>\n  <profiles>\n    <default>\n      <join_use_nulls>1</join_use_nulls>\n      <group_by_use_nulls>1</group_by_use_nulls>\n      <union_default_mode>DISTINCT</union_default_mode>\n      <cast_keep_nullable>1</cast_keep_nullable>\n      <allow_lossy_numeric_supertype>1</allow_lossy_numeric_supertype>\n      <distributed_product_mode>global</distributed_product_mode>\n    </default>\n  </profiles>\n</clickhouse>\nEOF\nexec /entrypoint.sh\n"
+        env:
+        - name: CLICKHOUSE_SKIP_USER_SETUP
+          value: '1'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_REPLICAS
+          value: '0'
+        image: clickhouse/clickhouse-server:26.8.34.13
+        name: dbms
+        ports:
+        - containerPort: 8123
+          name: http
+        - containerPort: 9000
+          name: native
+        - containerPort: 9181
+          name: keeper
+        - containerPort: 9009
+          name: interserver
+        - containerPort: 9363
+          name: metrics
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          capabilities:
+            add:
+            - SYS_NICE
+            - IPC_LOCK
+            - NET_ADMIN
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes: []

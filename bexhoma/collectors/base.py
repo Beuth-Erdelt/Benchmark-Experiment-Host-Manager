@@ -17,6 +17,7 @@ import ast
 
 
 from bexhoma import evaluators
+from bexhoma.literal_files import read_literal_file
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 
 __all__ = ["CollectorBase", "get_non_constant", "metric_is_active"]
@@ -273,10 +274,12 @@ class CollectorBase:
             df['num_tenants'] = workload['num_tenants']
             df['vol_tenants'] = workload['multi_tenant_volume']
             df_aggregated = evaluation.benchmarking_aggregate_by_parallel_pods(
-                df, columns=['code', 'experiment_run', 'client', 'benchmark_run', 'type_tenants', 'num_tenants', 'tenant_id']
+                df, columns=['code', 'experiment_run', 'client', 'benchmark_run', 'type_tenants', 'num_tenants',
+                             'tenant_id']
             )
             df_aggregated['phase'] = df_aggregated['code'].astype(str) + "-" + df_aggregated['phase'].astype(str)
-            df_aggregated['configuration'] = df_aggregated['code'].astype(str) + "-" + df_aggregated['configuration'].astype(str)
+            df_aggregated['configuration'] = (df_aggregated['code'].astype(str) + "-"
+                                              + df_aggregated['configuration'].astype(str))
             if df_aggregated.empty:
                 continue
             df_aggregated['type_tenants'] = workload['tenant_per']
@@ -409,8 +412,7 @@ class CollectorBase:
         """
         if evaluation is None:
             evaluation = self.get_evaluator()
-        with open(self.path + "/" + evaluation.code + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/" + evaluation.code + "/connections.config")
         connections_sorted = sorted(connections, key=lambda conn: conn['name'])
         metrics_dict = dict()
         for conn in connections_sorted:

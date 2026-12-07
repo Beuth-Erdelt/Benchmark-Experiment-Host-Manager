@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Add primary key and foreign key constraints to TPC-H tables.
---          Run after data loading (initdata-tpch-SF*.sql).
+--          Run after data loading.
 --          Each ALTER TABLE combines all actions for that table so it is
 --          locked only once. Statements are ordered by FK dependency.
 --          Note: the supplier->nation FK is part of the TPC-H DDL standard

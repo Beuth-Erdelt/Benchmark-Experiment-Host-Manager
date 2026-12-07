@@ -3,17 +3,17 @@
 # unpacks it (all rows, or the first CLICKBENCH_ROWS rows). Data is downloaded, not
 # generated; the name "generator" is the role of this initContainer in bexhoma.
 #
-# Layout on the data volume (STORE_RAW_DATA=1, /data):
-#   /data/clickbench/tsv/hits.tsv.gz          the download
-#   /data/clickbench/tsv/hits.tsv.gz.sha256   its SHA-256 (sha256sum format)
-#   /data/clickbench/tsv/hits.tsv.gz.url      the URL it came from
-#   /data/clickbench/tsv/hits.tsv.gz.verified "<sha256> <size> <mtime> <time of check>" of the
+# Layout on the data volume (STORE_RAW_DATA=1, /bexhoma-data):
+#   /bexhoma-data/clickbench/tsv/hits.tsv.gz          the download
+#   /bexhoma-data/clickbench/tsv/hits.tsv.gz.sha256   its SHA-256 (sha256sum format)
+#   /bexhoma-data/clickbench/tsv/hits.tsv.gz.url      the URL it came from
+#   /bexhoma-data/clickbench/tsv/hits.tsv.gz.verified "<sha256> <size> <mtime> <time of check>" of the
 #                                             last full check; while size and mtime are unchanged,
 #                                             a reuse skips hashing (CLICKBENCH_VERIFY=full: always hash)
-#   /data/clickbench/tsv/.complete            marker: download complete and checked
-#   /data/clickbench/tsv/<all|rows-N>/hits.tsv       unpacked, as the loaders read it
-#   /data/clickbench/tsv/<all|rows-N>/hits.tsv.rows  its number of rows
-#   /data/clickbench/tsv/<all|rows-N>/.complete      marker: unpacked
+#   /bexhoma-data/clickbench/tsv/.complete            marker: download complete and checked
+#   /bexhoma-data/clickbench/tsv/<all|rows-N>/hits.tsv       unpacked, as the loaders read it
+#   /bexhoma-data/clickbench/tsv/<all|rows-N>/hits.tsv.rows  its number of rows
+#   /bexhoma-data/clickbench/tsv/<all|rows-N>/.complete      marker: unpacked
 #
 # Pod 1 of a loading job downloads and unpacks; the other pods of the job wait for
 # the unpacked folder. Configurations that load at the same time share the files:
@@ -64,7 +64,7 @@ echo "$BEXHOMA_CHILD" > /tmp/clickbench/BEXHOMA_CHILD
 ######################## Destination of raw data ########################
 if test $STORE_RAW_DATA -gt 0
 then
-	base_raw=/data/clickbench/tsv
+	base_raw=/bexhoma-data/clickbench/tsv
 else
 	base_raw=/tmp/clickbench/tsv
 fi

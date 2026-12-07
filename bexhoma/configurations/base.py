@@ -431,7 +431,7 @@ class SutConfiguration:
         }
         self.experiment_dict['benchmarker'][-1].append(entry)
 
-    def set_benchmark_resetscript(self, scripts: list, name: str = None) -> None:
+    def set_benchmark_resetscript(self, scripts: list, name: str | None = None) -> None:
         """Attach a reset-script list to entries of the benchmarker round template.
 
         Sets ``resetscript`` on entries of ``experiment_dict["benchmarker"][0]``,
@@ -929,9 +929,9 @@ class SutConfiguration:
             experiment=self.code,
             configuration=self.configuration,
         )
+        pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
         if self.num_worker > 0:
             print(f"{self.configuration:30s}: worker pods found: {pods_worker}")
-            pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
             print(f"{self.configuration:30s}: worker pods found (only stateful set pods): {pods_worker_stateful}")
         if only_stateful:
             return pods_worker_stateful
@@ -1241,7 +1241,7 @@ class SutConfiguration:
         :param filename: Path of the file to upload.
         :return: Result of the upload operation.
         """
-        return self.experiment.upload_experiment_file(filename)
+        return self.experiment.results.upload_experiment_file(filename)
 
     def download_experiment_file(self, filename: str):
         """Download a file from the experiment's result storage.
@@ -1249,7 +1249,7 @@ class SutConfiguration:
         :param filename: Path of the file to download.
         :return: Result of the download operation.
         """
-        return self.experiment.download_experiment_file(filename)
+        return self.experiment.results.download_experiment_file(filename)
 
     # ------------------------------------------------------------------
     # SUT lifecycle helpers

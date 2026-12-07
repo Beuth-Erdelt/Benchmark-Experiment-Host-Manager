@@ -77,10 +77,9 @@ def record_manifest_containers(deployment_infos: dict, manifest: list) -> None:
     StatefulSet already in ``deployment_infos``, sets ``init_containers``;
     ``containers`` (regular containers only) stays as recorded while editing.
     Each Job is recorded under ``deployment_infos['job'][<component label>]``
-    with ``name``, ``containers`` and ``init_containers``. A Job's pods carry
-    the same component label as a StatefulSet's (e.g. CockroachDB's
-    ``cluster-init`` job, ``component=worker``), so they are told apart by the
-    Job's name.
+    with ``name``, ``containers`` and ``init_containers``. A Job's pods may
+    carry the same component label as a StatefulSet's, so they are told apart
+    by the Job's name. The init jobs of the clusters have ``component=init``.
 
     :param deployment_infos: :attr:`SutConfiguration.deployment_infos`, changed in place.
     :param manifest: The parsed objects of the manifest.
@@ -1764,7 +1763,7 @@ scrape_configs:"""
         experiment: str = '',
         configuration: str = '',
     ) -> None:
-        """Stop the SUT deployment and remove services, stateful sets, and optionally storage.
+        """Stop the SUT deployment and remove services, stateful sets, PodDisruptionBudgets, and optionally storage.
 
         :param app: App label.
         :param component: Component label (default ``'sut'``).
@@ -1808,6 +1807,10 @@ scrape_configs:"""
             app=app, component=component, experiment=experiment, configuration=configuration)
         for stateful_set in stateful_sets:
             cfg.experiment.cluster.delete_stateful_set(stateful_set)
+        # A PodDisruptionBudget has the name and labels of its StatefulSet:
+        # left behind, the next start of this SUT fails with AlreadyExists.
+        cfg.experiment.cluster.delete_pod_disruption_budgets(
+            f"app={app},component={component},experiment={experiment},configuration={configuration}")
         jobs = cfg.experiment.cluster.jobs.get_jobs(
             app=app, component=component, experiment=experiment, configuration=configuration)
         for job in jobs:
@@ -1838,3 +1841,14 @@ scrape_configs:"""
                         self.stop_sut(
                             app=app, component=worker_component,
                             experiment=experiment, configuration=configuration)
+            # Jobs of their own component (a cluster's init job): otherwise only their
+            # ttlSecondsAfterFinished removes them, and a restart before that fails
+            # with AlreadyExists
+            covered = {'sut'} | set(cfg.deployment_infos.get('deployment', {})) \
+                | set(cfg.deployment_infos.get('statefulset', {}))
+            for job_component in cfg.deployment_infos.get('job', {}):
+                if job_component not in covered:
+                    for job in cfg.experiment.cluster.jobs.get_jobs(
+                            app=app, component=job_component,
+                            experiment=experiment, configuration=configuration):
+                        cfg.experiment.cluster.jobs.delete_job(job)

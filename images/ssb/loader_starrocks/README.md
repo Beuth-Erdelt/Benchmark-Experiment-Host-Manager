@@ -44,7 +44,7 @@ See [images/ssb/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-
 
 ### Data storage and loading control
 
-* `STORE_RAW_DATA`: `0` = read data from `/tmp/ssb/`; `1` = read from `/data/ssb/`. Default: `0`.
+* `STORE_RAW_DATA`: `0` = read data from `/tmp/ssb/`; `1` = read from `/bexhoma-data/ssb/`. Default: `0`.
 * `BEXHOMA_SYNCH_LOAD`: `1` = wait on the Redis counters until all loader pods have checked in before starting. Default: `0`.
 * `SSB_SCHEMA_VARIANT`: `normal` (star schema) or `flat` (`lineorder_flat`). Default: `normal`.
 * `SSB_TABLE`: When set to a table name only that table is loaded; all others are skipped. Default: `""`.

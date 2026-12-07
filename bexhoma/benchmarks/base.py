@@ -447,7 +447,7 @@ class Benchmark(ABC):
             (``report/index.md`` + detail files) to the result folder.
         """
         # failures of the run, also those stored in the result folder (stand-ins: memory only)
-        runtime = getattr(experiment, 'runtime_test_results', None)
+        runtime = getattr(getattr(experiment, 'results', None), 'runtime_test_results', None)
         experiment._test_results = runtime() if runtime else list(experiment._runtime_test_results)
         self._prepare_evaluator(experiment)
         connections_sorted, monitoring_applications = experiment.show_summary_header()

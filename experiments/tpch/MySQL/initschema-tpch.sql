@@ -29,7 +29,7 @@ FLUSH PRIVILEGES;
 -- buffer pool (config file / restart)
 -- innodb_buffer_pool_size = 96G
 
--- Enable server-side LOAD DATA INFILE (required for bulk loading from /data/)
+-- Allow LOAD DATA LOCAL INFILE (the loader pods send the data)
 SET GLOBAL local_infile = 1;
 SHOW GLOBAL VARIABLES LIKE 'local_infile';
 

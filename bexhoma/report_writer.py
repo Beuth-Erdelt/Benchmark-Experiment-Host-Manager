@@ -167,7 +167,9 @@ _FILE_KINDS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
      "(`.dbms.log` is the DBMS process itself) - read for the literal error "
      "text behind a failed or slow query. A restarted container's log starts "
      "after the restart; `.<container>.previous.log` is the log of the "
-     "instance that died, the one that says why it crashed."),
+     "instance that died, the one that says why it crashed. "
+     "`.dbms.logfile.<name>` is a log file the DBMS writes inside its "
+     "container (`logfile` in cluster.config), e.g. its error log."),
     ("sut-restarts", "SUT Restart Counts", ("bexhoma-sut-*-restarts.json",),
      "Per-pod SUT container restart counts, one snapshot per experiment_run; "
      "restartCount is cumulative across runs, so aggregate by max per pod."),

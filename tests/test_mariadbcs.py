@@ -132,8 +132,7 @@ class MariaDBCSScriptsTest(unittest.TestCase):
                             self.assertTrue(os.path.isfile(os.path.join(_REPO, 'experiments', benchmark, 'MariaDBCS', script)))
 
     def test_query_variants_come_on_top_of_the_mysql_dialect(self):
-        from bexhoma.system_descriptors import dialect, load_dockers
-        self.assertEqual(dialect(load_dockers('k8s-cluster.config'), 'MariaDBCS'), 'MySQL')
+        # the dialect itself: tests/test_system_descriptors.py, DIALECTS
         with open(os.path.join(_REPO, 'experiments', 'tpch', 'queries-tpch.config'), encoding='utf-8') as f:
             queries = ast.literal_eval(f.read())['queries']
         self.assertEqual(len([q for q in queries if 'MariaDBCS' in q.get('DBMS', {})]), 4)
@@ -197,14 +196,6 @@ class MariaDBCSScriptsTest(unittest.TestCase):
         self.assertNotIn('left outer join', queries['TPC-DS Q93']['DBMS']['MariaDBCS'].lower())
         for title in ('TPC-DS Q47', 'TPC-DS Q57', 'TPC-DS Q72', 'TPC-DS Q93'):
             self.assertEqual(list(queries[title]['DBMS'])[-1], 'MariaDBCS')
-
-    def test_not_part_of_the_default_runs(self):
-        from bexhoma.system_descriptors import compatible_dockers, default_dockers, load_dockers
-        dockers = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
-        for benchmark in ('tpch', 'tpcds', 'ssb'):
-            with self.subTest(benchmark=benchmark):
-                self.assertIn('MariaDBCS', compatible_dockers(dockers, benchmark))
-                self.assertNotIn('MariaDBCS', default_dockers(dockers, benchmark))
 
 
 if __name__ == '__main__':

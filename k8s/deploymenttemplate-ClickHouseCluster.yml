@@ -160,7 +160,7 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 5
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /var/lib/clickhouse, name: benchmark-storage-volume}
       volumes:
       - name: benchmark-data-volume

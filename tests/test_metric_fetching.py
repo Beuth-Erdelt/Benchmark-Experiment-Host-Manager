@@ -28,6 +28,7 @@ from bexhoma.configurations.benchmarking import BenchmarkRunner
 from bexhoma.configurations.metrics import MetricsCollector
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.metric_fetching import MetricFetchBatch, fetch_failed
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -224,7 +225,7 @@ class CopyMetricsScriptTest(unittest.TestCase):
                 f.write(content)
         script = os.path.join(folder, 'copy.sh')
         with open(script, 'w', newline='\n') as f:
-            f.write(ExperimentBase.COPY_METRICS_SCRIPT)
+            f.write(ResultStore.COPY_METRICS_SCRIPT)
         # the script uses tail and mv; on Windows they sit next to Git's sh
         env = dict(os.environ, PATH=os.path.dirname(_SH) + os.pathsep + os.environ.get('PATH', ''))
         subprocess.run([_SH, script, folder.replace('\\', '/'), 'pg-1-1-1', 'pg-1-2-1', 'loading', 'loader'],

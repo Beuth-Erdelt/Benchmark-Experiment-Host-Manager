@@ -280,7 +280,7 @@ spec:
         #command: ["/bin/bash"]
         #args: ["yum update -y && yum install -y mysql && /tidb-server --store=tikv --path=$(BEXHOMA_WORKER_LIST)"]
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         #- {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
       volumes:
       - name: benchmark-data-volume

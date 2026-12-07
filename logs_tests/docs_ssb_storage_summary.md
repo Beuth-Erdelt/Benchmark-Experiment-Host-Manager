@@ -3,8 +3,8 @@
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 706s 
-* Code: 1794597570
+* Duration: 693s 
+* Code: 1796578136
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -15,7 +15,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -27,7 +27,7 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run 2 times.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -38,7 +38,7 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1146492
+  * disk:977054
   * datadisk:1581
   * volume_size:49G
   * volume_used:1.6G
@@ -51,14 +51,14 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794597570
+    * code:1796578136
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1146951
+  * disk:927765
   * datadisk:1581
   * volume_size:49G
   * volume_used:1.6G
@@ -71,7 +71,7 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794597570
+    * code:1796578136
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
@@ -83,8 +83,8 @@ SSB Queries SF=1
 * PostgreSQL-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1794597570-5fd7565f88-2bwmn: 0
-* bexhoma-sut-postgresql-1-1794597570-584f8496b5-hbzgb: 0
+* bexhoma-sut-postgresql-1-1796578136-5d8d687667-lq5h6: 0
+* bexhoma-sut-postgresql-1-1796578136-7cfb468587-ddnt5: 0
 
 ### Workflow
 
@@ -104,8 +104,8 @@ SSB Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       59.00 |           6.00 |           21.00 |          4.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               61.02 | False               |
-| PostgreSQL-1-2 |                2 |    1 |       59.00 |           6.00 |           21.00 |          4.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               61.02 | True                |
+| PostgreSQL-1-1 |                1 |    1 |       58.00 |           6.00 |           23.00 |          3.00 |           18.00 |              8 |         0 |             | None           |             0 | False         |               62.07 | False               |
+| PostgreSQL-1-2 |                2 |    1 |       58.00 |           6.00 |           23.00 |          3.00 |           18.00 |              8 |         0 |             | None           |             0 | False         |               62.07 | True                |
 
 ### Benchmarking
 
@@ -113,15 +113,15 @@ SSB Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          7 |            0.13 |            29047.66 |           6685.71 |          -1 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         38 |            0.21 |            17964.02 |           1231.58 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |          8 |            0.10 |            36127.13 |           5850.00 |          -1 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         40 |            0.20 |            18132.87 |           1170.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          7 |            0.13 |            29047.66 |           6685.71 |          -1 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         38 |            0.21 |            17964.02 |           1231.58 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |          8 |            0.10 |            36127.13 |           5850.00 |          -1 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         40 |            0.20 |            18132.87 |           1170.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -135,19 +135,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   postgresql-1-1-1-1-1 |   postgresql-1-2-1-1-1 |
 |:---------------------------------------------------------------------------------------|-----------------------:|-----------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 372.11 |               31887.87 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  62.31 |                  42.75 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                  12.22 |                  15.67 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 203.83 |                 570.88 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  86.80 |                 118.32 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                  12.15 |                  14.72 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 248.25 |                 326.91 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 205.44 |                 320.40 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  57.03 |                  82.18 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  49.47 |                  38.32 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                1159.98 |                1014.08 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 975.96 |                 763.60 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 164.02 |                 155.04 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |                 497.02 |               33276.78 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |                  27.23 |                  46.45 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |                   8.39 |                  14.55 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |                 166.23 |                 490.81 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |                  60.06 |                  94.20 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |                   8.72 |                  10.69 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |                 224.71 |                 463.14 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |                 168.08 |                 309.48 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |                  46.75 |                  73.69 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |                  42.80 |                  43.58 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |                1081.42 |                 967.49 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |                 801.65 |                 932.99 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |                 147.51 |                 161.22 |
 
 ### Errors (failed queries)
 
@@ -165,11 +165,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

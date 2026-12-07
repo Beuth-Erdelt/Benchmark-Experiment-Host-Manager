@@ -136,7 +136,7 @@ One PR per step, each on its own branch from `dev`. Splits are refactorings only
 | 11 | Q3: experiment state out of `Kubernetes` (`set_code`, `set_queryfile`, `set_workload`, ... duplicate `ExperimentBase`'s setters; benchmark packages call `cluster.set_experiments_configfolder`) | #1015 | independent, may come earlier | merged #1033 |
 | 12 | Q3: frozen `LoadTask` for `load_data_asynch` (19 parameters), `JobSpec` shared by `run_pod` and `create_manifest_job` | #1015 | `LoadTask` after step 1 | merged #1034 |
 | 13 | Q3: `Kubernetes` by composition (`api`, `exec`, `jobs`, `components`, `queue`, `archive`); no delegates, all callers in the repository switch (v0.x, breaking change named in the release notes); a test keeps methods off `Kubernetes`; one PR per component | #1015 | after step 4; cluster runs afterwards | merged: `archive` #1035, `queue` #1036, `jobs` #1037, `components` #1038, `exec` #1039, `api` #1040; `Kubernetes` keeps the connection, the writes and `get_nodes()` |
-| 14 | Q3: `ExperimentBase` by composition (`ResultStore`, main-loop handlers of #959); setters and the hooks overridden by benchmarks (`show_summary`, `prepare_testbed`, `evaluate_results`, `add_configuration`, `add_benchmark`) stay. The summary stays where it is: #1041 restructures it (build, test, clean, export), so it is not moved twice | #1052 (from #1015) | after steps 8 and 9; cluster runs afterwards | open |
+| 14 | Q3: `ExperimentBase` by composition (`ResultStore`, main-loop handlers of #959); setters and the hooks overridden by benchmarks (`show_summary`, `prepare_testbed`, `evaluate_results`, `add_configuration`, `add_benchmark`) stay. The summary stays where it is: #1041 restructures it (build, test, clean, export), so it is not moved twice | #1052 (from #1015) | after steps 8 and 9; cluster runs afterwards | done on branch `quality-audit-1052-1057-1058-1059`: `experiment.results` (`ResultStore`, `experiments/results.py`) and `experiment.main_loop` (`MainLoop` with `LoopPass` and the loop's limits, `experiments/main_loop.py`); `ExperimentBase` 105 methods / 2,908 lines (dev: 172 / 4,419), `MainLoop` 53 / 1,350, `ResultStore` 18 / 305; goldens unchanged except one call name; guard `tests/test_experiment_components.py`; cluster runs TPC-H and YCSB with `-m -rp -ne 1,2` passed (2026-12-07) |
 
 Safety nets added for the splits (golden masters, regenerated with `BEXHOMA_UPDATE_SNAPSHOTS=1`):
 `tests/test_loading_check_golden.py` (step 7), `tests/test_dbms_snapshots.py` with the `experiment`
@@ -144,7 +144,7 @@ section and the `testbed-*` and `hw-*` variants (steps 8, 10), `tests/test_main_
 a simulated cluster), `tests/test_sut_manifest_golden.py` with `tests/snapshots/sut_start/` (steps 2, 5),
 `tests/test_experimentsmanager_golden.py` (step 10), `tests/test_job_manifest_golden.py` (step 12),
 `tests/test_cluster_<component>_golden.py` for `archive`, `queue`, `jobs`, `components`, `exec` and `api`
-(step 13; the snapshots of the other goldens changed only by the component prefix of the call names). ruff `--isolated` C901 on `dev` after step 9: 61
+(step 13; the snapshots of the other goldens changed only by the component prefix of the call names). Step 14: `tests/test_experiment_components.py`, `tests/test_result_store.py`. ruff `--isolated` C901 on `dev` after step 9: 61
 (audit: 71).
 
 Follow-ups, not steps of this plan yet:

@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma TPC-H refresh stream benchmarker
 # that applies RF1 (INSERT) and RF2 (DELETE) operations to a MonetDB database.
-# It reads pre-generated update files from /data/tpch-refresh/SF<SF>/ on the PVC.
+# It reads pre-generated update files from /bexhoma-data/tpch-refresh/SF<SF>/ on the PVC.
 #
 # Base Image: monetdb/monetdb:Dec2025
 #

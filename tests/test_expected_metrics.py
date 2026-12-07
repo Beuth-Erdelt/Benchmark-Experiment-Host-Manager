@@ -16,6 +16,8 @@ from pathlib import Path
 from bexhoma import expected_metrics as em
 from bexhoma.configurations.metrics import MetricsCollector
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 
 def _row(connection, component_type, metric, configuration="PostgreSQL-1", source="fetch"):
@@ -258,7 +260,7 @@ class CollectorTest(unittest.TestCase):
         self.workload = {}
         self.cfg = types.SimpleNamespace(
             path=self.folder, code="1", configuration="PostgreSQL-1", benchmark=types.SimpleNamespace(dbms=dbms),
-            experiment=types.SimpleNamespace(workload=self.workload))
+            experiment=types.SimpleNamespace(workload=self.workload, results=types.SimpleNamespace()))
         self.collector = MetricsCollector(self.cfg)
 
     def tearDown(self):
@@ -267,7 +269,7 @@ class CollectorTest(unittest.TestCase):
     def test_expect_and_copy(self):
         self.collector.expect("pg-1", "loader", "loader", "metrics", 1, 2)
         self.collector.expect("pg-1", "sut", "loading", "metrics", 1, 2)
-        self.cfg.experiment.ensure_copy_metrics_script = lambda: "copy.sh"
+        self.cfg.experiment.results.ensure_copy_metrics_script = lambda: "copy.sh"
         self.cfg.experiment.cluster = types.SimpleNamespace(
             exec=types.SimpleNamespace(execute_command_in_pod=lambda **kwargs: ("", "", "")))
         self.cfg.logger = types.SimpleNamespace(debug=lambda *a: None)
@@ -289,6 +291,8 @@ class SummaryTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.mkdtemp()
         self.experiment = ExperimentBase.__new__(ExperimentBase)
+        self.experiment.results = ResultStore(self.experiment)
+        self.experiment.main_loop = MainLoop(self.experiment)
         self.experiment._test_results = []
         self.experiment.evaluator = types.SimpleNamespace(path=self.folder)
         self.experiment.workload = {'monitoring_components': {'loading': 'Loading phase: SUT deployment'}}
@@ -334,6 +338,55 @@ class SummaryTest(unittest.TestCase):
         with open(target, newline='', encoding='utf-8') as f:
             statuses = {(r['metric'], r['status']) for r in csv.DictReader(f)}
         self.assertEqual(statuses, {("cpu", "present"), ("ram", em.STATUS_MISSING)})
+
+
+class EdgesTest(unittest.TestCase):
+    """Defaults and limits of the check (#1059)."""
+
+    def test_connection_without_active_key_is_active(self):
+        data = dict(monitoring=dict(prometheus_url="http://p", metrics=dict(cpu=dict(query="q"))))
+        self.assertEqual(em.expected_metric_names(data, "metrics", "", "loading"), ["cpu"])
+
+    def test_connection_without_loading_time_did_not_load(self):
+        folder = tempfile.mkdtemp()
+        try:
+            rows = [_row("pg-1", t, "cpu") for t in ("loading", "loader")]
+            em.record(folder, rows)
+            for row in rows:
+                _write_metric(folder, row['component_type'], row['metric'], row['connection'])
+            _connections_config(folder, [_connection("pg-1"),
+                                         _connection("pg-2", time_loading=None, benchmarked=False)])
+            self.assertEqual(em.check(folder, len(rows)).misses, [])
+            # any loading time above 0 is a load, also below a second
+            _connections_config(folder, [_connection("pg-1"),
+                                         _connection("pg-2", time_loading=0.5, benchmarked=False)])
+            self.assertEqual({(m.connection, m.component_type) for m in em.check(folder, len(rows)).misses},
+                             {("pg-2", "loading"), ("pg-2", "loader")})
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    def test_check_file_columns(self):
+        result = em.CheckResult(rows=[_row("pg-1", "loader", "cpu", source="fetch")],
+                                misses=[em.Miss("pg-1", "loader", "cpu", em.STATUS_MISSING)])
+        folder = tempfile.mkdtemp()
+        try:
+            path = os.path.join(folder, "check.csv")
+            em.write_check(path, result)
+            with open(path, newline='', encoding='utf-8') as f:
+                self.assertEqual(list(csv.DictReader(f)), [dict(connection="pg-1", component_type="loader",
+                                                                metric="cpu", source="fetch", status="missing")])
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    def test_describe_order_and_examples(self):
+        misses = [em.Miss("pg-1", "loading", m, em.STATUS_MISSING) for m in ("z1", "z2")]
+        misses += [em.Miss("pg-2", "loading", m, em.STATUS_MISSING) for m in ("a1", "a2")]
+        result = em.CheckResult(rows=[], misses=misses)
+        self.assertEqual(em.describe(result, examples=2), [
+            ("pg-1", "loading", "2 of 2 metrics missing (z1, z2)"),
+            ("pg-2", "loading", "2 of 2 metrics missing (a1, a2)"),
+        ])
+        self.assertEqual(em.describe(result, examples=1)[0], ("pg-1", "loading", "2 of 2 metrics missing (z1, ...)"))
 
 
 if __name__ == "__main__":

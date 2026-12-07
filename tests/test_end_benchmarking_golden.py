@@ -32,6 +32,8 @@ from unittest import mock
 
 from bexhoma.experiments import base
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'end_benchmarking')
 UPDATE = os.environ.get('BEXHOMA_UPDATE_SNAPSHOTS') == '1'
@@ -95,6 +97,8 @@ def run_case(name: str) -> str:
         with open(os.path.join(folder, 'connections.config'), 'w') as f:
             f.write(str(connections))
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.cluster = mock.Mock()
         experiment.cluster.__dict__['_stored_pods'] = set()
         experiment.cluster.appname = 'bexhoma'
@@ -107,9 +111,9 @@ def run_case(name: str) -> str:
             SimpleNamespace(evaluator=SimpleNamespace(
                 end_benchmarking=lambda job, i=i: record.append(f"benchmark {i} evaluator.end_benchmarking {job}")))
             for i in range(1, options.get('benchmarks', 0) + 1)]
-        experiment.upload_experiment_file = lambda filename: record.append(f"upload {filename}") or 'uploaded'
-        experiment._record_runtime_failure = lambda reason: record.append(f"runtime failure: {reason}")
-        experiment.result_files_lock = contextlib.nullcontext
+        experiment.results.upload_experiment_file = lambda filename: record.append(f"upload {filename}") or 'uploaded'
+        experiment.results.record_runtime_failure = lambda reason: record.append(f"runtime failure: {reason}")
+        experiment.results.result_files_lock = contextlib.nullcontext
         labels = {JOB: {'start_time': '90', 'connection': 'conn'}} if options.get('labels', True) else {}
         experiment.cluster.jobs.get_jobs_labels.return_value = labels
         experiment.cluster.api.get_pods.return_value = ['dashboard-pod'] if options.get('dashboard', True) else []

@@ -217,6 +217,18 @@ class ConfigFilesTest(unittest.TestCase):
                     self.assertEqual(main[name]['template'].get(key),
                                      local.get(name, {}).get('template', {}).get(key))
 
+    def test_dbms_names_leave_room_for_the_job_names(self) -> None:
+        """The configuration of a DBMS is named <DBMS>-<n>: its benchmarker jobs must not exceed MAX_JOB_NAME.
+
+        Checked at run time by check_job_name_lengths(); a key that is too long only failed on the cluster.
+        The default configuration name and the smallest rounds, with a 10-digit experiment code.
+        """
+        from bexhoma.configurations.base import SutConfiguration
+        for name in _load('k8s-cluster.config')['dockers']:
+            job = f'bexhoma-benchmarker-{name}-1-1796667005-1-1-1'.lower()
+            with self.subTest(docker=name):
+                self.assertLessEqual(len(job), SutConfiguration.MAX_JOB_NAME, job)
+
     def test_aliases_are_unique(self) -> None:
         dockers = {'A': {'template': {'alias': 'General-A', 'docker_alias': 'GP-A'}},
                    'B': {'template': {'alias': 'General-A', 'docker_alias': 'GP-B'}}}
@@ -308,6 +320,66 @@ class DescriptorsMatchScriptsTest(unittest.TestCase):
                     self.assertEqual(sd.dialect(self.dockers, docker), config['dialect'])
                     self.assertEqual(entry.get('loading_template', ''), config['_jobtemplate_loading'])
                     self.assertEqual(sd.base_system(self.dockers, docker), config['path_experiment_docker'])
+
+
+#: DBMS whose query variants come from another DBMS's dialect, or from a dialect of their own.
+DIALECTS = {
+    'CedarDB': 'CedarDB',        # own variants: date '...' instead of date('...')
+    'MariaDBCS': 'MySQL',        # the MySQL variants, plus four of its own on top
+    'StarRocks': 'PostgreSQL',   # with PIPES_AS_CONCAT, plus variants of its own
+}
+
+#: DBMS that run a benchmark only when -dbms names them (no ``default``), per benchmark.
+OPT_IN = {
+    'MariaDBCS': ('tpch', 'tpcds', 'ssb'),
+    'StarRocks': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+    'StarRocksCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+}
+
+
+class DbmsDeclarationsTest(unittest.TestCase):
+    """What k8s-cluster.config declares for single DBMS; one row per DBMS (#1059)."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.dockers = sd.load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+
+    def test_dialects(self) -> None:
+        for docker, dialect in DIALECTS.items():
+            with self.subTest(docker=docker):
+                self.assertEqual(sd.dialect(self.dockers, docker), dialect)
+
+    def test_opt_in_dbms_are_compatible_but_not_part_of_the_default_runs(self) -> None:
+        for docker, benchmarks in OPT_IN.items():
+            for benchmark in benchmarks:
+                with self.subTest(docker=docker, benchmark=benchmark):
+                    self.assertIn(docker, sd.compatible_dockers(self.dockers, benchmark))
+                    self.assertNotIn(docker, sd.default_dockers(self.dockers, benchmark))
+
+
+class EdgesTest(unittest.TestCase):
+    """Limits and guards of the descriptor functions (#1059)."""
+
+    def test_one_tenant_is_tenancy(self) -> None:
+        dockers = {'A': {'benchmarks': {'x': {}}}}
+        self.assertIn('A does not support', sd.unsupported_tenancy(dockers, 'x', ['A'], 1, 'database'))
+        self.assertEqual(sd.unsupported_tenancy(dockers, 'x', ['A'], 0, 'database'), '')
+
+    def test_a_true_comparison(self) -> None:
+        self.assertIs(sd.evaluate('1 < n <= 2', {'n': 2}), True)
+        self.assertIs(sd.evaluate('1 < n <= 2', {'n': 3}), False)
+
+    def test_storage_prefix_must_be_a_non_empty_string(self) -> None:
+        for prefix in ('', 5):
+            with self.subTest(prefix=prefix):
+                problems = sd._docker_problems({'A': {'storage_prefix': prefix}}, 'A')
+                self.assertEqual(len(problems), 1)
+                self.assertIn('storage_prefix', problems[0])
+        self.assertEqual(sd._docker_problems({'A': {'storage_prefix': 'a'}}, 'A'), [])
+
+    def test_a_dict_needs_a_by_selector(self) -> None:
+        self.assertEqual(len(sd._key_problems('A.x', {'default': {'other': True}})), 1)
+        self.assertEqual(sd._key_problems('A.x', {'default': {'$by': 'n', 'cases': {}}}), [])
 
 
 if __name__ == '__main__':

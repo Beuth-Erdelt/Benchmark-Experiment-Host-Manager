@@ -273,7 +273,7 @@ class JobGoldenTest(naming.SutManifestPerRunTest):
                     'info': kwargs}
         cfg.metrics = types.SimpleNamespace(get_connection_config=connection_config)
         cfg.host = mock.Mock()
-        cfg.experiment.result_files_lock = contextlib.nullcontext
+        cfg.experiment.results.result_files_lock = contextlib.nullcontext
         with mock.patch.object(benchmarking.benchmarker, 'benchmarker', make_benchmarker), \
                 mock.patch.object(benchmarking.tools, 'dbms', lambda c, b: c['name']):
             for index, kwargs in enumerate(runs, start=1):

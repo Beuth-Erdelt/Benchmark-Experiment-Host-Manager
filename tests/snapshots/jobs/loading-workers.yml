@@ -145,7 +145,7 @@ manifests:
             volumeMounts:
             - mountPath: /tmp/tpch/
               name: datadir
-            - mountPath: /data
+            - mountPath: /bexhoma-data
               name: benchmark-data-volume
           imagePullSecrets:
           - name: dockerhub
@@ -246,7 +246,7 @@ manifests:
             volumeMounts:
             - mountPath: /tmp/tpch/
               name: datadir
-            - mountPath: /data
+            - mountPath: /bexhoma-data
               name: benchmark-data-volume
           restartPolicy: Never
           securityContext:

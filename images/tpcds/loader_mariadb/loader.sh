@@ -42,9 +42,9 @@ then
     # store in (distributed) file system
     if test $BEXHOMA_NUM_PODS -gt 1
     then
-        destination_raw=/data/tpcds/SF$SF/$BEXHOMA_NUM_PODS/$BEXHOMA_CHILD/
+        destination_raw=/bexhoma-data/tpcds/SF$SF/$BEXHOMA_NUM_PODS/$BEXHOMA_CHILD/
     else
-        destination_raw=/data/tpcds/SF$SF/
+        destination_raw=/bexhoma-data/tpcds/SF$SF/
     fi
 else
     # only store locally

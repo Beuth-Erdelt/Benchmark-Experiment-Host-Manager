@@ -13,7 +13,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import ast
-import itertools
 import os
 import re
 import shutil
@@ -74,15 +73,15 @@ class StarRocksTemplateTest(unittest.TestCase):
         self.assertEqual(self.dbms['image'], 'starrocks/allin1-ubuntu:' + self.docker['template']['version'])
 
     def test_nothing_hides_the_installation(self):
-        """The image is installed in /data/deploy: no mount at /data (bexhoma-data), no log copy there."""
-        mounts = [m['mountPath'] for m in self.dbms['volumeMounts']]
+        """The image is installed in /data/deploy: bexhoma-data is mounted at /bexhoma-data."""
+        mounts = {m['mountPath']: m['name'] for m in self.dbms['volumeMounts']}
         self.assertNotIn('/data', mounts)
-        self.assertEqual(self.docker['logfile'], '')
+        self.assertEqual(mounts['/bexhoma-data'], 'benchmark-data-volume')
 
     def test_tablets_and_catalog_share_the_volume(self):
         mounts = self.dbms['volumeMounts']
         # the first mount is where bexhoma measures the size of the data
-        self.assertEqual([(m['mountPath'], m['name'], m['subPath']) for m in mounts],
+        self.assertEqual([(m['mountPath'], m['name'], m['subPath']) for m in mounts if 'subPath' in m],
                          [('/data/deploy/starrocks/be/storage', 'benchmark-storage-volume', 'be-storage'),
                           ('/data/deploy/starrocks/fe/meta', 'benchmark-storage-volume', 'fe-meta')])
         self.assertEqual(self.docker['datadir'], '/data/deploy/starrocks/be/storage/')
@@ -269,8 +268,7 @@ class StarRocksScriptsTest(unittest.TestCase):
 
 class StarRocksQueriesTest(unittest.TestCase):
     def test_postgresql_dialect_with_pipes_as_concat(self):
-        from bexhoma.system_descriptors import dialect, load_dockers
-        self.assertEqual(dialect(load_dockers(os.path.join(_REPO, 'k8s-cluster.config')), 'StarRocks'), 'PostgreSQL')
+        # the dialect itself: tests/test_system_descriptors.py, DIALECTS
         self.assertIn('PIPES_AS_CONCAT', _config()['dockers']['StarRocks']['template']['init_SQL'])
 
     def test_variants(self):
@@ -300,14 +298,6 @@ class StarRocksQueriesTest(unittest.TestCase):
         for benchmark in ('tpch', 'tpcds', 'ssb', 'clickbench'):
             keys = {k for q in _queries(benchmark) for k in q.get('DBMS', {})}
             self.assertEqual({k for k in keys if 'starrockscluster-1'.startswith(k.lower())}, {'StarRocks'} & keys)
-
-    def test_not_part_of_the_default_runs(self):
-        from bexhoma.system_descriptors import compatible_dockers, default_dockers, load_dockers
-        dockers = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
-        for docker, benchmark in itertools.product(('StarRocks', 'StarRocksCluster'), ('tpch', 'tpcds', 'ssb', 'clickbench')):
-            with self.subTest(docker=docker, benchmark=benchmark):
-                self.assertIn(docker, compatible_dockers(dockers, benchmark))
-                self.assertNotIn(docker, default_dockers(dockers, benchmark))
 
 
 def _cluster_template():

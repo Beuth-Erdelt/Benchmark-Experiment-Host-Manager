@@ -29,9 +29,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-#: Mount paths that never hold a DBMS's own on-disk state: shared memory,
-#: and the raw-data staging volume the loaders read from.
-_NON_STATE_MOUNT_PATHS = ("/dev/shm", "/data")
+#: Mount paths that never hold a DBMS's own on-disk state: shared memory.
+_NON_STATE_MOUNT_PATHS = ("/dev/shm",)
+
+#: Volumes that never hold a DBMS's own on-disk state: the shared raw-data volume
+#: (bexhoma-data), by its name in the templates, whether mounted at /bexhoma-data or,
+#: in older results, at /data, where other images keep their own data.
+_NON_STATE_VOLUMES = ("benchmark-data-volume",)
 
 #: Volume types that project configuration into a container, never state.
 _NON_STATE_VOLUME_TYPES = ("ConfigMap", "Secret", "Projected", "DownwardAPI")
@@ -343,6 +347,7 @@ def has_data_volume(container: ContainerState, volume_types: dict[str, str]) -> 
     state_mounts = [
         path for path, volume in container.mounts
         if path not in _NON_STATE_MOUNT_PATHS
+        and volume not in _NON_STATE_VOLUMES
         and volume_types.get(volume, "") not in _NON_STATE_VOLUME_TYPES
     ]
     data_dirs = [container.env[name] for name in _DATA_DIR_ENV_VARS if container.env.get(name)]

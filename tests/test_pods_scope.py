@@ -224,8 +224,8 @@ class JobTimingTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.experiment = types.SimpleNamespace(
             path=self.tmp, cluster=types.SimpleNamespace(logger=mock.Mock()),
-            result_filename_local=lambda name: os.path.join(self.tmp, name),
-            _record_runtime_failure=mock.Mock())
+            results=types.SimpleNamespace(result_filename_local=lambda name: os.path.join(self.tmp, name),
+                                          record_runtime_failure=mock.Mock()))
 
     def log(self, filename: str, start: int, end: int) -> None:
         with open(os.path.join(self.tmp, filename), 'w') as f:
@@ -245,7 +245,7 @@ class JobTimingTest(unittest.TestCase):
         self.assertEqual(sorted(self.timing(f'{job}-1', 'sensor')), [(100, 200), (110, 210)])
         self.assertEqual(self.timing(f'{job}-10', 'sensor'), [(500, 900)])
         self.assertEqual(self.timing(f'{job}-1', 'datagenerator'), [(50, 90)])
-        self.experiment._record_runtime_failure.assert_not_called()
+        self.experiment.results.record_runtime_failure.assert_not_called()
 
     def test_benchmarker_of_one_round(self) -> None:
         job = 'bexhoma-benchmarker-postgresql-1-1792334082-1-1'

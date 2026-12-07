@@ -7,7 +7,7 @@ for the data layout.
 ## Execution flow (`loader.sh`)
 
 1. Read the child index from `/tmp/ssb/BEXHOMA_CHILD` (written by the generator of the same pod).
-2. Determine the folder like the generator: `/data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
+2. Determine the folder like the generator: `/bexhoma-data/ssb/SF<SF>[/<N>/<child>]`, or `.../flat[/<N>/<child>]` with `SSB_SCHEMA_VARIANT=flat`.
 3. Write the credentials to `/tmp/ssb/.monetdb` (`DOTMONETDBFILE`), outside the shared data folder.
 4. If `BEXHOMA_SYNCH_LOAD=1`: wait on the job counter and the round counter.
 5. For each `*tbl*` file: table = file name without `.tbl*` (`date.tbl` -> `dates`), skipped if `SSB_TABLE` names another table; `COPY <lines> RECORDS INTO <table> FROM STDIN USING DELIMITERS '|' NULL AS ''`. The answer must report `<lines> affected rows`; ROLLBACK, thread start errors and empty login challenges are retried (at most 10 attempts).

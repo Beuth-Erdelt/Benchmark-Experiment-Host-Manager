@@ -3,15 +3,15 @@
 ### Workload
 HammerDB Workload SF=32 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 7407s 
-* Code: 1795715625
+* Duration: 6776s 
+* Code: 1796549470
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 32. Benchmarking runs for 20 minutes. Ramp-up period is 2 minutes before measurements begin. Benchmarking has keying and thinking times activated. Benchmarking also logs latencies.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -23,6 +23,7 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run 2 times.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -32,7 +33,7 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:643522
+  * disk:931681
   * datadisk:6518
   * volume_size:49G
   * volume_used:6.4G
@@ -45,15 +46,15 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795715625
+    * code:1796549470
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:639165
-  * datadisk:6549
+  * disk:930513
+  * datadisk:6548
   * volume_size:49G
   * volume_used:6.4G
   * cpu_list:0-223
@@ -65,15 +66,15 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795715625
+    * code:1796549470
 * postgresql-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:639148
-  * datadisk:6575
+  * disk:962095
+  * datadisk:6573
   * volume_size:49G
   * volume_used:6.5G
   * cpu_list:0-223
@@ -85,15 +86,15 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795715625
+    * code:1796549470
 * postgresql-1-2-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:639154
-  * datadisk:6596
+  * disk:927342
+  * datadisk:6595
   * volume_size:49G
   * volume_used:6.5G
   * cpu_list:0-223
@@ -105,7 +106,7 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795715625
+    * code:1796549470
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
@@ -117,8 +118,8 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1795715625-7bf8ff7cd5-fx4tb: 0
-* bexhoma-sut-postgresql-1-1795715625-6df86fc69f-gmzg4: 0
+* bexhoma-sut-postgresql-1-1796549470-78c78b44cf-8q4m5: 0
+* bexhoma-sut-postgresql-1-1796549470-cdd47b598-4sfj4: 0
 
 ### Workflow
 
@@ -142,8 +143,8 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |   32 |      221.00 |           3.00 |            0.00 |        201.00 |           17.00 |              1 |         8 |             | None           |             0 | False         |              521.27 | False               |
-| PostgreSQL-1-2 |                2 |   32 |      221.00 |           3.00 |            0.00 |        201.00 |           17.00 |              1 |         8 |             | None           |             0 | False         |              521.27 | True                |
+| PostgreSQL-1-1 |                1 |   32 |       89.00 |           6.00 |            0.00 |         65.00 |           18.00 |              1 |         8 |             | None           |             0 | False         |             1294.38 | False               |
+| PostgreSQL-1-2 |                2 |   32 |       89.00 |           6.00 |            0.00 |         65.00 |           18.00 |              1 |         8 |             | None           |             0 | False         |             1294.38 | True                |
 
 ### Benchmarking
 
@@ -151,21 +152,21 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |   TPM |   efficiency |   duration |   errors |   P95 [ms] |   P99 [ms] |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|------:|-------------:|-----------:|---------:|-----------:|-----------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    203 |   473 |         0.00 |         20 |        0 |     nan    |     nan    |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |    200 |   478 |         0.00 |         20 |        0 |     nan    |     nan    |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |    200 |   478 |         0.00 |         20 |        0 |       5.97 |      28.29 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |    202 |   475 |         0.00 |         20 |        0 |      20.94 |      43.37 |
-| postgresql-1-2-2-1-1 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       1 |        80 |    200 |   478 |         0.00 |         20 |        0 |      14.87 |      31.65 |
-| postgresql-1-2-2-1-2 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       2 |        80 |    200 |   478 |         0.00 |         20 |        0 |     nan    |     nan    |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    203 |   466 |         0.00 |         20 |        0 |       6.52 |      26.89 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |    205 |   471 |         0.00 |         20 |        0 |       6.14 |      26.94 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |    205 |   471 |         0.00 |         20 |        0 |       6.11 |      26.30 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |    202 |   470 |         0.00 |         20 |        0 |      73.73 |     296.24 |
+| postgresql-1-2-2-1-1 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       1 |        80 |    203 |   474 |         0.00 |         20 |        0 |      17.68 |      53.33 |
+| postgresql-1-2-2-1-2 | postgresql-1-2-2 | postgresql-1-2-2-1 |                2 |        2 |               1 |       2 |        80 |    203 |   473 |         0.00 |         20 |        0 |      18.98 |      68.84 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   P95 [ms] |   P99 [ms] |   efficiency |   NOPM |    TPM |   duration |   errors |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|-----------:|-----------:|-------------:|-------:|-------:|-----------:|---------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |       160 |     nan    |     nan    |         0.00 | 203.00 | 473.00 |         20 |        0 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |       160 |     nan    |     nan    |         0.00 | 200.00 | 478.00 |         20 |        0 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 |       160 |      20.94 |      43.37 |         0.00 | 202.00 | 475.00 |         20 |        0 |
-| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 |       160 |     nan    |     nan    |         0.00 | 200.00 | 478.00 |         20 |        0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |       160 |       6.52 |      26.90 |         0.00 | 203.00 | 466.00 |         20 |        0 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |       160 |       6.14 |      26.94 |         0.00 | 205.00 | 471.00 |         20 |        0 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 |       160 |      73.73 |     296.24 |         0.00 | 202.00 | 470.00 |         20 |        0 |
+| postgresql-1-2-2 | postgresql-1-2-2 |                2 |        2 |               1 |           2 |       160 |      18.98 |      68.84 |         0.00 | 203.00 | 473.50 |         20 |        0 |
 
 ### Monitoring
 
@@ -173,53 +174,27 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        82.71 |      0.76 |           2.98 |                  6.09 |
-| postgresql-1-1-2-1 |        82.71 |      0.76 |           2.98 |                  6.09 |
-
-### Loading phase: component loader
-
-| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |      1254.42 |      7.98 |           0.09 |                  0.10 |
-| postgresql-1-1-2-1 |      1254.42 |      7.98 |           0.09 |                  0.10 |
+| postgresql-1-1-1-1 |        74.60 |      1.17 |           2.92 |                  4.30 |
+| postgresql-1-1-2-1 |        74.60 |      1.17 |           2.92 |                  4.30 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        20.15 |      0.15 |           4.30 |                  7.44 |
-| postgresql-1-1-2-1 |        21.12 |      0.05 |           4.48 |                  7.64 |
-| postgresql-1-2-1-1 |        22.02 |      0.04 |           2.01 |                  2.77 |
-| postgresql-1-2-2-1 |        19.49 |      0.04 |           2.41 |                  3.58 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        51.14 |      0.33 |           0.61 |                  0.61 |
-| postgresql-1-1-2-1 |        45.97 |      0.21 |           0.31 |                  0.32 |
-| postgresql-1-2-1-1 |        44.70 |      0.11 |           0.61 |                  0.61 |
-| postgresql-1-2-2-1 |        46.38 |      0.23 |           0.31 |                  0.32 |
+| postgresql-1-1-1-1 |        17.46 |      0.21 |           4.29 |                  7.43 |
+| postgresql-1-1-2-1 |        16.16 |      0.04 |           4.48 |                  7.64 |
+| postgresql-1-2-1-1 |        21.37 |      0.04 |           2.01 |                  2.78 |
+| postgresql-1-2-2-1 |        18.17 |      0.04 |           2.41 |                  3.57 |
 
 ### Missing Monitoring Metrics
-* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-1-1 (bexhoma-metrics-postgresql-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarker.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-2-2-1 (bexhoma-metrics-postgresql-1-2-2-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -234,10 +209,9 @@ HammerDB Workload SF=32 (warehouses for TPC-C)
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (174 metric files)
 * TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: NOPM contains no 0 or NaN
 * TEST skipped: efficiency (not computed: no phase with threads = 10 x SF = 320)

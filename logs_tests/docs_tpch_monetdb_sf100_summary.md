@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=100
 * Type: tpch
-* Duration: 4554s 
-* Code: 1794661304
+* Duration: 6975s 
+* Code: 1796504391
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=100) data is loaded and benchmark is executed.
@@ -14,8 +14,8 @@ TPC-H Queries SF=100
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -26,20 +26,21 @@ TPC-H Queries SF=100
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 16 CPU and 256Gi RAM. CPU limit is 16. RAM limit is 256Gi.
 
 ### Connections
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1081853952000
-  * CPU:Intel(R) Xeon(R) Gold 6438Y+
-  * Cores:128
+  * RAM:1077381263360
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
   * host:6.8.0-137-generic
-  * node:cl-worker37
-  * disk:571748
-  * datadisk:193625
+  * node:cl-worker27
+  * disk:499126
+  * datadisk:192970
   * volume_size:984G
-  * volume_used:190G
-  * cpu_list:0-127
+  * volume_used:189G
+  * cpu_list:0-255
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -48,13 +49,13 @@ TPC-H Queries SF=100
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794661304
+    * code:1796504391
 
 ### Ingestion
 * MonetDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1794661304-59b54b5bd6-7smwq: 0
+* bexhoma-sut-monetdb-1-1796504391-65dd85c48d-9xn4k: 0
 
 ### Workflow
 
@@ -72,7 +73,7 @@ TPC-H Queries SF=100
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |  100 |     3963.00 |           5.00 |           22.00 |       1753.00 |         2179.00 |              8 |         0 |             | None           |             0 | False         |               90.84 | False               |
+| MonetDB-1-1 |                1 |  100 |     5863.00 |           7.00 |           22.00 |        907.00 |         4920.00 |              8 |         0 |             | None           |             0 | False         |               61.40 | False               |
 
 ### Benchmarking
 
@@ -80,13 +81,13 @@ TPC-H Queries SF=100
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |     SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 100.00 |               22 |                  22 |        329 |            6.82 |            56067.45 |          24072.95 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 100.00 |               22 |                  22 |        831 |            8.94 |            42946.30 |           9530.69 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |     SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 100.00 |               22 |                  22 |        329 |            6.82 |            56067.45 |          24072.95 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 100.00 |               22 |                  22 |        831 |            8.94 |            42946.30 |           9530.69 |          -1 |
 
 #### Query Completion per Phase
 
@@ -99,28 +100,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   monetdb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |            84425.00 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             1040.14 |
-| Shipping Priority (TPC-H Q3)                        |            10542.14 |
-| Order Priority Checking Query (TPC-H Q4)            |            12299.68 |
-| Local Supplier Volume (TPC-H Q5)                    |             5367.06 |
-| Forecasting Revenue Change (TPC-H Q6)               |             2070.95 |
-| Volume Shipping Query (TPC-H Q7)                    |            11026.18 |
-| National Market Share (TPC-H Q8)                    |            21669.41 |
-| Product Type Profit Measure (TPC-H Q9)              |             8173.95 |
-| Returned Item Reporting Query (TPC-H Q10)           |            10739.68 |
-| Important Stock Identification (TPC-H Q11)          |             1008.57 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2184.73 |
-| Customer Distribution (TPC-H Q13)                   |            30426.44 |
-| Promotion Effect Query (TPC-H Q14)                  |             1365.66 |
-| Top Supplier Query (TPC-H Q15)                      |             3324.29 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             5905.87 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |             2849.38 |
-| Large Volume Customer (TPC-H Q18)                   |            11297.59 |
-| Discounted Revenue (TPC-H Q19)                      |             1769.41 |
-| Potential Part Promotion (TPC-H Q20)                |             4717.74 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            74920.76 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             6087.67 |
+| Pricing Summary Report (TPC-H Q1)                   |           145694.83 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              877.18 |
+| Shipping Priority (TPC-H Q3)                        |             7974.72 |
+| Order Priority Checking Query (TPC-H Q4)            |            11216.93 |
+| Local Supplier Volume (TPC-H Q5)                    |            10516.56 |
+| Forecasting Revenue Change (TPC-H Q6)               |             3196.22 |
+| Volume Shipping Query (TPC-H Q7)                    |             9291.87 |
+| National Market Share (TPC-H Q8)                    |            32068.74 |
+| Product Type Profit Measure (TPC-H Q9)              |            12322.45 |
+| Returned Item Reporting Query (TPC-H Q10)           |            13922.96 |
+| Important Stock Identification (TPC-H Q11)          |              812.54 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             2964.13 |
+| Customer Distribution (TPC-H Q13)                   |            51876.01 |
+| Promotion Effect Query (TPC-H Q14)                  |             1342.33 |
+| Top Supplier Query (TPC-H Q15)                      |             3761.05 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             6908.87 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |             6480.36 |
+| Large Volume Customer (TPC-H Q18)                   |            12165.96 |
+| Discounted Revenue (TPC-H Q19)                      |             2430.58 |
+| Potential Part Promotion (TPC-H Q20)                |             5055.99 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           464963.32 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             5346.61 |
 
 ### Errors (failed queries)
 
@@ -136,45 +137,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |     16003.52 |     13.65 |         189.80 |                189.81 |
-
-### Loading phase: component data generator
-
-| DBMS            | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|:-------------|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-
-### Loading phase: component loader
-
-| DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |      1568.70 |      1.56 |           0.03 |                 13.29 |
+| monetdb-1-1-1-1 |     10771.74 |     14.42 |         189.26 |                189.26 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |      1095.30 |      7.12 |         208.12 |                256.00 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |        27.33 |      0.21 |           0.42 |                  0.43 |
-
-### Missing Monitoring Metrics
-* Memory Usage, Working Set [MiB] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization [CPUs] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Memory Usage incl. Page Cache [MiB] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU User Time [s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Utilization Time [s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU System Time [s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-loader.log, expected: series exists only while non-zero)
+| monetdb-1-1-1-1 |      1871.17 |     10.09 |         248.61 |                255.98 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -184,17 +153,23 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Monitoring metrics missing (data pre-existing; series exists only while non-zero)
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (58 metric files)
+* TEST passed: No monitoring metrics missing
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

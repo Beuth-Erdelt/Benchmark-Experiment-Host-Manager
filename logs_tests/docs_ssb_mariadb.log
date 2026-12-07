@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1794601771
-Experiment                    : starts at 2026-11-13 21:29:31.301462 (238314.3081216)
+Experiment                    : has code 1796582183
+Experiment                    : starts at 2026-12-06 19:36:23.445311 (1843618.5783424)
 Experiment                    : This experiment compares run time and resource consumption of SSB queries in different DBMS.
 Schema is the star schema (-xsv normal).
 SSB (SF=1) data is loaded and benchmark is executed.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.11.17.
+Experiment uses bexhoma version 0.13.5.
 Experiment is limited to DBMS ['MariaDB'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -25,98 +25,97 @@ Benchmarking is tested with [1] threads, split into [1] pods.
 Benchmarking is run as [1] times the number of benchmarking pods.
 Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
-Results are validated against basic correctness requirements.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
 MariaDB-1                     : will start now
 MariaDB-1                     : deployments ['sut']
 MariaDB-1                     : stateful sets []
 MariaDB-1                     : pvcs ['sut']
-MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1794601771
-MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1794601771
-Loop pass                     : took 2.6s (1 kubectl calls 1.1s, 9 API requests 0.7s)
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796582183
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796582183
+Loop pass                     : took 2.9s (1 kubectl calls 1.0s, 9 API requests 0.7s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 6.9s (0 kubectl calls 0.0s, 16 API requests 0.5s)
-- waiting 30s -               : done
-MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-13 20:32:45 (that is in 60 secs)
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+MariaDB-1                     : will start loading but not before 2026-12-06 18:40:04 (that is in 60 secs)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-11-13 20:32:45
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 13 API requests 0.7s)
+MariaDB-1                     : will start loading but not before 2026-12-06 18:40:04
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
 MariaDB-1                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1794601771-85dc7ff4f8-b89kr to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796582183-7855557b98-9zt7c to load scripts
 MariaDB-1                     : start asynch loading scripts of type schema
 MariaDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
 MariaDB-1                     : Schema scripts done after 6s
 MariaDB-1                     : is loading
-Loop pass                     : took 17.4s (8 kubectl calls 8.9s, 36 API requests 2.4s)
+Loop pass                     : took 19.0s (10 kubectl calls 11.8s, 37 API requests 3.3s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 34 API requests 1.2s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-Loop pass                     : took 27.9s (24 kubectl calls 26.0s, 42 API requests 1.8s)
+Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 43 API requests 1.8s)
 - waiting 30s -               : done
 MariaDB-1                     : showing loader times (ssb-loader)
-MariaDB-1                     : generator times (start/end per pod and container) [(1794602008, 1794602014), (1794601998, 1794602013), (1794602001, 1794602013), (1794601999, 1794602013), (1794601997, 1794602013), (1794601999, 1794602013), (1794602000, 1794602013), (1794602013, 1794602013)]
-MariaDB-1                     : loader times (start/end per pod and container) [(1794602025, 1794602034), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602037), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602035)]
-MariaDB-1                     : total times (start/end per pod and container) [(1794602008, 1794602014), (1794601998, 1794602013), (1794602001, 1794602013), (1794601999, 1794602013), (1794601997, 1794602013), (1794601999, 1794602013), (1794602000, 1794602013), (1794602013, 1794602013), (1794602025, 1794602034), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602037), (1794602025, 1794602035), (1794602025, 1794602035), (1794602025, 1794602035)]
-MariaDB-1                     : generator timespan (first to last [s]) = 17
-MariaDB-1                     : loader timespan (first to last [s]) = 12
-MariaDB-1                     : total timespan (first to last [s]) = 40
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1794601771-85dc7ff4f8-b89kr to load scripts
+MariaDB-1                     : generator times (start/end per pod and container) [(1796582444, 1796582448), (1796582448, 1796582448), (1796582435, 1796582449), (1796582433, 1796582448), (1796582428, 1796582448), (1796582430, 1796582448), (1796582446, 1796582449), (1796582438, 1796582449)]
+MariaDB-1                     : loader times (start/end per pod and container) [(1796582458, 1796582466), (1796582457, 1796582465), (1796582458, 1796582466), (1796582458, 1796582466), (1796582457, 1796582466), (1796582458, 1796582466), (1796582457, 1796582465), (1796582457, 1796582465)]
+MariaDB-1                     : total times (start/end per pod and container) [(1796582444, 1796582448), (1796582448, 1796582448), (1796582435, 1796582449), (1796582433, 1796582448), (1796582428, 1796582448), (1796582430, 1796582448), (1796582446, 1796582449), (1796582438, 1796582449), (1796582458, 1796582466), (1796582457, 1796582465), (1796582458, 1796582466), (1796582458, 1796582466), (1796582457, 1796582466), (1796582458, 1796582466), (1796582457, 1796582465), (1796582457, 1796582465)]
+MariaDB-1                     : generator timespan (first to last [s]) = 21
+MariaDB-1                     : loader timespan (first to last [s]) = 9
+MariaDB-1                     : total timespan (first to last [s]) = 38
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796582183-7855557b98-9zt7c to load scripts
 MariaDB-1                     : start asynch loading scripts of type index
 MariaDB-1                     : is loading
-Loop pass                     : took 24.9s (17 kubectl calls 19.2s, 46 API requests 1.8s)
+Loop pass                     : took 38.2s (24 kubectl calls 32.6s, 80 API requests 4.0s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 14 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1794601771 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796582183 initialized to 1.
 MariaDB-1                     : benchmarks done 0 of 1. This will be client 1
 mariadb-1-1-1-1               : start benchmarking (benchmark_run=1)
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1794601771
-MariaDB-1                     : submitted benchmarker job in 7.0s (4 kubectl calls 4.4s, 24 API requests 2.2s)
-Loop pass                     : took 9.3s (5 kubectl calls 5.4s, 46 API requests 3.4s)
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796582183
+MariaDB-1                     : submitted benchmarker job in 8.6s (4 kubectl calls 5.0s, 24 API requests 3.1s)
+Loop pass                     : took 11.7s (4 kubectl calls 5.0s, 47 API requests 4.9s)
 - waiting 30s -               : done
-mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1794601771/mariadb-1-1-1-1.config
+mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796582183/mariadb-1-1-1-1.config
 mariadb-1-1-1-1               : showing benchmarker times
-mariadb-1-1-1-1               : benchmarker timespan job from 1794602199 to 1794602234
-mariadb-1-1-1-1               : benchmarker timespan pods from 1794602211 to 1794602226
-mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 15
-mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1794602211, 1794602226)]
-mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1794602211, 1794602226)]}
-Loop pass                     : took 6.3s (4 kubectl calls 4.5s, 24 API requests 0.9s)
+mariadb-1-1-1-1               : benchmarker timespan job from 1796582598 to 1796582633
+mariadb-1-1-1-1               : benchmarker timespan pods from 1796582605 to 1796582621
+mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 16
+mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796582605, 1796582621)]
+mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796582605, 1796582621)]}
+Loop pass                     : took 14.0s (3 kubectl calls 12.7s, 25 API requests 1.3s)
 MariaDB-1                     : can be stopped
-MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1794601771-85dc7ff4f8-b89kr
-Loop pass                     : took 4.5s (3 kubectl calls 3.1s, 29 API requests 1.0s)
-Experiment                    : ends at 2026-11-13 21:37:21.252048 (238784.2496988) - 469.94s total
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796582183-7855557b98-9zt7c
+Loop pass                     : took 13.1s (1 kubectl calls 8.0s, 33 API requests 1.4s)
+Experiment                    : ends at 2026-12-06 19:44:16.591454 (1844091.7145315) - 473.14s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
-Result workflow complete
 
 ## Show Summary
 
 ### Workload
 SSB Queries SF=1
 * Type: ssb
-* Duration: 470s 
-* Code: 1794601771
+* Duration: 474s 
+* Code: 1796582183
 * This includes the 13 queries of the Star Schema Benchmark (O'Neil et al., revision 3, 2009) with the constants of the specification (Q2.3: brand 'MFGR#2239', as used by ClickHouse and Doris; the specification's text and SQL disagree there).
 * This experiment compares run time and resource consumption of SSB queries in different DBMS.
   * Schema is the star schema (-xsv normal).
@@ -127,7 +126,7 @@ SSB Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.11.17.
+  * Experiment uses bexhoma version 0.13.5.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -139,7 +138,7 @@ SSB Queries SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
-  * Results are validated against basic correctness requirements.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
@@ -149,10 +148,10 @@ SSB Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1151274
+  * disk:954514
   * datadisk:1576
   * volume_size:1.8T
-  * volume_used:1.1T
+  * volume_used:933G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -162,13 +161,13 @@ SSB Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1794601771
+    * code:1796582183
 
 ### Ingestion
 * MariaDB-1: 12 of 12 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1794601771-85dc7ff4f8-b89kr: 0
+* bexhoma-sut-mariadb-1-1796582183-7855557b98-9zt7c: 0
 
 ### Workflow
 
@@ -186,7 +185,7 @@ SSB Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       81.00 |           4.00 |           17.00 |         12.00 |           37.00 |              8 |         0 |             | None           |             0 | False         |               44.44 | False               |
+| MariaDB-1-1 |                1 |    1 |       80.00 |           3.00 |           21.00 |          9.00 |           39.00 |              8 |         0 |             | None           |             0 | False         |               45.00 | False               |
 
 ### Benchmarking
 
@@ -194,13 +193,13 @@ SSB Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         15 |            0.32 |            11528.31 |           3120.00 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               13 |                  13 |         16 |            0.35 |            10425.44 |           2925.00 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         15 |            0.32 |            11528.31 |           3120.00 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               13 |                  13 |         16 |            0.35 |            10425.44 |           2925.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -213,19 +212,19 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                                |   mariadb-1-1-1-1-1 |
 |:---------------------------------------------------------------------------------------|--------------------:|
-| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |              867.87 |
-| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |               70.75 |
-| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |               16.59 |
-| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |              654.47 |
-| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |              130.31 |
-| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |               16.96 |
-| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |             3317.05 |
-| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |              457.07 |
-| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |              157.70 |
-| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |              150.02 |
-| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |             4004.27 |
-| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |             2657.09 |
-| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |              477.54 |
+| Q1.1: Revenue increase from eliminating discounts in a year (SSB Q1.1)                 |              944.60 |
+| Q1.2: Revenue increase from eliminating discounts in a month (SSB Q1.2)                |               98.87 |
+| Q1.3: Revenue increase from eliminating discounts in a week (SSB Q1.3)                 |               19.80 |
+| Q2.1: Revenue by year and brand for a product category and supplier region (SSB Q2.1)  |              763.17 |
+| Q2.2: Revenue by year and brand for a brand range and supplier region (SSB Q2.2)       |              150.09 |
+| Q2.3: Revenue by year for one brand and supplier region (SSB Q2.3)                     |               19.80 |
+| Q3.1: Revenue by customer and supplier nation and year within a region (SSB Q3.1)      |             3553.74 |
+| Q3.2: Revenue by customer and supplier city and year within a nation (SSB Q3.2)        |              575.98 |
+| Q3.3: Revenue by customer and supplier city and year for two cities (SSB Q3.3)         |              131.58 |
+| Q3.4: Revenue by customer and supplier city for two cities in one month (SSB Q3.4)     |              134.63 |
+| Q4.1: Profit by year and customer nation for a region and two manufacturers (SSB Q4.1) |             4218.45 |
+| Q4.2: Profit by year, supplier nation and category for two years (SSB Q4.2)            |             2900.70 |
+| Q4.3: Profit by year, supplier city and brand for a nation and category (SSB Q4.3)     |              533.34 |
 
 ### Errors (failed queries)
 
@@ -243,11 +242,18 @@ No warnings
 * TEST passed: Loading completed without failures
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

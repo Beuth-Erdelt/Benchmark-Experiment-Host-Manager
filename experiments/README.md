@@ -77,10 +77,6 @@ experiments/<benchmark>/          e.g. tpch/, tpcds/
         initschemadummy-tpch.sql  create tables with trailing dummy column
         initconstraints-tpch.sql  add primary and foreign key constraints
         initindexes-tpch.sql      create indexes on FK columns
-        initdata-tpch-SF1.sql     load data at scale factor 1
-        initdata-tpch-SF10.sql    load data at scale factor 10
-        initdata-tpch-SF30.sql    load data at scale factor 30
-        initdata-tpch-SF100.sql   load data at scale factor 100
         initstatistics-tpch.sql   collect statistics, verify counts
 ```
 
@@ -279,8 +275,9 @@ No curly braces in these scripts (checked by `test_no_curly_braces`); since
 DDL parameters are filled by key, braces would only matter for a `{key}` a
 folder declares.
 
-**Scale factor data path**: `/data/tpch/<SF>/` where `<SF>` is `SF1`, `SF10`,
-`SF30`, or `SF100`. All `.tbl` files are pipe-delimited with a trailing `|`.
+**Scale factor data path**: the generators keep raw data (`-xrd`) on the shared
+volume `bexhoma-data`, mounted at `/bexhoma-data`: `/bexhoma-data/tpch/SF<SF>/`; the
+loader pods send it to the DBMS. All `.tbl` files are pipe-delimited with a trailing `|`.
 
 **{BEXHOMA_SCHEMA} variants**: `-schema` files create a named schema
 (`CREATE SCHEMA {BEXHOMA_SCHEMA}`) and qualify every table reference with it.
@@ -347,6 +344,7 @@ folder declares.
 | `ycsb/DatabaseService` | Done |
 | `ycsb/Dragonfly` | Done |
 | `ycsb/Cassandra` | Done |
+| `ycsb/ScyllaDB` | Done |
 | `ycsb/Aerospike` | Done |
 | `ycsb/Kinetica` | Done |
 | `ycsb/MariaDB` | Done |

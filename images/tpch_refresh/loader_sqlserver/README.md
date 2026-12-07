@@ -1,7 +1,7 @@
 # TPC-H Refresh Loader — SQL Server
 
 Applies TPC-H RF1 (INSERT) and RF2 (DELETE) operations to a SQL Server database, with `bcp` and `sqlcmd` of `mssql-tools18`.
-Reads pre-generated update files from `/data/tpch-refresh/SF<SF>/` on the PVC.
+Reads pre-generated update files from `/bexhoma-data/tpch-refresh/SF<SF>/` on the PVC.
 Runs as the main container (`benchmark_run=2`) of the refresh benchmarker job,
 in parallel with the query-stream benchmarker (`benchmark_run=1`).
 
@@ -20,7 +20,7 @@ As the [PostgreSQL refresh loader](../loader_postgresql/README.md#environment-va
 | `BEXHOMA_SCHEMA` | empty | Target schema; empty = `dbo` |
 | `BEXHOMA_CONNECTION` | `sqlserver` | Connection name (Redis counter key) |
 | `MSSQL_TOOLS_VERSION` | `18.7.1.1-1` | Version of `msodbcsql18` and `mssql-tools18` |
-| `MSSQL_TOOLS_CACHE` | `/data/drivers` | Cache of the downloaded packages on the data volume (`/tmp/drivers` if not writable) |
+| `MSSQL_TOOLS_CACHE` | `/bexhoma-data/drivers` | Cache of the downloaded packages on the data volume (`/tmp/drivers` if not writable) |
 
 The image contains no Microsoft software: the licence terms of `msodbcsql18` and `mssql-tools18` do not allow publishing them in an image.
 [`install-tools.sh`](install-tools.sh) (a copy of `images/tpch/loader_sqlserver/install-tools.sh`), sourced at the start of `loader.sh`, downloads both packages from `packages.microsoft.com` into the cache, once per version, and installs them with `ACCEPT_EULA=Y`.
