@@ -53,6 +53,7 @@
     ./Example-Valkey.md
     ./Example-Garnet.md
     ./Example-Cassandra.md
+    ./Example-ScyllaDB.md
     ./Example-Aerospike.md
     ./Example-CloudDatabase.md
     ./Example-Other-DBMS.md

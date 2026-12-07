@@ -15,8 +15,9 @@ import sys
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
-from bexhoma.system_descriptors import (IncompatibleBenchmark, dbms_choices, default_dockers, dimension_dockers,
-                                        load_dockers, refresh_template, storage_prefix, unsupported_dimension)
+from bexhoma.system_descriptors import (IncompatibleBenchmark, base_system, dbms_choices, default_dockers,
+                                        dimension_dockers, load_dockers, refresh_template, storage_prefix,
+                                        unsupported_dimension)
 from bexhoma.experiments.system_builder import (build_configuration, entry_parameters, loading_layouts,
                                                 argument_error, tenant_ids)
 # resource sweeps (-rc/-lc/-rr/-lr/-rst lists) are expanded for every DBMS by
@@ -292,10 +293,11 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
                 config.set_eval_parameters(**tenants['eval'])
             if tenants.get('experiment'):
                 config.set_experiment(**tenants['experiment'])
-            # -xdim distributed: scripts in <DBMS>/distributed, and a volume of its own
+            # -xdim distributed: scripts in <DBMS>/distributed (<DBMS> = its base_system), and a volume of its own
             if docker in dimension_dbms:
-                config.path_experiment_docker = dimension_folder(docker, dimensions, dimension_dbms)
-                if config.path_experiment_docker != docker:
+                folder = base_system(cluster.dockers, docker)
+                config.path_experiment_docker = dimension_folder(docker, dimensions, dimension_dbms, folder)
+                if config.path_experiment_docker != folder:
                     config.storage_label = f'tpch-distributed-{SF}'
 
     ##############

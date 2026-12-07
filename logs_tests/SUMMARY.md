@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**422 passed, 0 failed, 8 warn, 2 unchecked** (432 runs)
+**431 passed, 0 failed, 8 warn, 2 unchecked** (441 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -236,6 +236,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_storage.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 693s |  |
 | passed | docs_tpcds_clickhouse.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 385s |  |
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
+| passed | docs_tpcds_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 562s |  |
 | passed | docs_tpcds_compare.log | TestCases.md | 2026-11-07 | 0.11.13 | 1308s |  |
 | passed | docs_tpcds_mariadb.log | Example-MariaDB.md | 2026-12-05 | 0.13.5 | 1003s |  |
 | passed | docs_tpcds_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-05 | 0.13.5 | 1074s |  |
@@ -272,6 +273,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_citus_storage.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 2398s |  |
 | passed | docs_tpch_clickhouse.log | Example-ClickHouse.md | 2026-11-03 | 0.11.12 | 326s |  |
 | passed | docs_tpch_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 642s |  |
+| passed | docs_tpch_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 381s |  |
 | passed | docs_tpch_clickhouse_cluster_refresh.log | Example-ClickHouse.md | 2026-11-07 | 0.11.13 | 378s |  |
 | passed | docs_tpch_clickhouse_monitoring.log | Example-ClickHouse.md | 2026-11-03 | 0.11.12 | 513s |  |
 | passed | docs_tpch_clickhouse_refresh.log | Example-ClickHouse.md | 2026-11-06 | 0.11.13 | 351s |  |
@@ -424,6 +426,13 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ycsb_redis_monitoring.log | Example-Redis.md | 2026-11-14 | 0.11.17 | 397s |  |
 | passed | docs_ycsb_redis_replica.log | Example-Redis.md | 2026-11-14 | 0.11.17 | 485s |  |
 | passed | docs_ycsb_redis_storage.log | Example-Redis.md | 2026-11-14 | 0.11.17 | 661s |  |
+| passed | docs_ycsb_scylladb.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 226s |  |
+| passed | docs_ycsb_scylladb_cassandra.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 987s |  |
+| passed | docs_ycsb_scylladb_cluster.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 345s |  |
+| passed | docs_ycsb_scylladb_monitoring.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 423s |  |
+| passed | docs_ycsb_scylladb_replica.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 318s |  |
+| passed | docs_ycsb_scylladb_storage.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 618s |  |
+| passed | docs_ycsb_scylladb_tablets.log | Example-ScyllaDB.md | 2026-12-07 | 0.13.5 | 2050s |  |
 | passed | docs_ycsb_tidb.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 473s |  |
 | passed | docs_ycsb_tidb_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 596s |  |
 | passed | docs_ycsb_tidb_monitoring.log | Example-TiDB.md | 2026-11-14 | 0.11.17 | 405s |  |

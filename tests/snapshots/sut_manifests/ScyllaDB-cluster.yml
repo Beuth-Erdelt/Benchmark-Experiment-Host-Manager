@@ -1,0 +1,218 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: storage
+    configuration: <configuration>-nvme
+    dbms: PostgreSQL
+    experiment: tpch-1
+    experiment_design: parallel-loading
+    loaded: 'False'
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-storage-<configuration>-nvme-tpch-1
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: nvme
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 9042
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /bin/bash
+        - -c
+        - "grep -q '^workdir:' /etc/scylla/scylla.yaml || echo \"workdir: /var/lib/scylla/scylla\" >> /etc/scylla/scylla.yaml\nMEMORY_MIB=$(( MEMORY_LIMIT_MIB * 8 / 10 ))\nSMP=\"${SCYLLA_SMP:-$CPU_LIMIT}\"\nSMP_MEMORY=$(( MEMORY_MIB / 1100 ))\nif [ \"$SMP\" -gt \"$SMP_MEMORY\" ]; then SMP=$SMP_MEMORY; fi\n# licence of 2026.x: at most 50 vCPUs for all nodes together, shared by the workers\nNODES=\"${BEXHOMA_WORKERS:-1}\"\nif [ \"$NODES\" -lt 1 ]; then NODES=1; fi\nSMP_LICENCE=$(( ${SCYLLA_VCPU_BUDGET:-50} / NODES ))\nif [ \"$SMP\" -gt \"$SMP_LICENCE\" ]; then SMP=$SMP_LICENCE; fi\nif [ \"$SMP\" -lt 1 ]; then echo \"ERROR: ${MEMORY_MIB} MiB are not enough for one shard\" >&2; exit 1; fi\nAIO_MAX=$(cat /proc/sys/fs/aio-max-nr)\nAIO_FREE=$(( AIO_MAX - $(cat /proc/sys/fs/aio-nr) ))\nAIO_SHARE=$(( AIO_MAX / 2 ))\nif [ \"$AIO_FREE\" -lt \"$AIO_SHARE\" ]; then AIO_SHARE=$AIO_FREE; fi\nNET_BLOCKS=$(( AIO_SHARE * 9 / 10 / SMP - 1100 ))\nif [ \"$NET_BLOCKS\" -gt 10000 ]; then NET_BLOCKS=10000; fi\nif [ \"$NET_BLOCKS\" -lt 100 ]; then echo \"ERROR: only $AIO_FREE AIO requests free on the node for $SMP shards\" >&2; exit 1; fi\necho \"smp=$SMP memory=${MEMORY_MIB}M aio_free=$AIO_FREE max_networking_io_control_blocks=$NET_BLOCKS\"\nexec /docker-entrypoint.py \\\n  --developer-mode 1 \\\n  --io-setup 0 \\\n  --smp \"$SMP\" \\\n  --memory \"${MEMORY_MIB}M\" \\\n  --cluster-name bexhoma \\\n  --max-networking-io-control-blocks \"$NET_BLOCKS\" \\\n  --prometheus-address 0.0.0.0\n"
+        env:
+        - name: PATH
+          value: /opt/scylladb/python3/bin:/usr/bin:/usr/sbin:/cli
+        - name: CPU_LIMIT
+          valueFrom:
+            resourceFieldRef:
+              containerName: dbms
+              divisor: '1'
+              resource: limits.cpu
+        - name: MEMORY_LIMIT_MIB
+          valueFrom:
+            resourceFieldRef:
+              containerName: dbms
+              divisor: 1Mi
+              resource: limits.memory
+        - name: BEXHOMA_WORKER_LIST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1,bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-1.bx-w-<configuration>-nvme-tpch-1 bx-w-<configuration>-nvme-tpch-1-2.bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        - name: BEXHOMA_WORKER_FIRST
+          value: bx-w-<configuration>-nvme-tpch-1-0.bx-w-<configuration>-nvme-tpch-1
+        - name: STATEFULSET_NAME
+          value: bx-w-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_NAME
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_SERVICE
+          value: bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_FIRST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
+        - name: BEXHOMA_STORE_LIST
+          value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
+        image: scylladb/scylla:2026.4.0
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - nodetool
+              - drain
+        livenessProbe:
+          failureThreshold: 6
+          periodSeconds: 10
+          tcpSocket:
+            port: 9042
+        name: dbms
+        ports:
+        - containerPort: 9042
+          name: server
+        - containerPort: 9180
+          name: metrics
+        readinessProbe:
+          periodSeconds: 5
+          tcpSocket:
+            port: 9042
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        startupProbe:
+          failureThreshold: 720
+          periodSeconds: 5
+          tcpSocket:
+            port: 9042
+        volumeMounts:
+        - mountPath: /var/lib/scylla
+          name: benchmark-storage-volume
+        - mountPath: /cli
+          name: cli
+      imagePullSecrets:
+      - name: dockerhub
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - cp /bin/busybox /cli/busybox && ln -sf busybox /cli/tar
+        image: busybox:1.37-musl
+        name: include-client
+        volumeMounts:
+        - mountPath: /cli
+          name: cli
+      nodeSelector: {}
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes:
+      - emptyDir: {}
+        name: cli
+      - name: benchmark-storage-volume
+        persistentVolumeClaim:
+          claimName: bexhoma-storage-<configuration>-nvme-tpch-1
+      - emptyDir:
+          medium: Memory
+        name: dshm

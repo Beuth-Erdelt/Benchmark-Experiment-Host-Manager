@@ -25,6 +25,7 @@ STREAM_SCRIPTS=(
     test-docs-clickhouse
     test-docs-db2
     test-docs-cassandra
+    test-docs-scylladb
     test-docs-garnet
 )
 
