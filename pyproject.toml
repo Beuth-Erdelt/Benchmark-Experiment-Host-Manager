@@ -63,6 +63,8 @@ include = ["bexhoma*", "agent*"]
 # directly and some deliberately exit after completing cluster work.
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# CI runs every test; locally, `-m "not slow"` leaves out those that take minutes (#1059).
+markers = ["slow: takes more than a few seconds, e.g. a collector validator over archived results"]
 
 # Coverage of the package and the agent. The collector validations run as
 # subprocesses (tests/test_collector_validations.py); they are measured too.
@@ -109,6 +111,7 @@ files = [
     "bexhoma/cli_args.py",
     "bexhoma/cluster_calls.py",
     "bexhoma/expected_metrics.py",
+    "bexhoma/literal_files.py",
     "bexhoma/load_durability.py",
     "bexhoma/metric_fetching.py",
     "bexhoma/missing_metrics.py",

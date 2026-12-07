@@ -155,7 +155,7 @@ pip install -r requirements.txt pytest "coverage[toml]>=7.10" -e ".[agent]"
 python -m pytest tests
 ```
 
-No Kubernetes cluster is needed. On Windows, a few tests that need a POSIX shell are skipped; CI runs them on Linux.
+No Kubernetes cluster is needed. On Windows, a few tests that need a POSIX shell are skipped; CI runs them on Linux. The collector validations take most of the run (several minutes); `python -m pytest tests -m "not slow"` leaves out the tests marked `slow`, CI runs them all.
 
 ### Checks of a pull request
 
