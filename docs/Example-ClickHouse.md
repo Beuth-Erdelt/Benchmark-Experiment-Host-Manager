@@ -1210,6 +1210,306 @@ No warnings
 </details>
 
 
+### Keeper Ensemble
+
+`ON CLUSTER` statements need a Keeper.
+`ClickHouseCluster` runs a single-node ClickHouse Keeper in the coordinator: if the coordinator restarts, the coordination of DDL stops.
+`ClickHouseKeeper` is the same cluster with a Raft ensemble of 3 Keepers on the first 3 workers instead, the layout recommended for production.
+It uses the scripts of `ClickHouseCluster` and volumes of its own:
+
+```bash
+bexhoma tpch \
+  -dbms ClickHouseKeeper \
+  -sf 10 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_clickhouse_cluster_keeper.log
+```
+
+#### Example Result
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpch_clickhouse_cluster_keeper_summary.md" target="_blank" rel="noopener">docs_tpch_clickhouse_cluster_keeper.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-H Queries SF=10
+* Type: tpch
+* Duration: 381s 
+* Code: 1796667141
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * Dimensions of ClickHouseKeeper are a full copy on every node (-xdim replicated).
+  * TPC-H (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouseKeeper'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* clickhousekeeper-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1010539
+  * datadisk:1287
+  * volume_size:49G
+  * volume_used:1.3G
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * worker 0
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:1010539
+    * datadisk:3700
+    * volume_size:49G
+    * volume_used:3.7G
+    * cpu_list:0-223
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:1321422
+    * datadisk:3698
+    * volume_size:49G
+    * volume_used:3.7G
+    * cpu_list:0-127
+  * worker 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:617152
+    * datadisk:3701
+    * volume_size:49G
+    * volume_used:3.7G
+    * cpu_list:0-127
+  * resources_total: 64.0 CPU, 256.0 GiB RAM requested in 4 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796667141
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* ClickHouseKeeper-1: 50 of 50 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhousekeeper-1-1796667141-678b577bc5-hldt6: 0
+* bx-w-chk-nvme-tpch-10-0: 0
+* bx-w-chk-nvme-tpch-10-1: 0
+* bx-w-chk-nvme-tpch-10-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouseKeeper-1 - Experiment 1 Client 1: tpch (1 pods)
+
+#### Planned
+
+* DBMS ClickHouseKeeper-1 - Experiment 1 Client 1: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                 |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouseKeeper-1-1 |                1 |   10 |       61.00 |           4.00 |           19.00 |         25.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |              590.16 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection                 | phase                  | job                      |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------------|:-----------------------|:-------------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhousekeeper-1-1-1-1-1 | clickhousekeeper-1-1-1 | clickhousekeeper-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |         39 |            0.62 |            68529.01 |          20307.69 |          -1 |
+
+#### Per Phase
+
+| DBMS                   | phase                  |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-----------------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhousekeeper-1-1-1 | clickhousekeeper-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |         39 |            0.62 |            68529.01 |          20307.69 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                  |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:-----------------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| clickhousekeeper-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   clickhousekeeper-1-1-1-1-1 |
+|:----------------------------------------------------|-----------------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |                       279.60 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                       142.11 |
+| Shipping Priority (TPC-H Q3)                        |                       613.00 |
+| Order Priority Checking Query (TPC-H Q4)            |                      3560.59 |
+| Local Supplier Volume (TPC-H Q5)                    |                       951.05 |
+| Forecasting Revenue Change (TPC-H Q6)               |                        90.53 |
+| Volume Shipping Query (TPC-H Q7)                    |                       755.51 |
+| National Market Share (TPC-H Q8)                    |                      1020.37 |
+| Product Type Profit Measure (TPC-H Q9)              |                      1492.26 |
+| Returned Item Reporting Query (TPC-H Q10)           |                       441.92 |
+| Important Stock Identification (TPC-H Q11)          |                        90.02 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                      4387.97 |
+| Customer Distribution (TPC-H Q13)                   |                       789.12 |
+| Promotion Effect Query (TPC-H Q14)                  |                       113.97 |
+| Top Supplier Query (TPC-H Q15)                      |                       191.33 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                        71.12 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                       548.92 |
+| Large Volume Customer (TPC-H Q18)                   |                      2253.77 |
+| Discounted Revenue (TPC-H Q19)                      |                       230.37 |
+| Potential Part Promotion (TPC-H Q20)                |                       187.46 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                     15022.45 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                       480.07 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |        57.21 |      1.06 |           1.11 |                  2.35 |
+
+### Loading phase: component worker
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |       148.47 |      3.19 |           2.87 |                 12.09 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |        66.19 |      1.81 |           1.70 |                  2.98 |
+
+### Benchmarking phase: component worker
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |       183.17 |      5.86 |           5.87 |                 16.47 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                     |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhousekeeper-1-1-1-1 |                  0.76 |                      4.00 |                     0.00 |            875539.20 |                            116.91 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                     |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhousekeeper-1-1-1-1 |                  1.32 |                      5.00 |                     0.00 |           9791010.87 |                            292.71 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (134 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
+```
+
+</details>
+
+* The workers with the pod ordinals 0, 1 and 2 run a Keeper each (`server_id` = ordinal + 1, client port 9181, Raft port 9234), with its log and snapshots in `coordination/` on the volume of the worker.
+* Coordinator and all workers list the 3 Keepers as their ZooKeeper.
+* With 2 Keepers left, the ensemble keeps its quorum: deleting one of the first 3 worker pods during a run does not stop `ON CLUSTER` statements. The StatefulSet starts the pod again, and its Keeper rejoins with the state on its volume.
+* With fewer than 3 workers (`-nw 1`, `-nw 2`) there is no ensemble: the coordinator runs a single-node Keeper, as in `ClickHouseCluster`.
+* `-xdim` uses the script folders of `ClickHouseCluster`.
+
+The Keeper a pod is connected to shows in `system.zookeeper_connection`:
+
+```bash
+kubectl exec <worker pod> -c dbms -- clickhouse-client --query "SELECT * FROM system.zookeeper_connection"
+```
+
+
 ## Technical Details
 
 ### Configuration of Bexhoma
@@ -1243,6 +1543,7 @@ In `cluster.config` there is a section:
 `ClickHouseCluster` is the same, plus `'attachWorker': ''` (the shards are in the configuration of every pod, `remote_servers`, there is nothing to register) and the monitor component `worker`, which scrapes coordinator and shards (the metrics are totals of the cluster).
 The JDBC jar is the variant with all dependencies; the smaller `-all` jar lacks slf4j-api, and the driver class does not load without it.
 DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver returns as `java.math.BigInteger`.
+`ClickHouseKeeper` is `ClickHouseCluster` with `'base_system': 'ClickHouseCluster'` (its scripts), a `storage_prefix` and `abbreviation` of its own (its volumes) and a monitoring job for its pods.
 
 ### Deployment
 
@@ -1259,6 +1560,10 @@ DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver re
   * The coordinator sets `distributed_product_mode = global`.
   * A worker is ready when it has a session with the Keeper (readiness probe on `system.zookeeper`). Workers start before the Keeper and retry every 5 s, so with `/ping` as probe the first `ON CLUSTER` statement would time out.
   * Workers set the macros `{shard}` (pod ordinal) and `{replica}` (pod name) for later `ReplicatedMergeTree` setups.
+* Cluster with a Keeper ensemble: [deploymenttemplate-ClickHouseKeeper.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-ClickHouseKeeper.yml), as the cluster, except:
+  * At start, every pod writes the 3 Keepers on the first 3 workers as its ZooKeeper; these workers also write the `keeper_server` with the Raft configuration of the 3 (service ports `port-sut-keeper` 9181 and `port-sut-raft` 9234 of the headless worker service).
+  * The workers start in parallel (`podManagementPolicy: Parallel`). A Keeper answers only when 2 of the 3 are up, and a worker is ready only when it reaches the Keeper, so with `OrderedReady` the first worker would wait for the second, which does not start before the first is ready.
+  * With fewer than 3 workers, the template falls back to the single-node Keeper in the coordinator.
 
 ### Settings for Standard SQL
 
@@ -2602,6 +2907,362 @@ No warnings
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
+```
+
+</details>
+
+The same for the cluster with a Keeper ensemble (see [Keeper Ensemble](#keeper-ensemble)):
+
+```bash
+bexhoma tpcds \
+  -dbms ClickHouseKeeper \
+  -sf 3 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpcds_clickhouse_cluster_keeper.log
+```
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_clickhouse_cluster_keeper_summary.md" target="_blank" rel="noopener">docs_tpcds_clickhouse_cluster_keeper.log</a></summary>
+
+```markdown
+## Show Summary
+
+### Workload
+TPC-DS Queries SF=3
+* Type: tpcds
+* Duration: 562s 
+* Code: 1796667576
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['ClickHouseKeeper'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Workers are fixed to cl-worker36, cl-worker37, cl-worker29.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Distributed DBMS uses 3 worker nodes, 0 replicas and 0 shards per node.
+  * SUT requests 16 CPU and 64Gi RAM. CPU limit is 16. RAM limit is 64Gi.
+
+### Connections
+* clickhousekeeper-1-1-1-1-1 uses docker image clickhouse/clickhouse-server:26.8.34.13
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1010543
+  * datadisk:54
+  * volume_size:49G
+  * volume_used:54M
+  * cpu_list:0-223
+  * requests_cpu:16
+  * requests_memory:64Gi
+  * limits_cpu:16
+  * limits_memory:64Gi
+  * worker 0
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:1321416
+    * datadisk:540
+    * volume_size:49G
+    * volume_used:540M
+    * cpu_list:0-127
+  * worker 1
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:617297
+    * datadisk:929
+    * volume_size:49G
+    * volume_used:929M
+    * cpu_list:0-127
+  * worker 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:1010543
+    * datadisk:733
+    * volume_size:49G
+    * volume_used:733M
+    * cpu_list:0-223
+  * resources_total: 64.0 CPU, 256.0 GiB RAM requested in 4 pods
+    * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
+    * worker: 3 x, 48.0 CPU, 192.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796667576
+    * BEXHOMA_WORKERS:3
+
+### Ingestion
+* ClickHouseKeeper-1: 39 of 39 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-clickhousekeeper-1-1796667576-7b56bfb455-4vk5b: 0
+* bx-w-chk-nvme-tpcds-3-0: 0
+* bx-w-chk-nvme-tpcds-3-1: 0
+* bx-w-chk-nvme-tpcds-3-2: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS ClickHouseKeeper-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+#### Planned
+
+* DBMS ClickHouseKeeper-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS                 |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| ClickHouseKeeper-1-1 |                1 |    3 |       62.00 |           7.00 |            1.00 |         42.00 |            2.00 |              8 |         0 |             | None           |             0 | False         |              174.19 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection                 | phase                  | job                      |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------------|:-----------------------|:-------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhousekeeper-1-1-1-1-1 | clickhousekeeper-1-1-1 | clickhousekeeper-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        181 |            0.56 |            19938.55 |           5907.18 |          -1 |
+
+#### Per Phase
+
+| DBMS                   | phase                  |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------------|:-----------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| clickhousekeeper-1-1-1 | clickhousekeeper-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        181 |            0.56 |            19938.55 |           5907.18 |          -1 |
+
+#### Query Completion per Phase
+
+| phase                  |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-----------------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| clickhousekeeper-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   clickhousekeeper-1-1-1-1-1 |
+|:--------------|-----------------------------:|
+| TPC-DS Q1     |                       295.02 |
+| TPC-DS Q2     |                       257.19 |
+| TPC-DS Q3     |                       738.24 |
+| TPC-DS Q4     |                     44727.02 |
+| TPC-DS Q5     |                       517.53 |
+| TPC-DS Q6     |                      1376.01 |
+| TPC-DS Q7     |                       669.27 |
+| TPC-DS Q8     |                       212.96 |
+| TPC-DS Q9     |                       331.26 |
+| TPC-DS Q10    |                      1781.28 |
+| TPC-DS Q11    |                     12445.10 |
+| TPC-DS Q12    |                       126.42 |
+| TPC-DS Q13    |                       668.02 |
+| TPC-DS Q14a+b |                      3579.01 |
+| TPC-DS Q15    |                       177.81 |
+| TPC-DS Q16    |                       273.07 |
+| TPC-DS Q17    |                      1932.57 |
+| TPC-DS Q18    |                       955.85 |
+| TPC-DS Q19    |                      2038.60 |
+| TPC-DS Q20    |                       164.94 |
+| TPC-DS Q21    |                       147.59 |
+| TPC-DS Q22    |                       206.47 |
+| TPC-DS Q23a+b |                      5212.27 |
+| TPC-DS Q24a+b |                      1897.95 |
+| TPC-DS Q25    |                      1767.57 |
+| TPC-DS Q26    |                       862.44 |
+| TPC-DS Q27    |                       765.14 |
+| TPC-DS Q28    |                       264.16 |
+| TPC-DS Q29    |                      1633.56 |
+| TPC-DS Q30    |                       299.61 |
+| TPC-DS Q31    |                      1036.99 |
+| TPC-DS Q32    |                       129.36 |
+| TPC-DS Q33    |                       198.47 |
+| TPC-DS Q34    |                       143.90 |
+| TPC-DS Q35    |                      1568.07 |
+| TPC-DS Q36    |                       120.78 |
+| TPC-DS Q37    |                      1687.10 |
+| TPC-DS Q38    |                       623.37 |
+| TPC-DS Q39a+b |                      1224.14 |
+| TPC-DS Q40    |                       223.65 |
+| TPC-DS Q41    |                        55.33 |
+| TPC-DS Q42    |                       639.58 |
+| TPC-DS Q43    |                       592.52 |
+| TPC-DS Q44    |                        67.62 |
+| TPC-DS Q45    |                       225.58 |
+| TPC-DS Q46    |                       149.70 |
+| TPC-DS Q47    |                      7031.84 |
+| TPC-DS Q48    |                       556.75 |
+| TPC-DS Q49    |                       285.79 |
+| TPC-DS Q50    |                       524.80 |
+| TPC-DS Q51    |                       342.82 |
+| TPC-DS Q52    |                       656.48 |
+| TPC-DS Q53    |                      1011.40 |
+| TPC-DS Q54    |                       290.81 |
+| TPC-DS Q55    |                       766.35 |
+| TPC-DS Q56    |                       214.99 |
+| TPC-DS Q57    |                      3471.64 |
+| TPC-DS Q58    |                       271.53 |
+| TPC-DS Q59    |                       338.83 |
+| TPC-DS Q60    |                       239.33 |
+| TPC-DS Q61    |                       388.68 |
+| TPC-DS Q62    |                        99.78 |
+| TPC-DS Q63    |                      1029.80 |
+| TPC-DS Q64    |                      9648.05 |
+| TPC-DS Q65    |                       471.79 |
+| TPC-DS Q66    |                       443.75 |
+| TPC-DS Q67    |                      2161.42 |
+| TPC-DS Q68    |                       183.28 |
+| TPC-DS Q69    |                      1361.65 |
+| TPC-DS Q70    |                       237.12 |
+| TPC-DS Q71    |                       216.50 |
+| TPC-DS Q72    |                      9114.34 |
+| TPC-DS Q73    |                       115.85 |
+| TPC-DS Q74    |                     10480.49 |
+| TPC-DS Q75    |                      1410.93 |
+| TPC-DS Q76    |                       136.89 |
+| TPC-DS Q77    |                       267.84 |
+| TPC-DS Q78    |                       949.72 |
+| TPC-DS Q79    |                       152.49 |
+| TPC-DS Q80    |                       723.82 |
+| TPC-DS Q81    |                       234.81 |
+| TPC-DS Q82    |                      1663.88 |
+| TPC-DS Q83    |                       299.74 |
+| TPC-DS Q84    |                       432.96 |
+| TPC-DS Q85    |                      1650.61 |
+| TPC-DS Q86    |                        88.21 |
+| TPC-DS Q87    |                       581.07 |
+| TPC-DS Q88    |                       636.20 |
+| TPC-DS Q89    |                      1008.15 |
+| TPC-DS Q90    |                       136.40 |
+| TPC-DS Q91    |                       557.16 |
+| TPC-DS Q92    |                       131.29 |
+| TPC-DS Q93    |                       375.34 |
+| TPC-DS Q94    |                       282.71 |
+| TPC-DS Q95    |                      1866.50 |
+| TPC-DS Q96    |                       104.42 |
+| TPC-DS Q97    |                       420.13 |
+| TPC-DS Q98    |                       198.01 |
+| TPC-DS Q99    |                       181.68 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |        21.24 |      0.26 |           0.48 |                  0.52 |
+
+### Loading phase: component worker
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |        86.01 |      0.90 |           1.51 |                  3.31 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |       300.38 |      2.69 |           3.40 |                  3.48 |
+
+### Benchmarking phase: component worker
+
+| DBMS                     |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------------|-------------:|----------:|---------------:|----------------------:|
+| clickhousekeeper-1-1-1-1 |       886.25 |      7.50 |           7.78 |                  9.72 |
+
+### Application Metrics
+
+#### Loading phase: component worker
+
+| DBMS                     |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhousekeeper-1-1-1-1 |                  1.61 |                      0.00 |                     0.00 |            519131.73 |                             30.73 |
+
+#### Benchmarking phase: component worker
+
+| DBMS                     |   Queries [queries/s] |   Running Queries [count] |   Failed Queries [count] |   Rows Read [rows/s] |   Data Read, uncompressed [MiB/s] |
+|:-------------------------|----------------------:|--------------------------:|-------------------------:|---------------------:|----------------------------------:|
+| clickhousekeeper-1-1-1-1 |                 10.99 |                      6.00 |                     0.00 |          60146148.85 |                           1170.18 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (134 metric files)
+* TEST passed: No monitoring metrics missing
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
 </details>

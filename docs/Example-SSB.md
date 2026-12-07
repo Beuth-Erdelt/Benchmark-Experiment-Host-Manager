@@ -3070,7 +3070,7 @@ usage: ssb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
               [-rnb [REQUEST_NODE_BENCHMARKING]] [-rnp [REQUEST_NODE_POOLING]]
               [-rnw [REQUEST_NODE_WORKER]] [-mtn MULTI_TENANT_NUM]
               [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [--set SETS]
-              [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...]]
+              [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,Citus} ...]]
               [-xsv {normal,flat}] [-xdim {replicated,distributed}]
               [-xqv {spec,random}] [-xlit LIMIT_IMPORT_TABLE] [-xdt]
               [-xqr NUM_RUN] [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis]
@@ -3253,7 +3253,7 @@ options:
                         of the SUT via
                         deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
                         .medium=Memory (empty: node disk)
-  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,StarRocks,StarRocksCluster,Citus} ...]
+  -dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,Citus} ...], --dbms [{PostgreSQL,PgDuckDB,CedarDB,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,Citus} ...]
                         one or more DBMS engines to test (default: PostgreSQL,
                         MonetDB, ClickHouse)
   -xsv {normal,flat}, --xschema-variant {normal,flat}

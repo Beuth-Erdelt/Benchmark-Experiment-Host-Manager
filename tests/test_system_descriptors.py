@@ -217,6 +217,18 @@ class ConfigFilesTest(unittest.TestCase):
                     self.assertEqual(main[name]['template'].get(key),
                                      local.get(name, {}).get('template', {}).get(key))
 
+    def test_dbms_names_leave_room_for_the_job_names(self) -> None:
+        """The configuration of a DBMS is named <DBMS>-<n>: its benchmarker jobs must not exceed MAX_JOB_NAME.
+
+        Checked at run time by check_job_name_lengths(); a key that is too long only failed on the cluster.
+        The default configuration name and the smallest rounds, with a 10-digit experiment code.
+        """
+        from bexhoma.configurations.base import SutConfiguration
+        for name in _load('k8s-cluster.config')['dockers']:
+            job = f'bexhoma-benchmarker-{name}-1-1796667005-1-1-1'.lower()
+            with self.subTest(docker=name):
+                self.assertLessEqual(len(job), SutConfiguration.MAX_JOB_NAME, job)
+
     def test_aliases_are_unique(self) -> None:
         dockers = {'A': {'template': {'alias': 'General-A', 'docker_alias': 'GP-A'}},
                    'B': {'template': {'alias': 'General-A', 'docker_alias': 'GP-B'}}}
