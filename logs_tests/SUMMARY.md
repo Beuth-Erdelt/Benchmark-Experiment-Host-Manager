@@ -4,7 +4,7 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**429 passed, 0 failed, 8 warn, 2 unchecked** (439 runs)
+**431 passed, 0 failed, 8 warn, 2 unchecked** (441 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
@@ -236,6 +236,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_storage.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 693s |  |
 | passed | docs_tpcds_clickhouse.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 385s |  |
 | passed | docs_tpcds_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 554s |  |
+| passed | docs_tpcds_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 562s |  |
 | passed | docs_tpcds_compare.log | TestCases.md | 2026-11-07 | 0.11.13 | 1308s |  |
 | passed | docs_tpcds_mariadb.log | Example-MariaDB.md | 2026-12-05 | 0.13.5 | 1003s |  |
 | passed | docs_tpcds_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-05 | 0.13.5 | 1074s |  |
@@ -272,6 +273,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_citus_storage.log | Example-Citus.md | 2026-12-05 | 0.13.5 | 2398s |  |
 | passed | docs_tpch_clickhouse.log | Example-ClickHouse.md | 2026-11-03 | 0.11.12 | 326s |  |
 | passed | docs_tpch_clickhouse_cluster.log | Example-ClickHouse.md | 2026-11-04 | 0.11.12 | 642s |  |
+| passed | docs_tpch_clickhouse_cluster_keeper.log | Example-ClickHouse.md | 2026-12-07 | 0.13.5 | 381s |  |
 | passed | docs_tpch_clickhouse_cluster_refresh.log | Example-ClickHouse.md | 2026-11-07 | 0.11.13 | 378s |  |
 | passed | docs_tpch_clickhouse_monitoring.log | Example-ClickHouse.md | 2026-11-03 | 0.11.12 | 513s |  |
 | passed | docs_tpch_clickhouse_refresh.log | Example-ClickHouse.md | 2026-11-06 | 0.11.13 | 351s |  |
