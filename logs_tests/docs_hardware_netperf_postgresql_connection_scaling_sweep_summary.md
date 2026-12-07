@@ -3,8 +3,8 @@
 ### Workload
 Hardware Benchmark (netperf)
 * Type: hardware
-* Duration: 612s 
-* Code: 1796563571
+* Duration: 541s 
+* Code: 1796637117
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: netperf.
@@ -31,73 +31,78 @@ Hardware Benchmark (netperf)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1001659
+  * disk:1007216
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563571
+    * code:1796637117
 * hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1027517
+  * disk:1007217
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563571
+    * code:1796637117
 * hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1032427
+  * disk:1007144
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563571
+    * code:1796637117
 * hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1030489
+  * disk:1007135
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563571
+    * code:1796637117
 * hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1031443
+  * disk:1007135
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563571
+    * code:1796637117
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796563571-86b7ffc654-ckbt8: 0
+* bexhoma-sut-hardware-1-1796637117-74668b7d74-v6bhg: 0
 
 ### Workflow
 
@@ -123,21 +128,21 @@ Hardware Benchmark (netperf)
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         60 |         1 | tcp                         |                            14556.44 |                              0.07 |                              0.06 |                              0.08 |                              0.33 |                                0.00 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         62 |         8 | tcp                         |                            64339.79 |                              0.18 |                              0.08 |                              0.45 |                              0.57 |                                0.00 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         63 |        16 | tcp                         |                           114023.17 |                              0.24 |                              0.14 |                              0.50 |                              0.60 |                                0.00 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         65 |        32 | tcp                         |                           336503.91 |                              0.18 |                              0.08 |                              0.45 |                              0.54 |                                0.00 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         69 |        64 | tcp                         |                           780771.20 |                              0.12 |                              0.11 |                              0.16 |                              0.47 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         60 |         1 | tcp                         |                             7301.73 |                              0.14 |                              0.07 |                              0.38 |                              0.48 |                                0.00 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         62 |         8 | tcp                         |                            73156.99 |                              0.15 |                              0.07 |                              0.41 |                              0.52 |                                0.00 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         63 |        16 | tcp                         |                           139593.61 |                              0.16 |                              0.08 |                              0.42 |                              0.56 |                                0.00 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         65 |        32 | tcp                         |                           374453.46 |                              0.12 |                              0.07 |                              0.38 |                              0.53 |                                0.00 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         68 |        64 | tcp                         |                           835557.04 |                              0.11 |                              0.08 |                              0.34 |                              0.49 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_netperf_protocol   |   hardware_netperf_transaction_rate |   hardware_netperf_latency_avg_ms |   hardware_netperf_latency_p50_ms |   hardware_netperf_latency_p90_ms |   hardware_netperf_latency_p99_ms |   hardware_netperf_instances_failed |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:----------------------------|------------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|----------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         60 |         1 | tcp                         |                            14556.44 |                              0.07 |                              0.06 |                              0.08 |                              0.33 |                                0.00 |        0 | netperf         |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         62 |         8 | tcp                         |                            64339.79 |                              0.18 |                              0.08 |                              0.44 |                              0.57 |                                0.00 |        0 | netperf         |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         63 |        16 | tcp                         |                           114023.17 |                              0.24 |                              0.14 |                              0.50 |                              0.60 |                                0.00 |        0 | netperf         |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         65 |        32 | tcp                         |                           336503.91 |                              0.18 |                              0.08 |                              0.45 |                              0.54 |                                0.00 |        0 | netperf         |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         69 |        64 | tcp                         |                           780771.20 |                              0.12 |                              0.11 |                              0.16 |                              0.47 |                                0.00 |        0 | netperf         |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         60 |         1 | tcp                         |                             7301.72 |                              0.14 |                              0.07 |                              0.38 |                              0.48 |                                0.00 |        0 | netperf         |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         62 |         8 | tcp                         |                            73157.00 |                              0.15 |                              0.07 |                              0.42 |                              0.52 |                                0.00 |        0 | netperf         |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         63 |        16 | tcp                         |                           139593.61 |                              0.16 |                              0.08 |                              0.42 |                              0.56 |                                0.00 |        0 | netperf         |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         65 |        32 | tcp                         |                           374453.46 |                              0.12 |                              0.07 |                              0.38 |                              0.53 |                                0.00 |        0 | netperf         |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |         68 |        64 | tcp                         |                           835557.04 |                              0.11 |                              0.08 |                              0.34 |                              0.49 |                                0.00 |        0 | netperf         |
 
 ### Monitoring
 
@@ -145,11 +150,11 @@ Hardware Benchmark (netperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         7.85 |      0.15 |           0.20 |                  0.20 |
-| hardware-1-1-2-1 |        36.38 |      1.03 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |       108.69 |      1.93 |           0.21 |                  0.21 |
-| hardware-1-1-4-1 |       252.19 |      4.90 |           0.21 |                  0.21 |
-| hardware-1-1-5-1 |       457.00 |     10.78 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |         6.47 |      0.14 |           0.20 |                  0.20 |
+| hardware-1-1-2-1 |        64.23 |      1.08 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |       100.54 |      2.18 |           0.21 |                  0.21 |
+| hardware-1-1-4-1 |       309.28 |      5.03 |           0.22 |                  0.22 |
+| hardware-1-1-5-1 |       675.87 |     11.31 |           0.22 |                  0.22 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -169,7 +174,7 @@ Hardware Benchmark (netperf)
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
 * TEST passed: SUT pods not replaced
-* TEST warning: Host information incomplete (Hardware-1: datadisk (probe failed))
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
 * TEST passed: All expected metrics present (80 metric files)

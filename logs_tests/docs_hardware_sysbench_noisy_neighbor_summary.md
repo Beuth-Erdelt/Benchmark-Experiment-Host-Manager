@@ -3,8 +3,8 @@
 ### Workload
 Hardware Benchmark (sysbench)
 * Type: hardware
-* Duration: 196s 
-* Code: 1796563182
+* Duration: 162s 
+* Code: 1796636771
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sysbench.
@@ -33,7 +33,8 @@ Hardware Benchmark (sysbench)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932629
+  * disk:1007214
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
   * requests_memory:16Gi
@@ -41,14 +42,15 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563182
+    * code:1796636771
 * hardware-2-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932629
+  * disk:1007214
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
   * requests_memory:16Gi
@@ -56,14 +58,15 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563182
+    * code:1796636771
 * hardware-3-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932629
+  * disk:1007214
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
   * requests_memory:16Gi
@@ -71,14 +74,15 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563182
+    * code:1796636771
 * hardware-4-1-1-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:932629
+  * disk:1007214
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:2
   * requests_memory:16Gi
@@ -86,13 +90,13 @@ Hardware Benchmark (sysbench)
   * resources_total: 2.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 2.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796563182
+    * code:1796636771
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796563182-7df6c48bb6-m7lsp: 0
-* bexhoma-sut-hardware-2-1796563182-56558d4c58-nt46z: 0
-* bexhoma-sut-hardware-3-1796563182-845f649fb6-p2t2t: 0
-* bexhoma-sut-hardware-4-1796563182-55c5f77994-xjzcw: 0
+* bexhoma-sut-hardware-1-1796636771-7d5f65f59b-dspvx: 0
+* bexhoma-sut-hardware-2-1796636771-58f996c48d-vptjh: 0
+* bexhoma-sut-hardware-3-1796636771-76cd968d6d-sdb7m: 0
+* bexhoma-sut-hardware-4-1796636771-9c745f956-vhlth: 0
 
 ### Workflow
 
@@ -116,19 +120,19 @@ Hardware Benchmark (sysbench)
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         69 |         2 |                                2398.74 |                                60.00 |                               0.95 |                             4641788.60 |                                     4533.00 |                                  0.00 |        0 |
-| hardware-2-1-1-1-1 | hardware-2-1-1 | hardware-2-1-1-1 |                1 |        1 |               1 |       1 |         68 |         2 |                                2411.57 |                                60.00 |                               0.83 |                             4306002.75 |                                     4205.08 |                                  0.00 |        0 |
-| hardware-3-1-1-1-1 | hardware-3-1-1 | hardware-3-1-1-1 |                1 |        1 |               1 |       1 |         65 |         2 |                                2412.09 |                                60.00 |                               0.83 |                             5989842.99 |                                     5849.46 |                                  0.00 |        0 |
-| hardware-4-1-1-1-1 | hardware-4-1-1 | hardware-4-1-1-1 |                1 |        1 |               1 |       1 |         69 |         2 |                                2391.25 |                                60.00 |                               1.03 |                             2905236.48 |                                     2837.14 |                                  0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         68 |         2 |                                2252.67 |                                60.00 |                               1.25 |                             5677288.02 |                                     5544.23 |                                  0.00 |        0 |
+| hardware-2-1-1-1-1 | hardware-2-1-1 | hardware-2-1-1-1 |                1 |        1 |               1 |       1 |         68 |         2 |                                2255.27 |                                60.00 |                               1.25 |                             2825680.39 |                                     2759.45 |                                  0.00 |        0 |
+| hardware-3-1-1-1-1 | hardware-3-1-1 | hardware-3-1-1-1 |                1 |        1 |               1 |       1 |         69 |         2 |                                2268.17 |                                60.00 |                               1.10 |                             3086473.81 |                                     3014.13 |                                  0.00 |        0 |
+| hardware-4-1-1-1-1 | hardware-4-1-1 | hardware-4-1-1-1 |                1 |        1 |               1 |       1 |         64 |         2 |                                2266.58 |                                60.00 |                               1.10 |                             6025011.85 |                                     5883.80 |                                  0.00 |        0 |
 
 #### Per Phase
 
 | DBMS             | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   tenant_id |   duration |   threads |   hardware_sysbench_cpu_events_per_sec |   hardware_sysbench_cpu_total_time_s |   hardware_sysbench_cpu_lat_p95_ms |   hardware_sysbench_memory_ops_per_sec |   hardware_sysbench_memory_throughput_mibps |   hardware_sysbench_memory_lat_p95_ms |   errors | hardware_type   |
 |:-----------------|:---------------|-----------------:|---------:|----------------:|------------:|------------:|-----------:|----------:|---------------------------------------:|-------------------------------------:|-----------------------------------:|---------------------------------------:|--------------------------------------------:|--------------------------------------:|---------:|:----------------|
-| hardware-1-1-1-0 | hardware-1-1-1 |                1 |        1 |               1 |           1 |           0 |         69 |         2 |                                2398.74 |                                60.00 |                               0.95 |                             4641788.60 |                                     4533.00 |                                  0.00 |        0 | sysbench        |
-| hardware-2-1-1-1 | hardware-2-1-1 |                1 |        1 |               1 |           1 |           1 |         68 |         2 |                                2411.57 |                                60.00 |                               0.83 |                             4306002.75 |                                     4205.08 |                                  0.00 |        0 | sysbench        |
-| hardware-3-1-1-2 | hardware-3-1-1 |                1 |        1 |               1 |           1 |           2 |         65 |         2 |                                2412.09 |                                60.00 |                               0.83 |                             5989842.99 |                                     5849.46 |                                  0.00 |        0 | sysbench        |
-| hardware-4-1-1-3 | hardware-4-1-1 |                1 |        1 |               1 |           1 |           3 |         69 |         2 |                                2391.25 |                                60.00 |                               1.03 |                             2905236.48 |                                     2837.14 |                                  0.00 |        0 | sysbench        |
+| hardware-1-1-1-0 | hardware-1-1-1 |                1 |        1 |               1 |           1 |           0 |         68 |         2 |                                2252.67 |                                60.00 |                               1.25 |                             5677288.02 |                                     5544.23 |                                  0.00 |        0 | sysbench        |
+| hardware-2-1-1-1 | hardware-2-1-1 |                1 |        1 |               1 |           1 |           1 |         68 |         2 |                                2255.27 |                                60.00 |                               1.25 |                             2825680.39 |                                     2759.45 |                                  0.00 |        0 | sysbench        |
+| hardware-3-1-1-2 | hardware-3-1-1 |                1 |        1 |               1 |           1 |           2 |         69 |         2 |                                2268.17 |                                60.00 |                               1.10 |                             3086473.81 |                                     3014.13 |                                  0.00 |        0 | sysbench        |
+| hardware-4-1-1-3 | hardware-4-1-1 |                1 |        1 |               1 |           1 |           3 |         64 |         2 |                                2266.58 |                                60.00 |                               1.10 |                             6025011.85 |                                     5883.80 |                                  0.00 |        0 | sysbench        |
 
 ### Monitoring
 
@@ -136,10 +140,10 @@ Hardware Benchmark (sysbench)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |       102.08 |      2.00 |           0.21 |                  0.21 |
-| hardware-2-1-1-1 |        82.36 |      2.00 |           0.21 |                  0.21 |
-| hardware-3-1-1-1 |        86.70 |      2.00 |           0.21 |                  0.21 |
-| hardware-4-1-1-1 |       105.08 |      2.00 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |       107.31 |      2.00 |           0.21 |                  0.21 |
+| hardware-2-1-1-1 |       103.18 |      2.00 |           0.21 |                  0.21 |
+| hardware-3-1-1-1 |       104.99 |      2.00 |           0.21 |                  0.21 |
+| hardware-4-1-1-1 |        92.80 |      2.00 |           0.21 |                  0.21 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (no loading phase in this experiment)
@@ -147,7 +151,7 @@ Hardware Benchmark (sysbench)
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
 * TEST passed: SUT pods not replaced
-* TEST warning: Host information incomplete (Hardware-1: datadisk (probe failed); Hardware-2: datadisk (probe failed); Hardware-3: datadisk (probe failed); Hardware-4: datadisk (probe failed))
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
 * TEST passed: All expected metrics present (64 metric files)

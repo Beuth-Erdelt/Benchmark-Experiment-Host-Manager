@@ -3,8 +3,8 @@
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 155s 
-* Code: 1796565419
+* Duration: 144s 
+* Code: 1796638714
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -33,17 +33,18 @@ Hardware Benchmark (sockperf)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927676
+  * disk:1007071
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796565419
+    * code:1796638714
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796565419-67b8b78f9f-72q4z: 0
+* bexhoma-sut-hardware-1-1796638714-6f44bd7cd5-gv7g6: 0
 
 ### Workflow
 
@@ -61,13 +62,13 @@ Hardware Benchmark (sockperf)
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                    20000 |                               0.62 |                               0.19 |                               2.27 |                                5.62 |                              2816.22 |                                0.00 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                    20000 |                               0.39 |                               0.15 |                               1.62 |                                2.01 |                              2914.95 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                               0.62 |                               0.19 |                               2.27 |                                5.62 |                              2816.22 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         63 |         1 | ul                       | tcp                          |                        8192 | max                     |                               0.39 |                               0.15 |                               1.62 |                                2.01 |                              2914.95 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -75,7 +76,7 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        24.01 |      0.60 |           0.20 |                  0.20 |
+| hardware-1-1-1-1 |        24.11 |      0.48 |           0.20 |                  0.20 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -87,7 +88,7 @@ Hardware Benchmark (sockperf)
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
 * TEST passed: SUT pods not replaced
-* TEST warning: Host information incomplete (Hardware-1: datadisk (probe failed))
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
 * TEST passed: All expected metrics present (16 metric files)

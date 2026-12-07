@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796559000
-Experiment                    : starts at 2026-12-06 13:10:01.680871 (1820437.3238417)
+Experiment                    : has code 1796633073
+Experiment                    : starts at 2026-12-07 09:44:33.733006 (11704.5191437)
 Experiment                    : This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
 Benchmark tool: fio.
 Test file size is '4G', duration per round is 60s.
@@ -33,226 +33,225 @@ Hardware-1                    : deployments ['sut']
 Hardware-1                    : stateful sets []
 Hardware-1                    : pvcs ['sut']
 Hardware-1                    : found labels on pvc = []
-Hardware-1                    : name of SUT pods = bexhoma-sut-hardware-1-1796559000
-Hardware-1                    : name of SUT service = bexhoma-sut-hardware-1-1796559000
+Hardware-1                    : name of SUT pods = bexhoma-sut-hardware-1-1796633073
+Hardware-1                    : name of SUT service = bexhoma-sut-hardware-1-1796633073
 Hardware-1                    : name of SUT PVC name = bexhoma-storage-hw-nvme-hardware
 Hardware-1                    : storage bexhoma-storage-hw-nvme-hardware should be removed
 - waiting 10s -               : done
 Hardware-1                    : storage bexhoma-storage-hw-nvme-hardware is gone
-Loop pass                     : took 13.8s (1 kubectl calls 1.5s, 12 API requests 0.9s)
+Loop pass                     : took 12.4s (1 kubectl calls 0.7s, 12 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Hardware-1-1796559000 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Hardware-1-1796633073 initialized to 1.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 1
 hardware-1-1-1-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-1-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 11.3s (4 kubectl calls 5.0s, 31 API requests 5.0s)
-Loop pass                     : took 14.0s (4 kubectl calls 5.0s, 52 API requests 7.2s)
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 5.7s (4 kubectl calls 2.2s, 31 API requests 2.7s)
+Loop pass                     : took 7.1s (4 kubectl calls 2.2s, 52 API requests 4.1s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
-hardware-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-1-1.config
+hardware-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-1-1.config
 hardware-1-1-1-1              : showing benchmarker times
-hardware-1-1-1-1              : benchmarker timespan job from 1796559058 to 1796559157
-hardware-1-1-1-1              : benchmarker timespan pods from 1796559061 to 1796559128
-hardware-1-1-1-1              : benchmarker timespan (start to end single container [s]) = 67
-hardware-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796559061, 1796559128)]
-hardware-1-1-1-1              : found and updated times {'benchmarker': [(1796559061, 1796559128)]}
+hardware-1-1-1-1              : benchmarker timespan job from 1796633123 to 1796633218
+hardware-1-1-1-1              : benchmarker timespan pods from 1796633117 to 1796633183
+hardware-1-1-1-1              : benchmarker timespan (start to end single container [s]) = 66
+hardware-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796633117, 1796633183)]
+hardware-1-1-1-1              : found and updated times {'benchmarker': [(1796633117, 1796633183)]}
 hardware-1-1-1-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-1-1              : collecting execution metrics of SUT at connection hardware-1-1-1-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-1-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-1-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 4.9s, 0 API requests 0.0s)
-Loop pass                     : took 10.4s (6 kubectl calls 8.0s, 25 API requests 1.9s)
+Experiment                    : fetched 1 metric sets in 3s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.3s, 0 API requests 0.0s)
+Loop pass                     : took 6.9s (6 kubectl calls 5.0s, 25 API requests 1.6s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-Hardware-1-1796559000 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-Hardware-1-1796633073 initialized to 1.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 2
 hardware-1-1-2-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-2-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 4.7s (3 kubectl calls 3.4s, 14 API requests 1.2s)
-Loop pass                     : took 5.7s (3 kubectl calls 3.4s, 32 API requests 2.2s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
-- waiting 2s -                : done
-hardware-1-1-2-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-2-1.config
-hardware-1-1-2-1              : showing benchmarker times
-hardware-1-1-2-1              : benchmarker timespan job from 1796559169 to 1796559273
-hardware-1-1-2-1              : benchmarker timespan pods from 1796559172 to 1796559242
-hardware-1-1-2-1              : benchmarker timespan (start to end single container [s]) = 70
-hardware-1-1-2-1              : benchmarker times (start/end per pod and container) = [(1796559172, 1796559242)]
-hardware-1-1-2-1              : found and updated times {'benchmarker': [(1796559172, 1796559242)]}
-hardware-1-1-2-1              : needs monitoring (common metrics) for deployment sut
-hardware-1-1-2-1              : collecting execution metrics of SUT at connection hardware-1-1-2-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.5s, 0 API requests 0.0s)
-Loop pass                     : took 22.2s (6 kubectl calls 11.9s, 25 API requests 2.1s)
-Experiment                    : Reset experiment counter. This is first run of client number 3.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-Hardware-1-1796559000 initialized to 1.
-Hardware-1                    : benchmarks done 0 of 1. This will be client 3
-hardware-1-1-3-1              : start benchmarking (benchmark_run=1)
-hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 6.0s (3 kubectl calls 4.6s, 14 API requests 1.3s)
-Loop pass                     : took 7.1s (3 kubectl calls 4.6s, 32 API requests 2.3s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
-- waiting 30s -               : done
-hardware-1-1-3-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-3-1.config
-hardware-1-1-3-1              : showing benchmarker times
-hardware-1-1-3-1              : benchmarker timespan job from 1796559291 to 1796559420
-hardware-1-1-3-1              : benchmarker timespan pods from 1796559294 to 1796559371
-hardware-1-1-3-1              : benchmarker timespan (start to end single container [s]) = 77
-hardware-1-1-3-1              : benchmarker times (start/end per pod and container) = [(1796559294, 1796559371)]
-hardware-1-1-3-1              : found and updated times {'benchmarker': [(1796559294, 1796559371)]}
-hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
-hardware-1-1-3-1              : collecting execution metrics of SUT at connection hardware-1-1-3-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 4.5s, 0 API requests 0.0s)
-Loop pass                     : took 11.0s (6 kubectl calls 8.2s, 24 API requests 1.8s)
-Experiment                    : Reset experiment counter. This is first run of client number 4.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-Hardware-1-1796559000 initialized to 1.
-Hardware-1                    : benchmarks done 0 of 1. This will be client 4
-hardware-1-1-4-1              : start benchmarking (benchmark_run=1)
-hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 4.8s (3 kubectl calls 3.5s, 14 API requests 1.1s)
-Loop pass                     : took 5.8s (3 kubectl calls 3.5s, 32 API requests 2.2s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 18 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-hardware-1-1-4-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-4-1.config
-hardware-1-1-4-1              : showing benchmarker times
-hardware-1-1-4-1              : benchmarker timespan job from 1796559433 to 1796559562
-hardware-1-1-4-1              : benchmarker timespan pods from 1796559435 to 1796559528
-hardware-1-1-4-1              : benchmarker timespan (start to end single container [s]) = 93
-hardware-1-1-4-1              : benchmarker times (start/end per pod and container) = [(1796559435, 1796559528)]
-hardware-1-1-4-1              : found and updated times {'benchmarker': [(1796559435, 1796559528)]}
-hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
-hardware-1-1-4-1              : collecting execution metrics of SUT at connection hardware-1-1-4-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 6s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.3s, 0 API requests 0.0s)
-Loop pass                     : took 14.5s (6 kubectl calls 10.9s, 24 API requests 1.9s)
-Experiment                    : Reset experiment counter. This is first run of client number 5.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-5-Hardware-1-1796559000 initialized to 1.
-Hardware-1                    : benchmarks done 0 of 1. This will be client 5
-hardware-1-1-5-1              : start benchmarking (benchmark_run=1)
-hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 6.1s (3 kubectl calls 4.4s, 14 API requests 1.3s)
-Loop pass                     : took 7.2s (3 kubectl calls 4.4s, 32 API requests 2.3s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 18 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-hardware-1-1-5-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-5-1.config
-hardware-1-1-5-1              : showing benchmarker times
-hardware-1-1-5-1              : benchmarker timespan job from 1796559579 to 1796559708
-hardware-1-1-5-1              : benchmarker timespan pods from 1796559582 to 1796559701
-hardware-1-1-5-1              : benchmarker timespan (start to end single container [s]) = 119
-hardware-1-1-5-1              : benchmarker times (start/end per pod and container) = [(1796559582, 1796559701)]
-hardware-1-1-5-1              : found and updated times {'benchmarker': [(1796559582, 1796559701)]}
-hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
-hardware-1-1-5-1              : collecting execution metrics of SUT at connection hardware-1-1-5-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 4.8s, 0 API requests 0.0s)
-Loop pass                     : took 13.0s (6 kubectl calls 9.0s, 24 API requests 1.8s)
-Experiment                    : Reset experiment counter. This is first run of client number 6.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-6-Hardware-1-1796559000 initialized to 1.
-Hardware-1                    : benchmarks done 0 of 1. This will be client 6
-hardware-1-1-6-1              : start benchmarking (benchmark_run=1)
-hardware-1-1-6-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796559000
-Hardware-1                    : submitted benchmarker job in 4.6s (3 kubectl calls 3.3s, 14 API requests 1.2s)
-Loop pass                     : took 5.8s (3 kubectl calls 3.3s, 32 API requests 2.4s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 3.1s (3 kubectl calls 1.7s, 14 API requests 1.2s)
+Loop pass                     : took 4.1s (3 kubectl calls 1.7s, 32 API requests 2.2s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 8.2s (0 kubectl calls 0.0s, 17 API requests 1.1s)
+Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 19 API requests 1.3s)
 - waiting 30s -               : done
-hardware-1-1-6-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796559000/hardware-1-1-6-1.config
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+hardware-1-1-2-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-2-1.config
+hardware-1-1-2-1              : showing benchmarker times
+hardware-1-1-2-1              : benchmarker timespan job from 1796633226 to 1796633325
+hardware-1-1-2-1              : benchmarker timespan pods from 1796633220 to 1796633290
+hardware-1-1-2-1              : benchmarker timespan (start to end single container [s]) = 70
+hardware-1-1-2-1              : benchmarker times (start/end per pod and container) = [(1796633220, 1796633290)]
+hardware-1-1-2-1              : found and updated times {'benchmarker': [(1796633220, 1796633290)]}
+hardware-1-1-2-1              : needs monitoring (common metrics) for deployment sut
+hardware-1-1-2-1              : collecting execution metrics of SUT at connection hardware-1-1-2-1
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
+Loop pass                     : took 8.0s (6 kubectl calls 5.2s, 24 API requests 1.4s)
+Experiment                    : Reset experiment counter. This is first run of client number 3.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-Hardware-1-1796633073 initialized to 1.
+Hardware-1                    : benchmarks done 0 of 1. This will be client 3
+hardware-1-1-3-1              : start benchmarking (benchmark_run=1)
+hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.8s, 14 API requests 1.2s)
+Loop pass                     : took 4.1s (3 kubectl calls 1.8s, 32 API requests 2.2s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+hardware-1-1-3-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-3-1.config
+hardware-1-1-3-1              : showing benchmarker times
+hardware-1-1-3-1              : benchmarker timespan job from 1796633335 to 1796633430
+hardware-1-1-3-1              : benchmarker timespan pods from 1796633329 to 1796633407
+hardware-1-1-3-1              : benchmarker timespan (start to end single container [s]) = 78
+hardware-1-1-3-1              : benchmarker times (start/end per pod and container) = [(1796633329, 1796633407)]
+hardware-1-1-3-1              : found and updated times {'benchmarker': [(1796633329, 1796633407)]}
+hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
+hardware-1-1-3-1              : collecting execution metrics of SUT at connection hardware-1-1-3-1
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 5.5s, 0 API requests 0.0s)
+Loop pass                     : took 9.8s (6 kubectl calls 7.2s, 24 API requests 1.6s)
+Experiment                    : Reset experiment counter. This is first run of client number 4.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-Hardware-1-1796633073 initialized to 1.
+Hardware-1                    : benchmarks done 0 of 1. This will be client 4
+hardware-1-1-4-1              : start benchmarking (benchmark_run=1)
+hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.7s, 14 API requests 1.2s)
+Loop pass                     : took 4.0s (3 kubectl calls 1.7s, 32 API requests 2.2s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+hardware-1-1-4-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-4-1.config
+hardware-1-1-4-1              : showing benchmarker times
+hardware-1-1-4-1              : benchmarker timespan job from 1796633442 to 1796633572
+hardware-1-1-4-1              : benchmarker timespan pods from 1796633436 to 1796633526
+hardware-1-1-4-1              : benchmarker timespan (start to end single container [s]) = 90
+hardware-1-1-4-1              : benchmarker times (start/end per pod and container) = [(1796633436, 1796633526)]
+hardware-1-1-4-1              : found and updated times {'benchmarker': [(1796633436, 1796633526)]}
+hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
+hardware-1-1-4-1              : collecting execution metrics of SUT at connection hardware-1-1-4-1
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 3s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.3s, 0 API requests 0.0s)
+Loop pass                     : took 11.2s (6 kubectl calls 5.1s, 25 API requests 1.8s)
+Experiment                    : Reset experiment counter. This is first run of client number 5.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-5-Hardware-1-1796633073 initialized to 1.
+Hardware-1                    : benchmarks done 0 of 1. This will be client 5
+hardware-1-1-5-1              : start benchmarking (benchmark_run=1)
+hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 3.1s (3 kubectl calls 1.7s, 14 API requests 1.2s)
+Loop pass                     : took 4.2s (3 kubectl calls 1.7s, 32 API requests 2.3s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+hardware-1-1-5-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-5-1.config
+hardware-1-1-5-1              : showing benchmarker times
+hardware-1-1-5-1              : benchmarker timespan job from 1796633581 to 1796633708
+hardware-1-1-5-1              : benchmarker timespan pods from 1796633575 to 1796633693
+hardware-1-1-5-1              : benchmarker timespan (start to end single container [s]) = 118
+hardware-1-1-5-1              : benchmarker times (start/end per pod and container) = [(1796633575, 1796633693)]
+hardware-1-1-5-1              : found and updated times {'benchmarker': [(1796633575, 1796633693)]}
+hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
+hardware-1-1-5-1              : collecting execution metrics of SUT at connection hardware-1-1-5-1
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 3s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.4s, 0 API requests 0.0s)
+Loop pass                     : took 8.3s (6 kubectl calls 5.2s, 24 API requests 1.6s)
+Experiment                    : Reset experiment counter. This is first run of client number 6.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-6-Hardware-1-1796633073 initialized to 1.
+Hardware-1                    : benchmarks done 0 of 1. This will be client 6
+hardware-1-1-6-1              : start benchmarking (benchmark_run=1)
+hardware-1-1-6-1              : needs monitoring (common metrics) for deployment sut
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796633073
+Hardware-1                    : submitted benchmarker job in 3.1s (3 kubectl calls 1.8s, 14 API requests 1.2s)
+Loop pass                     : took 4.1s (3 kubectl calls 1.8s, 32 API requests 2.2s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+Hardware-1                    : has running benchmarks
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+hardware-1-1-6-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796633073/hardware-1-1-6-1.config
 hardware-1-1-6-1              : showing benchmarker times
-hardware-1-1-6-1              : benchmarker timespan job from 1796559722 to 1796559920
-hardware-1-1-6-1              : benchmarker timespan pods from 1796559725 to 1796559906
-hardware-1-1-6-1              : benchmarker timespan (start to end single container [s]) = 181
-hardware-1-1-6-1              : benchmarker times (start/end per pod and container) = [(1796559725, 1796559906)]
-hardware-1-1-6-1              : found and updated times {'benchmarker': [(1796559725, 1796559906)]}
+hardware-1-1-6-1              : benchmarker timespan job from 1796633717 to 1796633910
+hardware-1-1-6-1              : benchmarker timespan pods from 1796633711 to 1796633878
+hardware-1-1-6-1              : benchmarker timespan (start to end single container [s]) = 167
+hardware-1-1-6-1              : benchmarker times (start/end per pod and container) = [(1796633711, 1796633878)]
+hardware-1-1-6-1              : found and updated times {'benchmarker': [(1796633711, 1796633878)]}
 hardware-1-1-6-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-6-1              : collecting execution metrics of SUT at connection hardware-1-1-6-1
-Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl and write to pvc bexhoma-storage-hw-nvme-hardware
-hardware-1-1-6-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796559000)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Hardware-1                    : get size via pod bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl and write to pvc bexhoma-storage-hw-nvme-hardware
+hardware-1-1-6-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796633073)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-6-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-6-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 5.3s, 0 API requests 0.0s)
-Loop pass                     : took 10.7s (6 kubectl calls 8.4s, 24 API requests 1.9s)
+Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.7s, 0 API requests 0.0s)
+Loop pass                     : took 7.7s (6 kubectl calls 5.4s, 24 API requests 1.6s)
 Hardware-1                    : can be stopped
-Hardware-1                    : had 0 restarts at worker bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl
-Loop pass                     : took 3.9s (1 kubectl calls 1.0s, 26 API requests 1.5s)
-Experiment                    : ends at 2026-12-06 13:25:33.288320 (1821368.9082795) - 931.58s total
+Hardware-1                    : had 0 restarts at worker bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl
+Loop pass                     : took 2.5s (1 kubectl calls 0.6s, 26 API requests 1.5s)
+Experiment                    : ends at 2026-12-07 09:58:38.905603 (12549.691737) - 845.17s total
 Experiment                    : transforming metrics for loading
 Experiment                    : transforming metrics for loading completed
 Experiment                    : transforming metrics for benchmarking
@@ -272,8 +271,8 @@ Experiment                    : uploading workload file
 ### Workload
 Hardware Benchmark (fio)
 * Type: hardware
-* Duration: 932s 
-* Code: 1796559000
+* Duration: 846s 
+* Code: 1796633073
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: fio.
@@ -306,7 +305,8 @@ Hardware Benchmark (fio)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927304
+  * disk:1006304
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:28.0K
   * cpu_list:0-223
@@ -315,14 +315,15 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 * hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927466
+  * disk:1006305
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
   * cpu_list:0-223
@@ -331,14 +332,15 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 * hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927467
+  * disk:1006306
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
   * cpu_list:0-223
@@ -347,14 +349,15 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 * hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:929818
+  * disk:1006306
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
   * cpu_list:0-223
@@ -363,14 +366,15 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 * hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:931788
+  * disk:1006309
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
   * cpu_list:0-223
@@ -379,14 +383,15 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 * hardware-1-1-6-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:931789
+  * disk:1006309
+  * datadisk:1
   * volume_size:146.6G
   * volume_used:36.0K
   * cpu_list:0-223
@@ -395,10 +400,10 @@ Hardware Benchmark (fio)
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796559000
+    * code:1796633073
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796559000-69678db495-p2nvl: 0
+* bexhoma-sut-hardware-1-1796633073-5446d799d7-62hhl: 0
 
 ### Workflow
 
@@ -426,23 +431,23 @@ Hardware Benchmark (fio)
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_numjobs |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-----------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|
-| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    399.64 |                           0.00 |                            1.04 |                           0.00 |                            1.40 |         1 |        0 |
-| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         71 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      2 |                     0.00 |                    851.79 |                           0.00 |                            1.07 |                           0.00 |                            1.52 |         2 |        0 |
-| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         77 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      4 |                     0.00 |                   1775.69 |                           0.00 |                            1.11 |                           0.00 |                            1.45 |         4 |        0 |
-| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         93 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      8 |                     0.00 |                   3344.19 |                           0.00 |                            1.20 |                           0.00 |                            1.97 |         8 |        0 |
-| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |        120 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     16 |                     0.00 |                   6765.87 |                           0.00 |                            1.29 |                           0.00 |                            1.76 |        16 |        0 |
-| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |        181 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     32 |                     0.00 |                  13393.00 |                           0.00 |                            1.47 |                           0.00 |                            1.91 |        32 |        0 |
+| hardware-1-1-1-1-1 | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      1 |                     0.00 |                    379.01 |                           0.00 |                            1.11 |                           0.00 |                            1.48 |         1 |        0 |
+| hardware-1-1-2-1-1 | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         70 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      2 |                     0.00 |                    762.79 |                           0.00 |                            1.14 |                           0.00 |                            1.50 |         2 |        0 |
+| hardware-1-1-3-1-1 | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         78 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      4 |                     0.00 |                   1663.79 |                           0.00 |                            1.16 |                           0.00 |                            1.79 |         4 |        0 |
+| hardware-1-1-4-1-1 | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         91 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                      8 |                     0.00 |                   3563.57 |                           0.00 |                            1.20 |                           0.00 |                            1.58 |         8 |        0 |
+| hardware-1-1-5-1-1 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     16 |                     0.00 |                   7548.22 |                           0.00 |                            1.27 |                           0.00 |                            1.76 |        16 |        0 |
+| hardware-1-1-6-1-1 | hardware-1-1-6 | hardware-1-1-6-1 |                1 |        6 |               1 |       1 |        167 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     32 |                     0.00 |                  14576.65 |                           0.00 |                            1.38 |                           0.00 |                            1.83 |        32 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration | hardware_fio_rw   | hardware_fio_bs   |   hardware_fio_iodepth | hardware_fio_engine   |   hardware_fio_fsync |   hardware_fio_fdatasync |   hardware_fio_overwrite |   hardware_fio_rwmixread |   hardware_fio_read_iops |   hardware_fio_write_iops |   hardware_fio_read_lat_p95_ms |   hardware_fio_write_lat_p95_ms |   hardware_fio_read_lat_p99_ms |   hardware_fio_write_lat_p99_ms |   threads |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|:------------------|:------------------|-----------------------:|:----------------------|---------------------:|-------------------------:|-------------------------:|-------------------------:|-------------------------:|--------------------------:|-------------------------------:|--------------------------------:|-------------------------------:|--------------------------------:|----------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    399.64 |                           0.00 |                            1.04 |                           0.00 |                            1.40 |         1 |        0 | fio             |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         71 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    851.79 |                           0.00 |                            1.07 |                           0.00 |                            1.52 |         2 |        0 | fio             |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         77 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   1775.69 |                           0.00 |                            1.11 |                           0.00 |                            1.45 |         4 |        0 | fio             |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         93 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   3344.19 |                           0.00 |                            1.20 |                           0.00 |                            1.97 |         8 |        0 | fio             |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |        120 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   6765.87 |                           0.00 |                            1.29 |                           0.00 |                            1.76 |        16 |        0 | fio             |
-| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |        181 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                  13393.00 |                           0.00 |                            1.47 |                           0.00 |                            1.91 |        32 |        0 | fio             |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         67 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    379.01 |                           0.00 |                            1.11 |                           0.00 |                            1.48 |         1 |        0 | fio             |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           1 |         70 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                    762.79 |                           0.00 |                            1.14 |                           0.00 |                            1.50 |         2 |        0 | fio             |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           1 |         78 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   1663.79 |                           0.00 |                            1.16 |                           0.00 |                            1.79 |         4 |        0 | fio             |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           1 |         91 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   3563.57 |                           0.00 |                            1.20 |                           0.00 |                            1.58 |         8 |        0 | fio             |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |           1 |        118 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                   7548.22 |                           0.00 |                            1.27 |                           0.00 |                            1.76 |        16 |        0 | fio             |
+| hardware-1-1-6 | hardware-1-1-6 |                1 |        6 |               1 |           1 |        167 | write             | 8k                |                      1 | libaio                |                    1 |                        0 |                        1 |                       50 |                     0.00 |                  14576.65 |                           0.00 |                            1.38 |                           0.00 |                            1.83 |        32 |        0 | fio             |
 
 ### Monitoring
 
@@ -450,12 +455,12 @@ Hardware Benchmark (fio)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        60.20 |      1.79 |           0.22 |                  0.22 |
-| hardware-1-1-2-1 |        72.65 |      1.75 |           0.22 |                  0.22 |
-| hardware-1-1-3-1 |        75.42 |      2.31 |           0.22 |                  0.22 |
-| hardware-1-1-4-1 |        82.87 |      1.89 |           0.24 |                  0.38 |
-| hardware-1-1-5-1 |       120.41 |      1.53 |           0.32 |                  3.42 |
-| hardware-1-1-6-1 |       183.06 |      2.65 |           0.34 |                  4.34 |
+| hardware-1-1-1-1 |        70.83 |      2.58 |           0.22 |                  0.22 |
+| hardware-1-1-2-1 |        69.55 |      2.05 |           0.22 |                  0.22 |
+| hardware-1-1-3-1 |        80.24 |      1.96 |           0.31 |                  3.25 |
+| hardware-1-1-4-1 |        84.75 |      2.26 |           0.30 |                  2.68 |
+| hardware-1-1-5-1 |       125.35 |      4.17 |           0.33 |                  3.93 |
+| hardware-1-1-6-1 |       195.12 |      2.33 |           0.34 |                  4.34 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -477,7 +482,7 @@ Hardware Benchmark (fio)
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
 * TEST passed: SUT pods not replaced
-* TEST warning: Host information incomplete (Hardware-1: datadisk (probe failed))
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
 * TEST passed: All expected metrics present (174 metric files)

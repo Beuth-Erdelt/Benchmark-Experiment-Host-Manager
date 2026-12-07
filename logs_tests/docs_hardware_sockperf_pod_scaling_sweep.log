@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796564528
-Experiment                    : starts at 2026-12-06 14:42:09.955649 (1825965.47171)
+Experiment                    : has code 1796637943
+Experiment                    : starts at 2026-12-07 11:05:44.560981 (16583.481388)
 Experiment                    : This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
 Benchmark tool: sockperf.
 Duration per round is 60s.
@@ -28,183 +28,181 @@ Hardware-1                    : will start now
 Hardware-1                    : deployments ['sut']
 Hardware-1                    : stateful sets []
 Hardware-1                    : pvcs ['sut']
-Hardware-1                    : name of SUT pods = bexhoma-sut-hardware-1-1796564528
-Hardware-1                    : name of SUT service = bexhoma-sut-hardware-1-1796564528
-Loop pass                     : took 3.5s (1 kubectl calls 1.3s, 9 API requests 0.8s)
+Hardware-1                    : name of SUT pods = bexhoma-sut-hardware-1-1796637943
+Hardware-1                    : name of SUT service = bexhoma-sut-hardware-1-1796637943
+Loop pass                     : took 2.0s (1 kubectl calls 0.7s, 9 API requests 0.7s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Hardware-1-1796564528 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Hardware-1-1796637943 initialized to 1.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 1
 hardware-1-1-1-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-1-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796564528
-Hardware-1                    : submitted benchmarker job in 9.3s (4 kubectl calls 4.3s, 24 API requests 3.9s)
-Loop pass                     : took 11.1s (4 kubectl calls 4.3s, 45 API requests 5.7s)
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796637943
+Hardware-1                    : submitted benchmarker job in 8.1s (4 kubectl calls 2.4s, 24 API requests 4.6s)
+Loop pass                     : took 9.5s (4 kubectl calls 2.4s, 45 API requests 5.9s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
-hardware-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796564528/hardware-1-1-1-1.config
+hardware-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796637943/hardware-1-1-1-1.config
 hardware-1-1-1-1              : showing benchmarker times
-hardware-1-1-1-1              : benchmarker timespan job from 1796564574 to 1796564672
-hardware-1-1-1-1              : benchmarker timespan pods from 1796564576 to 1796564640
+hardware-1-1-1-1              : benchmarker timespan job from 1796637985 to 1796638082
+hardware-1-1-1-1              : benchmarker timespan pods from 1796637988 to 1796638052
 hardware-1-1-1-1              : benchmarker timespan (start to end single container [s]) = 64
-hardware-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796564576, 1796564640)]
-hardware-1-1-1-1              : found and updated times {'benchmarker': [(1796564576, 1796564640)]}
+hardware-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796637988, 1796638052)]
+hardware-1-1-1-1              : found and updated times {'benchmarker': [(1796637988, 1796638052)]}
 hardware-1-1-1-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-1-1              : collecting execution metrics of SUT at connection hardware-1-1-1-1
 hardware-1-1-1-1              : collecting metrics of benchmarker at connection hardware-1-1-1-1
-hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-1-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-1-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
 hardware-1-1-1-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
 hardware-1-1-1-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-1-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 6s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 9.8s, 0 API requests 0.0s)
-Loop pass                     : took 12.1s (7 kubectl calls 13.3s, 22 API requests 1.1s)
+Experiment                    : fetched 2 metric sets in 3s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.7s, 0 API requests 0.0s)
+Loop pass                     : took 7.8s (7 kubectl calls 7.5s, 22 API requests 1.1s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-Hardware-1-1796564528 initialized to 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-Hardware-1-1796637943 initialized to 2.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 2
 hardware-1-1-2-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-2-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796564528
-Hardware-1                    : submitted benchmarker job in 5.6s (3 kubectl calls 3.7s, 13 API requests 1.8s)
-Loop pass                     : took 7.4s (3 kubectl calls 3.7s, 32 API requests 3.6s)
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796637943
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.8s, 13 API requests 1.1s)
+Loop pass                     : took 4.2s (3 kubectl calls 1.8s, 32 API requests 2.3s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.8s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 17 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 0.6s)
 - waiting 30s -               : done
-hardware-1-1-2-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796564528/hardware-1-1-2-1.config
+hardware-1-1-2-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796637943/hardware-1-1-2-1.config
 hardware-1-1-2-1              : showing benchmarker times
-hardware-1-1-2-1              : benchmarker timespan job from 1796564687 to 1796564785
-hardware-1-1-2-1              : benchmarker timespan pods from 1796564691 to 1796564755
-hardware-1-1-2-1              : benchmarker timespan (start to end single container [s]) = 64
-hardware-1-1-2-1              : benchmarker times (start/end per pod and container) = [(1796564691, 1796564755), (1796564691, 1796564755)]
-hardware-1-1-2-1              : found and updated times {'benchmarker': [(1796564691, 1796564755), (1796564691, 1796564755)]}
+hardware-1-1-2-1              : benchmarker timespan job from 1796638090 to 1796638186
+hardware-1-1-2-1              : benchmarker timespan pods from 1796638093 to 1796638158
+hardware-1-1-2-1              : benchmarker timespan (start to end single container [s]) = 65
+hardware-1-1-2-1              : benchmarker times (start/end per pod and container) = [(1796638094, 1796638158), (1796638093, 1796638158)]
+hardware-1-1-2-1              : found and updated times {'benchmarker': [(1796638094, 1796638158), (1796638093, 1796638158)]}
 hardware-1-1-2-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-2-1              : collecting execution metrics of SUT at connection hardware-1-1-2-1
 hardware-1-1-2-1              : collecting metrics of benchmarker at connection hardware-1-1-2-1
-hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-2-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-2-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-2-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
 hardware-1-1-2-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
 hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-2-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 12.1s, 0 API requests 0.0s)
-Loop pass                     : took 14.3s (8 kubectl calls 17.2s, 27 API requests 1.3s)
+Experiment                    : fetched 2 metric sets in 3s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.5s, 0 API requests 0.0s)
+Loop pass                     : took 7.6s (8 kubectl calls 7.9s, 27 API requests 1.0s)
 Experiment                    : Reset experiment counter. This is first run of client number 3.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-Hardware-1-1796564528 initialized to 4.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-Hardware-1-1796637943 initialized to 4.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 3
 hardware-1-1-3-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796564528
-Hardware-1                    : submitted benchmarker job in 6.0s (3 kubectl calls 4.3s, 13 API requests 1.5s)
-Loop pass                     : took 7.8s (3 kubectl calls 4.3s, 34 API requests 3.4s)
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796637943
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.8s, 13 API requests 1.1s)
+Loop pass                     : took 4.1s (3 kubectl calls 1.8s, 34 API requests 2.2s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 21 API requests 1.4s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 21 API requests 0.9s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
 - waiting 30s -               : done
-hardware-1-1-3-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796564528/hardware-1-1-3-1.config
+hardware-1-1-3-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796637943/hardware-1-1-3-1.config
 hardware-1-1-3-1              : showing benchmarker times
-hardware-1-1-3-1              : benchmarker timespan job from 1796564802 to 1796564905
-hardware-1-1-3-1              : benchmarker timespan pods from 1796564808 to 1796564872
-hardware-1-1-3-1              : benchmarker timespan (start to end single container [s]) = 64
-hardware-1-1-3-1              : benchmarker times (start/end per pod and container) = [(1796564808, 1796564872), (1796564808, 1796564872), (1796564808, 1796564871), (1796564808, 1796564872)]
-hardware-1-1-3-1              : found and updated times {'benchmarker': [(1796564808, 1796564872), (1796564808, 1796564872), (1796564808, 1796564871), (1796564808, 1796564872)]}
+hardware-1-1-3-1              : benchmarker timespan job from 1796638194 to 1796638291
+hardware-1-1-3-1              : benchmarker timespan pods from 1796638199 to 1796638264
+hardware-1-1-3-1              : benchmarker timespan (start to end single container [s]) = 65
+hardware-1-1-3-1              : benchmarker times (start/end per pod and container) = [(1796638199, 1796638264), (1796638199, 1796638263), (1796638200, 1796638264), (1796638200, 1796638264)]
+hardware-1-1-3-1              : found and updated times {'benchmarker': [(1796638199, 1796638264), (1796638199, 1796638263), (1796638200, 1796638264), (1796638200, 1796638264)]}
 hardware-1-1-3-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-3-1              : collecting execution metrics of SUT at connection hardware-1-1-3-1
 hardware-1-1-3-1              : collecting metrics of benchmarker at connection hardware-1-1-3-1
-hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-3-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-3-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-3-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-3-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-3-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-3-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
 hardware-1-1-3-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
 hardware-1-1-3-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 6s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 9.6s, 0 API requests 0.0s)
-Loop pass                     : took 16.3s (10 kubectl calls 16.2s, 37 API requests 1.9s)
+Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.8s, 0 API requests 0.0s)
+Loop pass                     : took 9.2s (10 kubectl calls 9.2s, 37 API requests 1.4s)
 Experiment                    : Reset experiment counter. This is first run of client number 4.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-Hardware-1-1796564528 initialized to 8.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-Hardware-1-1796637943 initialized to 8.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 4
 hardware-1-1-4-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796564528
-Hardware-1                    : submitted benchmarker job in 6.3s (3 kubectl calls 3.8s, 13 API requests 2.4s)
-Loop pass                     : took 8.1s (3 kubectl calls 3.8s, 38 API requests 4.2s)
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796637943
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.8s, 13 API requests 1.2s)
+Loop pass                     : took 4.5s (3 kubectl calls 1.8s, 38 API requests 2.6s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 25 API requests 1.2s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 23 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 23 API requests 1.0s)
 - waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-Experiment                    : failure in connecting (Unauthorized) when calling kubectl, new access token
-- waiting 2s -                : done
-hardware-1-1-4-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796564528/hardware-1-1-4-1.config
+hardware-1-1-4-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796637943/hardware-1-1-4-1.config
 hardware-1-1-4-1              : showing benchmarker times
-hardware-1-1-4-1              : benchmarker timespan job from 1796564920 to 1796565060
-hardware-1-1-4-1              : benchmarker timespan pods from 1796564929 to 1796564993
-hardware-1-1-4-1              : benchmarker timespan (start to end single container [s]) = 64
-hardware-1-1-4-1              : benchmarker times (start/end per pod and container) = [(1796564930, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564992)]
-hardware-1-1-4-1              : found and updated times {'benchmarker': [(1796564930, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564993), (1796564929, 1796564992)]}
+hardware-1-1-4-1              : benchmarker timespan job from 1796638300 to 1796638400
+hardware-1-1-4-1              : benchmarker timespan pods from 1796638308 to 1796638373
+hardware-1-1-4-1              : benchmarker timespan (start to end single container [s]) = 65
+hardware-1-1-4-1              : benchmarker times (start/end per pod and container) = [(1796638309, 1796638373), (1796638308, 1796638372), (1796638308, 1796638373), (1796638308, 1796638372), (1796638308, 1796638372), (1796638308, 1796638372), (1796638308, 1796638372), (1796638309, 1796638373)]
+hardware-1-1-4-1              : found and updated times {'benchmarker': [(1796638309, 1796638373), (1796638308, 1796638372), (1796638308, 1796638373), (1796638308, 1796638372), (1796638308, 1796638372), (1796638308, 1796638372), (1796638308, 1796638372), (1796638309, 1796638373)]}
 hardware-1-1-4-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-4-1              : collecting execution metrics of SUT at connection hardware-1-1-4-1
 hardware-1-1-4-1              : collecting metrics of benchmarker at connection hardware-1-1-4-1
-hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-4-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-4-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
-hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-4-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-4-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-4-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-4-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
 hardware-1-1-4-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 7s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 10.0s, 0 API requests 0.0s)
-Loop pass                     : took 53.8s (15 kubectl calls 44.7s, 57 API requests 3.7s)
+hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+hardware-1-1-4-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 6.2s, 0 API requests 0.0s)
+Loop pass                     : took 12.0s (14 kubectl calls 11.6s, 57 API requests 2.4s)
 Experiment                    : Reset experiment counter. This is first run of client number 5.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-5-Hardware-1-1796564528 initialized to 16.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-5-Hardware-1-1796637943 initialized to 16.
 Hardware-1                    : benchmarks done 0 of 1. This will be client 5
 hardware-1-1-5-1              : start benchmarking (benchmark_run=1)
 hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
-Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796564528
-Hardware-1                    : submitted benchmarker job in 4.7s (3 kubectl calls 3.4s, 13 API requests 1.1s)
-Loop pass                     : took 6.9s (3 kubectl calls 3.4s, 46 API requests 3.3s)
+Hardware-1                    : benchmarking results in folder D:\data\benchmarks/1796637943
+Hardware-1                    : submitted benchmarker job in 3.0s (3 kubectl calls 1.8s, 13 API requests 1.1s)
+Loop pass                     : took 4.9s (3 kubectl calls 1.8s, 46 API requests 3.0s)
 - waiting 30s -               : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 33 API requests 1.4s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 33 API requests 1.3s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
 Hardware-1                    : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 31 API requests 1.4s)
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 32 API requests 1.5s)
 - waiting 30s -               : done
-Hardware-1                    : has running benchmarks
-hardware-1-1-5-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796564528/hardware-1-1-5-1.config
+hardware-1-1-5-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796637943/hardware-1-1-5-1.config
 hardware-1-1-5-1              : showing benchmarker times
-hardware-1-1-5-1              : benchmarker timespan job from 1796565075 to 1796565193
-hardware-1-1-5-1              : benchmarker timespan pods from 1796565089 to 1796565154
-hardware-1-1-5-1              : benchmarker timespan (start to end single container [s]) = 65
-hardware-1-1-5-1              : benchmarker times (start/end per pod and container) = [(1796565089, 1796565153), (1796565090, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565090, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565089, 1796565153)]
-hardware-1-1-5-1              : found and updated times {'benchmarker': [(1796565089, 1796565153), (1796565090, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565090, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565089, 1796565153), (1796565090, 1796565154), (1796565089, 1796565153), (1796565089, 1796565153)]}
+hardware-1-1-5-1              : benchmarker timespan job from 1796638409 to 1796638521
+hardware-1-1-5-1              : benchmarker timespan pods from 1796638423 to 1796638489
+hardware-1-1-5-1              : benchmarker timespan (start to end single container [s]) = 66
+hardware-1-1-5-1              : benchmarker times (start/end per pod and container) = [(1796638423, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638489), (1796638424, 1796638487), (1796638424, 1796638489), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638423, 1796638487), (1796638424, 1796638488)]
+hardware-1-1-5-1              : found and updated times {'benchmarker': [(1796638423, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638489), (1796638424, 1796638487), (1796638424, 1796638489), (1796638424, 1796638488), (1796638424, 1796638488), (1796638424, 1796638488), (1796638423, 1796638487), (1796638424, 1796638488)]}
 hardware-1-1-5-1              : needs monitoring (common metrics) for deployment sut
 hardware-1-1-5-1              : collecting execution metrics of SUT at connection hardware-1-1-5-1
 hardware-1-1-5-1              : collecting metrics of benchmarker at connection hardware-1-1-5-1
-hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796564528)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-5-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796564528-1-5-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-hardware-1-1-5-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
-hardware-1-1-5-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
+hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-hardware-1-1796637943)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+hardware-1-1-5-1              : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-5-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-hardware-1-1796637943-1-5-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 hardware-1-1-5-1              : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 7s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 10.3s, 0 API requests 0.0s)
-Loop pass                     : took 32.1s (22 kubectl calls 31.5s, 97 API requests 3.7s)
+hardware-1-1-5-1              : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
+hardware-1-1-5-1              : WARNING metric missing for benchmarker: CPU Throttled Time [s]
+Experiment                    : fetched 2 metric sets in 3s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 5.4s, 0 API requests 0.0s)
+Loop pass                     : took 18.0s (22 kubectl calls 15.1s, 97 API requests 3.9s)
 Hardware-1                    : can be stopped
-Hardware-1                    : had 0 restarts at worker bexhoma-sut-hardware-1-1796564528-6bff84d459-q4645
-Loop pass                     : took 5.3s (1 kubectl calls 1.4s, 25 API requests 1.4s)
-Experiment                    : ends at 2026-12-06 14:53:29.871629 (1826645.3738252) - 679.90s total
+Hardware-1                    : had 0 restarts at worker bexhoma-sut-hardware-1-1796637943-5bfb98cf8c-l2qzd
+Loop pass                     : took 2.3s (1 kubectl calls 0.6s, 25 API requests 1.3s)
+Experiment                    : ends at 2026-12-07 11:15:28.661431 (17167.5815878) - 584.10s total
 Experiment                    : transforming metrics for loading
 Experiment                    : transforming metrics for loading completed
 Experiment                    : transforming metrics for benchmarking
@@ -226,8 +224,8 @@ Experiment                    : uploading workload file
 ### Workload
 Hardware Benchmark (sockperf)
 * Type: hardware
-* Duration: 680s 
-* Code: 1796564528
+* Duration: 585s 
+* Code: 1796637943
 * fio/sysbench driver runs the experiment.
 * This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.
   * Benchmark tool: sockperf.
@@ -256,73 +254,78 @@ Hardware Benchmark (sockperf)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:964944
+  * disk:1007138
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796564528
+    * code:1796637943
 * hardware-1-1-2-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:962700
+  * disk:1007139
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796564528
+    * code:1796637943
 * hardware-1-1-3-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:962354
+  * disk:1007113
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796564528
+    * code:1796637943
 * hardware-1-1-4-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:962352
+  * disk:1007076
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796564528
+    * code:1796637943
 * hardware-1-1-5-1 uses docker image bexhoma/sut_hardware:0.13.5
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:963839
+  * disk:1007068
+  * datadisk:1
   * cpu_list:0-223
   * requests_cpu:4
   * requests_memory:16Gi
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * eval_parameters
-    * code:1796564528
+    * code:1796637943
 
 ### SUT Container Restarts
-* bexhoma-sut-hardware-1-1796564528-6bff84d459-q4645: 0
+* bexhoma-sut-hardware-1-1796637943-5bfb98cf8c-l2qzd: 0
 
 ### Workflow
 
@@ -348,47 +351,47 @@ Hardware Benchmark (sockperf)
 
 | connection          | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_port |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors |
 |:--------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-------------------------:|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|
-| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         64 |         1 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.37 |                               0.32 |                               1.29 |                                5.80 |                              4258.67 |                                0.00 |        0 |
-| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.57 |                               0.32 |                               8.14 |                               21.06 |                              4794.17 |                                0.00 |        0 |
-| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               1.03 |                               0.46 |                              20.07 |                               36.86 |                              4786.73 |                                0.00 |        0 |
-| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.75 |                               0.47 |                               6.29 |                               47.92 |                              6103.09 |                                0.00 |        0 |
-| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.94 |                               0.48 |                              15.51 |                               49.11 |                              5331.57 |                                0.00 |        0 |
-| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.70 |                               0.48 |                               7.12 |                               18.09 |                              3264.93 |                                0.00 |        0 |
-| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         64 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               1.02 |                               0.53 |                              14.38 |                               36.53 |                              4067.93 |                                0.00 |        0 |
-| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.61 |                               0.42 |                               2.46 |                               43.75 |                              4216.34 |                                0.00 |        0 |
-| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.49 |                               0.44 |                               1.47 |                                7.80 |                              5326.70 |                                0.00 |        0 |
-| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.48 |                               0.45 |                               1.05 |                                7.31 |                              4932.03 |                                0.00 |        0 |
-| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.55 |                               0.49 |                               2.21 |                                8.61 |                              3255.04 |                                0.00 |        0 |
-| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.49 |                               0.46 |                               1.13 |                                2.25 |                              4089.87 |                                0.00 |        0 |
-| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.48 |                               0.46 |                               1.24 |                                4.72 |                              4062.76 |                                0.00 |        0 |
-| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.45 |                               0.42 |                               1.01 |                                8.20 |                              5371.89 |                                0.00 |        0 |
-| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         64 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.53 |                               0.43 |                               1.92 |                               25.28 |                              3900.49 |                                0.00 |        0 |
-| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.36 |                               0.32 |                               1.06 |                                3.64 |                              4587.73 |                                0.00 |        0 |
-| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.36 |                               0.32 |                               0.95 |                                2.13 |                              3671.62 |                                0.00 |        0 |
-| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         74 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.46 |                               0.42 |                               1.07 |                                3.51 |                              3730.28 |                                0.00 |        0 |
-| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         73 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.48 |                               0.44 |                               1.24 |                                3.81 |                              4216.39 |                                0.00 |        0 |
-| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         74 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.36 |                               0.31 |                               0.98 |                                3.97 |                              5384.62 |                                0.00 |        0 |
-| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.36 |                               0.32 |                               0.95 |                                3.01 |                              3298.27 |                                0.00 |        0 |
-| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.42 |                               0.38 |                               1.14 |                                2.60 |                              3310.44 |                                0.00 |        0 |
-| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.37 |                               0.33 |                               0.97 |                                2.80 |                              4313.32 |                                0.00 |        0 |
-| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20008 |                               0.42 |                               0.38 |                               1.05 |                                2.01 |                              4647.81 |                                0.00 |        0 |
-| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20009 |                               0.39 |                               0.33 |                               1.05 |                                2.05 |                              4244.45 |                                0.00 |        0 |
-| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20010 |                               0.37 |                               0.33 |                               1.01 |                                2.87 |                              4004.90 |                                0.00 |        0 |
-| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20011 |                               0.35 |                               0.31 |                               0.96 |                                2.69 |                              3793.06 |                                0.00 |        0 |
-| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20012 |                               0.43 |                               0.36 |                               1.16 |                                8.57 |                              4394.54 |                                0.00 |        0 |
-| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20013 |                               0.46 |                               0.43 |                               1.06 |                                2.83 |                              5209.25 |                                0.00 |        0 |
-| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20014 |                               0.43 |                               0.39 |                               1.10 |                                2.36 |                              4055.15 |                                0.00 |        0 |
-| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20015 |                               0.42 |                               0.37 |                               1.07 |                                2.30 |                              4269.37 |                                0.00 |        0 |
+| hardware-1-1-1-1-1  | hardware-1-1-1 | hardware-1-1-1-1 |                1 |        1 |               1 |       1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.40 |                               0.39 |                               0.80 |                                1.15 |                              9152.56 |                                0.00 |        0 |
+| hardware-1-1-2-1-1  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       1 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.40 |                               0.39 |                               0.71 |                                1.02 |                              8878.05 |                                0.00 |        0 |
+| hardware-1-1-2-1-2  | hardware-1-1-2 | hardware-1-1-2-1 |                1 |        2 |               1 |       2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.41 |                               0.40 |                               0.74 |                                1.02 |                              9127.25 |                                0.00 |        0 |
+| hardware-1-1-3-1-1  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       1 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.42 |                               0.41 |                               0.75 |                                1.07 |                              8582.49 |                                0.00 |        0 |
+| hardware-1-1-3-1-2  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       2 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.43 |                               0.42 |                               0.76 |                                1.08 |                              8284.30 |                                0.00 |        0 |
+| hardware-1-1-3-1-3  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       3 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.39 |                               0.38 |                               0.69 |                                0.98 |                              9276.61 |                                0.00 |        0 |
+| hardware-1-1-3-1-4  | hardware-1-1-3 | hardware-1-1-3-1 |                1 |        3 |               1 |       4 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.41 |                               0.39 |                               0.74 |                                2.16 |                              8842.27 |                                0.00 |        0 |
+| hardware-1-1-4-1-1  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       1 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.36 |                               0.34 |                               0.74 |                                5.76 |                              8175.11 |                                0.00 |        0 |
+| hardware-1-1-4-1-2  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       2 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.44 |                               0.42 |                               0.82 |                                1.23 |                              7629.79 |                                0.00 |        0 |
+| hardware-1-1-4-1-3  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       3 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.42 |                               0.41 |                               0.80 |                                1.15 |                              7913.03 |                                0.00 |        0 |
+| hardware-1-1-4-1-4  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       4 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.39 |                               0.25 |                               1.54 |                               30.74 |                              7300.40 |                                0.00 |        0 |
+| hardware-1-1-4-1-5  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       5 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.43 |                               0.42 |                               0.79 |                                1.10 |                              7176.96 |                                0.00 |        0 |
+| hardware-1-1-4-1-6  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       6 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.42 |                               0.24 |                               1.25 |                               36.69 |                              7799.21 |                                0.00 |        0 |
+| hardware-1-1-4-1-7  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       7 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.38 |                               0.37 |                               0.68 |                                0.95 |                              9321.10 |                                0.00 |        0 |
+| hardware-1-1-4-1-8  | hardware-1-1-4 | hardware-1-1-4-1 |                1 |        4 |               1 |       8 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.41 |                               0.40 |                               0.78 |                                1.23 |                              8358.51 |                                0.00 |        0 |
+| hardware-1-1-5-1-1  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       1 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20000 |                               0.39 |                               0.38 |                               0.76 |                                0.99 |                              7953.30 |                                0.00 |        0 |
+| hardware-1-1-5-1-2  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       2 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                    20001 |                               0.47 |                               0.28 |                               1.39 |                               53.26 |                              5755.16 |                                0.00 |        0 |
+| hardware-1-1-5-1-3  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       3 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20002 |                               0.42 |                               0.41 |                               0.79 |                                1.08 |                              6169.76 |                                0.00 |        0 |
+| hardware-1-1-5-1-4  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       4 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                    20003 |                               0.42 |                               0.41 |                               0.80 |                                1.13 |                              8212.11 |                                0.00 |        0 |
+| hardware-1-1-5-1-5  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       5 |         74 |         0 | ul                       | tcp                          |                          64 | max                     |                    20004 |                               0.40 |                               0.39 |                               0.81 |                                1.42 |                              6603.88 |                                0.00 |        0 |
+| hardware-1-1-5-1-6  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       6 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20005 |                               0.42 |                               0.41 |                               0.79 |                                1.03 |                              6369.57 |                                0.00 |        0 |
+| hardware-1-1-5-1-7  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       7 |         72 |         0 | ul                       | tcp                          |                          64 | max                     |                    20006 |                               0.33 |                               0.28 |                               1.39 |                                8.80 |                              5885.89 |                                0.00 |        0 |
+| hardware-1-1-5-1-8  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       8 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20007 |                               0.40 |                               0.39 |                               0.78 |                                1.85 |                              6672.07 |                                0.00 |        0 |
+| hardware-1-1-5-1-9  | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |       9 |         71 |         0 | ul                       | tcp                          |                          64 | max                     |                    20008 |                               0.47 |                               0.46 |                               0.86 |                                1.40 |                              6277.22 |                                0.00 |        0 |
+| hardware-1-1-5-1-10 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      10 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20009 |                               0.40 |                               0.40 |                               0.74 |                                0.98 |                              7037.33 |                                0.00 |        0 |
+| hardware-1-1-5-1-11 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      11 |         69 |         0 | ul                       | tcp                          |                          64 | max                     |                    20010 |                               0.42 |                               0.41 |                               0.78 |                                1.03 |                              6045.81 |                                0.00 |        0 |
+| hardware-1-1-5-1-12 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      12 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                    20011 |                               0.40 |                               0.39 |                               0.75 |                                0.95 |                              8458.36 |                                0.00 |        0 |
+| hardware-1-1-5-1-13 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      13 |         68 |         0 | ul                       | tcp                          |                          64 | max                     |                    20012 |                               0.42 |                               0.41 |                               0.80 |                                1.02 |                              8351.37 |                                0.00 |        0 |
+| hardware-1-1-5-1-14 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      14 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                    20013 |                               0.25 |                               0.23 |                               0.67 |                                0.96 |                              6192.83 |                                0.00 |        0 |
+| hardware-1-1-5-1-15 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      15 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                    20014 |                               0.46 |                               0.44 |                               0.87 |                                1.53 |                              6296.57 |                                0.00 |        0 |
+| hardware-1-1-5-1-16 | hardware-1-1-5 | hardware-1-1-5-1 |                1 |        5 |               1 |      16 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                    20015 |                               0.39 |                               0.39 |                               0.80 |                                1.08 |                              6474.61 |                                0.00 |        0 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   duration |   threads | hardware_sockperf_mode   | hardware_sockperf_protocol   |   hardware_sockperf_msgsize | hardware_sockperf_mps   |   hardware_sockperf_latency_avg_ms |   hardware_sockperf_latency_p50_ms |   hardware_sockperf_latency_p99_ms |   hardware_sockperf_latency_p999_ms |   hardware_sockperf_msg_rate_per_sec |   hardware_sockperf_dropped_per_sec |   errors | hardware_type   |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----------:|----------:|:-------------------------|:-----------------------------|----------------------------:|:------------------------|-----------------------------------:|-----------------------------------:|-----------------------------------:|------------------------------------:|-------------------------------------:|------------------------------------:|---------:|:----------------|
-| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         64 |         1 | ul                       | tcp                          |                          64 | max                     |                               0.37 |                               0.32 |                               1.29 |                                5.80 |                              4258.67 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         65 |         0 | ul                       | tcp                          |                          64 | max                     |                               1.03 |                               0.46 |                              20.07 |                               36.86 |                              9580.90 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                               1.02 |                               0.53 |                              15.51 |                               49.11 |                             18767.52 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.61 |                               0.49 |                               2.46 |                               43.75 |                             35155.11 |                                0.00 |        0 | sockperf        |
-| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         75 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.48 |                               0.44 |                               1.24 |                                8.57 |                             67131.21 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-1 | hardware-1-1-1 |                1 |        1 |               1 |           1 |         65 |         1 | ul                       | tcp                          |                          64 | max                     |                               0.40 |                               0.39 |                               0.80 |                                1.15 |                              9152.56 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-2 | hardware-1-1-2 |                1 |        2 |               1 |           2 |         66 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.41 |                               0.40 |                               0.74 |                                1.02 |                             18005.31 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-3 | hardware-1-1-3 |                1 |        3 |               1 |           4 |         67 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.43 |                               0.42 |                               0.76 |                                2.16 |                             34985.66 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-4 | hardware-1-1-4 |                1 |        4 |               1 |           8 |         70 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.44 |                               0.42 |                               1.54 |                               36.69 |                             63674.12 |                                0.00 |        0 | sockperf        |
+| hardware-1-1-5 | hardware-1-1-5 |                1 |        5 |               1 |          16 |         76 |         0 | ul                       | tcp                          |                          64 | max                     |                               0.47 |                               0.46 |                               1.39 |                               53.26 |                            108755.84 |                                0.00 |        0 | sockperf        |
 
 ### Monitoring
 
@@ -396,21 +399,21 @@ Hardware Benchmark (sockperf)
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |         8.95 |      0.17 |           0.20 |                  0.20 |
-| hardware-1-1-2-1 |        11.47 |      0.39 |           0.21 |                  0.21 |
-| hardware-1-1-3-1 |        24.71 |      0.71 |           0.21 |                  0.21 |
-| hardware-1-1-4-1 |        50.76 |      0.97 |           0.21 |                  0.21 |
-| hardware-1-1-5-1 |       116.07 |      2.06 |           0.21 |                  0.21 |
+| hardware-1-1-1-1 |         7.04 |      0.12 |           0.20 |                  0.20 |
+| hardware-1-1-2-1 |         8.55 |      0.23 |           0.21 |                  0.21 |
+| hardware-1-1-3-1 |        23.28 |      0.46 |           0.21 |                  0.21 |
+| hardware-1-1-4-1 |        50.23 |      1.00 |           0.21 |                  0.21 |
+| hardware-1-1-5-1 |        51.51 |      1.92 |           0.21 |                  0.21 |
 
 ### Benchmarking phase: component benchmarker
 
 | DBMS             |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-----------------|-------------:|----------:|---------------:|----------------------:|
-| hardware-1-1-1-1 |        42.86 |      1.06 |           0.10 |                  0.10 |
-| hardware-1-1-2-1 |       101.51 |      2.13 |           0.10 |                  0.10 |
-| hardware-1-1-3-1 |       242.76 |      4.23 |           0.10 |                  0.10 |
-| hardware-1-1-4-1 |       435.32 |      8.37 |           0.10 |                  0.10 |
-| hardware-1-1-5-1 |       710.83 |     16.79 |           0.10 |                  0.10 |
+| hardware-1-1-1-1 |        42.22 |      1.13 |           0.10 |                  0.10 |
+| hardware-1-1-2-1 |        61.12 |      2.00 |           0.10 |                  0.10 |
+| hardware-1-1-3-1 |       207.80 |      4.43 |           0.10 |                  0.10 |
+| hardware-1-1-4-1 |       468.97 |      8.81 |           0.10 |                  0.10 |
+| hardware-1-1-5-1 |       462.34 |     15.33 |           0.10 |                  0.10 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection hardware-1-1-1-1 (bexhoma-metrics-hardware-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
@@ -440,7 +443,7 @@ Hardware Benchmark (sockperf)
 * TEST passed: No SUT container restarts
 * TEST skipped: SUT data survived container restarts (no restarts)
 * TEST passed: SUT pods not replaced
-* TEST warning: Host information incomplete (Hardware-1: datadisk (probe failed))
+* TEST passed: Host information complete
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data

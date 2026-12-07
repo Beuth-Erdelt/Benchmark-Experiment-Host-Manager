@@ -4,39 +4,16 @@ Last recorded runs of the examples in `docs/`, one row per log in `logs_tests/`.
 Nothing is run to create this page: it is read from the committed logs by `scripts/demo-runs.py`,
 so it shows what the runs looked like when they were recorded, not whether the current code still passes.
 
-**399 passed, 0 failed, 31 warn, 2 unchecked** (432 runs)
+**422 passed, 0 failed, 8 warn, 2 unchecked** (432 runs)
 
 | Status | Log | Page | Date | Version | Duration | Failed tests / warnings |
 |---|---|---|---|---|---|---|
 | warn | docs_durability_ycsb_orioledb_durable.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 407s | Host information incomplete (OrioleDB-1: datadisk (probe failed)) |
 | warn | docs_durability_ycsb_orioledb_unsafe.log | Test-Durability.md | 2026-12-06 | 0.13.5 | 426s | Host information incomplete (OrioleDB-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_blocksize_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 1606s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_checkpoint_writeback.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 727s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_hardware_fio_collector.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 309s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_depth_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 1854s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_depth_sweep_8k.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 1847s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_depth_sweep_refine.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 1201s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_numjobs_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 1287s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 164s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 287s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 932s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 625s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 143s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 167s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_hardware_netperf_collector.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 287s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 612s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_netperf_postgresql_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 271s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_netperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 128s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_hardware_sockperf_collector.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 297s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sockperf_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 680s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sockperf_postgresql_latency_scaling_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 696s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sockperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 140s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sockperf_postgresql_streaming_throughput.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 155s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
 | warn | docs_hardware_sysbench_collector.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 297s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sysbench_cpu_quota_calibration.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 482s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sysbench_nbp_overhead_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 403s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sysbench_ne_saturation_sweep.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 586s | Host information incomplete (Hardware-1: datadisk (probe failed)) |
-| warn | docs_hardware_sysbench_noisy_neighbor.log | Example-Hardware.md | 2026-12-06 | 0.13.5 | 196s | Host information incomplete (Hardware-1: datadisk (probe failed); Hardware-2: datadisk (probe failed); Hardware-3: datadisk (probe failed); Hardware-4: datadisk (probe failed)) |
 | warn | docs_reset_ycsb_orioledb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 549s | Host information incomplete (OrioleDB-1: datadisk (probe failed)) |
 | warn | docs_ycsb_dragonfly_cluster.log | Example-Dragonfly.md | 2026-11-07 | 0.11.13 | 416s | Monitoring metrics missing (Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped; Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] of workerloading: no activity seen, the pods were scraped) |
 | unchecked | docs_clickbench_clickhouse_clients.log (missing) | Example-Clients.md | — | — | — |  |
@@ -175,6 +152,29 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hammerdb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 141s |  |
 | passed | docs_hammerdb_postgresql_storage.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1418s |  |
 | passed | docs_hammerdb_postgresql_timeseries.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1167s |  |
+| passed | docs_hardware_fio_blocksize_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1532s |  |
+| passed | docs_hardware_fio_checkpoint_writeback.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 690s |  |
+| passed | docs_hardware_fio_depth_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1747s |  |
+| passed | docs_hardware_fio_depth_sweep_8k.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1742s |  |
+| passed | docs_hardware_fio_depth_sweep_refine.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1110s |  |
+| passed | docs_hardware_fio_numjobs_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 1175s |  |
+| passed | docs_hardware_fio_oltp_wal_contention_proxy.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 154s |  |
+| passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 264s |  |
+| passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 846s |  |
+| passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 580s |  |
+| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 155s |  |
+| passed | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 158s |  |
+| passed | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 541s |  |
+| passed | docs_hardware_netperf_postgresql_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 253s |  |
+| passed | docs_hardware_netperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 142s |  |
+| passed | docs_hardware_sockperf_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 585s |  |
+| passed | docs_hardware_sockperf_postgresql_latency_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 592s |  |
+| passed | docs_hardware_sockperf_postgresql_query_latency.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 142s |  |
+| passed | docs_hardware_sockperf_postgresql_streaming_throughput.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 144s |  |
+| passed | docs_hardware_sysbench_cpu_quota_calibration.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 456s |  |
+| passed | docs_hardware_sysbench_nbp_overhead_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 358s |  |
+| passed | docs_hardware_sysbench_ne_saturation_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 473s |  |
+| passed | docs_hardware_sysbench_noisy_neighbor.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 162s |  |
 | passed | docs_reset_benchbase_citus.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 987s |  |
 | passed | docs_reset_benchbase_cockroachdb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 688s |  |
 | passed | docs_reset_benchbase_mariadb.log | Test-Reset.md | 2026-12-06 | 0.13.5 | 720s |  |
