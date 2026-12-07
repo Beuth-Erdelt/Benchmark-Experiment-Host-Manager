@@ -24,6 +24,7 @@ from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.loading_checks import check_benchmarker_pods
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 __all__ = []
@@ -54,6 +55,7 @@ def experiment(folder: str = '') -> ExperimentBase:
     """An experiment that only records tests."""
     e = ExperimentBase.__new__(ExperimentBase)
     e.results = ResultStore(e)
+    e.main_loop = MainLoop(e)
     e.path, e.appname, e.code = folder, 'bexhoma', '42'
     e._test_results = []
     e._runtime_test_results = []

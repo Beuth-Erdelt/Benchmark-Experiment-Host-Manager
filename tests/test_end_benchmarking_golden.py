@@ -32,6 +32,7 @@ from unittest import mock
 
 from bexhoma.experiments import base
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 SNAPSHOT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'snapshots', 'end_benchmarking')
@@ -97,6 +98,7 @@ def run_case(name: str) -> str:
             f.write(str(connections))
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.cluster = mock.Mock()
         experiment.cluster.__dict__['_stored_pods'] = set()
         experiment.cluster.appname = 'bexhoma'

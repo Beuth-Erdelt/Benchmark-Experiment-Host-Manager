@@ -14,6 +14,7 @@ from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.lifecycle import LifecycleManager
 from bexhoma.configurations.loading import LoadingCoordinator
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 __all__ = []
@@ -44,6 +45,7 @@ class LoadingFailureTest(unittest.TestCase):
         """Failure and timeout must both stop a load, while an active load may continue."""
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.max_loading_minutes = 2
         experiment.max_loading_idle_minutes = 0
         experiment.cluster = mock.Mock()
@@ -57,33 +59,33 @@ class LoadingFailureTest(unittest.TestCase):
         now = datetime(2026, 8, 25, 12, 1, 0)
 
         experiment.cluster.jobs.get_job_failed.return_value = True
-        self.assertIn("loader-job", experiment._loading_abort_reason(config, now))
+        self.assertIn("loader-job", experiment.main_loop._loading_abort_reason(config, now))
 
         experiment.cluster.jobs.get_job_failed.return_value = False
-        self.assertIsNone(experiment._loading_abort_reason(config, now))
-        timed_out = experiment._loading_abort_reason(
+        self.assertIsNone(experiment.main_loop._loading_abort_reason(config, now))
+        timed_out = experiment.main_loop._loading_abort_reason(
             config, now + timedelta(minutes=2)
         )
         self.assertIn("2 minute", timed_out)
 
         config.loading_started = False
         config.loading_started_at = None
-        self.assertIsNone(experiment._loading_abort_reason(config, now))
+        self.assertIsNone(experiment.main_loop._loading_abort_reason(config, now))
         self.assertIsNone(config.loading_started_at)
 
         config.loading_started = True
         config.loading_finished = True
-        self.assertIsNone(experiment._loading_abort_reason(config, now))
+        self.assertIsNone(experiment.main_loop._loading_abort_reason(config, now))
         self.assertIsNone(config.loading_started_at)
 
         experiment._runtime_test_results = []
         with (
             mock.patch.object(
-                ExperimentBase, "_loading_abort_reason", return_value="load failed"
+                MainLoop, "_loading_abort_reason", return_value="load failed"
             ),
             mock.patch.object(ExperimentBase, "remove_experiment") as remove,
         ):
-            self.assertTrue(experiment._abort_loading_if_needed(config, now))
+            self.assertTrue(experiment.main_loop._abort_loading_if_needed(config, now))
         self.assertEqual(experiment._runtime_test_results, [(False, "load failed")])
         remove.assert_called_once_with()
 

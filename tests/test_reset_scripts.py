@@ -28,6 +28,7 @@ from bexhoma.benchmarks.tpcds.benchmark import TPCDS
 from bexhoma.benchmarks.tpch.benchmark import TPCH
 from bexhoma.configurations.loading import LoadingCoordinator, script_failed
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 from .test_load_mode_workload import _FakeExperiment
@@ -273,6 +274,7 @@ class ResetCompletenessTest(unittest.TestCase):
         from bexhoma.benchmarks.tpch.experiment import TpchExperiment
         experiment = TpchExperiment.__new__(TpchExperiment)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.configurations = [object()]
         with self.assertRaisesRegex(RuntimeError, 'before the configurations'):
             experiment.enable_refresh_stream()

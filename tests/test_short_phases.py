@@ -25,6 +25,7 @@ from bexhoma import missing_metrics
 from bexhoma.evaluators.base import EvaluatorBase
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.monitoring_math import job_lifetime, min_measurable_window
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 __all__ = []
@@ -94,6 +95,7 @@ class ShortPhaseSummaryTest(unittest.TestCase):
             (Path(tmp_dir.name) / missing_metrics.fetch_log_name(connection, component)).write_text(text)
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.monitoring_active = True
         experiment.cluster = SimpleNamespace(
             monitor_cluster_active=False,

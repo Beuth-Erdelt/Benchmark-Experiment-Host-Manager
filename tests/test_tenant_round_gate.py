@@ -19,6 +19,7 @@ import unittest
 from types import SimpleNamespace
 
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 
@@ -37,6 +38,7 @@ def _config(name: str, client: int = 1, rounds: int = 2, done: int = 0, repetiti
 def _experiment(configs: list) -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
     experiment.results = ResultStore(experiment)
+    experiment.main_loop = MainLoop(experiment)
     experiment.configurations = configs
     experiment.tenant_per = 'container'
     experiment.code = '123'
@@ -50,27 +52,27 @@ def _experiment(configs: list) -> ExperimentBase:
 
 def _release(experiment: ExperimentBase, ready: dict) -> list:
     with contextlib.redirect_stdout(io.StringIO()):
-        return [c.configuration for c in experiment._release_tenant_rounds(ready)]
+        return [c.configuration for c in experiment.main_loop._release_tenant_rounds(ready)]
 
 
 class NextRoundPositionTest(unittest.TestCase):
 
     def test_round_of_this_repetition(self):
         experiment = _experiment([])
-        self.assertEqual(experiment._next_round_position(_config('a', client=2)), (1, 2))
+        self.assertEqual(experiment.main_loop._next_round_position(_config('a', client=2)), (1, 2))
 
     def test_rounds_done_next_repetition(self):
         experiment = _experiment([])
-        self.assertEqual(experiment._next_round_position(_config('a', client=3, repetitions=2)), (2, 1))
+        self.assertEqual(experiment.main_loop._next_round_position(_config('a', client=3, repetitions=2)), (2, 1))
 
     def test_rounds_done_no_repetition_left(self):
         experiment = _experiment([])
-        self.assertIsNone(experiment._next_round_position(_config('a', client=3)))
+        self.assertIsNone(experiment.main_loop._next_round_position(_config('a', client=3)))
 
     def test_done_or_legacy_is_not_waited_for(self):
         experiment = _experiment([])
-        self.assertIsNone(experiment._next_round_position(_config('a', experiment_done=True)))
-        self.assertIsNone(experiment._next_round_position(_config('a', rounds=0)))
+        self.assertIsNone(experiment.main_loop._next_round_position(_config('a', experiment_done=True)))
+        self.assertIsNone(experiment.main_loop._next_round_position(_config('a', rounds=0)))
 
 
 class ReleaseTenantRoundsTest(unittest.TestCase):
@@ -118,12 +120,12 @@ class QueueRoundTest(unittest.TestCase):
         configs = [_config('a', parallelism=2), _config('b', parallelism=3)]
         experiment = _experiment(configs)
         with contextlib.redirect_stdout(io.StringIO()):
-            steps = [experiment._queue_round(c, 'bexhoma', None) for c in configs]
+            steps = [experiment.main_loop._queue_round(c, 'bexhoma', None) for c in configs]
         self.assertEqual([c.client for c in configs], [2, 2])
         self.assertEqual(experiment.counters['bexhoma-benchmarker-podcount-round-1-1-a-123'], 2)
         self.assertEqual(experiment.counters['bexhoma-benchmarker-podcount-round-1-1-b-123'], 3)
         self.assertEqual(experiment.counters['bexhoma-benchmarker-podcount-exp-123'], 5)
-        self.assertEqual([s.func for s in steps], [experiment._submit_round] * 2)
+        self.assertEqual([s.func for s in steps], [experiment.main_loop._submit_round] * 2)
         self.assertEqual(steps[1].args[1:4], ([{"parallelism": 3}], '1', '1'))
 
 

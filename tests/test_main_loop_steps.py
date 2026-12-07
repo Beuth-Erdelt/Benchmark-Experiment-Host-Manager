@@ -21,7 +21,8 @@ from unittest import mock
 from bexhoma.cluster_calls import (
     CallStats, stored_pods,
 )
-from bexhoma.experiments.base import ExperimentBase, MAX_FOLLOW_UP_WAITS_IN_A_ROW
+from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MAX_FOLLOW_UP_WAITS_IN_A_ROW, MainLoop
 from bexhoma.parallel_steps import OrderedUpload, run_steps
 from bexhoma.experiments.results import ResultStore
 
@@ -31,6 +32,7 @@ __all__ = []
 def _experiment() -> ExperimentBase:
     experiment = ExperimentBase.__new__(ExperimentBase)
     experiment.results = ResultStore(experiment)
+    experiment.main_loop = MainLoop(experiment)
     experiment.cluster = mock.Mock()
     experiment.cluster.__dict__['_stored_pods'] = set()
     return experiment
@@ -46,33 +48,33 @@ class LoopTest(unittest.TestCase):
         cluster.api.get_pod_containers.return_value = ['dbmsbenchmarker', '']
         cluster.archive.pod_log_exists.return_value = False
         cluster.archive.pod_description_exists.return_value = False
-        experiment._store_finished_job_pod('job', 'pod-1')
+        experiment.main_loop._store_finished_job_pod('job', 'pod-1')
         self.assertNotIn('pod-1', stored_pods(cluster))
         cluster.archive.pod_log_exists.return_value = True
         cluster.archive.pod_description_exists.return_value = True
-        experiment._store_finished_job_pod('job', 'pod-1')
+        experiment.main_loop._store_finished_job_pod('job', 'pod-1')
         self.assertIn('pod-1', stored_pods(cluster))
         cluster.api.get_pod_containers.reset_mock()
-        experiment._store_finished_job_pod('job', 'pod-1')
+        experiment.main_loop._store_finished_job_pod('job', 'pod-1')
         cluster.api.get_pod_containers.assert_not_called()
         cluster.archive.store_pod_log.assert_called_with('pod-1', 'dbmsbenchmarker')
 
     def test_follow_up_waits_are_capped(self) -> None:
         experiment = _experiment()
-        self.assertEqual(experiment._follow_up_wait(30, 'job ended'), 0)
-        experiment._follow_up_waits_in_a_row = MAX_FOLLOW_UP_WAITS_IN_A_ROW
-        self.assertEqual(experiment._follow_up_wait(30, 'job ended'), 30)
+        self.assertEqual(experiment.main_loop._follow_up_wait(30, 'job ended'), 0)
+        experiment.main_loop._follow_up_waits_in_a_row = MAX_FOLLOW_UP_WAITS_IN_A_ROW
+        self.assertEqual(experiment.main_loop._follow_up_wait(30, 'job ended'), 30)
 
     def test_ended_jobs_are_remembered(self) -> None:
         experiment = _experiment()
-        experiment._ended_jobs().add('job-1')
-        self.assertIn('job-1', experiment._ended_jobs())
+        experiment.main_loop._ended_jobs().add('job-1')
+        self.assertIn('job-1', experiment.main_loop._ended_jobs())
 
     def test_files_of_ended_jobs_in_one_upload(self) -> None:
         experiment = _experiment()
         experiment.results.upload_experiment_files = mock.Mock()
         experiment.results.upload_experiment_file = mock.Mock()
-        experiment._upload_ended_job_files(['a.config', 'connections.config', 'b.config', 'connections.config'])
+        experiment.main_loop._upload_ended_job_files(['a.config', 'connections.config', 'b.config', 'connections.config'])
         experiment.results.upload_experiment_files.assert_called_once_with(['a.config', 'connections.config', 'b.config'])
         experiment.results.upload_experiment_file.assert_not_called()
 
@@ -81,11 +83,11 @@ class LoopTest(unittest.TestCase):
         experiment.results.upload_experiment_files = mock.Mock(side_effect=RuntimeError('cp failed'))
         experiment.results.upload_experiment_file = mock.Mock(side_effect=[RuntimeError('a'), ''])
         with mock.patch('builtins.print'):
-            experiment._upload_ended_job_files(['a.config', 'connections.config'])
+            experiment.main_loop._upload_ended_job_files(['a.config', 'connections.config'])
         self.assertEqual(experiment.results.upload_experiment_file.call_count, 2)
         experiment.results.upload_experiment_file = mock.Mock(side_effect=RuntimeError('connections'))
         with mock.patch('builtins.print'), self.assertRaises(RuntimeError):
-            experiment._upload_ended_job_files(['connections.config'])
+            experiment.main_loop._upload_ended_job_files(['connections.config'])
 
     def test_end_benchmarking_collects_its_uploads(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -220,14 +222,14 @@ class ParallelStepsTest(unittest.TestCase):
         cluster.jobs.get_job_pods.return_value = []
         cluster.jobs.get_job_status.side_effect = lambda job: job == 'job-done'
         cluster.jobs.get_job_failed.return_value = False
-        experiment._ended_jobs().add('job-gone')
+        experiment.main_loop._ended_jobs().add('job-gone')
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         uploads = []
-        running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', uploads)
+        running, incomplete, ended = experiment.main_loop._end_finished_jobs(config, 'batch', uploads)
         self.assertEqual((running, incomplete, ended), (True, True, ['job-done']))
         experiment.end_benchmarking.assert_called_once_with('job-done', config, fetch_batch='batch', pending_uploads=uploads)
         cluster.jobs.delete_job.assert_called_once_with('job-done')
-        self.assertIn('job-done', experiment._ended_jobs())
+        self.assertIn('job-done', experiment.main_loop._ended_jobs())
 
     def test_a_failed_job_is_ended_and_recorded_instead_of_waited_for(self) -> None:
         experiment = _experiment()
@@ -241,7 +243,7 @@ class ParallelStepsTest(unittest.TestCase):
         cluster.jobs.get_job_failed.side_effect = lambda job: job == 'job-failed'
         config = SimpleNamespace(configuration='PostgreSQL-1', host=mock.Mock())
         with mock.patch('builtins.print'):
-            running, incomplete, ended = experiment._end_finished_jobs(config, 'batch', [])
+            running, incomplete, ended = experiment.main_loop._end_finished_jobs(config, 'batch', [])
         self.assertEqual((running, incomplete, ended), (True, True, ['job-failed']))
         cluster.jobs.delete_job.assert_called_once_with('job-failed')
         self.assertEqual(len(experiment._runtime_test_results), 1)
@@ -251,24 +253,24 @@ class ParallelStepsTest(unittest.TestCase):
     def test_submit_round_runs_every_entry_and_starts_the_timer(self) -> None:
         experiment = _experiment()
         experiment.resetscript_active = False
-        experiment._benchmark_rounds_starting = {}
+        experiment.main_loop._benchmark_rounds_starting = {}
         config = SimpleNamespace(configuration='PostgreSQL-1', runner=mock.Mock(), benchmarking_parameters={})
         entries = [{'parallelism': 2, 'parameters': {'SF': '1'}}, {'parallelism': 1, 'template': 't.yml'}]
         with mock.patch('builtins.print'):
-            experiment._submit_round(config, entries, '1', '3', 'key', 'batch')
+            experiment.main_loop._submit_round(config, entries, '1', '3', 'key', 'batch')
         calls = config.runner.run_pod.call_args_list
         self.assertEqual([call.args[0].connection for call in calls], ['postgresql-1-1-3-1', 'postgresql-1-1-3-2'])
         self.assertEqual(calls[1].args[0].template_override, 't.yml')
         self.assertEqual(calls[0].kwargs['fetch_batch'], 'batch')
-        self.assertEqual(experiment._benchmark_rounds_starting['PostgreSQL-1'][0], 'key')
+        self.assertEqual(experiment.main_loop._benchmark_rounds_starting['PostgreSQL-1'][0], 'key')
 
     def test_parallel_steps_summary_only_for_several(self) -> None:
         experiment = _experiment()
         experiment.max_parallel_steps = 4
         with mock.patch('builtins.print') as printed:
-            self.assertEqual(experiment._run_parallel_steps([lambda: 1], "submitted {} rounds"), [1])
+            self.assertEqual(experiment.main_loop._run_parallel_steps([lambda: 1], "submitted {} rounds"), [1])
             printed.assert_not_called()
-            experiment._run_parallel_steps([lambda: 1, lambda: 2], "submitted {} rounds")
+            experiment.main_loop._run_parallel_steps([lambda: 1, lambda: 2], "submitted {} rounds")
         self.assertIn('submitted 2 rounds', printed.call_args.args[0])
 
     def test_result_files_are_uploaded_in_order(self) -> None:

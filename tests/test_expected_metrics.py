@@ -16,6 +16,7 @@ from pathlib import Path
 from bexhoma import expected_metrics as em
 from bexhoma.configurations.metrics import MetricsCollector
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 
@@ -291,6 +292,7 @@ class SummaryTest(unittest.TestCase):
         self.folder = tempfile.mkdtemp()
         self.experiment = ExperimentBase.__new__(ExperimentBase)
         self.experiment.results = ResultStore(self.experiment)
+        self.experiment.main_loop = MainLoop(self.experiment)
         self.experiment._test_results = []
         self.experiment.evaluator = types.SimpleNamespace(path=self.folder)
         self.experiment.workload = {'monitoring_components': {'loading': 'Loading phase: SUT deployment'}}

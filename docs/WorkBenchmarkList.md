@@ -6,7 +6,7 @@ benchmarking to teardown. The method is a single `while` loop that polls Kuberne
 state every `intervals` seconds and advances each configuration through a pipeline
 of phases.
 
-**Source:** `ExperimentBase.work_benchmark_list()` in [`bexhoma/experiments/base.py`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/bexhoma/experiments/base.py). The pseudocode simplifies the code; the method names are those of the code. A configuration delegates to its helpers: `config.lifecycle` (SUT, monitoring), `config.loader` (loading), `config.runner` (benchmarker jobs), `config.host` (volumes, restarts), `config.status` (pod states), see [Architecture](Architecture.md).
+**Source:** `MainLoop.work_benchmark_list()` (`experiment.main_loop`) in [`bexhoma/experiments/main_loop.py`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/bexhoma/experiments/main_loop.py). The pseudocode simplifies the code; the method names are those of the code. A configuration delegates to its helpers: `config.lifecycle` (SUT, monitoring), `config.loader` (loading), `config.runner` (benchmarker jobs), `config.host` (volumes, restarts), `config.status` (pod states), see [Architecture](Architecture.md).
 
 ---
 

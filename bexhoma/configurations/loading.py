@@ -743,7 +743,7 @@ class LoadingCoordinator:
                 conflicts = cfg.load_durability_conflicts()
                 if conflicts:
                     # nothing loaded yet: the experiment aborts with diagnostics
-                    # (ExperimentBase._loading_abort_reason), no load time is spent
+                    # (MainLoop._loading_abort_reason), no load time is spent
                     reason = "-xld {} cannot take effect: {}".format(cfg.load_durability, "; ".join(conflicts))
                     print(f"{cfg.configuration:30s}: {reason}")
                     self.fail_loading_fatally(reason)
@@ -1230,7 +1230,7 @@ class LoadingCoordinator:
                 script_type='index')
         except RuntimeError as exc:
             # no 'index' label will come: the experiment aborts
-            # with diagnostics (see ExperimentBase._loading_abort_reason)
+            # with diagnostics (see MainLoop._loading_abort_reason)
             reason = f"index scripts could not be uploaded: {exc}"
             print(f"{cfg.configuration:30s}: {reason}")
             cfg.loading_failed.append(reason)
@@ -1371,7 +1371,7 @@ class LoadingCoordinator:
         Loading counts as started and finished (nothing waits for a label that
         will not come, no loading job is created), and the reason is recorded as
         fatal: the experiment loop aborts with diagnostics in its next pass
-        (:meth:`ExperimentBase._loading_abort_reason`), instead of benchmarking
+        (:meth:`MainLoop._loading_abort_reason`), instead of benchmarking
         an unloaded SUT.
 
         :param reason: Why loading cannot run.

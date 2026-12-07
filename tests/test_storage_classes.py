@@ -26,6 +26,7 @@ from bexhoma.cli_args import format_storage_types, split_storage_types
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 from bexhoma.benchmarks.hammerdb.experiment import HammerdbExperiment
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 from tests.test_ycsb_catalog import _BASE_SPEC
 
@@ -348,6 +349,7 @@ class LoadingProvenanceTest(unittest.TestCase):
     def results(self, *connections):
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
         with mock.patch('builtins.print'):
             experiment._show_loading_provenance(list(connections))
@@ -394,6 +396,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         """Results without loading_deactivated: the workload info "Loading is skipped." decides."""
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
         experiment.workload = {'info': 'TPC-H data is loaded.\nLoading is skipped.'}
         with mock.patch('builtins.print'):
@@ -407,6 +410,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         """Hardware switches loading off itself (workload loading_active False): no -sl in the reason."""
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
         experiment.workload = {'info': 'Hardware benchmark.', 'loading_active': False}
         with mock.patch('builtins.print'):
@@ -420,6 +424,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         """-sl deactivates configurations, not the experiment's loading phase."""
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
         experiment.workload = {'info': 'TPC-H data is loaded.\nLoading is skipped.', 'loading_active': True}
         with mock.patch('builtins.print'):

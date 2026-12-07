@@ -8,6 +8,7 @@ experiment has no delegates for it, and `tests/test_experiment_components.py` ke
 | Attribute | Class | What it does |
 |---|---|---|
 | `results` | `ResultStore` (`results.py`) | paths in the result folder, uploads to and downloads from the dashboard pod, the zip, failed tests found while the experiment ran (`record_runtime_failure()`, `runtime_test_results()`) |
+| `main_loop` | `MainLoop` (`main_loop.py`) | the main loop `work_benchmark_list()` and its handlers per phase (start SUT, load, submit rounds, end jobs, stop SUT), with `LoopPass` and the loop's limits; settings, configurations and the hooks of a benchmark stay on the experiment |
 
 ---
 

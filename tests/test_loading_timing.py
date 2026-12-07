@@ -11,6 +11,7 @@ from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
 from bexhoma.configurations import loading
 from bexhoma.experiments.base import ExperimentBase
+from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 
 __all__ = []
@@ -90,8 +91,9 @@ class ImagePullWaitTest(unittest.TestCase):
     def make_experiment(self, reasons: list[str]) -> tuple[ExperimentBase, SimpleNamespace]:
         experiment = ExperimentBase.__new__(ExperimentBase)
         experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment._runtime_test_results = []
-        experiment._image_pull_waits_seen = set()
+        experiment.main_loop._image_pull_waits_seen = set()
         experiment.cluster = mock.Mock()
         experiment.cluster.jobs.get_job_pods.return_value = ['loader-pod']
         experiment.cluster.api.get_pod_waiting_reasons.return_value = reasons
@@ -103,8 +105,8 @@ class ImagePullWaitTest(unittest.TestCase):
     def test_image_pull_backoff_is_reported_once(self) -> None:
         experiment, config = self.make_experiment(['ImagePullBackOff'])
         with mock.patch('builtins.print'):
-            experiment._note_image_pull_waits(config)
-            experiment._note_image_pull_waits(config)
+            experiment.main_loop._note_image_pull_waits(config)
+            experiment.main_loop._note_image_pull_waits(config)
         self.assertEqual(len(experiment._runtime_test_results), 1)
         passed, label = experiment._runtime_test_results[0]
         self.assertFalse(passed)
@@ -114,12 +116,12 @@ class ImagePullWaitTest(unittest.TestCase):
 
     def test_other_waits_and_finished_loads_are_ignored(self) -> None:
         experiment, config = self.make_experiment(['ContainerCreating'])
-        experiment._note_image_pull_waits(config)
+        experiment.main_loop._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
         experiment.cluster.api.get_pod_waiting_reasons.return_value = ['ErrImagePull']
         experiment.cluster.jobs.get_job_pods.reset_mock()
         config.loading_finished = True
-        experiment._note_image_pull_waits(config)
+        experiment.main_loop._note_image_pull_waits(config)
         self.assertEqual(experiment._runtime_test_results, [])
         experiment.cluster.jobs.get_job_pods.assert_not_called()
 
