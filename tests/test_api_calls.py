@@ -19,14 +19,14 @@ from kubernetes.client.rest import ApiException
 
 from bexhoma.cluster.process import decode_output
 from bexhoma.cluster.api import API_NOT_CALLED
-from tests.test_fewer_calls import _bare_cluster
+from tests.stubs import bare_cluster
 
 __all__ = []
 
 
 def _api_cluster():
     """A cluster with mocked API clients that must not fall back to kubectl."""
-    cluster = _bare_cluster()
+    cluster = bare_cluster()
     cluster.v1core = mock.Mock()
     cluster.v1apps = mock.Mock()
     cluster.cluster_access = mock.Mock()
@@ -38,7 +38,7 @@ class CallApiTest(unittest.TestCase):
     """The shared request helper: retries, definitive answers, fallback."""
 
     def test_without_client_the_api_is_not_called(self) -> None:
-        cluster = _bare_cluster()
+        cluster = bare_cluster()
         self.assertIs(cluster.api._call_api('x', mock.Mock()), API_NOT_CALLED)
 
     def test_definitive_status_is_not_retried(self) -> None:
@@ -94,7 +94,7 @@ class PodLogTest(unittest.TestCase):
         self.assertIsNone(cluster.api.pod_log('sut-0', 'dbms', previous=True))
 
     def test_fallback_to_kubectl(self) -> None:
-        cluster = _bare_cluster()
+        cluster = bare_cluster()
         cluster.exec.kubectl = mock.Mock(return_value='log')
         self.assertEqual(cluster.api.pod_log('sut-0', 'dbms'), 'log')
         cluster.exec.kubectl.assert_called_once_with('logs sut-0 --container=dbms --tail=-1')
@@ -122,7 +122,7 @@ class LabelTest(unittest.TestCase):
         self.assertIsNone(cluster.label_pod('gone', {'loaded': True}))
 
     def test_fallback_to_kubectl(self) -> None:
-        cluster = _bare_cluster()
+        cluster = bare_cluster()
         cluster.exec.kubectl = mock.Mock(return_value='pod/sut-0 labeled')
         self.assertTrue(cluster.label_pod('sut-0', {'loaded': True, 'time_loading_start': 17}))
         cluster.exec.kubectl.assert_called_once_with(
@@ -153,7 +153,7 @@ class DeleteTest(unittest.TestCase):
             namespace='benchmarks', label_selector='experiment=42,component=tls')
 
     def test_fallback_to_kubectl(self) -> None:
-        cluster = _bare_cluster()
+        cluster = bare_cluster()
         cluster.exec.kubectl_checked = mock.Mock(return_value=True)
         cluster.delete_deployment('bexhoma-sut-x')
         cluster.delete_secrets('experiment=42,component=tls')
