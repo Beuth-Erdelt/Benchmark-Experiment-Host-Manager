@@ -81,5 +81,35 @@ class CounterTotalTest(unittest.TestCase):
         self.assertAlmostEqual(counter_increase(df)['c'], 0.0)  # why jobs keep max - min
 
 
+class ScopedCountersEdgeTest(unittest.TestCase):
+    """counter_total() with one row or none, and the files and metric sets read (#1059)."""
+
+    def test_one_row_counts_its_first_value_in_scoped_columns(self) -> None:
+        df = pd.DataFrame({"a": [5.0], "b": [7.0]})
+        total = counter_total(df, "loader", scoped=["a"])
+        self.assertEqual(total.to_dict(), {"a": 5.0, "b": 0.0})
+
+    def test_no_rows(self) -> None:
+        df = pd.DataFrame({"a": pd.Series([], dtype=float)})
+        self.assertEqual(len(counter_total(df, "loader", scoped=["a"])), 1)
+
+    def test_connection_dicts_need_name_and_monitoring(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from bexhoma.monitoring_math import _connection_dicts
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "connections.config"
+            path.write_text(repr([{"name": "a", "monitoring": {}}, {"name": "b"}, {"monitoring": {}}, 3]))
+            self.assertEqual(_connection_dicts(path), [{"name": "a", "monitoring": {}}])
+
+    def test_sparse_only_in_metric_sets(self) -> None:
+        from bexhoma.monitoring_math import is_sparse
+        connection = {"monitoring": {"metrics_loading": {"m": {"sparse_components": ["loader"]}},
+                                     "shell": {"n": {"sparse": True}}}}
+        self.assertIs(is_sparse(connection, "m", "loader"), True)
+        self.assertIs(is_sparse(connection, "m", "loading"), False)
+        self.assertIs(is_sparse(connection, "n", "loader"), False)
+
+
 if __name__ == '__main__':
     unittest.main()

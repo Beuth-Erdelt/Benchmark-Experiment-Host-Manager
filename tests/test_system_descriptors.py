@@ -345,5 +345,30 @@ class DbmsDeclarationsTest(unittest.TestCase):
                     self.assertNotIn(docker, sd.default_dockers(self.dockers, benchmark))
 
 
+class EdgesTest(unittest.TestCase):
+    """Limits and guards of the descriptor functions (#1059)."""
+
+    def test_one_tenant_is_tenancy(self) -> None:
+        dockers = {'A': {'benchmarks': {'x': {}}}}
+        self.assertIn('A does not support', sd.unsupported_tenancy(dockers, 'x', ['A'], 1, 'database'))
+        self.assertEqual(sd.unsupported_tenancy(dockers, 'x', ['A'], 0, 'database'), '')
+
+    def test_a_true_comparison(self) -> None:
+        self.assertIs(sd.evaluate('1 < n <= 2', {'n': 2}), True)
+        self.assertIs(sd.evaluate('1 < n <= 2', {'n': 3}), False)
+
+    def test_storage_prefix_must_be_a_non_empty_string(self) -> None:
+        for prefix in ('', 5):
+            with self.subTest(prefix=prefix):
+                problems = sd._docker_problems({'A': {'storage_prefix': prefix}}, 'A')
+                self.assertEqual(len(problems), 1)
+                self.assertIn('storage_prefix', problems[0])
+        self.assertEqual(sd._docker_problems({'A': {'storage_prefix': 'a'}}, 'A'), [])
+
+    def test_a_dict_needs_a_by_selector(self) -> None:
+        self.assertEqual(len(sd._key_problems('A.x', {'default': {'other': True}})), 1)
+        self.assertEqual(sd._key_problems('A.x', {'default': {'$by': 'n', 'cases': {}}}), [])
+
+
 if __name__ == '__main__':
     unittest.main()
