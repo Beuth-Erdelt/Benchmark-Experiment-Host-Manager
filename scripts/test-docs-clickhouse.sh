@@ -205,8 +205,8 @@ bexhoma tpch \
 report_result $? "TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
 
 
-# Variant Keeper ensemble: TPC-H on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
-# -dbms ClickHouseClusterKeeper DBMS under test
+# Variant Keeper ensemble: TPC-H on ClickHouseKeeper with 3 shards, the Keeper runs on all 3
+# -dbms ClickHouseKeeper        DBMS under test
 # -sf 10                        scaling factor (controls database size in GB)
 # -nc 1                         number of repeated runs per configuration
 # -ne 1                         parallel client counts to sweep (comma-separated)
@@ -229,7 +229,7 @@ report_result $? "TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
 # -rnw $BEXHOMA_NODES_WORKER    schedule worker pods on these nodes (joined by '+')
 # -ks no                        remove the SUT at the end
 bexhoma tpch \
-  -dbms ClickHouseClusterKeeper \
+  -dbms ClickHouseKeeper \
   -sf 10 \
   -nc 1 \
   -ne 1 \
@@ -251,7 +251,7 @@ bexhoma tpch \
   -ks no \
   run &>$LOG_DIR/docs_tpch_clickhouse_cluster_keeper.log
 
-report_result $? "TPC-H ClickHouseClusterKeeper  sf=10  nw=3"
+report_result $? "TPC-H ClickHouseKeeper  sf=10  nw=3"
 
 
 ####################################################
@@ -353,8 +353,8 @@ bexhoma tpcds \
 report_result $? "TPC-DS ClickHouseCluster  sf=3  nw=3"
 
 
-# TPC-DS on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
-# -dbms ClickHouseClusterKeeper DBMS under test
+# TPC-DS on ClickHouseKeeper with 3 shards, the Keeper runs on all 3
+# -dbms ClickHouseKeeper        DBMS under test
 # -sf 3                         scaling factor (controls database size in GB)
 # -nc 1                         number of repeated runs per configuration
 # -ne 1                         parallel client counts to sweep (comma-separated)
@@ -377,7 +377,7 @@ report_result $? "TPC-DS ClickHouseCluster  sf=3  nw=3"
 # -rnw $BEXHOMA_NODES_WORKER    schedule worker pods on these nodes (joined by '+')
 # -ks no                        remove the SUT at the end
 bexhoma tpcds \
-  -dbms ClickHouseClusterKeeper \
+  -dbms ClickHouseKeeper \
   -sf 3 \
   -nc 1 \
   -ne 1 \
@@ -399,7 +399,7 @@ bexhoma tpcds \
   -ks no \
   run &>$LOG_DIR/docs_tpcds_clickhouse_cluster_keeper.log
 
-report_result $? "TPC-DS ClickHouseClusterKeeper  sf=3  nw=3"
+report_result $? "TPC-DS ClickHouseKeeper  sf=3  nw=3"
 
 
 ####################################################

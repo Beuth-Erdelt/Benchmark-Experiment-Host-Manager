@@ -51,7 +51,7 @@ _EXP = os.path.join(_REPO, 'experiments', 'ssb')
 #: DBMS that -xdim applies to in SSB (declared in k8s-cluster.config).
 _DOCKERS = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
 DIMENSION_DBMS = tuple(dimension_dockers(_DOCKERS, 'ssb'))
-#: Script folders of these DBMS: a DBMS with a base_system (ClickHouseClusterKeeper) uses the base's.
+#: Script folders of these DBMS: a DBMS with a base_system (ClickHouseKeeper) uses the base's.
 DIMENSION_FOLDERS = tuple(sorted({base_system(_DOCKERS, docker) for docker in DIMENSION_DBMS}))
 #: DBMS of the default -dbms set.
 _DBMS_FOLDERS = ('PostgreSQL', 'MonetDB', 'ClickHouse')

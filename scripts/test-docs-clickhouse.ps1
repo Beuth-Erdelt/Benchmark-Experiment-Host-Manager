@@ -137,9 +137,9 @@ bexhoma tpch `
 Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
 
 
-# Variant Keeper ensemble: TPC-H on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
+# Variant Keeper ensemble: TPC-H on ClickHouseKeeper with 3 shards, the Keeper runs on all 3
 bexhoma tpch `
-  -dbms ClickHouseClusterKeeper <# DBMS under test #> `
+  -dbms ClickHouseKeeper        <# DBMS under test #> `
   -sf 10                        <# scaling factor (controls database size in GB) #> `
   -nc 1                         <# number of repeated runs per configuration #> `
   -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
@@ -163,7 +163,7 @@ bexhoma tpch `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_cluster_keeper.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseClusterKeeper  sf=10  nw=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseKeeper  sf=10  nw=3"
 
 
 ####################################################
@@ -227,9 +227,9 @@ bexhoma tpcds `
 Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseCluster  sf=3  nw=3"
 
 
-# TPC-DS on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
+# TPC-DS on ClickHouseKeeper with 3 shards, the Keeper runs on all 3
 bexhoma tpcds `
-  -dbms ClickHouseClusterKeeper <# DBMS under test #> `
+  -dbms ClickHouseKeeper        <# DBMS under test #> `
   -sf 3                         <# scaling factor (controls database size in GB) #> `
   -nc 1                         <# number of repeated runs per configuration #> `
   -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
@@ -253,7 +253,7 @@ bexhoma tpcds `
   -ks no                        <# remove the SUT at the end #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_clickhouse_cluster_keeper.log" -Encoding utf8
 
-Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseClusterKeeper  sf=3  nw=3"
+Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseKeeper  sf=3  nw=3"
 
 
 ####################################################

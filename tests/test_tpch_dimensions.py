@@ -30,7 +30,7 @@ from .test_reset_scripts import _run_script
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DOCKERS = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
 DIMENSION_DBMS = dimension_dockers(_DOCKERS, 'tpch')
-#: Script folders of these DBMS: a DBMS with a base_system (ClickHouseClusterKeeper) uses the base's.
+#: Script folders of these DBMS: a DBMS with a base_system (ClickHouseKeeper) uses the base's.
 DIMENSION_FOLDERS = sorted({base_system(_DOCKERS, docker) for docker in DIMENSION_DBMS})
 _EXP = os.path.join(_REPO, 'experiments', 'tpch')
 #: Files of <DBMS>/distributed that depend on the placement.
@@ -59,7 +59,7 @@ class EntryScriptTest(unittest.TestCase):
                 # the script folder of a DBMS with a base_system (PgDuckDB, StarRocksCluster) is the base's
                 self.assertEqual((config.path_experiment_docker, config.storage_label),
                                  (base_system(_DOCKERS, docker), 'tpch-1'))
-        self.assertIn('Dimensions of ClickHouseCluster, ClickHouseClusterKeeper are a full copy on every node '
+        self.assertIn('Dimensions of ClickHouseCluster, ClickHouseKeeper are a full copy on every node '
                       '(-xdim replicated)',
                       configs['Citus'].experiment.workload['info'])
 
@@ -101,7 +101,7 @@ class ScriptFolderTest(unittest.TestCase):
         self.assertEqual(dimension_folder('PostgreSQL', 'distributed', DIMENSION_DBMS), 'PostgreSQL')
         # a DBMS with a base_system: the base's folder
         for dimensions in ('replicated', 'distributed'):
-            self.assertEqual(dimension_folder('ClickHouseClusterKeeper', dimensions, DIMENSION_DBMS, 'ClickHouseCluster'),
+            self.assertEqual(dimension_folder('ClickHouseKeeper', dimensions, DIMENSION_DBMS, 'ClickHouseCluster'),
                              dimension_folder('ClickHouseCluster', dimensions, DIMENSION_DBMS))
 
     def test_same_scripts(self):

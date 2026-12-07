@@ -661,7 +661,7 @@ See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, de
 ## ClickHouseCluster
 
 `ClickHouseCluster` is the configuration key for a ClickHouse cluster of one coordinator (the SUT, with a single-node ClickHouse Keeper) and `-nw` shards (worker StatefulSet, one replica per shard).
-`ClickHouseClusterKeeper` is the same cluster with a Raft ensemble of 3 ClickHouse Keepers on the first 3 workers instead of the Keeper in the coordinator (opt-in, see [Keeper Ensemble](Example-ClickHouse.md#keeper-ensemble)).
+`ClickHouseKeeper` is the same cluster with a Raft ensemble of 3 ClickHouse Keepers on the first 3 workers instead of the Keeper in the coordinator (opt-in, see [Keeper Ensemble](Example-ClickHouse.md#keeper-ensemble)).
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md#cluster) for deployment, schema and examples.
 

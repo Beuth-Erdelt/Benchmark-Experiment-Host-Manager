@@ -1,7 +1,7 @@
 """
 Tests for the Keeper ensemble of ClickHouseCluster (issue #813).
 
-ClickHouseClusterKeeper is an opt-in variant of ClickHouseCluster: the first 3
+ClickHouseKeeper is an opt-in variant of ClickHouseCluster: the first 3
 workers run an embedded ClickHouse Keeper each, as one Raft ensemble, instead of
 a single-node Keeper in the coordinator. It has a template and a dockers entry
 of its own and the scripts of ClickHouseCluster (base_system).
@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 import yaml
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_DOCKER = 'ClickHouseClusterKeeper'
+_DOCKER = 'ClickHouseKeeper'
 _BASE = 'ClickHouseCluster'
 
 
