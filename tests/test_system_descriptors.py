@@ -310,5 +310,40 @@ class DescriptorsMatchScriptsTest(unittest.TestCase):
                     self.assertEqual(sd.base_system(self.dockers, docker), config['path_experiment_docker'])
 
 
+#: DBMS whose query variants come from another DBMS's dialect, or from a dialect of their own.
+DIALECTS = {
+    'CedarDB': 'CedarDB',        # own variants: date '...' instead of date('...')
+    'MariaDBCS': 'MySQL',        # the MySQL variants, plus four of its own on top
+    'StarRocks': 'PostgreSQL',   # with PIPES_AS_CONCAT, plus variants of its own
+}
+
+#: DBMS that run a benchmark only when -dbms names them (no ``default``), per benchmark.
+OPT_IN = {
+    'MariaDBCS': ('tpch', 'tpcds', 'ssb'),
+    'StarRocks': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+    'StarRocksCluster': ('tpch', 'tpcds', 'ssb', 'clickbench'),
+}
+
+
+class DbmsDeclarationsTest(unittest.TestCase):
+    """What k8s-cluster.config declares for single DBMS; one row per DBMS (#1059)."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.dockers = sd.load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+
+    def test_dialects(self) -> None:
+        for docker, dialect in DIALECTS.items():
+            with self.subTest(docker=docker):
+                self.assertEqual(sd.dialect(self.dockers, docker), dialect)
+
+    def test_opt_in_dbms_are_compatible_but_not_part_of_the_default_runs(self) -> None:
+        for docker, benchmarks in OPT_IN.items():
+            for benchmark in benchmarks:
+                with self.subTest(docker=docker, benchmark=benchmark):
+                    self.assertIn(docker, sd.compatible_dockers(self.dockers, benchmark))
+                    self.assertNotIn(docker, sd.default_dockers(self.dockers, benchmark))
+
+
 if __name__ == '__main__':
     unittest.main()

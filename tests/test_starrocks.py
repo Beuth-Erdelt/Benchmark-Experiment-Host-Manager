@@ -13,7 +13,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import ast
-import itertools
 import os
 import re
 import shutil
@@ -269,8 +268,7 @@ class StarRocksScriptsTest(unittest.TestCase):
 
 class StarRocksQueriesTest(unittest.TestCase):
     def test_postgresql_dialect_with_pipes_as_concat(self):
-        from bexhoma.system_descriptors import dialect, load_dockers
-        self.assertEqual(dialect(load_dockers(os.path.join(_REPO, 'k8s-cluster.config')), 'StarRocks'), 'PostgreSQL')
+        # the dialect itself: tests/test_system_descriptors.py, DIALECTS
         self.assertIn('PIPES_AS_CONCAT', _config()['dockers']['StarRocks']['template']['init_SQL'])
 
     def test_variants(self):
@@ -300,14 +298,6 @@ class StarRocksQueriesTest(unittest.TestCase):
         for benchmark in ('tpch', 'tpcds', 'ssb', 'clickbench'):
             keys = {k for q in _queries(benchmark) for k in q.get('DBMS', {})}
             self.assertEqual({k for k in keys if 'starrockscluster-1'.startswith(k.lower())}, {'StarRocks'} & keys)
-
-    def test_not_part_of_the_default_runs(self):
-        from bexhoma.system_descriptors import compatible_dockers, default_dockers, load_dockers
-        dockers = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
-        for docker, benchmark in itertools.product(('StarRocks', 'StarRocksCluster'), ('tpch', 'tpcds', 'ssb', 'clickbench')):
-            with self.subTest(docker=docker, benchmark=benchmark):
-                self.assertIn(docker, compatible_dockers(dockers, benchmark))
-                self.assertNotIn(docker, default_dockers(dockers, benchmark))
 
 
 def _cluster_template():
