@@ -17,7 +17,7 @@ from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.ssb.benchmark import SCHEMA_VARIANTS, QUERY_VARIANTS, DIMENSION_VARIANTS, resolve_dimension_folder
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts
-from bexhoma.system_descriptors import dbms_choices, dimension_dockers
+from bexhoma.system_descriptors import base_system, dbms_choices, dimension_dockers
 import logging
 import urllib3
 import argparse
@@ -182,11 +182,12 @@ def main() -> None:
         config.set_benchmarking_parameters(
             **entry_parameters(cluster.dockers, docker, 'ssb', 'benchmarking_parameters', args))
         config.set_loading(parallel=pods_parallel, num_pods=pods_total)
-        # -xdim distributed: scripts in <DBMS>/distributed, and a volume of its own
+        # -xdim distributed: scripts in <DBMS>/distributed (<DBMS> = its base_system), and a volume of its own
         if docker in dimension_dbms:
+            folder = base_system(cluster.dockers, docker)
             config.path_experiment_docker = resolve_dimension_folder(
-                docker, schema_variant, dimensions, dimension_dbms)
-            if config.path_experiment_docker != docker:
+                docker, schema_variant, dimensions, dimension_dbms, folder)
+            if config.path_experiment_docker != folder:
                 config.storage_label = f'ssb-distributed-{SF}'
     ##############
     ### branch for workflows

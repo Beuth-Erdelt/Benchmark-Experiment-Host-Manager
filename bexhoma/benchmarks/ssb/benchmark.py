@@ -21,7 +21,8 @@ SCHEMA_VARIANTS = ('normal', 'flat')
 QUERY_VARIANTS = ('spec', 'random')
 
 
-def resolve_dimension_folder(docker: str, schema_variant: str, dimensions: str, applies_to: tuple) -> str:
+def resolve_dimension_folder(docker: str, schema_variant: str, dimensions: str, applies_to: tuple,
+                             folder: str = '') -> str:
     """Script folder (in ``experiments/ssb``) of a DBMS for a dimension placement.
 
     As :func:`~bexhoma.benchmarks.dbmsbenchmarker.benchmark.dimension_folder`; the flat schema has no
@@ -31,12 +32,13 @@ def resolve_dimension_folder(docker: str, schema_variant: str, dimensions: str, 
     :param schema_variant: One of :data:`SCHEMA_VARIANTS`.
     :param dimensions: One of :data:`DIMENSION_VARIANTS`.
     :param applies_to: DBMS that ``-xdim`` applies to in SSB.
+    :param folder: The DBMS folder when it is not ``docker`` (its ``base_system``).
     :return: Folder relative to ``experiments/ssb``, e.g. ``ClickHouseCluster/distributed``.
     :rtype: str
     """
     if schema_variant != 'normal':
-        return docker
-    return dimension_folder(docker, dimensions, applies_to)
+        return folder or docker
+    return dimension_folder(docker, dimensions, applies_to, folder)
 
 #: Maps every (indexes, constraints, statistics) combination to the ssb volume's
 #: ``initscripts`` key in the cluster config (``volumes.ssb.initscripts``). Every

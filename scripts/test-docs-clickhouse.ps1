@@ -137,6 +137,35 @@ bexhoma tpch `
 Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseCluster  sf=10  nw=3  nc=2"
 
 
+# Variant Keeper ensemble: TPC-H on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
+bexhoma tpch `
+  -dbms ClickHouseClusterKeeper <# DBMS under test #> `
+  -sf 10                        <# scaling factor (controls database size in GB) #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of worker nodes (shards) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ma                           <# collect application-level metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container and each worker #> `
+  -lr 64Gi                      <# RAM limit for the SUT container and each worker #> `
+  -rc 16                        <# CPU requested for the SUT container and each worker #> `
+  -rr 64Gi                      <# RAM requested for the SUT container and each worker #> `
+  -rsr                          <# delete any existing PVC for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claims #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpch_clickhouse_cluster_keeper.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-H ClickHouseClusterKeeper  sf=10  nw=3"
+
+
 ####################################################
 #### TPC-DS ########################################
 ####################################################
@@ -196,6 +225,35 @@ bexhoma tpcds `
   run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_clickhouse_cluster.log" -Encoding utf8
 
 Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseCluster  sf=3  nw=3"
+
+
+# TPC-DS on ClickHouseClusterKeeper with 3 shards, the Keeper runs on all 3
+bexhoma tpcds `
+  -dbms ClickHouseClusterKeeper <# DBMS under test #> `
+  -sf 3                         <# scaling factor (controls database size in GB) #> `
+  -nc 1                         <# number of repeated runs per configuration #> `
+  -ne 1                         <# parallel client counts to sweep (comma-separated) #> `
+  -nlp 8                        <# number of data loader pods #> `
+  -nw 3                         <# number of worker nodes (shards) #> `
+  -xdt                          <# also measure data transfer volume per query #> `
+  -m                            <# collect SUT resource metrics #> `
+  -ma                           <# collect application-level metrics #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -lc 16                        <# CPU limit for the SUT container and each worker #> `
+  -lr 64Gi                      <# RAM limit for the SUT container and each worker #> `
+  -rc 16                        <# CPU requested for the SUT container and each worker #> `
+  -rr 64Gi                      <# RAM requested for the SUT container and each worker #> `
+  -rsr                          <# delete any existing PVC for the SUT before starting #> `
+  -rss 50Gi                     <# size of the persistent volume claims #> `
+  -rst $BEXHOMA_STORAGE_CLASS   <# storage class for persistent volumes #> `
+  -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
+  -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
+  -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
+  -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
+  -ks no                        <# remove the SUT at the end #> `
+  run 2>&1 | Out-File "$LOG_DIR\docs_tpcds_clickhouse_cluster_keeper.log" -Encoding utf8
+
+Write-ExperimentResult $LASTEXITCODE "TPC-DS ClickHouseClusterKeeper  sf=3  nw=3"
 
 
 ####################################################

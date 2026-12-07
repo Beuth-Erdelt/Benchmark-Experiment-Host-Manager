@@ -1210,6 +1210,51 @@ No warnings
 </details>
 
 
+### Keeper Ensemble
+
+`ON CLUSTER` statements need a Keeper.
+`ClickHouseCluster` runs a single-node ClickHouse Keeper in the coordinator: if the coordinator restarts, the coordination of DDL stops.
+`ClickHouseClusterKeeper` is the same cluster with a Raft ensemble of 3 Keepers on the first 3 workers instead, the layout recommended for production.
+It uses the scripts of `ClickHouseCluster` and volumes of its own:
+
+```bash
+bexhoma tpch \
+  -dbms ClickHouseClusterKeeper \
+  -sf 10 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpch_clickhouse_cluster_keeper.log
+```
+
+* The workers with the pod ordinals 0, 1 and 2 run a Keeper each (`server_id` = ordinal + 1, client port 9181, Raft port 9234), with its log and snapshots in `coordination/` on the volume of the worker.
+* Coordinator and all workers list the 3 Keepers as their ZooKeeper.
+* With 2 Keepers left, the ensemble keeps its quorum: deleting one of the first 3 worker pods during a run does not stop `ON CLUSTER` statements. The StatefulSet starts the pod again, and its Keeper rejoins with the state on its volume.
+* With fewer than 3 workers (`-nw 1`, `-nw 2`) there is no ensemble: the coordinator runs a single-node Keeper, as in `ClickHouseCluster`.
+* `-xdim` uses the script folders of `ClickHouseCluster`.
+
+The Keeper a pod is connected to shows in `system.zookeeper_connection`:
+
+```bash
+kubectl exec <worker pod> -c dbms -- clickhouse-client --query "SELECT * FROM system.zookeeper_connection"
+```
+
+
 ## Technical Details
 
 ### Configuration of Bexhoma
@@ -1243,6 +1288,7 @@ In `cluster.config` there is a section:
 `ClickHouseCluster` is the same, plus `'attachWorker': ''` (the shards are in the configuration of every pod, `remote_servers`, there is nothing to register) and the monitor component `worker`, which scrapes coordinator and shards (the metrics are totals of the cluster).
 The JDBC jar is the variant with all dependencies; the smaller `-all` jar lacks slf4j-api, and the driver class does not load without it.
 DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver returns as `java.math.BigInteger`.
+`ClickHouseClusterKeeper` is `ClickHouseCluster` with `'base_system': 'ClickHouseCluster'` (its scripts), a `storage_prefix` and `abbreviation` of its own (its volumes) and a monitoring job for its pods.
 
 ### Deployment
 
@@ -1259,6 +1305,10 @@ DBMS-Benchmarker reads `UInt64` results (e.g. of `count()`), which the driver re
   * The coordinator sets `distributed_product_mode = global`.
   * A worker is ready when it has a session with the Keeper (readiness probe on `system.zookeeper`). Workers start before the Keeper and retry every 5 s, so with `/ping` as probe the first `ON CLUSTER` statement would time out.
   * Workers set the macros `{shard}` (pod ordinal) and `{replica}` (pod name) for later `ReplicatedMergeTree` setups.
+* Cluster with a Keeper ensemble: [deploymenttemplate-ClickHouseClusterKeeper.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-ClickHouseClusterKeeper.yml), as the cluster, except:
+  * At start, every pod writes the 3 Keepers on the first 3 workers as its ZooKeeper; these workers also write the `keeper_server` with the Raft configuration of the 3 (service ports `port-sut-keeper` 9181 and `port-sut-raft` 9234 of the headless worker service).
+  * The workers start in parallel (`podManagementPolicy: Parallel`). A Keeper answers only when 2 of the 3 are up, and a worker is ready only when it reaches the Keeper, so with `OrderedReady` the first worker would wait for the second, which does not start before the first is ready.
+  * With fewer than 3 workers, the template falls back to the single-node Keeper in the coordinator.
 
 ### Settings for Standard SQL
 
@@ -2605,6 +2655,33 @@ No warnings
 ```
 
 </details>
+
+The same for the cluster with a Keeper ensemble (see [Keeper Ensemble](#keeper-ensemble)):
+
+```bash
+bexhoma tpcds \
+  -dbms ClickHouseClusterKeeper \
+  -sf 3 \
+  -nc 1 \
+  -ne 1 \
+  -nlp 8 \
+  -nw 3 \
+  -xdt \
+  -m \
+  -ma \
+  -ms $BEXHOMA_MS \
+  -lc 16 \
+  -lr 64Gi \
+  -rc 16 \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
+  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
+  -rnw $BEXHOMA_NODES_WORKER \
+  -ks no \
+  run &>$LOG_DIR/docs_tpcds_clickhouse_cluster_keeper.log
+```
 
 ## SSB
 

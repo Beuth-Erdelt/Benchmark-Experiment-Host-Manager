@@ -37,7 +37,7 @@ from dbmsbenchmarker import parameter
 
 from bexhoma import experiments
 from bexhoma.benchmarks import registry
-from bexhoma.system_descriptors import dimension_dockers, load_dockers
+from bexhoma.system_descriptors import base_system, dimension_dockers, load_dockers
 from bexhoma.benchmarks.ssb.benchmark import (QUERY_VARIANTS, SCHEMA_VARIANTS,
                                     resolve_dimension_folder, resolve_indexing_key,
                                     resolve_queryfile)
@@ -49,7 +49,10 @@ from bexhoma.benchmarks.ssb.experiment import SsbExperiment
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXP = os.path.join(_REPO, 'experiments', 'ssb')
 #: DBMS that -xdim applies to in SSB (declared in k8s-cluster.config).
-DIMENSION_DBMS = tuple(dimension_dockers(load_dockers(os.path.join(_REPO, 'k8s-cluster.config')), 'ssb'))
+_DOCKERS = load_dockers(os.path.join(_REPO, 'k8s-cluster.config'))
+DIMENSION_DBMS = tuple(dimension_dockers(_DOCKERS, 'ssb'))
+#: Script folders of these DBMS: a DBMS with a base_system (ClickHouseClusterKeeper) uses the base's.
+DIMENSION_FOLDERS = tuple(sorted({base_system(_DOCKERS, docker) for docker in DIMENSION_DBMS}))
 #: DBMS of the default -dbms set.
 _DBMS_FOLDERS = ('PostgreSQL', 'MonetDB', 'ClickHouse')
 #: Every script folder, including the -xdim distributed scripts.
@@ -213,8 +216,8 @@ class ScriptListsTest(unittest.TestCase):
             'ClickHouseCluster': {'initschema-ssb.sql', 'checkschema-ssb.sql', 'reset-ssb.sql', 'initstatistics-ssb.sql'},
             'Citus': {'initschema-ssb.sql', 'initconstraints-ssb.sql'},
         }
-        self.assertEqual(set(own), set(DIMENSION_DBMS))
-        for docker in DIMENSION_DBMS:
+        self.assertEqual(set(own), set(DIMENSION_FOLDERS))
+        for docker in DIMENSION_FOLDERS:
             folder = os.path.join(_EXP, docker, 'distributed')
             for name in sorted(set(os.listdir(folder)) - own[docker]):
                 with self.subTest(docker=docker, name=name), open(os.path.join(folder, name), encoding='utf-8') as copy, \
@@ -380,7 +383,7 @@ class EntryScriptTest(unittest.TestCase):
             self.assertEqual(mysql.read(), mariadb.read())
 
     def test_dimension_folder(self):
-        for docker in DIMENSION_DBMS:
+        for docker in DIMENSION_FOLDERS:
             self.assertEqual(resolve_dimension_folder(docker, 'normal', 'replicated', DIMENSION_DBMS), docker)
             self.assertEqual(resolve_dimension_folder(docker, 'normal', 'distributed', DIMENSION_DBMS), docker + '/distributed')
             self.assertEqual(resolve_dimension_folder(docker, 'flat', 'distributed', DIMENSION_DBMS), docker)

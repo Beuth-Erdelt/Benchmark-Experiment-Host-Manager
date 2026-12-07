@@ -269,8 +269,9 @@ Each DBMS configuration in `dockers` references the relevant set by component (`
 | `dragonfly` | Dragonfly, DragonflyCluster (worker nodes) |
 | `redis` | Redis (worker nodes) |
 | `cassandra` | Cassandra (SUT), CassandraCluster (worker nodes) |
+| `scylladb` | ScyllaDB (SUT), ScyllaDBCluster (worker nodes) |
 | `aerospike` | Aerospike (SUT), AerospikeCluster (worker nodes) |
-| `clickhouse` | ClickHouse (SUT), ClickHouseCluster (coordinator and shards, summed) |
+| `clickhouse` | ClickHouse (SUT), ClickHouseCluster and ClickHouseClusterKeeper (coordinator and shards, summed) |
 
 Each named set follows the same metric schema as the hardware metrics (`type`, `active`, `metric`, `query`, `title`, optional `sparse`).
 The `type` field must be `application` so bexhoma routes queries to `service_monitoring_application` rather than `service_monitoring`.
