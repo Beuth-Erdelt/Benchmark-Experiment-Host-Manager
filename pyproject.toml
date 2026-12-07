@@ -83,7 +83,6 @@ skip_empty = true
 # Checks the style rules of docs/CONTRIBUTING.md. Existing findings carry a
 # "# noqa: <rule>" comment, so CI fails only on new ones; the clean-ups of
 # dev/plan-software-quality.md (S2) remove those comments rule by rule.
-# Not selected yet: E501 long lines (fixed only in modules that change anyway, S2).
 [tool.ruff]
 line-length = 120
 target-version = "py310"
