@@ -532,7 +532,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-tr',  '--test-result', action=_RemovedOption, help=argparse.SUPPRESS,
                    message='the summary tests always run, and a failed test makes the run exit 1')
     p.add_argument('-rp',  '--report', help='also write a tiered Markdown summary report (report/index.md + detail files) to the result folder; short form of -ex report', action='store_true', default=False, dest='write_report')
-    p.add_argument('-ex',  '--export', help='also write the summary in these formats, comma-separated (report); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
+    p.add_argument('-ex',  '--export', help='also write the summary in these formats, comma-separated (report: Markdown report for agents, rocrate: RO-Crate metadata of the folder); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
     p.add_argument("--set", dest="sets", action="append", default=[], help="override a deployment parameter, e.g. deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=128; the name in deployment[...] is metadata.name of the Deployment in the DBMS template (PostgreSQL -c key=value, MySQL/MariaDB --key=value, chosen by the template) or an environment variable via ...container[dbms].env.NAME=VALUE; an emptyDir volume of the SUT via deployment[NAME].volume[VOLUME].sizeLimit=64Gi or .medium=Memory (empty: node disk)")
     if unused:
         raise ValueError(f"make_base_parser(unused=...): not shared options: {', '.join(sorted(unused))}")

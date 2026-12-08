@@ -179,6 +179,7 @@ files = [
     "bexhoma/system_descriptors.py",
     "bexhoma/benchmarks/registry.py",
     "bexhoma/experiments/call.py",
+    "bexhoma/export/rocrate.py",
     "bexhoma/experiments/results.py",
     "bexhoma/experiments/system_builder.py",
     "bexhoma/scripts/rerun.py",

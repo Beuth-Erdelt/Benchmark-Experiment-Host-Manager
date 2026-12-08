@@ -155,7 +155,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument('-db', '--debug', help='dump debug informations', action='store_true')
     parser.add_argument('-fe', '--force-evaluate', help='force a re-evaluation of the results', action='store_true')
     parser.add_argument('-rp', '--report', help='write a tiered Markdown summary report (report/index.md + detail files) to the result folder; short form of -ex report', action='store_true')
-    parser.add_argument('-ex', '--export', help='also write the summary in these formats, comma-separated (report); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
+    parser.add_argument('-ex', '--export', help='also write the summary in these formats, comma-separated (report: Markdown report for agents, rocrate: RO-Crate metadata of the folder); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
     parser.add_argument('-e', '--experiment', help='code of experiment', default=None)
     parser.add_argument('-c', '--connection', help='name of DBMS', default=None)
     parser.add_argument('-v', '--verbose', help='gives more details about Kubernetes objects', action='store_true')

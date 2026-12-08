@@ -108,7 +108,10 @@ _INPUT_PROVENANCE_FILENAMES = frozenset({
 #: agent harness's own interpretation of this result, written after a report
 #: was read; linking it from a regenerated report would hand that earlier
 #: verdict to the next interpretation as if it were evidence.
-_UNLINKED_FILENAMES = frozenset({"agent_summary.yml"})
+#: ``ro-crate-metadata.json`` (``-ex rocrate``) describes the folder, the report
+#: included, and is written after it; not linking it keeps the report the same
+#: whether a crate was written before or not.
+_UNLINKED_FILENAMES = frozenset({"agent_summary.yml", "ro-crate-metadata.json"})
 
 #: The groups of ``files.md``, as ``(anchor, heading, patterns, description)``.
 #: Each top-level result-folder file is listed once, under the first group

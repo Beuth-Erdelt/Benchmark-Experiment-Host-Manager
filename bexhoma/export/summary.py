@@ -152,7 +152,8 @@ def exporters(names) -> list:
     """
     from bexhoma.export.base import EXPORTER_NAMES, parse_export_names
     from bexhoma.export.report import ReportExporter
-    known = {exporter.name: exporter for exporter in (ReportExporter,)}
+    from bexhoma.export.rocrate import RoCrateExporter
+    known = {exporter.name: exporter for exporter in (ReportExporter, RoCrateExporter)}
     chosen = set(parse_export_names(",".join(names)))
     return [known[name]() for name in EXPORTER_NAMES if name in chosen]
 

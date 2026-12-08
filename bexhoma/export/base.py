@@ -23,8 +23,9 @@ if TYPE_CHECKING:
 
 __all__ = ["EXPORTER_NAMES", "Exporter", "parse_export_names"]
 
-#: Names of the exporters that can be chosen, in the order they are written.
-EXPORTER_NAMES: tuple[str, ...] = ("report",)
+#: Names of the exporters that can be chosen, in the order they are written: the
+#: crate comes last, so that it lists the files of the report.
+EXPORTER_NAMES: tuple[str, ...] = ("report", "rocrate")
 
 
 class Exporter(ABC):
