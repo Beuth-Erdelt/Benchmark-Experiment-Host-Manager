@@ -337,7 +337,7 @@ class AbortedSummaryTest(unittest.TestCase):
                 with open(os.path.join(folder, name), 'w') as file:
                     file.write('{}')
             e._show_summary_or_abort_note()
-            e.show_summary.assert_called_once_with(write_report=False)
+            e.show_summary.assert_called_once_with(write_report=False, exports=[])
 
 
 class RefusedSutTest(unittest.TestCase):

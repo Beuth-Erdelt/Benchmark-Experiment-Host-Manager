@@ -29,7 +29,7 @@ class Section:
     """
     A titled block of summary content, shared by the stdout renderer
     (:func:`render_stdout`) and the Markdown report writer
-    (:mod:`bexhoma.report_writer`).
+    (:mod:`bexhoma.export.report`).
 
     Hooks that used to ``print()`` their content directly now build and
     return a tree of :class:`Section` objects instead, so the two renderers

@@ -159,7 +159,7 @@ class ClusterArchive:
         resultfolder = self._cluster.config['benchmarker']['resultfolder'].replace("\\", "/").replace("C:", "")
         # ".describe.job.log" (not ".describe.log") so it's unambiguously
         # globbable apart from per-pod describes with the same jobname prefix
-        # (report_writer.py links the two under separate, clearly labelled
+        # (export/report.py links the two under separate, clearly labelled
         # provenance sections instead of one mixed pod+job list).
         filename_log = f"{resultfolder}/{self.code}/{jobname}.describe.job.log"
         if not os.path.isfile(filename_log):

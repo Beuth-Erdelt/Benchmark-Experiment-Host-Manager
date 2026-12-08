@@ -19,7 +19,7 @@ design history that produced it.
 
 `contracts/contract_result.yml` is an active reference, promoted alongside
 `contract_catalog.yml` out of `dev/` to `contracts/` for visibility — it is
-not parsed by any code (it documents `report_writer.py`'s own output shape,
+not parsed by any code (it documents `export/report.py`'s own output shape,
 it doesn't drive it). It is the third leg of a trio: `contract_catalog.yml`
 (what you can ask for), `dev/catalog/environment.yml` (what cluster
 capacity exists), and this file (what you'll get back once an experiment
@@ -38,7 +38,7 @@ bexhoma source tree.
   examples and rationale.
 - `dev/Design-Catalog-Contract.md` — the input-side catalog contract
   (issue #764) this complements.
-- `bexhoma/report_writer.py` — implementation; `SCHEMA_VERSION` source of
+- `bexhoma/export/report.py` — implementation; `SCHEMA_VERSION` source of
   truth.
 - `bexhoma/experiments/README.md` — full `show_summary()` call graph,
   per-benchmark-type detail.

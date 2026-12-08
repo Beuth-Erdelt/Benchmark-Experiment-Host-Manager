@@ -1,9 +1,12 @@
 """
 The summary of an experiment, built once and read by every output format.
 
-The summary runs in steps: build (:meth:`~bexhoma.benchmarks.base.Benchmark.build_summary`),
-test (:meth:`~bexhoma.benchmarks.base.Benchmark.record_summary_tests`), and
-then the output formats, which only read the :class:`Summary`.
+The summary runs in four steps (:func:`summarize`): build
+(:meth:`~bexhoma.benchmarks.base.Benchmark.build_summary`), test
+(:meth:`~bexhoma.benchmarks.base.Benchmark.record_summary_tests`), clean
+(:func:`~bexhoma.export.cleanup.clean_result_folder`, only when an exporter
+needs it) and export (:class:`~bexhoma.export.base.Exporter`), which only
+reads the :class:`Summary`.
 
 Names no benchmark and no DBMS: the content comes from the benchmarks' hooks.
 
@@ -21,7 +24,7 @@ import pandas as pd
 
 from bexhoma.export.sections import Section
 
-__all__ = ["BenchmarkPart", "Summary"]
+__all__ = ["BenchmarkPart", "Summary", "exporters", "summarize"]
 
 
 @dataclass
@@ -136,3 +139,46 @@ class Summary:
         :rtype: list[Section]
         """
         return self.header + self.document + self.monitoring_all + self.checks
+
+
+def exporters(names) -> list:
+    """
+    The exporters of the given names, in the order of :data:`~bexhoma.export.base.EXPORTER_NAMES`.
+
+    :param names: Exporter names, e.g. from ``-ex``; repeats are ignored.
+    :return: One exporter per name.
+    :rtype: list[Exporter]
+    :raises ValueError: For an unknown name.
+    """
+    from bexhoma.export.base import EXPORTER_NAMES, parse_export_names
+    from bexhoma.export.report import ReportExporter
+    known = {exporter.name: exporter for exporter in (ReportExporter,)}
+    chosen = set(parse_export_names(",".join(names)))
+    return [known[name]() for name in EXPORTER_NAMES if name in chosen]
+
+
+def summarize(experiment, benchmark, chosen: list) -> Summary:
+    """
+    Summarize the experiment: build, test, clean, export.
+
+    The text on stdout is always written, before anything is deleted. When a
+    chosen exporter describes the cleaned-up folder, the folder is cleaned
+    once, then every chosen exporter writes. Ends with the ``### Tests`` list.
+
+    :param experiment: The experiment.
+    :param benchmark: Its primary benchmark, which builds the summary.
+    :param chosen: The exporters besides the text, from :func:`exporters`.
+    :return: The summary.
+    :rtype: Summary
+    """
+    from bexhoma.export.cleanup import clean_result_folder
+    from bexhoma.export.text import TextExporter
+    summary = benchmark.build_summary(experiment)
+    benchmark.record_summary_tests(experiment, summary)
+    TextExporter().export(summary, experiment)
+    if any(exporter.needs_clean_folder for exporter in chosen):
+        clean_result_folder(experiment, benchmark.evaluator)
+    for exporter in chosen:
+        exporter.export(summary, experiment)
+    experiment._print_test_summary()
+    return summary

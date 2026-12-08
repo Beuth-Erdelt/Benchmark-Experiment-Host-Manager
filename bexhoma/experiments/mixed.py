@@ -140,7 +140,7 @@ class MixedExperiment(ExperimentBase):
                 self.workload.update(preserved)
         ExperimentBase.prepare_testbed(self, parameter)
 
-    def show_summary(self, write_report: bool = False) -> None:
+    def show_summary(self, write_report: bool = False, exports=()) -> None:
         """
         Print one Markdown-formatted summary of the experiment.
 
@@ -150,7 +150,9 @@ class MixedExperiment(ExperimentBase):
         (:meth:`~bexhoma.benchmarks.base.Benchmark.show_summary_section`).
 
         :param write_report: When ``True``, also write a tiered Markdown report
-            (``report/index.md`` + detail files) to the result folder.
+            (``report/index.md`` + detail files) to the result folder; short form of
+            ``exports=['report']``.
+        :param exports: Names of the formats to write besides the text (``-ex``).
         """
         primary = next(bm for bm in self.benchmarks if bm.benchmark_index == 1)
-        primary.show_summary(self, write_report=write_report)
+        primary.show_summary(self, write_report=write_report, exports=exports)

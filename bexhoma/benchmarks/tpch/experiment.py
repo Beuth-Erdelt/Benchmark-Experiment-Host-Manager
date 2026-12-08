@@ -157,7 +157,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
             if entry.get('name') == REFRESH_ENTRY:
                 entry['template'] = refresh_template(self.cluster.dockers, configuration.docker, 'tpch')
 
-    def show_summary(self, write_report: bool = False) -> None:
+    def show_summary(self, write_report: bool = False, exports=()) -> None:
         """
         Print the TPC-H experiment summary, including the refresh stream section.
 
@@ -175,6 +175,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
 
         :param write_report: When ``True``, also write a tiered Markdown report
             (``report/index.md`` + detail files) to the result folder.
+        :param exports: Names of the formats to write besides the text (``-ex``).
         """
         refresh_added = False
         if not any(isinstance(bm, benchmarks.RefreshStreamBenchmark) for bm in self.benchmarks):
@@ -185,7 +186,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
             )
             self.benchmarks.append(refresh_bm)
             refresh_added = True
-        super().show_summary(write_report=write_report)
+        super().show_summary(write_report=write_report, exports=exports)
         if refresh_added:
             self.benchmarks.pop()
 

@@ -77,7 +77,7 @@ class RefreshStreamBenchmark(Benchmark):
         :param parameter: Dict of CLI arguments as produced by argparse.
         """
 
-    def show_summary(self, experiment, write_report: bool = False) -> None:
+    def show_summary(self, experiment, write_report: bool = False, exports=()) -> None:
         """
         Print the refresh-stream section when it is the primary benchmark.
 
@@ -94,6 +94,7 @@ class RefreshStreamBenchmark(Benchmark):
         :param write_report: Accepted for signature parity with
             :meth:`~bexhoma.benchmarks.base.Benchmark.show_summary`; this
             standalone path has no report-writing counterpart, so it is ignored.
+        :param exports: Ignored as ``write_report``.
         """
         section = self.show_summary_section(experiment)
         if section is not None:

@@ -576,13 +576,17 @@ def build_summary(self, experiment) -> Summary:
     summary.application_metrics = build_application_metrics_section(monitoring_applications)
     return summary
 
-def show_summary(self, experiment, write_report: bool = False):
-    summary = self.build_summary(experiment)
-    self.record_summary_tests(experiment, summary)
-    render_stdout(summary.text)
-    if write_report:
-        clean up the result folder
-        report_writer.write_markdown_report(experiment, self, ... sections of summary ...)
+def show_summary(self, experiment, write_report: bool = False, exports=()):
+    summarize(experiment, self, exporters(exports + ['report'] if write_report))
+
+def summarize(experiment, benchmark, chosen):                 # bexhoma/export/summary.py
+    summary = benchmark.build_summary(experiment)
+    benchmark.record_summary_tests(experiment, summary)       # before anything is deleted
+    TextExporter().export(summary, experiment)                # always: render_stdout(summary.text)
+    if any(exporter.needs_clean_folder for exporter in chosen):
+        clean_result_folder(experiment, benchmark.evaluator)  # once, cannot be undone
+    for exporter in chosen:
+        exporter.export(summary, experiment)                  # e.g. ReportExporter
     experiment._print_test_summary()
 ```
 
@@ -599,8 +603,9 @@ def show_summary(self, experiment, write_report: bool = False):
 | `experiment.build_summary_monitoring()` | SUT CPU/RAM monitoring tables (key `monitoring:<component>`), missing metrics; records skip/pass/fail tests |
 | `build_application_metrics_section(...)` | `### Application Metrics` from `build_summary_header()`'s `monitoring_applications` (key `application-metrics`); the report reuses these monitoring sections instead of building its own |
 | `self.record_summary_tests(...)` | `evaluator.record_tests(...)` (metric-column/workflow tests, see §9c2), results of all benchmarker pods, failed benchmarker pods (a section in `summary.checks`), reset scripts; keeps all tests in `summary.tests` |
-| `render_stdout(summary.text)` | header, results, monitoring, checks |
-| `report_writer.write_markdown_report(...)` | only when `write_report=True` — writes `report/*.md` (§9h), after the folder is cleaned up |
+| `TextExporter` (`bexhoma/export/text.py`) | `render_stdout(summary.text)`: header, results, monitoring, checks |
+| `clean_result_folder(...)` (`bexhoma/export/cleanup.py`) | only when a chosen exporter needs the cleaned-up folder: combines the per-connection monitoring files, removes the per-connection subfolders |
+| `ReportExporter` (`bexhoma/export/report.py`) | only with `-ex report` or `-rp` (`write_report=True`) — writes `report/*.md` (§9h) |
 | `experiment._print_test_summary()` | `### Tests` pass/fail table; adds to `_tests_printed` / `_tests_failed`, which are never reset |
 
 After all summaries, `ExperimentBase.process()` calls `tests_outcome()`: it prints
@@ -618,7 +623,7 @@ small dataclass (`heading`, `level`, `blank_after_heading`, `dataframe`, `index`
 representing one titled block of
 summary content — tabular (`dataframe`), freeform (`lines`), or both, with
 nested `children`. `render_stdout()` and
-`bexhoma.report_writer._render_sections()` both walk the same tree, formatting
+`bexhoma.export.report._render_sections()` both walk the same tree, formatting
 it independently; `link_connections=True` tells only the report renderer that
 this DataFrame's index holds connection names, to be rewritten into
 `connections.md` links (see §9h).
@@ -730,7 +735,7 @@ To add any new secondary benchmarker that runs in parallel with the query stream
 4. The generic loop inside `DBMSBenchmarkerBenchmark._show_extra_sections()` (§9d)
    will call `show_summary_section()` automatically — no further changes needed.
 
-### 9g. stdout is still the default; nothing changes unless `-rp` is passed
+### 9g. stdout is still the default; nothing changes unless `-ex`/`-rp` is passed
 
 `show_summary(experiment, write_report=False)` — the default — behaves exactly as
 before the 2026-07-23 refactor: `render_stdout(document)` reproduces the historical
@@ -738,14 +743,16 @@ before the 2026-07-23 refactor: `render_stdout(document)` reproduces the histori
 `_record_test()`/`_record_skipped_test()`/`_record_warning_test()`/`_test_column()`, printed by
 `_print_test_summary()` as `* TEST passed|failed|skipped|warning: <label>`, see
 `bexhoma/test_status.py`) still lives only for the duration of the call. Pass
-`write_report=True` (wired to the `-rp`/`--report` CLI flag on every entry script and
-on `bexhoma summary`) to additionally persist a tiered Markdown report — see §9h.
+`exports=['report']` (wired to `-ex/--export report` on every entry script and on
+`bexhoma summary`; `-rp`/`--report`, `write_report=True`, is its short form) to
+additionally persist a tiered Markdown report — see §9h. `-ex` takes a
+comma-separated list and refuses an unknown name while the arguments are parsed.
 
-### 9h. The agent-consumable Markdown report (`-rp` / `write_report=True`)
+### 9h. The agent-consumable Markdown report (`-ex report` / `-rp`)
 
-`bexhoma/report_writer.py::write_markdown_report()` consumes the exact same
-`Section` trees, `connections_sorted`, `monitoring_applications`, and
-`extra_context` that `show_summary()` just built and rendered to stdout, and
+`ReportExporter` (`bexhoma/export/report.py`) hands `write_markdown_report()` the
+exact same `Section` trees, `connections_sorted`, monitoring sections, and
+`extra_context` of the `Summary` that were just rendered to stdout, which
 writes `{resultfolder}/{code}/report/{index,workflow,loading,execution,monitoring,connections}.md`
 — one file per active phase/topic, plus `index.md` as the always-written entry
 point. It needs no live cluster connection (it reads the same local files every
@@ -755,7 +762,7 @@ result folder alone, exactly like a plain `bexhoma summary -e <code>`.
 Full design (the three-tier structure, the output contract, the Full Metric
 Catalog, cross-referencing/linkification, and the provenance-globbing
 consistency guarantee) is documented in `docs/AgentReport.md` and in
-`report_writer.py`'s own module docstring — not duplicated here. The one thing
+`export/report.py`'s own module docstring — not duplicated here. The one thing
 worth calling out at this level: `write_markdown_report()` does *no* duplicate
 data-fetching for anything `show_summary()` already computed (same `Section`
 trees, same DataFrames) — the one deliberate exception is `monitoring.md`'s Full
@@ -766,10 +773,10 @@ data-gathering, not a re-fetch.
 
 `index.md`'s Key Metrics block (the benchmark type's headline performance
 number(s) — see §9c2's `_build_key_metrics_section` row) is deliberately built
-on the **benchmark** class, not in `report_writer.py`: which column counts as
+on the **benchmark** class, not in `export/report.py`: which column counts as
 "the" tested metric is benchmark-specific knowledge (Geo Times/Power@Size for
 DBMSBenchmarker, NOPM for HammerDB, ...), so it lives alongside every other
-benchmark-specific override, keeping `report_writer.py` itself generic across
+benchmark-specific override, keeping `export/report.py` itself generic across
 benchmark types.
 
 ---

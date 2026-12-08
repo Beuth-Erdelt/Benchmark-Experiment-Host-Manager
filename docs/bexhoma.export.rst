@@ -7,8 +7,12 @@ Submodules
 .. toctree::
    :maxdepth: 4
 
+   bexhoma.export.base
+   bexhoma.export.cleanup
+   bexhoma.export.report
    bexhoma.export.sections
    bexhoma.export.summary
+   bexhoma.export.text
 
 Module contents
 ---------------

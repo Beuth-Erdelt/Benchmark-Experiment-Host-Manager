@@ -364,7 +364,7 @@ class Benchmark(ABC):
         ``experiment._test_column()`` calls, so ``index.md``'s headline number
         always matches what backs the Tests table's pass/fail row for it —
         this is deliberately benchmark-specific knowledge, so it lives here,
-        not in the generic :mod:`bexhoma.report_writer`.
+        not in the generic :mod:`bexhoma.export.report`.
 
         :param df_aggregated_reduced: The per-phase execution DataFrame.
         :return: A ``Key Metrics`` section, or ``None`` when this benchmark
@@ -518,48 +518,23 @@ class Benchmark(ABC):
                 if (passed, label) not in recorded]
         summary.tests = list(experiment._test_results)
 
-    def show_summary(self, experiment, write_report: bool = False) -> None:
+    def show_summary(self, experiment, write_report: bool = False, exports=()) -> None:
         """
-        Print a Markdown-formatted summary of the experiment, and optionally
-        write it to a tiered Markdown report in the result folder.
+        Print a Markdown-formatted summary of the experiment, and write it in
+        the chosen formats.
 
-        Builds the summary (:meth:`build_summary`), records its tests
-        (:meth:`record_summary_tests`), prints its sections via
-        :func:`render_stdout`, and with ``write_report`` cleans up the result
-        folder and hands the same sections to
-        :func:`bexhoma.report_writer.write_markdown_report`. Ends with the
-        ``### Tests`` list.
+        Runs :func:`bexhoma.export.summary.summarize`: builds the summary
+        (:meth:`build_summary`), records its tests (:meth:`record_summary_tests`),
+        prints it, cleans up the result folder when a chosen format needs that,
+        writes the chosen formats, and ends with the ``### Tests`` list.
 
         :param experiment: The owning experiment object.
-        :param write_report: When ``True``, also write a tiered Markdown report
-            (``report/index.md`` + detail files) to the result folder.
+        :param write_report: Short form of ``exports=['report']`` (``-rp``): also
+            write a tiered Markdown report (``report/index.md`` + detail files).
+        :param exports: Names of the formats to write besides the text (``-ex``).
         """
-        summary = self.build_summary(experiment)
-        self.record_summary_tests(experiment, summary)
-        render_stdout(summary.text)
-        if write_report:
-            print("{:30s}: cleaning up per-connection artefacts".format("Experiment"))
-            component_types = ['loading', 'benchmarking', 'loader', 'benchmarker'] + list(experiment.workload['monitoring_components'])
-            for component_type in component_types:
-                self.evaluator.transform_monitoring_results(component=component_type)
-            self.evaluator.cleanup_connection_subfolders()
-            print("{:30s}: cleaning up per-connection artefacts completed".format("Experiment"))
-            from bexhoma.report_writer import write_markdown_report
-            write_markdown_report(
-                experiment=experiment,
-                benchmark=self,
-                workflow_section=summary.workflow,
-                loading_section=summary.loading,
-                benchmarking_section=summary.benchmarking,
-                extra_sections=summary.extra,
-                explain_section=summary.explain,
-                key_metrics_section=summary.key_metrics,
-                connections_sorted=summary.connections_sorted,
-                monitoring_sections=summary.monitoring_all,
-                extra_context=summary.extra_context,
-                df_connections=summary.df_connections,
-            )
-        experiment._print_test_summary()
+        from bexhoma.export.summary import exporters, summarize
+        summarize(experiment, self, exporters(list(exports) + (['report'] if write_report else [])))
 
     def show_summary_section(self, experiment) -> Section | None:
         """

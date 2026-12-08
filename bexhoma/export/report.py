@@ -1,5 +1,5 @@
 """
-Agent-consumable tiered Markdown summary report writer.
+Agent-consumable tiered Markdown summary report writer: :class:`ReportExporter`.
 
 Writes ``{resultfolder}/{code}/report/`` alongside the plain-text summary that
 :meth:`~bexhoma.benchmarks.base.Benchmark.show_summary` already prints to
@@ -79,9 +79,10 @@ from bexhoma import sut_restarts
 from bexhoma import test_status
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 from bexhoma.__version__ import __version__ as _BEXHOMA_VERSION
-from bexhoma.benchmarks.base import APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section
+from bexhoma.export.base import Exporter
+from bexhoma.export.sections import APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section
 
-__all__ = ["write_markdown_report"]
+__all__ = ["ReportExporter", "write_markdown_report"]
 
 #: Bump whenever the frontmatter fields, tiers, or file layout change --
 #: also tracks contracts/contract_result.yml, which documents this same
@@ -1393,3 +1394,35 @@ def _write_index_md(
             lines.append(f"* [{section['title']}]({section['file']}) - {section['description']}")
     text = frontmatter + "\n".join(lines).strip("\n") + "\n"
     _write_file(report_dir / "index.md", text)
+
+
+class ReportExporter(Exporter):
+    """
+    The tiered Markdown report (``report/index.md`` + detail files), ``-ex report`` or ``-rp``.
+
+    Describes the cleaned-up result folder: ``files.md`` lists the files that remain.
+    """
+    name = "report"
+    needs_clean_folder = True
+
+    def export(self, summary, experiment) -> None:
+        """
+        Write the report from the sections of the summary.
+
+        :param summary: The summary, built and tested; the result folder is cleaned up.
+        :param experiment: The experiment the summary belongs to.
+        """
+        write_markdown_report(
+            experiment=experiment,
+            benchmark=summary.benchmark,
+            workflow_section=summary.workflow,
+            loading_section=summary.loading,
+            benchmarking_section=summary.benchmarking,
+            extra_sections=summary.extra,
+            explain_section=summary.explain,
+            key_metrics_section=summary.key_metrics,
+            connections_sorted=summary.connections_sorted,
+            monitoring_sections=summary.monitoring_all,
+            extra_context=summary.extra_context,
+            df_connections=summary.df_connections,
+        )

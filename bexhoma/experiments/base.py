@@ -428,7 +428,8 @@ class ExperimentBase():
         """Print the summary, or a short one when the experiment ended before its first result."""
         self.results.record_runtime_gaps()
         if self.results.has_result_files():
-            self.show_summary(write_report=getattr(self.args, 'write_report', False))
+            self.show_summary(write_report=getattr(self.args, 'write_report', False),
+                              exports=getattr(self.args, 'export', None) or [])
         else:
             self.show_summary_aborted()
 
@@ -1736,7 +1737,7 @@ class ExperimentBase():
 
         Coerces ``passed`` to a native ``bool`` before storing: callers sometimes
         pass a ``numpy.bool_`` (e.g. from a pandas ``==`` comparison), and
-        ``report_writer.py``'s frontmatter counters use ``is True``/``is False``
+        ``export/report.py``'s frontmatter counters use ``is True``/``is False``
         identity checks that silently ignore anything that is not a native bool.
 
         :param passed: Whether the test passed.
@@ -2841,7 +2842,7 @@ class ExperimentBase():
             return [text_section("SUT Pods Replaced", [f"* {entry}" for entry in replaced])]
         self._record_test(True, "SUT pods not replaced")
         return []
-    def show_summary(self, write_report: bool = False):
+    def show_summary(self, write_report: bool = False, exports=()):
         """
         Tell that this experiment has no summary.
 
@@ -2854,6 +2855,7 @@ class ExperimentBase():
         ending without any test.
 
         :param write_report: Accepted for signature parity; no report is written.
+        :param exports: Accepted for signature parity; nothing is exported.
         """
         workload_type = self.workload.get('type', '')
         print(f"No summary: experiment {self.code} has the workload type {workload_type!r}, "

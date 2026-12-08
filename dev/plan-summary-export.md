@@ -1,6 +1,6 @@
 # Plan: summary and export of results
 
-Status: **E1 and E2 done** (2026-12-08), E3–E5 open. Tracked in #1041.
+Status: **E1, E2 and E3 done** (2026-12-08), E4–E5 open. Tracked in #1041.
 Related: #1015 step 3 (`SummaryReporter` of `ExperimentBase`; this plan is that step for the summary),
 #976 (open formats for the result folder), [plan-publish-bundle](plan-publish-bundle.md) (redacted
 export for publication), [plan-quality-audit](plan-quality-audit.md) section 3, step 14.

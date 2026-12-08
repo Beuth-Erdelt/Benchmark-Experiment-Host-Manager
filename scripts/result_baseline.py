@@ -211,7 +211,11 @@ clusters.Kubernetes.__init__ = init
 
 # the table of every summary section, as data: dumped where a section is rendered
 import os, re
-from bexhoma import report_writer
+# where the report is written: bexhoma.export.report since #1041, before bexhoma.report_writer
+try:
+    from bexhoma.export import report as report_writer
+except ImportError:
+    from bexhoma import report_writer
 # where the sections are rendered: bexhoma.export.sections since #1041, before in benchmarks.base
 try:
     from bexhoma.export import sections as benchmark_base
