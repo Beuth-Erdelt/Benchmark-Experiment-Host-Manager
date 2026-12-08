@@ -166,3 +166,32 @@ failed test) ends the rerun. The new result folder records `rerun_of: 12345678` 
   call; the images and DBMS versions are in the manifests and `connections.config` of the
   result folder.
 - A result folder without `bexhoma-call.json` cannot be run again this way.
+
+What to consider before a rerun, since the rerun repeats the call, not the cluster:
+
+- **Nodes:** `-rnn`, `-rnl`, `-rnb`, `-rnp` and `-rnw` pin the components to the nodes of the
+  original. A node may be gone, cordoned or busy, so pods stay pending; or it may have other
+  hardware. The host information of both summaries (CPU, cores, RAM, node) shows whether they ran
+  on the same hardware. With `-cx` the recorded node names usually do not exist.
+- **Volumes:** a persistent volume is found by its name (DBMS, storage class, benchmark and its
+  data parameters such as the scaling factor), not by experiment. Besides the volume the original loaded (removed by the rerun,
+  see above), the rerun finds any volume of that name loaded by another experiment in the
+  meantime. The storage class of `-rst` must exist in the `cluster.config` used for the rerun.
+- **Raw data:** generated raw data is shared by all experiments on the data volume. Data the
+  original found is used again only if it is still there; otherwise the rerun generates it and
+  its loading times include the generation.
+- **Versions:** the Bexhoma images are tagged with the version of the Bexhoma that runs the
+  rerun, and the DBMS images come from the templates of the working directory. Compare the
+  `image:` fields of the manifests of both result folders; a moving tag such as `latest` can
+  point to another version.
+- **Cluster configuration:** `cluster.config` of the working directory decides DBMS templates,
+  resources of the components, monitoring and storage classes. Its changes since the original
+  are not recorded.
+- **Load on the cluster:** experiments that run in parallel, `-ms`, and other users of shared
+  storage (e.g. Ceph) influence the result, as in the original.
+- **Monitoring:** `-m`, `-mc` and `-ma` need the cluster-wide monitoring and the exporters of the
+  DBMS, as in the original.
+- **Timeouts:** `-et`, `-lt` and `-lit` are repeated as recorded; a slower cluster may reach them.
+- **Results:** a rerun is a new measurement. Compare it with the original as two experiments,
+  e.g. with a collector; one rerun says little about variance, repetitions (`-nc`) say more.
+  Restrictions on publishing the results of a DBMS apply to the rerun as well.
