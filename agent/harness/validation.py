@@ -179,7 +179,7 @@ def _check_value(value: Any, definition: Any, path: str) -> dict[str, str] | Non
         for index, item in enumerate(value):
             # bool is a subclass of int, so an accidental true/false must not pass.
             if isinstance(item, bool) or not isinstance(item, (int, float)):
-                return _error("wrong_type", 
+                return _error("wrong_type",
                     f"{path}[{index}] must be a number, not {type(item).__name__}")
     if declared == "object or list[object]":
         cells = value if isinstance(value, list) else [value]
@@ -423,7 +423,7 @@ def _check_systems_shape(
             return error
     names = [system["name"] for system in systems]
     if repeated := sorted({name for name in names if names.count(name) > 1}):
-        return _error("repeated_system", 
+        return _error("repeated_system",
             "systems repeats system name(s) "
             f"{repeated}, but the Bexhoma TPC-H runtime collapses same-named "
             "entries into one configuration; run one treatment in this experiment "
@@ -962,7 +962,7 @@ def _check_placement_free_capacity(
     )
     if not blind:
         return None
-    return _error("pin_without_free_capacity", 
+    return _error("pin_without_free_capacity",
         f"{', '.join(blind)} pins work to a named node, but environment.yml "
         "records no free capacity for it, only its total size. Whether the "
         "node has room right now is therefore unknown, and a pin that does "
@@ -1027,7 +1027,7 @@ def _check_component_placement(
         if per_stream < 1:
             raise ValueError("per_concurrent_stream must be at least 1")
     except (KeyError, spec.SpecError, TypeError, ValueError) as error:
-        return _error("invalid_component_resources", 
+        return _error("invalid_component_resources",
             "workloads."
             f"{workload.get('name')}.component_resources.benchmarker is "
             f"invalid: {error}"
@@ -1055,7 +1055,7 @@ def _check_component_placement(
         available_parsed = parser(available)
         required = requirements[resource]
         if required > available_parsed:
-            return _error("pins_exceed_node", 
+            return _error("pins_exceed_node",
                 f"placement pins {descriptions} to node '{benchmarker_node}'; "
                 f"their declared peak {resource} limits require "
                 f"{formatter(required)}, exceeding allocatable "

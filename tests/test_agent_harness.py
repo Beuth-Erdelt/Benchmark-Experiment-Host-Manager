@@ -4283,6 +4283,192 @@ resources:
                     and "error" in event.get("result", {})]
         self.assertEqual(len(rejected), 1)
 
+class RefusalKindTest(unittest.TestCase):
+    """Every refusal names its kind, whichever gate refuses.
+
+    The model reads the message; the kind is what a reader of the trajectory,
+    and these tests, can rely on when the message is reworded.
+    """
+
+    setUp = WorkspaceTest.setUp
+    tearDown = WorkspaceTest.tearDown
+    _evidence_gate = WorkspaceTest._evidence_gate
+
+    def _assert_kinds(self, check, cases) -> None:
+        for name, arguments, kind in cases:
+            with self.subTest(name):
+                self.assertEqual(check(arguments)["kind"], kind)
+
+    def test_follow_up_decisions(self) -> None:
+        good = _record_arguments([])["follow_up"]
+        cases = [
+            ("not an object", {"follow_up": "finish"}, "invalid_follow_up"),
+            ("unknown action", {"follow_up": {**good, "action": "stop"}}, "invalid_follow_up"),
+            ("no rationale", {"follow_up": {**good, "rationale": ""}}, "invalid_follow_up"),
+            ("query names", {"follow_up": {**good, "target_queries": ["Q1"]}}, "invalid_follow_up"),
+            ("workload flag", {"follow_up": {**good, "full_workload_required": "no"}},
+             "invalid_follow_up"),
+            ("cost rationale", {"follow_up": {**good, "cost_rationale": 3}}, "invalid_follow_up"),
+            ("repeat flag", {"follow_up": {**good, "independent_repeat": "yes"}},
+             "invalid_follow_up"),
+        ]
+        self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_disputes(self) -> None:
+        cases = [
+            ("not a list", {"disputes": "none"}, "invalid_disputes"),
+            ("empty claim", {"disputes": [{"claim": "", "reason": "x"}]}, "invalid_disputes"),
+        ]
+        self._assert_kinds(agent_module._InterpretationGate._disputes_error, cases)
+
+    def test_validity_accounts(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        self.assertIn("text", gate.read_file({"path": _RESULT_CONTRACT_PATH}))
+        cases = [
+            ("not an object", {"validity": []}, "invalid_validity"),
+            ("scope not text", {"validity": {"scope": 1}}, "invalid_validity"),
+            ("no evidence", {"validity": {"scope": "", "evidence_paths": []}}, "invalid_validity"),
+            ("not the report", {"validity": {"scope": "", "evidence_paths": [_RESULT_CONTRACT_PATH]}},
+             "invalid_validity"),
+        ]
+        self._assert_kinds(gate._validity_error, cases)
+        gate.failed_checks = 1
+        self.assertEqual(gate._validity_error({"validity": {"scope": " "}})["kind"],
+                         "invalid_validity")
+
+    def test_question_assessments(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        good = {"question": "q", "status": "settled", "validity": "supported",
+                "conclusion": "c", "evidence": "e", "missing": "",
+                "evidence_paths": [_REPORT_PATH]}
+        cases = [
+            ("empty", {"questions": []}, "invalid_questions"),
+            ("not an object", {"questions": ["q"]}, "invalid_questions"),
+            ("status word", {"questions": [{**good, "status": "done"}]}, "invalid_questions"),
+            ("text fields", {"questions": [{**good, "evidence": 1}]}, "invalid_questions"),
+            ("no evidence", {"questions": [{**good, "evidence_paths": []}]}, "invalid_questions"),
+            ("settled but missing", {"questions": [{**good, "missing": "x"}]}, "invalid_questions"),
+            ("settled but limited", {"questions": [{**good, "validity": "limited"}]},
+             "invalid_questions"),
+            ("partial names nothing", {"questions": [{**good, "status": "partial"}]},
+             "invalid_questions"),
+        ]
+        self._assert_kinds(gate._questions_error, cases)
+
+    def test_a_report_without_a_failed_count(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        self.assertIn("text", gate.read_file({"path": _RESULT_CONTRACT_PATH}))
+        gate.failed_checks = None
+        self.assertEqual(gate._evidence_error(_record_arguments([]))["kind"],
+                         "report_status_missing")
+
+    def test_a_benchmarking_page_without_tables_counts_as_assessed(self) -> None:
+        benchmarking = self.root / _REPORT_PATH
+        benchmarking = benchmarking.parent / "benchmarking.md"
+        benchmarking.write_text("# Benchmarking\n\nNo tables.\n")
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        result = gate.assess_comparison_quality({"path": str(benchmarking)})
+        self.assertEqual(result["reason"], tools_module.NO_COMPARISON_TABLES)
+        self.assertIsNotNone(gate.comparison_quality)
+
+    def test_tool_refusals(self) -> None:
+        elsewhere = self.root / "elsewhere" / "1" / "report" / "index.md"
+        with self.assertRaises(ToolError) as refused:
+            self.workspace.restrict_to_result(str(elsewhere), _RESULT_CONTRACT_PATH)
+        self.assertEqual(refused.exception.kind, "outside_result_root")
+        self.assertEqual(self.workspace.call("write_file", {"path": "inbox/x.txt", "text": "a"})["kind"],
+                         "wrong_suffix")
+        self.assertEqual(self.workspace.call("read_file", {})["kind"], "missing_argument")
+        self.assertEqual(self.workspace.call("read_file", {"path": _REPORT_PATH, "offset": -1})["kind"],
+                         "invalid_offset")
+        unrooted = Workspace(root=str(self.root), inbox="inbox",
+                             catalog_path="contracts/contract_catalog.yml")
+        unrooted.results_root = None
+        self.assertEqual(unrooted.call("submit", {"path": self.path})["kind"], "no_result_root")
+
+    def test_an_unreadable_latency_table(self) -> None:
+        table = ("### Latency of Timer Execution [ms]\n"
+                 "| DBMS | postgresql-1-1-1024-1 |\n"
+                 "|:--|--:|\n"
+                 "| Pricing Summary Report (TPC-H Q1) | {cells} |\n")
+        for name, cells in (("column count", "1.0 | 2.0"), ("not a number", "fast")):
+            with self.subTest(name):
+                parsed = tools_module._parse_query_latency(table.format(cells=cells))
+                self.assertEqual(parsed["kind"], "latency_table_unreadable")
+
+    def test_the_loop_and_the_follow_up_author(self) -> None:
+        """Refusals of the loop itself and of the follow-up author's own checks."""
+        self.workspace.write_file("inbox/listed.yml", "- a list\n")
+        model = _Model([
+            _tool_reply(
+                ToolCall("garbled", "validate", {}, decode_error="Expecting value"),
+                ToolCall("early", "write_file", {"path": "inbox/early.yml", "text": "x: 1\n"}),
+                ToolCall("outside", "validate", {"path": "/etc/hostname"}),
+                ToolCall("listed", "validate", {"path": "inbox/listed.yml"}),
+                ToolCall("spent", "validate", {"path": "inbox/listed.yml"}),
+            ),
+            _text_reply("No follow-up could be written."),
+        ])
+        agent_module._author_followup(
+            task="question", specification=_SPEC, interpretation="answer",
+            decision={"action": "followup", "target_queries": []},
+            ancestor_summaries=[], experiment_code="old", workspace=self.workspace,
+            model=model, trajectory=Trajectory(self.run),
+            catalog_path="contracts/contract_catalog.yml", environment_path="environment.yml",
+            method_path=None, attempts=2, dry_run=True,
+        )
+        results = [
+            event["result"]
+            for event in map(json.loads, (self.run / "trajectory.jsonl").read_text().splitlines())
+            if event.get("type") == "tool_call"
+        ]
+        kinds = [result.get("kind") or result["errors"][0]["kind"] for result in results]
+        self.assertEqual(kinds, ["undecodable_arguments", "contracts_unread", "outside_read_scope",
+                                 "followup_not_object", "budget_exhausted"])
+
+    def test_validation_errors(self) -> None:
+        cases = [
+            ("not a list", validation._check_value("x", {"type": "list"}, "p"), "wrong_type"),
+            ("no numbers", validation._check_value([], {"type": "list[float]"}, "p"), "empty_list"),
+            ("not a number", validation._check_value(["x"], {"type": "list[float]"}, "p"), "wrong_type"),
+            ("no objects", validation._check_value([], {"type": "object or list[object]"}, "p"),
+             "wrong_type"),
+            ("no strings", validation._check_value([1], {"type": "str or null or list[str or null]"}, "p"),
+             "wrong_type"),
+            ("required", validation._check_fields({}, {"name": {"required": True}}, "p"), "missing_field"),
+            ("quantity", validation._check_requests_fit_limits(
+                {"cpu": {"request": "lots", "limit": "2"}}), "invalid_quantity"),
+            ("systems", validation._check_systems_shape({"systems": "pg"}, {}), "wrong_type"),
+            ("discriminates", validation._check_declared_factors({"discriminates": "cpu"}, {}),
+             "wrong_type"),
+            ("factor", validation._check_declared_factors(
+                {"discriminates": ["moon"]}, {"discriminates": {"values": ["cpu"]}}), "unknown_factor"),
+            ("catalog", validation._check_contract_shape("catalog", {})[0], "catalog_invalid"),
+            ("free capacity", validation._check_placement_free_capacity(
+                {"nodes": [{"name": "n"}]}, {"placement": {"sut": "n"}}), "pin_without_free_capacity"),
+            ("component resources", validation._check_component_placement(
+                {"workloads": {"w": {"component_resources": {"benchmarker": {}}}}},
+                {"nodes": [{"name": "n"}]},
+                {"workload": {"name": "w"}, "placement": {"benchmarking": "n"}}),
+             "invalid_component_resources"),
+        ]
+        for name, error, kind in cases:
+            with self.subTest(name):
+                self.assertEqual(error["kind"], kind)
+
+    def test_a_stale_or_unreadable_cluster_config(self) -> None:
+        self.workspace.write_file(self.path, _SPEC)
+        cluster_config = self.root / "cluster.config"
+        for name, text, kind in (("unreadable", "{'credentials': ", "cluster_config_unreadable"),
+                                 ("stale", "{'credentials': {}}", "environment_stale")):
+            with self.subTest(name):
+                cluster_config.write_text(text)
+                verdict = validation.validate_spec(
+                    str(self.root / self.path), str(self.root / "contracts" / "contract_catalog.yml"),
+                    str(self.root / "environment.yml"), str(cluster_config))
+                self.assertIn(kind, [error["kind"] for error in verdict["errors"]])
+
+
 class BaselineTest(unittest.TestCase):
     """The bare-model baseline phase: the question, one answer, no machinery."""
 
