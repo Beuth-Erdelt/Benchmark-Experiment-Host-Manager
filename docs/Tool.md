@@ -149,6 +149,14 @@ their order, each with `-e <new code>` instead of the old code, so `load` follow
 failed test) ends the rerun. The new result folder records `rerun_of: 12345678` in its
 `bexhoma-call.json`.
 
+- Data the original run created would be found by the rerun: a volume it loaded would be
+  reused, and raw data it generated would not be generated again. So the first call of the
+  rerun removes the volume (`-rsr`) if the original loaded its own (no configuration in
+  `connections.config` has `storage_reused`), and generates the raw data again (`-xrd`, if the
+  entry script has it) if a generator log of the original shows that it generated the data.
+  Data the original found already there is left as it is. When the result folder does not
+  say, or only some configurations reused a volume, the rerun prints a note and adds nothing.
+  YAML-driven runs get a note only.
 - A YAML-driven run is repeated from the copies of `experiment.yml` (and
   `contract_catalog.yml`) or `experiment.yaml` in the result folder.
 - `-cx CONTEXT` runs it in another Kubernetes context instead of the recorded one
