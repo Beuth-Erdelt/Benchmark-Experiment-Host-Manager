@@ -29,6 +29,9 @@ UNREACHABLE_OUTPUT = (
 )
 INTERRUPTED_OUTPUT = 'error: context deadline exceeded\n'
 EMPTY_POD_LIST = b'{"kind": "PodList", "apiVersion": "v1", "metadata": {}, "items": []}'
+#: How often a test server checks for shutdown; the default of 0.5 s made every
+#: test that stops one wait that long.
+_POLL_SECONDS = 0.01
 
 
 def _bare_cluster() -> Kubernetes:
@@ -109,7 +112,7 @@ class ClusterOutageTest(unittest.TestCase):
                 # Created only now: constructing the server already accepts
                 # connections, which would hang a request nobody answers.
                 server = http.server.HTTPServer(('127.0.0.1', port), _EmptyPodListHandler)
-                threading.Thread(target=server.serve_forever, daemon=True).start()
+                threading.Thread(target=server.serve_forever, args=(_POLL_SECONDS,), daemon=True).start()
                 self.addCleanup(server.server_close)
                 self.addCleanup(server.shutdown)
 
@@ -136,7 +139,7 @@ class ClusterOutageTest(unittest.TestCase):
             """The handler's pause before asking again: bring the server up."""
             if not started:
                 server = http.server.HTTPServer(('127.0.0.1', port), _EmptyPodListHandler)
-                threading.Thread(target=server.serve_forever, daemon=True).start()
+                threading.Thread(target=server.serve_forever, args=(_POLL_SECONDS,), daemon=True).start()
                 self.addCleanup(server.server_close)
                 self.addCleanup(server.shutdown)
                 started.append(seconds)
@@ -183,7 +186,7 @@ class ClusterOutageTest(unittest.TestCase):
 
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), CutBodyHandler)
         server.daemon_threads = True
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, args=(_POLL_SECONDS,), daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         return server, requests
@@ -252,7 +255,7 @@ class ClusterOutageTest(unittest.TestCase):
 
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), FirstRequestHangsHandler)
         server.daemon_threads = True
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, args=(_POLL_SECONDS,), daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
 
@@ -263,7 +266,7 @@ class ClusterOutageTest(unittest.TestCase):
         cluster = _bare_cluster()
         with mock.patch.object(clusters.kubernetes_config, 'load_kube_config',
                                side_effect=point_at_local_server), \
-                mock.patch.object(clusters, 'CLUSTER_API_TIMEOUT_SECONDS', (1, 1)):
+                mock.patch.object(clusters, 'CLUSTER_API_TIMEOUT_SECONDS', (1, 0.2)):
             cluster.v1core = kubernetes_client.CoreV1Api(api_client=cluster._new_api_client())
             with mock.patch('urllib3.util.retry.time.sleep'):
                 self.assertEqual(cluster.api.get_pods(component='sut'), [])
