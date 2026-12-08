@@ -302,12 +302,12 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_monetdb_sf100_repeated.log | Example-MonetDB.md | 2026-12-05 | 0.13.5 | 5058s |  |
 | passed | docs_tpch_monetdb_sf100_throughput.log | Example-MonetDB.md | 2026-12-06 | 0.13.5 | 4218s |  |
 | passed | docs_tpch_monetdb_storage.log | Example-MonetDB.md | 2026-12-05 | 0.13.5 | 603s |  |
-| passed | docs_tpch_mysql.log | Example-MySQL.md | 2026-12-04 | 0.13.5 | 647s |  |
+| passed | docs_tpch_mysql.log | Example-MySQL.md | 2026-12-08 | 0.13.5 | 553s |  |
 | passed | docs_tpch_mysql_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 788s |  |
-| passed | docs_tpch_mysql_monitoring.log | Example-MySQL.md | 2026-12-04 | 0.13.5 | 5223s |  |
+| passed | docs_tpch_mysql_monitoring.log | Example-MySQL.md | 2026-12-08 | 0.13.5 | 4846s |  |
 | passed | docs_tpch_mysql_ramdisk.log | Example-MySQL.md | 2026-12-05 | 0.13.5 | 1393s |  |
 | passed | docs_tpch_mysql_refresh.log | Example-MySQL.md | 2026-12-06 | 0.13.5 | 651s |  |
-| passed | docs_tpch_mysql_storage.log | Example-MySQL.md | 2026-12-05 | 0.13.5 | 4372s |  |
+| passed | docs_tpch_mysql_storage.log | Example-MySQL.md | 2026-12-08 | 0.13.5 | 3989s |  |
 | passed | docs_tpch_mysql_tenants_container.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 723s |  |
 | passed | docs_tpch_pgduckdb.log | Example-PgDuckDB.md | 2026-11-03 | 0.11.12 | 354s |  |
 | passed | docs_tpch_pgduckdb_monitoring.log | Example-PgDuckDB.md | 2026-11-03 | 0.11.12 | 640s |  |
