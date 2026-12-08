@@ -1,0 +1,134 @@
+
+## Show Summary
+
+### Workload
+Golden Workload
+* Type: golden
+* Duration: 321s 
+* Code: 1234567890
+* A made-up experiment.
+* Two connections.
+  * Loading is measured.
+* Error: missing round
+  * PostgreSQL-1 has 1 of 2 rounds
+  * see the logs
+
+### Services
+PostgreSQL-1
+* stopped after benchmarking
+
+### Connections
+* PostgreSQL-1-1-1024-1 uses docker image postgres:16.1
+  * RAM:1024
+  * CPU:Xeon
+  * Cores:8
+  * node:node-a
+  * volume_size:50G
+  * sut 0
+    * RAM:1024
+    * node:node-a
+  * worker 0
+    * RAM:512
+    * node:node-b
+  * resources_total: 4 CPU, 8 GiB RAM requested in 2 pods
+    * sut: 1 x, 2 CPU, 4 GiB RAM
+  * load_durability: full
+  * eval_parameters
+    * code:1234567890
+    * numExperiment:1
+* PostgreSQL-1-1-1024-2 uses docker image postgres:16.1
+  * RAM:1024
+  * CPU:Xeon
+  * Cores:8
+  * node:node-a
+  * volume_size:50G
+  * sut 0
+    * RAM:1024
+    * node:node-a
+  * worker 0
+    * RAM:512
+    * node:node-b
+  * resources_total: 4 CPU, 8 GiB RAM requested in 2 pods
+    * sut: 1 x, 2 CPU, 4 GiB RAM
+  * load_durability: full
+  * eval_parameters
+    * code:1234567890
+    * numExperiment:1
+
+### Reused Storage
+* loading skipped, loading times inherited from an earlier experiment: PostgreSQL-1
+
+### Data Parameters of Reused Volumes
+* PostgreSQL-1: DDL values of the volume: engine=heap
+* PostgreSQL-1: volume has DDL labels of keys not requested: tablespace
+* differs, the run used the volume's value: PostgreSQL-1 indexing: requested Index, volume Checks
+* no label on the volume (loaded before the labels existed), assumed as requested: PostgreSQL-1 fillfactor
+
+### Failed Loading
+* PostgreSQL-1: SUT restarted 1 time during loading
+
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-abc: 1 (dbms=1, exporter=0)
+  * container unknown: unknown; no describe log, data volume unknown
+
+### SUT Pods Replaced
+* PostgreSQL-1 repetition 1 sut
+* PostgreSQL-1 repetition 1 sut 0
+* postgresql-1 repetition 1 bexhoma-sut-postgresql-1-abc (after the last round started)
+
+### Monitoring
+
+### Benchmarking phase: SUT deployment
+
+| DBMS                  |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:----------------------|-------------:|----------:|---------------:|----------------------:|
+| PostgreSQL-1-1-1024-1 |        12.50 |      2.50 |           0.00 |                  0.00 |
+| PostgreSQL-1-1-1024-2 |        30.25 |      5.00 |           0.00 |                  0.00 |
+
+### Benchmarking phase: component benchmarker
+
+| DBMS                  | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:----------------------|:-------------|----------:|---------------:|----------------------:|
+| PostgreSQL-1-1-1024-1 | n/a          |      2.50 |           0.00 |                  0.00 |
+| PostgreSQL-1-1-1024-2 | 30.25        |      5.00 |           0.00 |                  0.00 |
+
+### Missing Monitoring Metrics
+* Disk Reads for connection PostgreSQL-1-1-1024-1 (bexhoma-metrics-PostgreSQL-1-1-1024-1-benchmarking.log)
+
+### Application Metrics
+
+#### Loading phase: SUT deployment
+
+| DBMS                  |   Connections |
+|:----------------------|--------------:|
+| PostgreSQL-1-1-1024-1 |          2.50 |
+| PostgreSQL-1-1-1024-2 |          5.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS                  |   Commits |   Connections |
+|:----------------------|----------:|--------------:|
+| PostgreSQL-1-1-1024-1 |      7.00 |          2.50 |
+| PostgreSQL-1-1-1024-2 |     14.00 |          5.00 |
+
+#### Benchmarking phase: component benchmarker
+
+| DBMS                  |   Commits |   Connections |
+|:----------------------|----------:|--------------:|
+| PostgreSQL-1-1-1024-1 |      7.00 |          2.50 |
+| PostgreSQL-1-1-1024-2 |     14.00 |          5.00 |
+
+<<tests>>
+None: Loading measured in this experiment (storage reused, loading times inherited: PostgreSQL-1)
+False: Data parameters as requested (volume differs: PostgreSQL-1 indexing: requested Index, volume Checks)
+None: Init scripts without errors (unknown, volume loaded before error counts: PostgreSQL-1)
+False: Loading completed without failures (failed: PostgreSQL-1: SUT restarted 1 time during loading)
+False: No SUT container restarts
+None: SUT data survived container restarts (no describe log)
+False: SUT pods replaced during a repetition: PostgreSQL-1 repetition 1 sut, PostgreSQL-1 repetition 1 sut 0, postgresql-1 repetition 1 bexhoma-sut-postgresql-1-abc (after the last round started)
+warning: Host information incomplete (PostgreSQL-1: disk (probe failed))
+True: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+True: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
+True: Monitoring returned data
+None: All expected metrics present (no expected-metrics list (older result))
+False: Monitoring metrics missing
