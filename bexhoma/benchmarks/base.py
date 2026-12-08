@@ -1,8 +1,9 @@
 """
 Abstract Benchmark base class for bexhoma.
 
-Provides :class:`Benchmark` (abstract) and the :class:`Section` tree its
-summary is built from.
+Provides :class:`Benchmark` (abstract), which builds the :class:`Summary`
+of an experiment from :class:`Section` trees (:mod:`bexhoma.export.sections`,
+re-exported here).
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2020 Patrick K. Erdelt
@@ -10,113 +11,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 
 import pandas as pd
 
-__all__ = ["APPLICATION_METRICS_KEY", "Benchmark", "MONITORING_KEY_PREFIX", "Section", "render_stdout", "text_section"]
+from bexhoma.export.sections import (APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section,
+                                     render_stdout, text_section)
+from bexhoma.export.summary import Summary
 
-#: :attr:`Section.key` of the CPU/RAM table of a monitoring component is this prefix plus the component.
-MONITORING_KEY_PREFIX = "monitoring:"
-#: :attr:`Section.key` of the ``Application Metrics`` section.
-APPLICATION_METRICS_KEY = "application-metrics"
-
-
-@dataclass
-class Section:
-    """
-    A titled block of summary content, shared by the stdout renderer
-    (:func:`render_stdout`) and the Markdown report writer
-    (:mod:`bexhoma.report_writer`).
-
-    Hooks that used to ``print()`` their content directly now build and
-    return a tree of :class:`Section` objects instead, so the two renderers
-    can format the same underlying data independently (see
-    ``bexhoma/experiments/README.md`` §9 for the full rationale).
-
-    :param heading: Section title, without the leading ``#`` characters.
-    :param level: Markdown heading depth (``3`` = ``###``, ``4`` = ``####``).
-    :param blank_after_heading: Whether an extra blank line follows the
-        heading before its content, matching the exact spacing of the
-        ``print()`` call this section replaces.
-    :param dataframe: Tabular content, rendered via ``.to_markdown()`` when set.
-    :param index: Forwarded to ``.to_markdown(index=...)``.
-    :param floatfmt: Forwarded to ``.to_markdown(floatfmt=...)``; ``None``
-        omits the argument entirely (matches call sites that never set it).
-    :param skip_if_empty: When ``True``, an empty ``dataframe`` is not
-        rendered at all (the heading still is) — matches call sites that
-        guard their ``print(df.to_markdown(...))`` with ``if not df.empty``.
-    :param lines: Freeform bullet/text lines, rendered when there is no
-        tabular content (or in addition to it, after the table).
-    :param children: Nested subsections, rendered after this section's own
-        content.
-    :param link_connections: Hint to the Markdown report writer that
-        ``dataframe``'s index holds connection names, which should be
-        rewritten into links to ``connections.md`` before rendering. Ignored
-        by :func:`render_stdout`.
-    :param key: Stable name of the section for a consumer that needs one
-        particular section of a list, independent of its heading (e.g.
-        ``monitoring:<component>`` for the CPU/RAM table of a monitoring
-        component, which the report reuses). Ignored by :func:`render_stdout`.
-    """
-    heading: str
-    level: int = 3
-    blank_after_heading: bool = True
-    dataframe: pd.DataFrame | None = None
-    index: bool = True
-    floatfmt: str | None = ".2f"
-    skip_if_empty: bool = False
-    lines: list[str] | None = None
-    children: list["Section"] = field(default_factory=list)
-    link_connections: bool = False
-    key: str | None = None
-
-
-def text_section(heading: str, lines: list[str], level: int = 3) -> Section:
-    """
-    A section of text lines right below its heading, as the summary prints
-    a heading followed by bullet points.
-
-    :param heading: Section title, without the leading ``#`` characters.
-    :param lines: Lines printed after the heading, one ``print()`` each.
-    :param level: Markdown heading depth.
-    :return: The section.
-    :rtype: Section
-    """
-    return Section(heading=heading, level=level, blank_after_heading=False, lines=lines)
-
-
-def _render_section_stdout(section: Section) -> None:
-    """
-    Print one :class:`Section` and its children, reproducing the exact
-    ``print()`` sequence the pre-refactor hooks used to emit inline.
-
-    :param section: Section to print.
-    """
-    heading_line = "\n" + "#" * section.level + " " + section.heading
-    if section.blank_after_heading:
-        heading_line += "\n"
-    print(heading_line)
-    if section.dataframe is not None and not (section.skip_if_empty and section.dataframe.empty):
-        kwargs = {"index": section.index}
-        if section.floatfmt is not None:
-            kwargs["floatfmt"] = section.floatfmt
-        print(section.dataframe.to_markdown(**kwargs))
-    if section.lines:
-        for line in section.lines:
-            print(line)
-    for child in section.children:
-        _render_section_stdout(child)
-
-
-def render_stdout(document: list[Section]) -> None:
-    """
-    Print a list of top-level :class:`Section` objects to stdout.
-
-    :param document: Top-level sections in display order.
-    """
-    for section in document:
-        _render_section_stdout(section)
+__all__ = ["APPLICATION_METRICS_KEY", "Benchmark", "MONITORING_KEY_PREFIX", "Section", "Summary", "render_stdout",
+           "text_section"]
 
 
 def _format_workflow_lines(workflow: dict) -> list[str]:
@@ -471,69 +374,113 @@ class Benchmark(ABC):
         """
         return None
 
-    def show_summary(self, experiment, write_report: bool = False) -> None:
+    def build_summary(self, experiment) -> Summary:
         """
-        Print a Markdown-formatted summary of the experiment, and optionally
-        write it to a tiered Markdown report in the result folder.
+        Build the summary of the experiment, as this experiment's primary benchmark.
 
-        Template method: every part is built as a :class:`Section` tree and
-        printed via :func:`render_stdout`, so that the same trees can also be
-        handed to :func:`bexhoma.report_writer.write_markdown_report`
-        unchanged. The shared header and monitoring sections come from
+        Template method: every part is a :class:`Section` tree. The shared
+        header and monitoring sections come from
         ``experiment.build_summary_header()``/``experiment.build_summary_monitoring()``;
         workflow, loading, benchmarking and extra sections from this benchmark
         (loading via :meth:`_show_loading_sections`, extra sections via
-        :meth:`_show_extra_sections`). Test assertions are delegated to
-        :meth:`evaluator.record_tests`.
+        :meth:`_show_extra_sections`). The other benchmarks of the experiment
+        add their sections (:meth:`show_summary_section`) before this
+        benchmark's extra sections.
+
+        Starts the list of tests with the failures of the run; the header and
+        the monitoring record their tests while they are built. Reads only the
+        result folder; prints nothing.
 
         :param experiment: The owning experiment object.
-        :param write_report: When ``True``, also write a tiered Markdown report
-            (``report/index.md`` + detail files) to the result folder.
+        :return: The summary; its tests are recorded by :meth:`record_summary_tests`.
+        :rtype: Summary
         """
         # failures of the run, also those stored in the result folder (stand-ins: memory only)
         runtime = getattr(getattr(experiment, 'results', None), 'runtime_test_results', None)
         experiment._test_results = runtime() if runtime else list(experiment._runtime_test_results)
         self._prepare_evaluator(experiment)
-        header_sections, connections_sorted, monitoring_applications = experiment.build_summary_header()
-        render_stdout(header_sections)
-        workflow_section: Section | None = None
-        workflow_actual: dict = {}
-        workflow_planned: dict = {}
-        df_connections = pd.DataFrame()
+        summary = Summary(benchmark=self)
+        summary.header, summary.connections_sorted, monitoring_applications = experiment.build_summary_header()
         if experiment.benchmarking_is_active():
-            df_connections = self.evaluator.get_connections_of_experiment()
-            workflow_actual = self.evaluator.reconstruct_workflow(df_connections)
-            workflow_planned = experiment.workload.get('workflow_planned', {})
-            workflow_section = build_workflow_section(workflow_actual, workflow_planned)
+            summary.df_connections = self.evaluator.get_connections_of_experiment()
+            summary.workflow_actual = self.evaluator.reconstruct_workflow(summary.df_connections)
+            summary.workflow_planned = experiment.workload.get('workflow_planned', {})
+            summary.workflow = build_workflow_section(summary.workflow_actual, summary.workflow_planned)
         is_multitenant = experiment.num_tenants > 0
-        loading_section, df_loading = self._show_loading_sections(experiment, is_multitenant)
-        df_aggregated_reduced = pd.DataFrame()
-        benchmarking_section: Section | None = None
-        key_metrics_section: Section | None = None
+        summary.loading, summary.df_loading = self._show_loading_sections(experiment, is_multitenant)
         if experiment.benchmarking_is_active():
-            benchmarking_section, df_aggregated_reduced = self._build_benchmarking_section(df_connections, is_multitenant)
-            key_metrics_section = self._build_key_metrics_section(df_aggregated_reduced)
-        extra_sections, extra_context, explain_section = self._show_extra_sections(experiment, df_aggregated_reduced)
-        document: list[Section] = [
-            section for section in (workflow_section, loading_section, benchmarking_section)
-            if section is not None
-        ] + extra_sections
-        render_stdout(document)
-        monitoring_sections = experiment.build_summary_monitoring()
-        application_metrics_section = build_application_metrics_section(monitoring_applications)
-        if application_metrics_section is not None:
-            monitoring_sections = monitoring_sections + [application_metrics_section]
-        render_stdout(monitoring_sections)
+            summary.benchmarking, summary.df_aggregated_reduced = self._build_benchmarking_section(
+                summary.df_connections, is_multitenant)
+            summary.key_metrics = self._build_key_metrics_section(summary.df_aggregated_reduced)
+            summary.extra = self._secondary_sections(experiment)
+        extra_sections, summary.extra_context, summary.explain = self._show_extra_sections(
+            experiment, summary.df_aggregated_reduced)
+        summary.extra += extra_sections
+        summary.monitoring = experiment.build_summary_monitoring()
+        summary.application_metrics = build_application_metrics_section(monitoring_applications)
+        return summary
+
+    def _secondary_sections(self, experiment) -> list[Section]:
+        """
+        The sections of the other benchmarks of the experiment, in registration order.
+
+        :param experiment: The owning experiment object.
+        :return: One section per other benchmark that has one.
+        :rtype: list[Section]
+        """
+        sections = []
+        for benchmark in getattr(experiment, 'benchmarks', []):
+            if benchmark is self or benchmark.benchmark_index == self.benchmark_index:
+                continue
+            section = benchmark.show_summary_section(experiment)
+            if section is not None:
+                sections.append(section)
+        return sections
+
+    def record_summary_tests(self, experiment, summary: Summary) -> None:
+        """
+        Record the tests of the benchmark from the summary, and keep all tests in it.
+
+        Delegates to :meth:`evaluator.record_tests`, then checks that the
+        results of all benchmarker pods are there, that no benchmarker pod
+        failed (adds a section to ``summary.checks`` when one did) and that the
+        reset scripts ran without errors. Must run before the result folder is
+        cleaned up.
+
+        :param experiment: The owning experiment object.
+        :param summary: The summary built by :meth:`build_summary`.
+        """
         self.evaluator.record_tests(
-            experiment, df_loading, df_aggregated_reduced,
-            workflow_actual, workflow_planned, **extra_context
+            experiment, summary.df_loading, summary.df_aggregated_reduced,
+            summary.workflow_actual, summary.workflow_planned, **summary.extra_context
         )
         if experiment.benchmarking_is_active():
             if hasattr(self.evaluator, 'record_results_complete_test'):
-                self.evaluator.record_results_complete_test(experiment, df_connections)
-            if hasattr(experiment, '_benchmarker_pod_sections') and connections_sorted:
-                render_stdout(experiment._benchmarker_pod_sections(connections_sorted))
-        self._record_reset_test(experiment, df_connections)
+                self.evaluator.record_results_complete_test(experiment, summary.df_connections)
+            if hasattr(experiment, '_benchmarker_pod_sections') and summary.connections_sorted:
+                summary.checks += experiment._benchmarker_pod_sections(summary.connections_sorted)
+        self._record_reset_test(experiment, summary.df_connections)
+        summary.tests = list(experiment._test_results)
+
+    def show_summary(self, experiment, write_report: bool = False) -> None:
+        """
+        Print a Markdown-formatted summary of the experiment, and optionally
+        write it to a tiered Markdown report in the result folder.
+
+        Builds the summary (:meth:`build_summary`), records its tests
+        (:meth:`record_summary_tests`), prints its sections via
+        :func:`render_stdout`, and with ``write_report`` cleans up the result
+        folder and hands the same sections to
+        :func:`bexhoma.report_writer.write_markdown_report`. Ends with the
+        ``### Tests`` list.
+
+        :param experiment: The owning experiment object.
+        :param write_report: When ``True``, also write a tiered Markdown report
+            (``report/index.md`` + detail files) to the result folder.
+        """
+        summary = self.build_summary(experiment)
+        self.record_summary_tests(experiment, summary)
+        render_stdout(summary.text)
         if write_report:
             print("{:30s}: cleaning up per-connection artefacts".format("Experiment"))
             component_types = ['loading', 'benchmarking', 'loader', 'benchmarker'] + list(experiment.workload['monitoring_components'])
@@ -545,16 +492,16 @@ class Benchmark(ABC):
             write_markdown_report(
                 experiment=experiment,
                 benchmark=self,
-                workflow_section=workflow_section,
-                loading_section=loading_section,
-                benchmarking_section=benchmarking_section,
-                extra_sections=extra_sections,
-                explain_section=explain_section,
-                key_metrics_section=key_metrics_section,
-                connections_sorted=connections_sorted,
-                monitoring_sections=monitoring_sections,
-                extra_context=extra_context,
-                df_connections=df_connections,
+                workflow_section=summary.workflow,
+                loading_section=summary.loading,
+                benchmarking_section=summary.benchmarking,
+                extra_sections=summary.extra,
+                explain_section=summary.explain,
+                key_metrics_section=summary.key_metrics,
+                connections_sorted=summary.connections_sorted,
+                monitoring_sections=summary.monitoring_all,
+                extra_context=summary.extra_context,
+                df_connections=summary.df_connections,
             )
         experiment._print_test_summary()
 
@@ -563,11 +510,11 @@ class Benchmark(ABC):
         Build this benchmark's own benchmarking results as a section inside a
         multi-benchmark summary.
 
-        Called for every registered benchmark after the primary benchmark's
-        :meth:`show_summary` has already printed the shared experiment header,
-        workflow, loading section, monitoring, and test summary — none of that
-        is repeated here. Mirrors the ``### Benchmarking`` part of
-        :meth:`show_summary` (Per Connection, Per Phase, Reset), scoped to this
+        Called for every benchmark of the experiment but the primary one, by
+        the primary benchmark's :meth:`build_summary`, which builds the shared
+        experiment header, workflow, loading section, monitoring, and tests —
+        none of that is repeated here. Mirrors the ``### Benchmarking`` part of
+        :meth:`build_summary` (Per Connection, Per Phase, Reset), scoped to this
         benchmark's own results via ``self.evaluator`` (constructed with this
         benchmark's own ``benchmark_run`` in :meth:`create_evaluator`, so the
         underlying log-to-df pipeline already filters to only this benchmark's

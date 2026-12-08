@@ -361,7 +361,10 @@ class DBMSBenchmarkerBenchmark(Benchmark):
 
     def _show_extra_sections(self, experiment, df_aggregated_reduced: pd.DataFrame) -> tuple[list[Section], dict, Section | None]:
         """
-        Build secondary-benchmark sections, query latency, SQL errors, and warnings.
+        Build query latency, SQL errors, and warnings.
+
+        The sections of the other benchmarks of the experiment come before
+        these (:meth:`~bexhoma.benchmarks.base.Benchmark.build_summary`).
 
         :param experiment: The owning experiment object.
         :param df_aggregated_reduced: The per-phase execution DataFrame.
@@ -376,13 +379,6 @@ class DBMSBenchmarkerBenchmark(Benchmark):
         if not experiment.benchmarking_is_active():
             return [], {"num_errors": 0, "num_warnings": 0, "num_active_queries": 0, "num_queries_with_explain": 0}, None
         sections: list[Section] = []
-        for bm in experiment.benchmarks:
-            if bm.benchmark_index == self.benchmark_index:
-                continue
-            section = bm.show_summary_section(experiment)
-            if section is not None:
-                sections.append(section)
-
         latency_section = Section(heading="Latency of Timer Execution [ms]", level=3, blank_after_heading=False,
                                   skip_if_empty=True)
         df_latencies = self.evaluator.get_query_latencies(query_titles=True)

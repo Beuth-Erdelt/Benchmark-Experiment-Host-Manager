@@ -14,7 +14,7 @@ runs it re-runs ``bexhoma summary -e <code> -rp`` on a copy of the result folder
 Everything but the tables is taken from stdout and from files, nothing from bexhoma's
 classes, so the tool keeps working while the classes are moved and renamed. The tables
 are taken where the sections are rendered (``_render_section_stdout`` of
-:mod:`bexhoma.benchmarks.base`, and the sections handed to the report writer); if that
+:mod:`bexhoma.export.sections`, before #1041 :mod:`bexhoma.benchmarks.base`, and the sections handed to the report writer); if that
 function is ever moved, the tool says so instead of silently recording no tables.
 
 A run is summarized twice:
@@ -211,8 +211,12 @@ clusters.Kubernetes.__init__ = init
 
 # the table of every summary section, as data: dumped where a section is rendered
 import os, re
-from bexhoma.benchmarks import base as benchmark_base
 from bexhoma import report_writer
+# where the sections are rendered: bexhoma.export.sections since #1041, before in benchmarks.base
+try:
+    from bexhoma.export import sections as benchmark_base
+except ImportError:
+    from bexhoma.benchmarks import base as benchmark_base
 tables_folder = os.environ['BEXHOMA_BASELINE_TABLES']
 os.makedirs(tables_folder, exist_ok=True)
 counter = [0]

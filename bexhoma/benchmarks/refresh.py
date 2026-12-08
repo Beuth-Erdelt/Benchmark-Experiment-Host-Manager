@@ -78,14 +78,14 @@ class RefreshStreamBenchmark(Benchmark):
 
     def show_summary(self, experiment, write_report: bool = False) -> None:
         """
-        Print the refresh-stream section when called from :meth:`mixed.show_summary`.
+        Print the refresh-stream section when it is the primary benchmark.
 
         Delegates to :meth:`show_summary_section` so the same output is
-        produced whether the call comes from ``mixed`` or from
-        ``dbmsbenchmarker.show_summary``. Not part of the normal
-        dispatch (the primary benchmark's :meth:`~bexhoma.benchmarks.base.Benchmark.show_summary`
-        already calls :meth:`show_summary_section` via the secondary-benchmark
-        loop in ``_show_extra_sections()``) — kept for the case where this
+        produced whether this is the primary benchmark or one of the others
+        in another benchmark's summary. Not part of the normal
+        dispatch (the primary benchmark's :meth:`~bexhoma.benchmarks.base.Benchmark.build_summary`
+        already calls :meth:`show_summary_section` for every other
+        benchmark) — kept for the case where this
         benchmark is registered as the sole/primary one in a plain ``mixed``
         experiment.
 

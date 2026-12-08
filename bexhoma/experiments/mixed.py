@@ -142,13 +142,15 @@ class MixedExperiment(ExperimentBase):
 
     def show_summary(self, write_report: bool = False) -> None:
         """
-        Print a Markdown-formatted summary for every registered benchmark.
+        Print one Markdown-formatted summary of the experiment.
 
-        Delegates to :meth:`~bexhoma.benchmarks.base.Benchmark.show_summary` on
-        each benchmark in registration order.
+        Delegates to :meth:`~bexhoma.benchmarks.base.Benchmark.show_summary` of
+        the primary benchmark (``benchmark_index == 1``); the other benchmarks
+        add their sections to it
+        (:meth:`~bexhoma.benchmarks.base.Benchmark.show_summary_section`).
 
         :param write_report: When ``True``, also write a tiered Markdown report
             (``report/index.md`` + detail files) to the result folder.
         """
-        for benchmark in self.benchmarks:
-            benchmark.show_summary(self, write_report=write_report)
+        primary = next(bm for bm in self.benchmarks if bm.benchmark_index == 1)
+        primary.show_summary(self, write_report=write_report)

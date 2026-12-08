@@ -539,74 +539,68 @@ Per-experiment-type dispatch:
 
 | Experiment | `show_summary()` override | Behavior |
 |---|---|---|
-| `mixed` (generic) | `experiments/mixed.py` | loops `benchmark.show_summary(self)` for **every** registered benchmark — only exercised when the experiment class is exactly `mixed` (no subclass overrides it) |
-| `tpch`/`tpcds` (→ `dbmsbenchmarker`) | `benchmarks/dbmsbenchmarker/experiment.py` | finds the benchmark with `benchmark_index == 1` and calls **only its** `show_summary(self)` |
+| `mixed` (generic, and every subclass) | `experiments/mixed.py` | finds the benchmark with `benchmark_index == 1` and calls **only its** `show_summary(self)`; the other benchmarks add their sections to it (`show_summary_section()`) |
 | `tpch` specifically | `benchmarks/tpch/experiment.py` | if no `RefreshStreamBenchmark` is in `self.benchmarks` (post-hoc `bexhoma summary` — `enable_refresh_stream()` was not called during the live run), creates one on the fly with a fresh evaluator and **temporarily appends it**, calls `super().show_summary()`, then removes the temporary entry so `self.benchmarks` is restored |
-| `ycsb`/`tpcc`/`benchbase` | none — inherit `mixed.show_summary()` | since each of these registers exactly one benchmark, the `mixed` loop calls the template method once |
 
 For all named experiment types, the actual summary content is produced by a single
-shared **template method**, `Benchmark.show_summary(experiment)` in
-`benchmarks/base.py`, not by per-experiment-type code. `dbmsbenchmarker.show_summary()`
-and `tpch.show_summary()` exist only to pick which benchmark's `show_summary()` is the
-"primary" call (so the shared header/workflow/monitoring/tests are printed exactly
-once per experiment, not once per benchmark).
+shared **template method**, `Benchmark.build_summary(experiment)` in
+`benchmarks/base.py`, not by per-experiment-type code. There is one summary per
+experiment (#1041): the shared header/workflow/monitoring/tests are printed exactly
+once, not once per benchmark.
 
 ### 9b. The template method — `Benchmark.show_summary()` (`benchmarks/base.py`)
 
-Since 2026-07-23, the three hooks below **return** a `Section` tree (see §9c1)
-instead of printing directly, so the exact same tree can be rendered twice —
-once to stdout (`render_stdout()`, byte-identical to the pre-refactor output)
-and, when `write_report=True`, once into the tiered Markdown report (see §9h
-and `docs/AgentReport.md`):
+The summary runs in steps: **build** a `Summary` (`bexhoma/export/summary.py`) of
+`Section` trees (see §9c1), **test** from it, then **output** it — to stdout
+(`render_stdout()`) and, when `write_report=True`, into the tiered Markdown report
+(see §9h and `docs/AgentReport.md`). Building prints nothing; a diagnostic line an
+evaluator prints while its tests are recorded comes before `## Show Summary`.
 
 ```python
-def show_summary(self, experiment, write_report: bool = False):
-    experiment._test_results = []
+def build_summary(self, experiment) -> Summary:
+    experiment._test_results = runtime test results of the run
     self._prepare_evaluator(experiment)                                  # hook
-    header_sections, connections_sorted, monitoring_applications = experiment.build_summary_header()
-    render_stdout(header_sections)
-    workflow_section = None
+    summary = Summary(benchmark=self)
+    summary.header, summary.connections_sorted, monitoring_applications = experiment.build_summary_header()
     if experiment.benchmarking_is_active():
-        # ### Workflow
-        df_connections = self.evaluator.get_connections_of_experiment()
-        workflow_actual = self.evaluator.reconstruct_workflow(df_connections)
-        workflow_planned = experiment.workload['workflow_planned']
-        workflow_section = build_workflow_section(workflow_actual, workflow_planned)
-    loading_section, df_loading = self._show_loading_sections(experiment, is_multitenant)  # hook
-    execution_section = None
+        summary.df_connections = self.evaluator.get_connections_of_experiment()
+        summary.workflow = build_workflow_section(...)                   # ### Workflow
+    summary.loading, summary.df_loading = self._show_loading_sections(experiment, is_multitenant)  # hook
     if experiment.benchmarking_is_active():
-        # ### Execution → Per Connection, Per Phase, Reset
-        execution_section, df_aggregated_reduced = self._build_execution_section(df_connections, is_multitenant)
-    extra_sections, extra_context = self._show_extra_sections(experiment, df_aggregated_reduced)  # hook
-    document = [s for s in (workflow_section, loading_section, execution_section) if s is not None] + extra_sections
-    render_stdout(document)
-    monitoring_sections = experiment.build_summary_monitoring() + [build_application_metrics_section(monitoring_applications)]
-    render_stdout(monitoring_sections)
-    self.evaluator.record_tests(
-        experiment, df_loading, df_aggregated_reduced,
-        workflow_actual, workflow_planned, **extra_context
-    )
+        summary.benchmarking, summary.df_aggregated_reduced = self._build_benchmarking_section(...)
+        summary.key_metrics = self._build_key_metrics_section(...)      # hook, report only
+        summary.extra = self._secondary_sections(experiment)            # other benchmarks
+    extra, summary.extra_context, summary.explain = self._show_extra_sections(...)  # hook
+    summary.extra += extra
+    summary.monitoring = experiment.build_summary_monitoring()
+    summary.application_metrics = build_application_metrics_section(monitoring_applications)
+    return summary
+
+def show_summary(self, experiment, write_report: bool = False):
+    summary = self.build_summary(experiment)
+    self.record_summary_tests(experiment, summary)
+    render_stdout(summary.text)
     if write_report:
-        report_writer.write_markdown_report(experiment, self, workflow_section, loading_section,
-                                             execution_section, extra_sections, connections_sorted,
-                                             monitoring_sections, extra_context, df_connections)
+        clean up the result folder
+        report_writer.write_markdown_report(experiment, self, ... sections of summary ...)
     experiment._print_test_summary()
 ```
 
 | Step | Output |
 |---|---|
-| `experiment._test_results = []` | resets test assertions |
+| `experiment._test_results = ...` | starts the tests with the failures of the run |
 | `self._prepare_evaluator(experiment)` | hook |
-| `experiment.build_summary_header()` | `## Show Summary`, workload metadata, connection list, loading checks, SUT restarts, replaced pods — returns `Section`s, rendered right away |
+| `experiment.build_summary_header()` | `## Show Summary`, workload metadata, connection list, loading checks, SUT restarts, replaced pods; records their tests |
 | `build_workflow_section(...)` | not a hook (never overridable) — builds the `Workflow` section (Actual vs. Planned) |
 | `self._show_loading_sections(...)` | hook — returns the `Loading` section (or `None`) |
-| `self._build_execution_section(...)` | not a hook — builds the `Execution` section (Per Connection, Per Phase, Reset) |
-| `self._show_extra_sections(...)` | hook — returns extra sections (secondary-benchmark sections, latency, errors, warnings, ...) |
-| `render_stdout(document)` | prints the whole `Workflow`/`Loading`/`Execution`/extra-sections tree, reproducing the pre-refactor `print()` sequence exactly |
-| `experiment.build_summary_monitoring()` | SUT CPU/RAM monitoring tables (key `monitoring:<component>`), missing metrics; records skip/pass/fail tests — returns `Section`s |
+| `self._build_benchmarking_section(...)` | not a hook — builds the `Benchmarking` section (Per Connection, Per Phase, Reset) |
+| `self._secondary_sections(...)` | `show_summary_section()` of every other benchmark of the experiment |
+| `self._show_extra_sections(...)` | hook — returns extra sections (latency, errors, warnings, ...) |
+| `experiment.build_summary_monitoring()` | SUT CPU/RAM monitoring tables (key `monitoring:<component>`), missing metrics; records skip/pass/fail tests |
 | `build_application_metrics_section(...)` | `### Application Metrics` from `build_summary_header()`'s `monitoring_applications` (key `application-metrics`); the report reuses these monitoring sections instead of building its own |
-| `self.evaluator.record_tests(...)` | records metric-column/workflow pass/fail tests (see §9c2) |
-| `report_writer.write_markdown_report(...)` | only when `write_report=True` — writes `report/*.md` (§9h) |
+| `self.record_summary_tests(...)` | `evaluator.record_tests(...)` (metric-column/workflow tests, see §9c2), results of all benchmarker pods, failed benchmarker pods (a section in `summary.checks`), reset scripts; keeps all tests in `summary.tests` |
+| `render_stdout(summary.text)` | header, results, monitoring, checks |
+| `report_writer.write_markdown_report(...)` | only when `write_report=True` — writes `report/*.md` (§9h), after the folder is cleaned up |
 | `experiment._print_test_summary()` | `### Tests` pass/fail table; adds to `_tests_printed` / `_tests_failed`, which are never reset |
 
 After all summaries, `ExperimentBase.process()` calls `tests_outcome()`: it prints
@@ -618,9 +612,10 @@ failed test exits 1.
 
 #### 9c1. The `Section` data model
 
-`bexhoma.benchmarks.base.Section` is a small dataclass (`heading`, `level`,
-`blank_after_heading`, `dataframe`, `index`, `floatfmt`, `skip_if_empty`,
-`lines`, `children`, `link_connections`) representing one titled block of
+`bexhoma.export.sections.Section` (re-exported by `bexhoma.benchmarks.base`) is a
+small dataclass (`heading`, `level`, `blank_after_heading`, `dataframe`, `index`,
+`floatfmt`, `skip_if_empty`, `lines`, `children`, `link_connections`, `key`)
+representing one titled block of
 summary content — tabular (`dataframe`), freeform (`lines`), or both, with
 nested `children`. `render_stdout()` and
 `bexhoma.report_writer._render_sections()` both walk the same tree, formatting
@@ -648,21 +643,24 @@ context computed in `_show_extra_sections()` (e.g. SQL error/warning counts) int
 Unlike the three hooks above, `record_tests()` was never print-based — no change
 was needed for the `Section` refactor.
 
-### 9d. Secondary-benchmark sections (`_show_extra_sections` → generic loop)
+### 9d. Secondary-benchmark sections (`Benchmark._secondary_sections`)
 
-`DBMSBenchmarkerBenchmark._show_extra_sections()` (`benchmarks/base.py`) iterates over
-every registered benchmark and calls `show_summary_section(experiment)` for each one
-that is NOT the currently-running (primary) benchmark, collecting the returned
-sections (skipping `None`):
+`Benchmark.build_summary()` (`benchmarks/base.py`) calls `show_summary_section(experiment)`
+for every registered benchmark that is NOT the primary benchmark, when benchmarking is
+active, and puts the returned sections (skipping `None`) first in `summary.extra`,
+before the primary benchmark's own extra sections:
 
 ```python
-for bm in experiment.benchmarks:
-    if bm.benchmark_index == self.benchmark_index:
+for benchmark in experiment.benchmarks:
+    if benchmark is self or benchmark.benchmark_index == self.benchmark_index:
         continue
-    section = bm.show_summary_section(experiment)
+    section = benchmark.show_summary_section(experiment)
     if section is not None:
         sections.append(section)
 ```
+
+Only the primary benchmark records tests; the tests of the other benchmarks are not
+recorded (yet).
 
 `show_summary_section(experiment) -> Section | None` is defined on `Benchmark` (default
 in `benchmarks/base.py`: builds this benchmark's own `#### Per Connection`/`#### Per

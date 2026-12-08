@@ -1144,7 +1144,7 @@ def write_markdown_report(
     :param benchmarking_section: The ``Benchmarking`` section, or ``None`` when
         benchmarking was not active.
     :param extra_sections: Secondary-benchmark and Latency/Errors/Warnings
-        sections from ``_show_extra_sections()``.
+        sections (``Summary.extra``).
     :param explain_section: The full per-query/per-connection ``EXPLAIN`` dump
         from ``_show_extra_sections()``, or ``None`` when nothing was captured
         (``-se``/``--store-explain`` not used). Report-only, like

@@ -164,7 +164,7 @@ class TpchExperiment(DbmsBenchmarkerExperiment):
         When :meth:`enable_refresh_stream` was called during the live run,
         :class:`~bexhoma.benchmarks.RefreshStreamBenchmark` is already in
         ``self.benchmarks`` and the generic loop inside
-        :meth:`dbmsbenchmarker.show_summary` places the section right after
+        :meth:`~bexhoma.benchmarks.base.Benchmark.build_summary` places the section right after
         ``### Execution → Per Phase``.
 
         When called post-hoc via ``bexhoma summary`` (no
