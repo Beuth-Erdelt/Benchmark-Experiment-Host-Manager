@@ -1,0 +1,17 @@
+print: conn                          : wrote benchmarking_timespans to <folder>/conn.config
+print: conn                          : showing benchmarker times
+print: conn                          : benchmarker timespan job from 90 to 1796126400
+print: conn                          : benchmarker timespan pods from 100 to 230
+print: conn                          : benchmarker timespan (start to end single container [s]) = 130
+print: conn                          : benchmarker times (start/end per pod and container) = [(100, 200), (110, 230)]
+print: conn                          : found and updated times {'benchmarker': [(100, 200), (110, 230)]}
+print: conn                          : needs monitoring (common metrics) for deployment sut
+print: conn                          : collecting execution metrics of SUT at connection conn
+queue fetch [('component', 'sut'), ('component_type', 'benchmarking'), ('connection', 'conn'), ('connection_file', 'conn.config'), ('container', 'dbms'), ('experiment', '42'), ('metrics_type', 'metrics'), ('pod_dashboard', 'dashboard-pod'), ('time_end', 230), ('time_start', 100), ('title', 'Benchmarking phase: SUT deployment')]
+evaluator.end_benchmarking bexhoma-benchmarker-postgresql-1-42-1-2
+pending uploads: ['conn.config', 'connections.config']
+benchmarking_timespans: {'benchmarker': [(100, 200), (110, 230)]}
+--- file conn.config
+[{'name': 'conn', 'hostsystem': {'benchmarking_timespans': {'benchmarker': [(100, 200), (110, 230)]}}}]
+--- file connections.config
+[{'name': 'other', 'hostsystem': {}}, {'name': 'conn', 'hostsystem': {'benchmarking_timespans': {'benchmarker': [(100, 200), (110, 230)]}}}]

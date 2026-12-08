@@ -1,0 +1,50 @@
+{
+ "calls": [
+  [
+   "api.get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "label_pod",
+   [
+    "bexhoma-sut-pod",
+    {
+     "loaded": true
+    }
+   ],
+   {}
+  ],
+  [
+   "label_pvc",
+   [
+    "bexhoma-storage-postgresql-tpch-1",
+    {
+     "loaded": true,
+     "shape_sf": "1"
+    }
+   ],
+   {}
+  ]
+ ],
+ "config": {
+  "loading_active": false,
+  "loading_failed": [],
+  "loading_failed_fatal": "",
+  "loading_finished": true,
+  "loading_started": true,
+  "monitor_loading": true,
+  "time_loading": 6.0,
+  "time_loading_end": 0,
+  "time_loading_start": 0,
+  "times_scripts": {
+   "loading": 6.0
+  }
+ },
+ "stdout": []
+}

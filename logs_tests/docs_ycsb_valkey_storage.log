@@ -1,0 +1,392 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1796589497
+Experiment                    : starts at 2026-12-06 21:38:19.004780 (1850933.9905251)
+Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
+Workload is 'A'.
+Number of rows to insert is 1000000.
+Ordering of inserts is hashed.
+Number of operations is 10000000.
+Batch size is ''.
+Target is based on multiples of '16384'.
+Factors for loading are [12].
+Factors for benchmarking are [4].
+Status is logged every 10s.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.5.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Experiment is limited to DBMS ['Valkey'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+Loading is tested with [64] threads, split into [8] pods.
+Benchmarking is tested with [128] threads, split into [1] pods.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run 2 times.
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
+Cluster monitoring            : is running
+Valkey-1                      : will start now
+Valkey-1                      : deployments ['sut']
+Valkey-1                      : stateful sets []
+Valkey-1                      : pvcs ['sut']
+Valkey-1                      : found labels on pvc = []
+Valkey-1                      : name of SUT pods = bexhoma-sut-valkey-1-1796589497
+Valkey-1                      : name of SUT service = bexhoma-sut-valkey-1-1796589497
+Valkey-1                      : name of SUT PVC name = bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : storage bexhoma-storage-valkey-nvme-ycsb-1 should be removed
+- waiting 10s -               : done
+Valkey-1                      : storage bexhoma-storage-valkey-nvme-ycsb-1 is gone
+Loop pass                     : took 13.8s (1 kubectl calls 1.4s, 12 API requests 1.0s)
+- waiting 30s -               : done
+Valkey-1                      : is not loaded yet
+Valkey-1                      : load durability relaxed, scripts []
+Valkey-1                      : connect to pod bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6 to load scripts
+Valkey-1                      : list of pvcs ['bexhoma-storage-valkey-nvme-ycsb-1']
+Valkey-1                      : will be labeling bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : start asynch loading scripts of type schema
+Valkey-1                      : waits for the Schema scripts (schema=True) before starting the loading jobs
+Valkey-1                      : Schema scripts done after 4s
+Valkey-1                      : is loading
+Loop pass                     : took 8.7s (5 kubectl calls 6.5s, 39 API requests 3.4s)
+- waiting 30s -               : done
+Valkey-1                      : showing loader times (ycsb-loader)
+Valkey-1                      : generator times (start/end per pod and container) []
+Valkey-1                      : loader times (start/end per pod and container) [(1796589560, 1796589570), (1796589560, 1796589570), (1796589561, 1796589571), (1796589560, 1796589570), (1796589561, 1796589570), (1796589561, 1796589570), (1796589560, 1796589570), (1796589560, 1796589570)]
+Valkey-1                      : total times (start/end per pod and container) [(1796589560, 1796589570), (1796589560, 1796589570), (1796589561, 1796589571), (1796589560, 1796589570), (1796589561, 1796589570), (1796589561, 1796589570), (1796589560, 1796589570), (1796589560, 1796589570)]
+Valkey-1                      : loader timespan (first to last [s]) = 11
+Valkey-1                      : list of pvcs ['bexhoma-storage-valkey-nvme-ycsb-1']
+Valkey-1                      : will be labeling bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : connect to pod bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6 to load scripts
+Valkey-1                      : list of pvcs ['bexhoma-storage-valkey-nvme-ycsb-1']
+Valkey-1                      : will be labeling bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : start asynch loading scripts of type index
+Valkey-1                      : is loading
+Loop pass                     : took 19.4s (13 kubectl calls 14.9s, 76 API requests 3.2s)
+- waiting 30s -               : done
+Valkey-1                      : list of pvcs ['bexhoma-storage-valkey-nvme-ycsb-1']
+Valkey-1                      : will be labeling bexhoma-storage-valkey-nvme-ycsb-1
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Valkey-1-1796589497 initialized to 1.
+Valkey-1                      : benchmarks done 0 of 2. This will be client 1
+valkey-1-1-1-1                : start benchmarking (benchmark_run=1)
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+valkey-1-1-1-1                : needs monitoring (common metrics) for deployment sut
+Valkey-1                      : get size via pod bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6 and write to pvc bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : benchmarking results in folder D:\data\benchmarks/1796589497
+Valkey-1                      : submitted benchmarker job in 18.2s (4 kubectl calls 4.6s, 32 API requests 3.4s)
+valkey-1-1-1-1                : needs monitoring (common metrics) for deployment sut
+valkey-1-1-1-1                : collecting loading metrics of SUT at connection valkey-1-1-1-1
+valkey-1-1-1-1                : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+valkey-1-1-1-1                : WARNING metric missing for loading: CPU Throttling Rate [s/s]
+valkey-1-1-1-1                : WARNING metric missing for loading: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 6s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.2s, 0 API requests 0.0s)
+Loop pass                     : took 27.9s (7 kubectl calls 10.8s, 56 API requests 5.8s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+valkey-1-1-1-1                : wrote benchmarking_timespans to D:/data/benchmarks/1796589497/valkey-1-1-1-1.config
+valkey-1-1-1-1                : showing benchmarker times
+valkey-1-1-1-1                : benchmarker timespan job from 1796589651 to 1796589819
+valkey-1-1-1-1                : benchmarker timespan pods from 1796589653 to 1796589806
+valkey-1-1-1-1                : benchmarker timespan (start to end single container [s]) = 153
+valkey-1-1-1-1                : benchmarker times (start/end per pod and container) = [(1796589653, 1796589806)]
+valkey-1-1-1-1                : found and updated times {'benchmarker': [(1796589653, 1796589806)]}
+valkey-1-1-1-1                : needs monitoring (common metrics) for deployment sut
+valkey-1-1-1-1                : collecting execution metrics of SUT at connection valkey-1-1-1-1
+Valkey-1                      : get size via pod bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6 and write to pvc bexhoma-storage-valkey-nvme-ycsb-1
+valkey-1-1-1-1                : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+valkey-1-1-1-1                : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+valkey-1-1-1-1                : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 5.0s, 0 API requests 0.0s)
+Loop pass                     : took 11.6s (6 kubectl calls 8.6s, 27 API requests 2.0s)
+Valkey-1                      : can be stopped
+Valkey-1                      : had 0 restarts at worker bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6
+Loop pass                     : took 4.0s (1 kubectl calls 1.1s, 36 API requests 1.8s)
+- waiting 30s -               : done
+Valkey-1                      : starts again
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 7 API requests 1.3s)
+Valkey-1                      : will start now
+Valkey-1                      : deployments ['sut']
+Valkey-1                      : stateful sets []
+Valkey-1                      : pvcs ['sut']
+Valkey-1                      : list of pvcs ['bexhoma-storage-valkey-nvme-ycsb-1']
+Valkey-1                      : storage bexhoma-storage-valkey-nvme-ycsb-1 exists
+Valkey-1                      : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '0', 'time_index': '9', 'time_ingested': '11', 'time_loading': '22', 'time_loading_end': '1796589610', 'time_loading_start': '1796589545', 'time_schema': '2'}
+Valkey-1                      : name of SUT pods = bexhoma-sut-valkey-1-1796589497
+Valkey-1                      : name of SUT service = bexhoma-sut-valkey-1-1796589497
+Valkey-1                      : name of SUT PVC name = bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : loading values taken from the volume: script=Schema, indexing=Checks, insert_order=hashed
+Valkey-1                      : copied label data = True
+Valkey-1                      : copied label index = True
+Valkey-1                      : copied label loaded = True
+Valkey-1                      : copied label schema = True
+Valkey-1                      : copied label time_generated = 0
+Valkey-1                      : copied label time_index = 9
+Valkey-1                      : copied label time_ingested = 11
+Valkey-1                      : copied label time_loading = 22
+Valkey-1                      : copied label time_loading_end = 1796589610
+Valkey-1                      : copied label time_loading_start = 1796589545
+Valkey-1                      : copied label time_schema = 2
+Valkey-1                      : loading is set to finished
+Loop pass                     : took 2.7s (1 kubectl calls 1.5s, 12 API requests 1.2s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-Valkey-1-1796589497 initialized to 1.
+Valkey-1                      : benchmarks done 1 of 2. This will be client 1
+valkey-1-2-1-1                : start benchmarking (benchmark_run=1)
+valkey-1-2-1-1                : needs monitoring (common metrics) for deployment sut
+Valkey-1                      : get size via pod bexhoma-sut-valkey-1-1796589497-5cc75cc5f-xlmdz and write to pvc bexhoma-storage-valkey-nvme-ycsb-1
+Valkey-1                      : benchmarking results in folder D:\data\benchmarks/1796589497
+Valkey-1                      : submitted benchmarker job in 6.7s (3 kubectl calls 4.2s, 27 API requests 2.3s)
+Loop pass                     : took 8.4s (3 kubectl calls 4.2s, 49 API requests 4.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 12.3s (0 kubectl calls 0.0s, 20 API requests 8.2s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 17 API requests 1.1s)
+- waiting 30s -               : done
+Valkey-1                      : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+valkey-1-2-1-1                : wrote benchmarking_timespans to D:/data/benchmarks/1796589497/valkey-1-2-1-1.config
+valkey-1-2-1-1                : showing benchmarker times
+valkey-1-2-1-1                : benchmarker timespan job from 1796589905 to 1796590076
+valkey-1-2-1-1                : benchmarker timespan pods from 1796589907 to 1796590061
+valkey-1-2-1-1                : benchmarker timespan (start to end single container [s]) = 154
+valkey-1-2-1-1                : benchmarker times (start/end per pod and container) = [(1796589907, 1796590061)]
+valkey-1-2-1-1                : found and updated times {'benchmarker': [(1796589907, 1796590061)]}
+valkey-1-2-1-1                : needs monitoring (common metrics) for deployment sut
+valkey-1-2-1-1                : collecting execution metrics of SUT at connection valkey-1-2-1-1
+Valkey-1                      : get size via pod bexhoma-sut-valkey-1-1796589497-5cc75cc5f-xlmdz and write to pvc bexhoma-storage-valkey-nvme-ycsb-1
+valkey-1-2-1-1                : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-valkey-1-1796589497)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+valkey-1-2-1-1                : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+valkey-1-2-1-1                : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 5.1s, 0 API requests 0.0s)
+Loop pass                     : took 12.6s (6 kubectl calls 9.6s, 25 API requests 1.9s)
+Valkey-1                      : can be stopped
+Valkey-1                      : had 0 restarts at worker bexhoma-sut-valkey-1-1796589497-5cc75cc5f-xlmdz
+Loop pass                     : took 4.3s (1 kubectl calls 1.1s, 34 API requests 1.7s)
+Experiment                    : ends at 2026-12-06 21:48:10.530713 (1851525.5036081) - 591.51s total
+Experiment                    : transforming metrics for loading
+Experiment                    : transforming metrics for loading completed
+Experiment                    : transforming metrics for benchmarking
+Experiment                    : transforming metrics for benchmarking completed
+Experiment                    : transforming metrics for loader
+Experiment                    : transforming metrics for loader completed
+Experiment                    : transforming metrics for benchmarker
+Experiment                    : transforming metrics for benchmarker completed
+Experiment                    : transforming metrics for loading
+Experiment                    : transforming metrics for loading completed
+Experiment                    : transforming metrics for benchmarking
+Experiment                    : transforming metrics for benchmarking completed
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+YCSB SF=1
+* Type: ycsb
+* Duration: 592s 
+* Code: 1796589497
+* YCSB driver runs the experiment.
+* This experiment compares run time and resource consumption of YCSB queries.
+  * Workload is 'A'.
+  * Number of rows to insert is 1000000.
+  * Ordering of inserts is hashed.
+  * Number of operations is 10000000.
+  * Batch size is ''.
+  * Target is based on multiples of '16384'.
+  * Factors for loading are [12].
+  * Factors for benchmarking are [4].
+  * Status is logged every 10s.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Experiment is limited to DBMS ['Valkey'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [64] threads, split into [8] pods.
+  * Benchmarking is tested with [128] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
+
+### Connections
+* valkey-1-1-1-1 uses docker image valkey/valkey:9.1.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:930051
+  * datadisk:1095
+  * volume_size:49G
+  * volume_used:1.1G
+  * cpu_list:0-223
+  * args:['--maxclients', '10000', '--io-threads', '64']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796589497
+* valkey-1-2-1-1 uses docker image valkey/valkey:9.1.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:930052
+  * datadisk:1095
+  * volume_size:49G
+  * volume_used:1.1G
+  * cpu_list:0-223
+  * args:['--maxclients', '10000', '--io-threads', '64']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796589497
+
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: Valkey-1-2
+
+### Data Parameters of Reused Volumes
+* Valkey-1: loading values of the volume: script=Schema, indexing=Checks, insert_order=hashed
+
+### Ingestion
+* Valkey-1: 8 of 8 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-valkey-1-1796589497-b55d566bd-cjnn6: 0
+* bexhoma-sut-valkey-1-1796589497-5cc75cc5f-xlmdz: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Valkey-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS Valkey-1 - Experiment 2 Client 1: ycsb (1 pods)
+
+#### Planned
+
+* DBMS Valkey-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS Valkey-1 - Experiment 2 Client 1: ycsb (1 pods)
+
+### Loading
+
+#### Per Connection
+
+| connection       |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
+|:-----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
+| valkey-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12905.22 |                 9686.00 |            125000.00 |                              1470.00 | 1.00 |              371.67 |
+| valkey-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13551.60 |                 9224.00 |            125000.00 |                              1388.00 | 1.00 |              390.29 |
+| valkey-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13337.60 |                 9372.00 |            125000.00 |                              1474.00 | 1.00 |              384.12 |
+| valkey-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13178.70 |                 9485.00 |            125000.00 |                              1450.00 | 1.00 |              379.55 |
+| valkey-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12856.11 |                 9723.00 |            125000.00 |                              1486.00 | 1.00 |              370.26 |
+| valkey-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13498.92 |                 9260.00 |            125000.00 |                              1528.00 | 1.00 |              388.77 |
+| valkey-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        13213.53 |                 9460.00 |            125000.00 |                              1408.00 | 1.00 |              380.55 |
+| valkey-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                        12869.35 |                 9713.00 |            125000.00 |                              1544.00 | 1.00 |              370.64 |
+
+#### Per Run
+
+| DBMS       |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
+|:-----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
+| Valkey-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 1.00 |              370.26 |                       105411.05 |                 9723.00 |           1000000.00 |                              1468.50 |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection       | phase        | job            |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:-----------------|:-------------|:---------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| valkey-1-1-1-1-1 | valkey-1-1-1 | valkey-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4998906 |                            1298.00 |              5001094 |                              1245.00 |
+| valkey-1-2-1-1-1 | valkey-1-2-1 | valkey-1-2-1-1 |                2 |        1 |               1 |       1 |       128 |    65536 |        0 |                        65466.02 |               152751.00 |            4998756 |                            1264.00 |              5001244 |                              1248.00 |
+
+#### Per Phase
+
+| DBMS         | phase        |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:-------------|:-------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| valkey-1-1-1 | valkey-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65485.31 |               152706.00 |            4998906 |                            1298.00 |              5001094 |                              1245.00 |
+| valkey-1-2-1 | valkey-1-2-1 |                2 |        1 |               1 |           1 |       128 |    65536 |        0 |                        65466.02 |               152751.00 |            4998756 |                            1264.00 |              5001244 |                              1248.00 |
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------|-------------:|----------:|---------------:|----------------------:|
+| valkey-1-1-1-1 |       125.27 |      3.21 |           1.43 |                  1.43 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS           |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:---------------|-------------:|----------:|---------------:|----------------------:|
+| valkey-1-1-1-1 |       432.51 |      2.90 |           1.44 |                  1.44 |
+| valkey-1-2-1-1 |       347.77 |      4.36 |           1.43 |                  1.43 |
+
+### Missing Monitoring Metrics
+* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection valkey-1-1-1-1 (bexhoma-metrics-valkey-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection valkey-1-2-1-1 (bexhoma-metrics-valkey-1-2-1-1-benchmarking.log, expected: series exists only while non-zero)
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (87 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
+* TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Loading Phase: all rows inserted
+* TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

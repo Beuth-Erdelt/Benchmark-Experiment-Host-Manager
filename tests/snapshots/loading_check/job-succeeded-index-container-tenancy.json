@@ -1,0 +1,180 @@
+{
+ "calls": [
+  [
+   "jobs.get_job_status",
+   [
+    ""
+   ],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "jobs.get_jobs",
+   [
+    "bexhoma",
+    "loading",
+    "42",
+    "PostgreSQL-1"
+   ],
+   {}
+  ],
+  [
+   "jobs.get_job_status",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "jobs.get_job_pods",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42",
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "api.get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "archive.job_description_exists",
+   [],
+   {
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "archive.store_job_description",
+   [],
+   {
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "experiment.end_loading",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "jobs.delete_job",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "api.get_pods",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "label_pod",
+   [
+    "bexhoma-sut-pod",
+    {
+     "data": true,
+     "time_generated": 70,
+     "time_ingested": 70,
+     "time_loading": 130,
+     "time_loading_end": 1999999999,
+     "time_loading_start": 0
+    }
+   ],
+   {}
+  ],
+  [
+   "api.get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ]
+ ],
+ "config": {
+  "loading_active": true,
+  "loading_failed": [],
+  "loading_failed_fatal": "",
+  "loading_finished": false,
+  "loading_started": true,
+  "loading_timespans": {
+   "datagenerator": [
+    [
+     100,
+     160
+    ],
+    [
+     102,
+     170
+    ]
+   ],
+   "sensor": [
+    [
+     160,
+     220
+    ],
+    [
+     171,
+     230
+    ]
+   ],
+   "total": [
+    [
+     100,
+     220
+    ],
+    [
+     102,
+     230
+    ]
+   ]
+  },
+  "monitor_loading": true,
+  "tenant_ready_to_index": true,
+  "time_generating": 70.0,
+  "time_ingesting": 70.0,
+  "time_loading": 130.0,
+  "time_loading_end": 1999999999,
+  "time_loading_start": 0,
+  "time_schema": 0,
+  "times_scripts": {
+   "generated": 70.0,
+   "ingested": 70.0,
+   "loading": 130.0,
+   "loading_end": 1999999999.0,
+   "loading_start": 0.0
+  }
+ },
+ "stdout": [
+  "PostgreSQL-1                  : showing loader times",
+  "PostgreSQL-1                  : generator times (start/end per pod and container) [(100, 160), (102, 170)]",
+  "PostgreSQL-1                  : loader times (start/end per pod and container) [(160, 220), (171, 230)]",
+  "PostgreSQL-1                  : total times (start/end per pod and container) [(100, 220), (102, 230)]",
+  "PostgreSQL-1                  : generator timespan (first to last [s]) = 70",
+  "PostgreSQL-1                  : loader timespan (first to last [s]) = 70",
+  "PostgreSQL-1                  : total timespan (first to last [s]) = 130"
+ ]
+}

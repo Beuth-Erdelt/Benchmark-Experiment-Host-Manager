@@ -1,35 +1,79 @@
-#FROM debian:stable-20221004-slim
+######################################################################################
+# Dockerfile for Bexhoma - Loader TPC-H PostgreSQL
+######################################################################################
+#
+# This Dockerfile builds an image for a Bexhoma loader for TPC-H data into PostgreSQL.
+#
+# Base Image: alpine:3.15
+#
+# Author: Patrick K. Erdelt
+# Email: patrick.erdelt@bht-berlin.de
+# Date: 2025-05-18
+# Version: 1.0
+# Description: This container loads pre-generated TPC-H .tbl files into PostgreSQL
+# via psql \COPY. The child index is read from /tmp/tpch/BEXHOMA_CHILD written by
+# the generator pod. nation and region are only loaded by pod 1 (of each tenant).
+# Multi-tenancy (schema and database isolation) is supported. redis and postgresql-client
+# are installed via apk.
+######################################################################################
 FROM alpine:3.15
 
-RUN apk update
+######################################################################################
+# Install dependencies
+######################################################################################
+RUN apk update && apk add --no-cache bash nano make cmake gcc libc-dev redis postgresql-client
 
-RUN apk add --no-cache bash
+######################################################################################
+# Environment variables — runtime configuration
+######################################################################################
+# Scaling and parallelism
+ENV SF=1
+ENV BEXHOMA_NUM_PODS=4
+ENV BEXHOMA_CHILD=1
+ENV BEXHOMA_RNGSEED=123
 
-RUN apk add --no-cache nano
-
-RUN apk add --no-cache make cmake gcc libc-dev
-
-RUN cd /tmp; wget http://download.redis.io/redis-stable.tar.gz; tar xvzf redis-stable.tar.gz; cd redis-stable; make; cp src/redis-cli /usr/local/bin/; chmod 755 /usr/local/bin/redis-cli
-
-RUN apk update && apk --update add postgresql-client
-
-ENV NUM_PODS=4
-ENV CHILD=1
+# Target DBMS connection
 ENV BEXHOMA_HOST="www.example.com"
-ENV BEXHOMA_PORT 50000
-ENV BEXHOMA_CONNECTION="monetdb"
-ENV BEXHOMA_EXPERIMENT="12345"
-ENV DATABASE postgres
+ENV BEXHOMA_PORT=5432
+ENV BEXHOMA_USER=postgres
+ENV BEXHOMA_PASSWORD=postgres
+ENV BEXHOMA_DATABASE=tpch
+ENV BEXHOMA_SCHEMA=""
+# Unused/compatibility
+ENV BEXHOMA_URL=jdbc:mysql://localhost:3306/ycsb
+ENV BEXHOMA_JAR=mysql-connector-j-8.0.31.jar
+ENV BEXHOMA_DRIVER=com.mysql.cj.jdbc.Driver
+
+# Bexhoma experiment identity
+ENV BEXHOMA_CONNECTION=mysql
+ENV BEXHOMA_EXPERIMENT=12345
+ENV BEXHOMA_EXPERIMENT_RUN=1
+ENV BEXHOMA_CONFIGURATION=""
+ENV BEXHOMA_CLIENT=1
+
+# Multi-tenancy
+ENV BEXHOMA_TENANT_BY=""
+ENV BEXHOMA_TENANT_NUM=""
+ENV BEXHOMA_NUM_PODS_TOTAL=""
+
+# Data storage and loading control
 ENV STORE_RAW_DATA=0
-ENV BEXHOMA_SYNCH_LOAD 0
-ENV BEXHOMA_USER postgres
+ENV BEXHOMA_SYNCH_LOAD=0
+ENV TPCH_TABLE=""
 
+######################################################################################
+# Working directory and data folder
+######################################################################################
 WORKDIR /tmp
-
 RUN mkdir -p /tmp/tpch
 
+######################################################################################
+# Loader script
+######################################################################################
 COPY ./loader.sh /tmp/loader.sh
-RUN ["chmod", "+x", "/tmp/loader.sh"]
+RUN chmod +x /tmp/loader.sh
 
-
+######################################################################################
+# Entrypoint
+######################################################################################
 CMD ["/bin/bash", "-c", "/tmp/loader.sh"]

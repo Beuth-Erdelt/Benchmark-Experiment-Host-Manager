@@ -15,11 +15,157 @@ apiVersion: v1
 kind: Service
 metadata:
   labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
-  name: bexhoma-service
+  name: bexhoma-sut
 spec:
+  #type: ClusterIP
+  #clusterIP: None
   ports:
   - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 5432}
-  - {port: 9300, protocol: TCP, name: port-monitoring, targetPort: 9300}
+  selector: {app: bexhoma, component: pool, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bexhoma-pool
+  labels: {app: bexhoma, component: pool, configuration: default, experiment: default}
+spec:
+  replicas: 4
+  selector:
+    matchLabels: {app: bexhoma, component: pool, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: pool, configuration: default, experiment: default, pool: bexhoma-pool}
+    spec:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      nodeSelector:
+      #  kubernetes.io/hostname: cl-worker19
+      containers:
+      - name: pool
+        image: edoburu/pgbouncer:v1.26.0-p0
+        # connect via 'psql -U postgres -p 5432 -h localhost pgbouncer'
+        # SHOW STATS;
+        # SHOW POOLS;
+        # SHOW CLIENTS;
+        # SHOW SERVERS;
+        # works: AUTH_TYPE scram-sha-256 with password postgres
+        # works: AUTH_TYPE trust with empty password
+        # https://www.pgbouncer.org/config.html
+        # https://github.com/edoburu/docker-pgbouncer
+        # https://github.com/farrajota/kubernetes-postgres-pgbouncer/blob/master/pgbouncer.yaml
+        env: # https://github.com/edoburu/docker-pgbouncer/blob/master/entrypoint.sh
+        - name: POSTGRES_HOST_AUTH_METHOD
+          value: trust
+        - name: DB_USER
+          value: postgres
+        - name: DB_PASSWORD
+          value: #postgres
+        - name: DB_HOST
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['pool']
+              #value: $(expr $BEXHOMA_SUT_NAME)
+        - name: DB_PORT
+          value: "9092"
+        - name: AUTH_TYPE
+          value: trust #scram-sha-256 #trust #md5 # scram-sha-256 # remove/comment this line if using postgres:13 and lower
+        - name: POOL_MODE
+          value: session # mode = transaction not working for YCSB
+        - name: ADMIN_USERS
+          value: "postgres"
+        #- name: ADMIN_USERS
+        #  value: postgres
+        - name: IGNORE_STARTUP_PARAMETERS
+          value: "extra_float_digits"
+        - name: AUTH_FILE
+          valueFrom:
+            secretKeyRef:
+              name: does-not-exist
+              key: nope
+              optional: true
+        #- name: STATS_USERS
+        #  value: postgres
+        #- name: PGBOUNCER_USERLIST
+        #  value: |
+        #    "postgres" ""
+        #  # "postgres" "md53175bce1d3201d16594cebf9d7eb3f9d"
+        #  # "pgbouncer_user" "md5ba183d8c6c6317fb447602eb1aa144f7"
+        #  # md5 hash of password+username
+        #  # echo -n "1234pgbouncer_user" | md5sum
+        #  # ba183d8c6c6317fb447602eb1aa144f7
+        - name: DEFAULT_POOL_SIZE
+          value: "32"
+        - name: MIN_POOL_SIZE
+          value: "4"
+        - name: MAX_CLIENT_CONN
+          value: "32"
+        - name: LOG_CONNECTIONS
+          value: "1"
+        - name: LOG_DISCONNECTIONS
+          value: "1"
+        - name: LOG_POOLER_ERRORS
+          value: "1"
+        - name: LOG_STATS
+          value: "1"
+        - name: RESERVE_POOL_SIZE
+          value: "16"
+        #- name: MAX_PREPARED_STATEMENTS
+        #  value: "256"
+        #readinessProbe:
+        #  exec:
+        #    command:
+        #    - pg_isready
+        #    - -U
+        #    - postgres
+        #  initialDelaySeconds: 15
+        #  periodSeconds: 60
+        ports:
+        - {containerPort: 5432}
+        lifecycle:
+          postStart:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  userlist="/etc/pgbouncer/userlist.txt"
+                  user="postgres"
+                  pass="postgres"
+                  # Ensure userlist exists
+                  : > "${userlist}"  # creates file if missing; leaves content if exists
+                  # Check if user already present (idempotent)
+                  if ! grep -qE "^\"${user}\"" "${userlist}"; then
+                    echo "Adding '${user}' to userlist..."
+                    hash=$(echo -n "${pass}${user}" | md5sum | cut -d' ' -f1)
+                    printf '"%s" "md5%s"\n' "${user}" "${hash}" >> "${userlist}"
+                    # Reload PgBouncer configuration (SIGHUP triggers config reload, not restart)
+                    kill -HUP 1 || true
+                  else
+                    echo "'${user}' already present in userlist; nothing to do."
+                  fi
+        #resources:
+        #  limits: {cpu: 16000m, memory: 128Gi}
+        #  requests: {cpu: 4000m, memory: 4Gi}
+        #  #, ephemeral-storage: "1536Gi"}
+      - name: pgbouncer-exporter
+        image: quay.io/prometheuscommunity/pgbouncer-exporter:v0.12.1
+        args:
+          - "--pgBouncer.connectionString=postgres://postgres:postgres@localhost:5432/pgbouncer?sslmode=disable"
+        ports:
+        - containerPort: 9127
+          name: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: pool, configuration: default, experiment: default}
+  name: bexhoma-pool
+spec:
+  ports:
+  - {port: 9092, protocol: TCP, name: port-dbms, targetPort: 5432}
+  - {port: 9500, protocol: TCP, name: port-monitoring-application, targetPort: 9187}
   selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
 ---
 apiVersion: apps/v1
@@ -39,52 +185,28 @@ spec:
       imagePullSecrets:
       - {name: dockerhub}
       nodeSelector:
+      #  kubernetes.io/hostname: cl-worker11
       tolerations:
       #- key: "nvidia.com/gpu"
       #  effect: "NoSchedule"
       terminationGracePeriodSeconds: 180
       containers:
-      - name: pool
-        image: edoburu/pgbouncer
-        env:
-        - name: DB_USER
-          value: postgres
-        - name: DB_PASSWORD
-          value: postgres
-        - name: DB_HOST
-          value: localhost
-        - name: DB_PORT
-          value: 5433
-        - name: AUTH_TYPE
-          value: scram-sha-256 # remove/comment this line if using postgres:13 and lower
-        - name: POOL_MODE
-          value: transaction
-        - name: ADMIN_USERS
-          value: postgres,dbuser
-        readinessProbe:
-          exec:
-            command:
-            - pg_isready
-            - -U
-            - postgres
-          initialDelaySeconds: 15
-          periodSeconds: 60
-        ports:
-        - {containerPort: 5432}
       - name: dbms
-        image: postgres:16.1
+        image: postgres:18.6 #17.5
         env:
         - name: POSTGRES_HOST_AUTH_METHOD
           value: trust
         - name: PGDATA
           value: /var/lib/postgresql/data/pgdata
         - name: PGPORT
-          value: 5433 # remove/comment this line for default ports
+          value: "5432" # remove/comment this line for default ports
+        #- name: POSTGRES_PASSWORD
+        #  value: postgres
         # pg_ctl: cannot be run as root
         lifecycle:
-          postStart:
-            exec:
-              command: ["/bin/sh", "-c", "echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message"]
+          #postStart:
+          #  exec:
+          #    command: ["/bin/sh", "-c", "echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message"]
           preStop:
             exec:
               #command: ["/bin/sh", "-c", "gosu postgres pg_ctl stop -D /var/lib/postgresql/data -m fast"]
@@ -97,7 +219,7 @@ spec:
               #command: ["/bin/sh", "-c", "gosu postgres 'pg_ctl stop -m smart -t 120'"]
               #command: ["/bin/sh", "-c", "gosu postgres '/usr/lib/postgresql/16/bin/pg_ctl stop -m smart -t 120'"]
               #command: ["/bin/sh -c 'gosu postgres /usr/lib/postgresql/16/bin/pg_ctl stop -m smart -t 120'"]
-              command: ["/bin/sh", "-c", "gosu postgres /usr/lib/postgresql/16/bin/pg_ctl stop -m smart -t 120"]
+              command: ["/bin/sh", "-c", "gosu postgres /usr/lib/postgresql/18/bin/pg_ctl stop -m smart -t 120"]
               #command: ["/bin/sh", "-c", "echo 'Hello from the preStop handler' > /usr/share/message && cat /usr/share/message"]
         #command: ["sh", "-c", "trap 'gosu postgres pg_ctl stop -m smart' SIGTERM; gosu postgres postgres"] # trap: SIGTERM: bad trap
         readinessProbe:
@@ -106,10 +228,12 @@ spec:
             - pg_isready
             - -U
             - postgres
+            - -p
+            - "5432"
           initialDelaySeconds: 15
           periodSeconds: 60
         ports:
-        - {containerPort: 5433}
+        - {containerPort: 5432}
         securityContext:
           allowPrivilegeEscalation: false
           #runAsNonRoot: true
@@ -124,7 +248,7 @@ spec:
           requests: {cpu: 1000m, memory: 1Gi}
           #, ephemeral-storage: "1536Gi"}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /dev/shm, name: dshm}
         - {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
         args: [
@@ -155,7 +279,6 @@ spec:
           "-c", "effective_io_concurrency=32",
           "-c", "wal_level=minimal",
           "-c", "max_wal_senders=0",
-          "-c", "synchronous_commit=off",
           "-c", "checkpoint_timeout=1h",
           "-c", "checkpoint_warning=0",
           "-c", "autovacuum=off",
@@ -166,62 +289,31 @@ spec:
         ]
         # , "-c", "listen_addresses='*'", "-c", "logging_collector=on"
         # , "-c", "pg_stat_statements.save=off", "-c", "pg_stat_statements.track=all", "-c", "shared_preload_libraries='pg_stat_statements'"
-      - name: cadvisor
-        image: gcr.io/cadvisor/cadvisor:v0.47.0
-        args: ["--port", "9300", "--storage_duration", "20m0s", "--docker_only", "true", "--disable_metrics", "disk,network,tcp,advtcp,udp,sched,process,hugetlb", "--application_metrics_count_limit", "30", "--housekeeping_interval", "5s"]
+      - name: monitor-application
+        image: prometheuscommunity/postgres-exporter:v0.20.1 #v0.17.1 #v0.15.0
+        command: ["postgres_exporter"] #, "--auto-discover-databases"]
+        env:
+          - name: DATA_SOURCE_URI
+            value: "localhost:5432/postgres?sslmode=disable"
+          - name: DATA_SOURCE_USER
+            value: "postgres"
+          - name: DATA_SOURCE_PASS
+            value: ""
+          #- name: PG_EXPORTER_AUTO_DISCOVER_DATABASES
+          #  value: "true"
+          #- name: DATA_SOURCE_URI
+          #  value: "postgresql://user:password@/postgres?host=/var/run/postgresql"
         ports:
-        - containerPort: 9300
-          #hostPort: 9300
-          name: http
-          protocol: TCP
-        securityContext:
-          allowPrivilegeEscalation: false
-          #runAsNonRoot: true
-          #runAsUser: 1000
-          #runAsGroup: 1000
-          #capabilities:
-          #  drop:
-          #    - ALL
-          readOnlyRootFilesystem: true
+          - containerPort: 9187
+            name: metrics
         resources:
-          requests: {cpu: 150m, memory: 200Mi}
-          limits: {cpu: 16000m, memory: 128Gi}
-        volumeMounts:
-        - name: rootfs
-          mountPath: /rootfs
-          readOnly: true
-        - name: var-run
-          mountPath: /var/run
-          readOnly: true
-        - name: sys
-          mountPath: /sys
-          readOnly: true
-        - name: docker
-          mountPath: /var/lib/docker
-          readOnly: true
-        - name: disk
-          mountPath: /dev/disk
-          readOnly: true
+          requests: {cpu: 1000m, memory: 4Gi}
+          limits: {cpu: 1000m, memory: 4Gi}
       volumes:
       - name: benchmark-data-volume
         persistentVolumeClaim: {claimName: bexhoma-data}
       - name: benchmark-storage-volume
         persistentVolumeClaim: {claimName: bexhoma-storage}
-      - name: rootfs
-        hostPath:
-          path: /
-      - name: var-run
-        hostPath:
-          path: /var/run
-      - name: sys
-        hostPath:
-          path: /sys
-      - name: docker
-        hostPath:
-          path: /var/lib/docker
-      - name: disk
-        hostPath:
-          path: /dev/disk
       - name: dshm
         emptyDir:
           medium: Memory

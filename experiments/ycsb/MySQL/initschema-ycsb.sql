@@ -1,10 +1,19 @@
+-- Benchmark-Experiment-Host-Manager | experiments/ycsb/MySQL
+-- Authors: Patrick K. Erdelt
+-- Copyright (C) 2020 Patrick K. Erdelt
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- See LICENSE for details.
+-- Purpose: Pre-load setup for YCSB on MySQL. Configures the root user,
+--          enables local infile loading, sets session modes, and creates the
+--          ycsb database and usertable.
+--          Import settings (load durability, -xld) are in durability-relaxed.sql.
+--          Memory sizes (buffer pool) come from the template or --set.
+
 DROP USER 'root'@'%';
 FLUSH PRIVILEGES;
 
 CREATE USER 'root'@'%';
 ALTER USER 'root'@'%' IDENTIFIED BY 'root';
-
- -- SET PASSWORD FOR root@'172.17.0.3' = PASSWORD('root');
 
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
@@ -16,25 +25,22 @@ SET GLOBAL local_infile = 1;
 SET sql_mode='';
 SET GLOBAL sql_mode='';
 
--- speed up import
-SET GLOBAL innodb_buffer_pool_size = 32*1024*1024*1024;
-SET GLOBAL innodb_log_buffer_size = 16*1024*1024*1024;
-SET GLOBAL innodb_flush_log_at_trx_commit =0;
-
 CREATE DATABASE ycsb;
 
 CREATE TABLE ycsb.usertable (
-  `YCSB_KEY` varchar(255) NOT NULL,
-  `FIELD0` text,
-  `FIELD1` text,
-  `FIELD2` text,
-  `FIELD3` text,
-  `FIELD4` text,
-  `FIELD5` text,
-  `FIELD6` text,
-  `FIELD7` text,
-  `FIELD8` text,
-  `FIELD9` text,
-  PRIMARY KEY (`YCSB_KEY`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    `YCSB_KEY`  VARCHAR(255)  NOT NULL,
+    `FIELD0`    TEXT,
+    `FIELD1`    TEXT,
+    `FIELD2`    TEXT,
+    `FIELD3`    TEXT,
+    `FIELD4`    TEXT,
+    `FIELD5`    TEXT,
+    `FIELD6`    TEXT,
+    `FIELD7`    TEXT,
+    `FIELD8`    TEXT,
+    `FIELD9`    TEXT,
+    PRIMARY KEY (`YCSB_KEY`)
+) ENGINE=InnoDB {collation} ROW_FORMAT={row_format};
+-- Collation and row format are DDL parameters (ddl-parameters.config)
 
+SHOW CREATE TABLE ycsb.usertable;

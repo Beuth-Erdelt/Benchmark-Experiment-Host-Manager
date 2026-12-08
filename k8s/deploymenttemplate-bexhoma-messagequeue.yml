@@ -21,9 +21,12 @@ spec:
     metadata:
       labels: {app: bexhoma, component: messagequeue}
     spec:
+      #nodeName: cl-worker28
+      nodeSelector: {kubernetes.io/hostname: cl-worker36}
       containers:
         - name: master
           image: redis
+          imagePullPolicy: Always
           env:
             - name: MASTER
               value: "true"

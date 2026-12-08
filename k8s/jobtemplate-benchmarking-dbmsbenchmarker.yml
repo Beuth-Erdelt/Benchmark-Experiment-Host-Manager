@@ -14,17 +14,14 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
       - name: dockerhub
-      nodeSelector: 
+      #nodeSelector: {kubernetes.io/hostname: cl-worker36}
       tolerations:
-      - key: "nvidia.com/gpu"
-        effect: "NoSchedule"
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
       containers:
       - name: dbmsbenchmarker
-        image: bexhoma/benchmarker_dbmsbenchmarker:v0.14.6
-        #image: bexhoma/benchmarker_dbmsbenchmarker:v0.13.7
-        #image: bexhoma/benchmarker_dbmsbenchmarker:dev
+        image: bexhoma/benchmarker_dbmsbenchmarker:BEXHOMA_PACKAGE_VERSION
         imagePullPolicy: Always
-        #imagePullPolicy: IfNotPresent
         env:
         - {name: MPLCONFIGDIR, value: '/tmp/'} # matplotlib
         - {name: DBMSBENCHMARKER_CLIENT, value: '1'}
@@ -35,7 +32,7 @@ spec:
         - {name: DBMSBENCHMARKER_DEV, value: '0'}
         resources:
           requests: {cpu: 1000m, memory: 1Gi}
-          limits: {cpu: 16000m, memory: 128Gi}
+          limits: {cpu: 16000m, memory: 16Gi}
         securityContext:
           allowPrivilegeEscalation: false
           #runAsNonRoot: true

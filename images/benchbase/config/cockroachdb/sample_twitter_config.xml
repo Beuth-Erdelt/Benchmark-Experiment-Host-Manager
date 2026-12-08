@@ -4,7 +4,7 @@
     <!-- Connection details -->
     <type>COCKROACHDB</type>
     <driver>org.postgresql.Driver</driver>
-    <url>jdbc:postgresql://BEXHOMA_HOST:BEXHOMA_PORT/BEXHOMA_DATABASE/benchbase?sslmode=disable&amp;ApplicationName=twitter&amp;reWriteBatchedInserts=true</url>
+    <url>jdbc:postgresql://BEXHOMA_HOST:BEXHOMA_PORT/BEXHOMA_DATABASE/benchbase?sslmode=disable&amp;ApplicationName=twitter&amp;reWriteBatchedInserts=true&amp;tcpKeepAlive=true</url>
     <username>BEXHOMA_USER</username>
     <password>BEXHOMA_PASSWORD</password>
     <isolation>TRANSACTION_SERIALIZABLE</isolation>
@@ -20,10 +20,12 @@
     <base_ip>10.1.</base_ip>
 
     <!-- The workload -->
+    <loaderThreads>BENCHBASE_LOADER_THREADS</loaderThreads>
     <terminals>BENCHBASE_TERMINALS</terminals>
     <works>
         <work>
             <time>BENCHBASE_TIME</time>
+            <warmup>BENCHBASE_WARMUP</warmup>
             <rate>BENCHBASE_TARGET</rate>
             <weights>1,1,7,90,1</weights>
         </work>

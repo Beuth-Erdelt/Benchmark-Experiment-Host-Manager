@@ -1,0 +1,2391 @@
+{
+ "configfolder": "experiments/benchbase/tpcc",
+ "configurations": [
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-D",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_NEWCONNPERTXN": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BENCHBASE_YCSB_WORKLOAD": "a",
+     "BEXHOMA_DATABASE": "postgres",
+     "SF": "1"
+    }
+   ],
+   "configuration": "CedarDB-1",
+   "data_components": null,
+   "dialect": "CedarDB",
+   "docker": "CedarDB",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_NEWCONNPERTXN": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BENCHBASE_YCSB_WORKLOAD": "a",
+        "BEXHOMA_DATABASE": "postgres",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_NEWCONNPERTXN": "false",
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BENCHBASE_YCSB_WORKLOAD": "a",
+       "BEXHOMA_DATABASE": "postgres",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_NEWCONNPERTXN": "false",
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BENCHBASE_YCSB_WORKLOAD": "a",
+    "BEXHOMA_DATABASE": "postgres",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "CedarDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "cedardb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-CedarDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "Cloud-Native-4",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_REPLICAS": 2,
+     "SF": "1"
+    }
+   ],
+   "configuration": "Citus-1",
+   "data_components": null,
+   "dialect": "PostgreSQL",
+   "docker": "Citus",
+   "eval_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3,
+    "BEXHOMA_WORKERS": 3,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_REPLICAS": 2,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_CREATE_SCHEMA": "false",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_REPLICAS": 2,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_CREATE_SCHEMA": "false",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_REPLICAS": 2,
+    "SF": "1"
+   },
+   "max_sut_dbms": 1,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 3,
+   "path_experiment_docker": "Citus",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "citus",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3
+   },
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-Citus.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "Cloud-Native-2",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "cockroachdb",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_REPLICAS": 2,
+     "SF": "1"
+    }
+   ],
+   "configuration": "CockroachDB-1",
+   "data_components": null,
+   "dialect": "",
+   "docker": "CockroachDB",
+   "eval_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3,
+    "BEXHOMA_WORKERS": 3,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "cockroachdb",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_REPLICAS": 2,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "cockroachdb",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_REPLICAS": 2,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "cockroachdb",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_REPLICAS": 2,
+    "SF": "1"
+   },
+   "max_sut_dbms": 1,
+   "monitoring_sut": false,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 3,
+   "path_experiment_docker": "CockroachDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "cockroachdb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3
+   },
+   "sut_pod_name": "",
+   "sut_role": "placeholder",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-CockroachDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-I",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "db2",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
+     "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
+     "SF": "1"
+    }
+   ],
+   "configuration": "DB2-1",
+   "data_components": null,
+   "dialect": "DB2",
+   "docker": "DB2",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "db2",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
+        "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "db2",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
+       "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "db2",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
+    "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "DB2",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "db2",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-DB2.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "Service-A",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "postgres",
+     "BEXHOMA_HOST": "bexhoma-service",
+     "SF": "1"
+    }
+   ],
+   "configuration": "DatabaseService-1",
+   "data_components": null,
+   "dialect": "PostgreSQL",
+   "docker": "DatabaseService",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "postgres",
+        "BEXHOMA_HOST": "bexhoma-service",
+        "SF": "1"
+       },
+       "resetscript": [],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "postgres",
+       "BEXHOMA_HOST": "bexhoma-service",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "postgres",
+    "BEXHOMA_HOST": "bexhoma-service",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": false,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "DatabaseService",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": false,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "dbs",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "placeholder",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-DatabaseService.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-A",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "mariadb",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "benchbase",
+     "SF": "1"
+    }
+   ],
+   "configuration": "MariaDB-1",
+   "data_components": null,
+   "dialect": "MySQL",
+   "docker": "MariaDB",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "mariadb",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "benchbase",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql",
+        "reset-flush.sh"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "mariadb",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "benchbase",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "mariadb",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "benchbase",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "MariaDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "mariadb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "MARIADB_DATABASE": "benchbase"
+   },
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-MariaDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-C",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "mysql",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "benchbase",
+     "BEXHOMA_TENANT_BY": "",
+     "BEXHOMA_TENANT_NUM": 0,
+     "SF": "1"
+    }
+   ],
+   "configuration": "MySQL-1",
+   "data_components": null,
+   "dialect": "MySQL",
+   "docker": "MySQL",
+   "eval_parameters": {
+    "TENANT_BY": "",
+    "TENANT_NUM": 0,
+    "TENANT_VOL": false,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "mysql",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "benchbase",
+        "BEXHOMA_TENANT_BY": "",
+        "BEXHOMA_TENANT_NUM": 0,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql",
+        "reset-flush.sh"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "mysql",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "benchbase",
+       "BEXHOMA_TENANT_BY": "",
+       "BEXHOMA_TENANT_NUM": 0,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "mysql",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "benchbase",
+    "BEXHOMA_TENANT_BY": "",
+    "BEXHOMA_TENANT_NUM": 0,
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "MySQL",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "mysql",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "MYSQL_DATABASE": "benchbase"
+   },
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-MySQL.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-H",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "oracle",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "SF": "1"
+    }
+   ],
+   "configuration": "OracleDB-1",
+   "data_components": null,
+   "dialect": "Oracle",
+   "docker": "OracleDB",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "oracle",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "oracle",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "oracle",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "OracleDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "oracledb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-OracleDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-J",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_NEWCONNPERTXN": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BENCHBASE_YCSB_WORKLOAD": "a",
+     "SF": "1"
+    }
+   ],
+   "configuration": "OrioleDB-1",
+   "data_components": null,
+   "dialect": "PostgreSQL",
+   "docker": "OrioleDB",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_NEWCONNPERTXN": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BENCHBASE_YCSB_WORKLOAD": "a",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_NEWCONNPERTXN": "false",
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BENCHBASE_YCSB_WORKLOAD": "a",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_NEWCONNPERTXN": "false",
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BENCHBASE_YCSB_WORKLOAD": "a",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "PostgreSQL",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "orioledb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-OrioleDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-E",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_NEWCONNPERTXN": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "postgres",
+     "SF": "1"
+    }
+   ],
+   "configuration": "PGBouncer-1",
+   "data_components": null,
+   "dialect": "",
+   "docker": "PGBouncer",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_NEWCONNPERTXN": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "postgres",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_NEWCONNPERTXN": "false",
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "postgres",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_NEWCONNPERTXN": "false",
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "postgres",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "PostgreSQL",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "replicas_pooling": 1,
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "postgresql",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": true,
+   "sut_parameters": {
+    "DEFAULT_POOL_SIZE": 1,
+    "MAX_CLIENT_CONN": 1,
+    "MIN_POOL_SIZE": 1
+   },
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-PGBouncer.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-B",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_NEWCONNPERTXN": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BENCHBASE_YCSB_WORKLOAD": "a",
+     "BEXHOMA_TENANT_BY": "",
+     "BEXHOMA_TENANT_ID": 0,
+     "BEXHOMA_TENANT_NUM": 0,
+     "SF": "1"
+    }
+   ],
+   "configuration": "PostgreSQL-1",
+   "data_components": null,
+   "dialect": "PostgreSQL",
+   "docker": "PostgreSQL",
+   "eval_parameters": {
+    "TENANT_BY": "",
+    "TENANT_NUM": 0,
+    "TENANT_VOL": false,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_NEWCONNPERTXN": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BENCHBASE_YCSB_WORKLOAD": "a",
+        "BEXHOMA_TENANT_BY": "",
+        "BEXHOMA_TENANT_ID": 0,
+        "BEXHOMA_TENANT_NUM": 0,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_NEWCONNPERTXN": "false",
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BENCHBASE_YCSB_WORKLOAD": "a",
+       "BEXHOMA_TENANT_BY": "",
+       "BEXHOMA_TENANT_ID": 0,
+       "BEXHOMA_TENANT_NUM": 0,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_NEWCONNPERTXN": "false",
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BENCHBASE_YCSB_WORKLOAD": "a",
+    "BEXHOMA_TENANT_BY": "",
+    "BEXHOMA_TENANT_ID": 0,
+    "BEXHOMA_TENANT_NUM": 0,
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "PostgreSQL",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "postgresql",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-PostgreSQL.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "General-G",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "sqlserver",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "benchbase",
+     "SF": "1"
+    }
+   ],
+   "configuration": "SQLServer-1",
+   "data_components": null,
+   "dialect": "TSQL",
+   "docker": "SQLServer",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "sqlserver",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "benchbase",
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "sqlserver",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "benchbase",
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "sqlserver",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "benchbase",
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "SQLServer",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "sqlserver",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-SQLServer.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "Cloud-Native-3",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "mysql",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_REPLICAS": 2,
+     "SF": "1"
+    }
+   ],
+   "configuration": "TiDB-1",
+   "data_components": [
+    "tikv"
+   ],
+   "dialect": "MySQL",
+   "docker": "TiDB",
+   "eval_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3,
+    "BEXHOMA_WORKERS": 3,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "mysql",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_REPLICAS": 2,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "mysql",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_REPLICAS": 2,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "mysql",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_REPLICAS": 2,
+    "SF": "1"
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 3,
+   "path_experiment_docker": "TiDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "replicas_pd": 5,
+    "replicas_sut": 2,
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "tidb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "BEXHOMA_REPLICAS": 2,
+    "BEXHOMA_SHARDS": 3
+   },
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-TiDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "usecase": "benchbase_tpcc",
+    "warehouses": "1"
+   },
+   "alias": "Cloud-Native-1",
+   "benchmarking_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "SF": "1"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "BENCHBASE_BATCHSIZE": 128,
+     "BENCHBASE_BENCH": "tpcc",
+     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+     "BENCHBASE_KEY_AND_THINK": "false",
+     "BENCHBASE_PROFILE": "postgres",
+     "BENCHBASE_STATUS_INTERVAL": 0,
+     "BENCHBASE_TARGET": 1024,
+     "BENCHBASE_TERMINALS": 1,
+     "BENCHBASE_TIME": 300,
+     "BENCHBASE_WARMUP": 0,
+     "BEXHOMA_DATABASE": "benchbase",
+     "BEXHOMA_PORT": 5433,
+     "SF": "1"
+    }
+   ],
+   "configuration": "YugabyteDB-1",
+   "data_components": null,
+   "dialect": "",
+   "docker": "YugabyteDB",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "benchbase",
+       "fixed_parallelism": false,
+       "name": "benchbase",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BENCHBASE_BATCHSIZE": 128,
+        "BENCHBASE_BENCH": "tpcc",
+        "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+        "BENCHBASE_KEY_AND_THINK": "false",
+        "BENCHBASE_PROFILE": "postgres",
+        "BENCHBASE_STATUS_INTERVAL": 0,
+        "BENCHBASE_TARGET": 1024,
+        "BENCHBASE_TERMINALS": 1,
+        "BENCHBASE_TIME": 300,
+        "BENCHBASE_WARMUP": 0,
+        "BEXHOMA_DATABASE": "benchbase",
+        "BEXHOMA_PORT": 5433,
+        "SF": "1"
+       },
+       "resetscript": [
+        "reset-benchbase.sql",
+        "reset-counters.sh"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-benchbase.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "benchbase",
+      "name": "benchbase-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BENCHBASE_BATCHSIZE": 128,
+       "BENCHBASE_BENCH": "tpcc",
+       "BENCHBASE_CREATE_SCHEMA": "false",
+       "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+       "BENCHBASE_KEY_AND_THINK": "false",
+       "BENCHBASE_LOADER_THREADS": 0,
+       "BENCHBASE_PROFILE": "postgres",
+       "BENCHBASE_STATUS_INTERVAL": 0,
+       "BENCHBASE_TIME": 300,
+       "BENCHBASE_WARMUP": 0,
+       "BEXHOMA_DATABASE": "benchbase",
+       "BEXHOMA_PORT": 5433,
+       "SF": "1"
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-benchbase.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BENCHBASE_BATCHSIZE": 128,
+    "BENCHBASE_BENCH": "tpcc",
+    "BENCHBASE_CREATE_SCHEMA": "false",
+    "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
+    "BENCHBASE_KEY_AND_THINK": "false",
+    "BENCHBASE_LOADER_THREADS": 0,
+    "BENCHBASE_PROFILE": "postgres",
+    "BENCHBASE_STATUS_INTERVAL": 0,
+    "BENCHBASE_TIME": 300,
+    "BENCHBASE_WARMUP": 0,
+    "BEXHOMA_DATABASE": "benchbase",
+    "BEXHOMA_PORT": 5433,
+    "SF": "1"
+   },
+   "max_sut_dbms": 1,
+   "monitoring_sut": false,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "YugabyteDB",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "app=yb-tserver",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "yb-tserver",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "yugabytedb",
+    "storageSize": ""
+   },
+   "storage_label": "benchbase-tpcc-1",
+   "sut_container_name": "",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "yb-tserver-",
+   "sut_role": "placeholder",
+   "sut_service_name": "yb-tserver-service",
+   "sut_template": "deploymenttemplate-YugabyteDB.yml",
+   "tenant_per": "",
+   "volume": "benchbase",
+   "worker_metric_strip_container": true
+  }
+ ],
+ "experiment": {
+  "benchmarking_active": true,
+  "benchmarking_patch": "",
+  "cluster_monitor_cluster_active": false,
+  "dbms_args": [],
+  "ddl_assignments": {
+   "num_worker_replicas": [
+    "2"
+   ],
+   "num_worker_shards": [
+    "3"
+   ]
+  },
+  "ddl_keys_given": [],
+  "keep_sut": false,
+  "load_durability": "relaxed",
+  "loading_deactivated": false,
+  "loading_patch": "",
+  "max_experiment_minutes": null,
+  "max_loading_idle_minutes": 15,
+  "max_loading_minutes": null,
+  "monitor_app_active": false,
+  "monitoring_active": false,
+  "monitoring_metric_overrides": {},
+  "multi_tenant_volume": false,
+  "num_tenants": 0,
+  "query_management": {
+   "delay": 0,
+   "numCooldown": 0,
+   "numRun": 0,
+   "numWarmup": 0,
+   "timer": {
+    "connection": {
+     "active": true,
+     "delay": 0
+    },
+    "datatransfer": {
+     "active": false,
+     "compare": "result",
+     "precision": 0,
+     "sorted": true,
+     "store": "dataframe"
+    }
+   }
+  },
+  "resetscript_active": false,
+  "resource_cells": [
+   {
+    "cpu": "4",
+    "cpu_limit": "0",
+    "memory": "16Gi",
+    "memory_limit": "0",
+    "storage_type": null,
+    "worker_nodes": null
+   }
+  ],
+  "resources": {
+   "limits": {
+    "cpu": "0",
+    "memory": "0"
+   },
+   "nodeSelector": {
+    "cpu": "",
+    "gpu": ""
+   },
+   "requests": {
+    "cpu": "4",
+    "gpu": 0,
+    "memory": "16Gi"
+   }
+  },
+  "storage": {
+   "keep": true,
+   "storageClassName": null,
+   "storageSize": ""
+  },
+  "storage_types": [
+   null
+  ],
+  "tenant_per": "",
+  "workload": {
+   "benchmarking_active": true,
+   "defaultParameters": {
+    "SF": "1"
+   },
+   "info": "This experiment compares run time and resource consumption of Benchbase queries in different DBMS.\nBenchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.\nBenchmark is 'tpcc'. Scaling factor is 1. Target is based on multiples of '1024'. Factors for benchmarking are [1]. Benchmarking runs for 5 minutes.\nTiDB uses 2 SUT replica(s) and 5 PD node(s).\nLoad durability is relaxed (-xld; restored after the load).\nExperiment uses bexhoma version <VERSION>.\nExperiment is limited to DBMS ['PostgreSQL', 'OrioleDB', 'CedarDB', 'PGBouncer', 'MySQL', 'MariaDB', 'YugabyteDB', 'CockroachDB', 'Citus', 'TiDB', 'SQLServer', 'OracleDB', 'DB2', 'DatabaseService'].\nImport is handled by 1 processes (pods).\nLoading is tested with [0] threads, split into [1] pods.\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run once.\nLoading is not checked for idleness: that needs monitoring (-m or -mc).\nDistributed DBMS uses 3 worker nodes, 2 replicas and 3 shards per node.\nSUT requests 4 CPU and 16Gi RAM.",
+   "load_durability": "relaxed",
+   "loading_active": true,
+   "monitoring_components": {},
+   "multi_tenant_volume": false,
+   "name": "Benchbase Workload tpcc SF=1",
+   "num_run": 0,
+   "num_tenants": 0,
+   "optional_monitoring_components": [],
+   "tenant_per": "",
+   "type": "benchbase"
+  }
+ }
+}

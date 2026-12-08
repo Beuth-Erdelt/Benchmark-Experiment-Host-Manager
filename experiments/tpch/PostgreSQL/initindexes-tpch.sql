@@ -1,56 +1,21 @@
--- indexes for foreign keys
+-- Benchmark-Experiment-Host-Manager | experiments/tpch/PostgreSQL
+-- Authors: Patrick K. Erdelt
+-- Copyright (C) 2020 Patrick K. Erdelt
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- See LICENSE for details.
+-- Purpose: Create indexes on foreign key columns to support join operations
+--          in TPC-H queries. Run after data loading.
+--          Separate indexes on lineitem(l_partkey) and lineitem(l_suppkey) are
+--          omitted: l_partkey is already covered as the leading column of the
+--          compound index (l_partkey, l_suppkey), and l_suppkey alone is not
+--          selective enough to benefit queries in the TPC-H workload.
+--          Access method and deduplication are DDL parameters (ddl-parameters.config);
+--          the multicolumn index stays a B-tree (hash indexes have one column).
 
--- for table region
--- alter table public.region
--- add primary key (r_regionkey);
-
--- for table nation
--- alter table public.nation
--- add primary key (n_nationkey);
-
-create index on public.nation (n_regionkey);
-
--- for table part
--- alter table public.part
--- add primary key (p_partkey);
-
--- for table supplier
--- alter table public.supplier
--- add primary key (s_suppkey);
-
--- create index on public.supplier (s_nationkey);
-
--- for table partsupp
--- alter table public.partsupp
--- add primary key (ps_partkey,ps_suppkey);
-
--- for table customer
--- alter table public.customer
--- add primary key (c_custkey);
-
-create index on public.customer (c_nationkey);
-
--- for table partsupp
-create index on public.partsupp (ps_suppkey);
-
-create index on public.partsupp (ps_partkey);
-
--- for table lineitem
--- alter table public.lineitem
--- add primary key (l_orderkey,l_linenumber);
-
--- for table orders
--- alter table public.orders
--- add primary key (o_orderkey);
-
-create index on public.orders (o_custkey);
-
--- for table lineitem
-create index on public.lineitem (l_orderkey);
-
--- create index on public.lineitem (l_partkey);
-
--- create index on public.lineitem (l_suppkey);
-
-create index on public.lineitem (l_partkey,l_suppkey);
-
+CREATE INDEX ON public.nation{index_method}   (n_regionkey){btree_dedup};
+CREATE INDEX ON public.customer{index_method} (c_nationkey){btree_dedup};
+CREATE INDEX ON public.partsupp{index_method} (ps_suppkey){btree_dedup};
+CREATE INDEX ON public.partsupp{index_method} (ps_partkey){btree_dedup};
+CREATE INDEX ON public.orders{index_method}   (o_custkey){btree_dedup};
+CREATE INDEX ON public.lineitem{index_method} (l_orderkey){btree_dedup};
+CREATE INDEX ON public.lineitem (l_partkey, l_suppkey){btree_dedup};

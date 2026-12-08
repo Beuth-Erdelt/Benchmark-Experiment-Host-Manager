@@ -21,7 +21,7 @@
 #   Default data size: 1 KB records (10 fields, 100 bytes each, plus key)
 #   Request distribution: zipfian
 
-recordcount=ROWS_AFTER_BENCHMARK
+recordcount=YCSB_ROWS
 operationcount=YCSB_OPERATIONS
 workload=site.ycsb.workloads.CoreWorkload
 
@@ -35,8 +35,12 @@ readmodifywriteproportion=0.5
 
 requestdistribution=zipfian
 
-insertstart=ROW_START_AFTER_LOADING
-insertcount=ROW_PART_AFTER_LOADING
+#insertstart=ROW_START_AFTER_LOADING
+#insertcount=ROW_PART_AFTER_LOADING
+insertstart=ROW_START
+insertcount=ROW_PART
 
 threadcount=YCSB_THREADCOUNT
 target=YCSB_TARGET
+status.interval=YCSB_STATUS_INTERVAL
+measurementtype=YCSB_MEASUREMENT_TYPE

@@ -1,0 +1,57 @@
+-- Benchmark-Experiment-Host-Manager | experiments/ssb/StarRocks
+-- Authors: Patrick K. Erdelt
+-- Copyright (C) 2026 Patrick K. Erdelt
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- See LICENSE for details.
+-- Purpose: Create the denormalized SSB table lineorder_flat (-xsv flat) in
+--          StarRocks: the 17 lineorder columns, then all customer, supplier and
+--          part columns without their keys (same column set as ClickHouse's
+--          lineorder_flat). The generator writes the file in this column order
+--          (images/ssb/generator/flat.awk); lo_orderdate and lo_commitdate are
+--          dates. A Duplicate Key table hashed by lo_orderkey; sort key,
+--          buckets, compression and copies are DDL parameters
+--          (ddl-parameters.config).
+
+CREATE TABLE lineorder_flat (
+    lo_orderkey         BIGINT       NOT NULL,
+    lo_linenumber       INT          NOT NULL,
+    lo_custkey          INT          NOT NULL,
+    lo_partkey          INT          NOT NULL,
+    lo_suppkey          INT          NOT NULL,
+    lo_orderdate        DATE         NOT NULL,
+    lo_orderpriority    VARCHAR(15)  NOT NULL,
+    lo_shippriority     VARCHAR(1)   NOT NULL,
+    lo_quantity         INT          NOT NULL,
+    lo_extendedprice    INT          NOT NULL,
+    lo_ordtotalprice    INT          NOT NULL,
+    lo_discount         INT          NOT NULL,
+    lo_revenue          INT          NOT NULL,
+    lo_supplycost       INT          NOT NULL,
+    lo_tax              INT          NOT NULL,
+    lo_commitdate       DATE         NOT NULL,
+    lo_shipmode         VARCHAR(10)  NOT NULL,
+    c_name              VARCHAR(25)  NOT NULL,
+    c_address           VARCHAR(25)  NOT NULL,
+    c_city              VARCHAR(10)  NOT NULL,
+    c_nation            VARCHAR(15)  NOT NULL,
+    c_region            VARCHAR(12)  NOT NULL,
+    c_phone             VARCHAR(15)  NOT NULL,
+    c_mktsegment        VARCHAR(10)  NOT NULL,
+    s_name              VARCHAR(25)  NOT NULL,
+    s_address           VARCHAR(25)  NOT NULL,
+    s_city              VARCHAR(10)  NOT NULL,
+    s_nation            VARCHAR(15)  NOT NULL,
+    s_region            VARCHAR(12)  NOT NULL,
+    s_phone             VARCHAR(15)  NOT NULL,
+    p_name              VARCHAR(22)  NOT NULL,
+    p_mfgr              VARCHAR(6)   NOT NULL,
+    p_category          VARCHAR(7)   NOT NULL,
+    p_brand1            VARCHAR(9)   NOT NULL,
+    p_color             VARCHAR(11)  NOT NULL,
+    p_type              VARCHAR(25)  NOT NULL,
+    p_size              INT          NOT NULL,
+    p_container         VARCHAR(10)  NOT NULL
+)
+DISTRIBUTED BY HASH(lo_orderkey){buckets}
+ORDER BY {sort_lineorder}
+PROPERTIES ("compression" = "{compression}"{replication_num});

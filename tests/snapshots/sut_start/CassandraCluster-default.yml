@@ -1,0 +1,68 @@
+calls:
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+        init_containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+    job: {}
+    statefulset:
+      worker:
+        containers: []
+        name: bx-w-<configuration>-<code>
+        name_service: bx-w-<configuration>-<code>
+        pods: []
+  dockerimage: cassandra:5.0.9
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args:
+  - -c
+  - while true; do echo hello; sleep 10;done
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets [''worker'']'
+- '<configuration>: pvcs []'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+resources_total:
+  components:
+    sut:
+      cpu: 4.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 4.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_WORKER_LIST: ''
+  BEXHOMA_WORKER_LIST_SPACE: ''
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-<code>
+  BEXHOMA_WORKER_REPLICAS: '0'
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-<code>

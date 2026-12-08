@@ -1,163 +1,234 @@
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://GitHub.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/graphs/commit-activity)
+<p align="center">
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/logo/bexhoma-logo-1-lockup-dark.svg">
+        <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/logo/bexhoma-banner.png" alt="Bexhoma logo" width="500">
+    </picture>
+</p>
+
+[![Maintained](https://img.shields.io/maintenance/yes/2026.svg)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager)
 [![GitHub release](https://img.shields.io/github/release/Beuth-Erdelt/Benchmark-Experiment-Host-Manager.svg)](https://GitHub.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/releases/)
 [![PyPI version](https://badge.fury.io/py/bexhoma.svg)](https://badge.fury.io/py/bexhoma)
-[![.github/workflows/draft-pdf.yml](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/actions/workflows/draft-pdf.yml/badge.svg)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/actions/workflows/draft-pdf.yml)
-[![bexhoma](https://snyk.io/advisor/python/bexhoma/badge.svg)](https://snyk.io/advisor/python/bexhoma)
-[![Documentation Status](https://readthedocs.org/projects/bexhoma/badge/?version=latest)](https://bexhoma.readthedocs.io/en/latest/?badge=latest)
+[![Python versions](https://img.shields.io/pypi/pyversions/bexhoma.svg)](https://pypi.org/project/bexhoma/)
+[![Documentation Status](https://app.readthedocs.org/projects/bexhoma/badge/?version=latest)](https://bexhoma.readthedocs.io/en/latest/?badge=latest)
+[![Tests](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/actions/workflows/tests.yml)
+[![Demo runs](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FBeuth-Erdelt%2FBenchmark-Experiment-Host-Manager%2Fmaster%2Flogs_tests%2Fdemo-runs-badge.json)](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/SUMMARY.md)
+[![License](https://img.shields.io/github/license/Beuth-Erdelt/Benchmark-Experiment-Host-Manager)](LICENSE)
+
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?logo=kubernetes&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)
+
+![DB Workloads](https://img.shields.io/badge/DB%20Workloads-TPC--C%20%7C%20TPC--H%20%7C%20TPC--DS%20%7C%20SSB%20%7C%20YCSB-informational)
+![Micro-Benchmarks](https://img.shields.io/badge/Micro--Benchmarks-fio%20%7C%20sysbench%20%7C%20netperf%20%7C%20sockperf-informational)
 
 # Benchmark Experiment Host Manager (Bexhoma)
 
-## Orchestrating Cloud-Native Benchmarking Experiments with Kubernetes
+**Orchestrating cloud-native DBMS benchmarking experiments on Kubernetes.**
 
-This Python tools helps **managing benchmark experiments of Database Management Systems (DBMS) in a Kubernetes-based High-Performance-Computing (HPC) cluster environment**.
-It enables users to configure hardware / software setups for easily repeating tests over varying configurations.
+Bexhoma manages benchmark experiments of Database Management Systems (DBMS) in a Kubernetes-based cluster environment.
+It lets you configure hardware and software setups and repeat tests across varying configurations — all with a single command.
 
 <p align="center">
     <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png" width="800">
 </p>
 
-It serves as the **orchestrator** [2] for distributed parallel benchmarking experiments in a Kubernetes Cloud.
-This has been tested at Amazon Web Services, Google Cloud, Microsoft Azure, IBM Cloud, Oracle Cloud, and at Minikube installations,
-running with Citus Data (Hyperscale), Clickhouse, CockroachDB, Exasol, IBM DB2, MariaDB, MariaDB Columnstore, MemSQL (SingleStore), MonetDB, MySQL, OmniSci (HEAVY.AI), Oracle DB, PostgreSQL, SQL Server, SAP HANA, TimescaleDB, Vertica and YugabyteDB.
+**Benchmarks:** YCSB · TPC-H · TPC-DS · TPC-C (HammerDB and Benchbase) · SSB (star and flat)
 
-Benchmarks included are YCSB, TPC-H and TPC-C (HammerDB and Benchbase version).
+**Tested DBMSs:** Aerospike, Apache Cassandra, CedarDB, Citus (Hyperscale), Clickhouse, CockroachDB, Dragonfly, Exasol, Garnet, IBM DB2, MariaDB, MariaDB Columnstore, MemSQL (SingleStore), MonetDB, MySQL, OmniSci (HEAVY.AI), Oracle DB, OrioleDB, PgDuckDB, PostgreSQL, Redis, SQL Server, SAP HANA, TiDB, TimescaleDB, Valkey, Vertica, YugabyteDB
 
-The basic workflow is [1,2]: start a containerized version of the DBMS, install monitoring software, import data, run benchmarks and shut down everything with a single command.
-A more advanced workflow is: Plan a sequence of such experiments, run plan as a batch and join results for comparison.
+**Tested cloud platforms:** Amazon Web Services · Google Cloud · Microsoft Azure · IBM Cloud · Oracle Cloud · Minikube
 
-It is also possible to scale-out drivers for generating and loading data and for benchmarking to simulate cloud-native environments as in [4].
-See [example](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/TPCTC23) results as presented in [A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools](http://dx.doi.org/10.13140/RG.2.2.29866.18880) and how they are generated.
+Bexhoma acts as the **orchestrator** [2] for distributed parallel benchmarking experiments.
+The basic workflow is: start a containerised DBMS, deploy monitoring, import data, run benchmarks, and shut everything down — with a single command.
+A more advanced workflow plans a sequence of such experiments, runs them as a batch, and joins results for comparison.
 
-See the [homepage](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager) and the [documentation](https://bexhoma.readthedocs.io/en/latest/).
+Bexhoma also supports scaling out data-loading and benchmarking drivers to simulate cloud-native environments, as described in [4].
+See [example results](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/TPCTC23) from [A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools](http://dx.doi.org/10.13140/RG.2.2.29866.18880).
 
-If you encounter any issues, please report them to our [Github issue tracker](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues).
+[Documentation](https://bexhoma.readthedocs.io/en/stable/) · [Issue tracker](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues)
 
 ## Installation
 
-1. Download the repository: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager
-1. Install the package `pip install bexhoma`
-1. Make sure you have a working `kubectl` installed.
-    * (Also make sure to have access to a running Kubernetes cluster - for example [Minikube](https://minikube.sigs.k8s.io/docs/start/))
-    * (Also make sure, you can create PV via PVC and dynamic provisioning)
-1. Adjust [configuration](https://bexhoma.readthedocs.io/en/latest/Config.html)
-    1. Copy `k8s-cluster.config` to `cluster.config`
-    1. Set name of context, namespace and name of cluster in that file
-    2. Make sure the `resultfolder` is set to a folder that exists on your local filesystem
-1. Other components like the shared data and result directories, the message queue and the evaluator are installed automatically when you start an experiment. Before that, you might want to adjust  
-    * Result directory: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-results.yml  
-      * `storageClassName`: must be an available storage class of type `ReadWriteMany` in your cluster
-      * `storage`: size of the directory
-    * Data directory: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-data.yml  
-      * `storageClassName`: must be an available storage class of type `ReadWriteMany` in your cluster
-      * `storage`: size of the directory
+1. Install the package:
+   ```
+   pip install bexhoma
+   ```
+   This requires Java and build tools.
 
+1. Ensure `kubectl` is installed and configured for a running Kubernetes cluster (e.g. [Minikube](https://minikube.sigs.k8s.io/docs/start/)) with dynamic PVC provisioning.
+
+1. Copy and adjust the cluster configuration:
+   ```
+   cp k8s-cluster.config cluster.config
+   ```
+   Set the context name, namespace, and cluster name.
+   Ensure `resultfolder` points to an existing directory on your local filesystem.
+   See the full [configuration guide](https://bexhoma.readthedocs.io/en/latest/Config.html).
+
+1. Optionally adjust the shared volume manifests before the first run:
+   - [`k8s/pvc-bexhoma-results.yml`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-results.yml) — set `storageClassName` (`ReadWriteMany`) and `storage` size
+   - [`k8s/pvc-bexhoma-data.yml`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-data.yml) — same
+
+   All other components (monitoring, message queue, evaluator) are deployed automatically on first use.
+
+> **Optional:** Install a conda environment: `conda create -n "bexhoma" python=3.14.2 ipython`
+
+> **Optional:** Install Jupyter for notebooks: `conda install -c conda-forge jupyter`
 
 ## Quickstart
 
+Each command below installs PostgreSQL, loads data, runs the benchmark, and prints a summary.
+Monitor progress with `bexhoma status` while running.
+
 ### YCSB
 
-1. Run `python ycsb.py -ms 1 -tr -sf 1 --workload a -dbms PostgreSQL -tb 16384 -nlp 1 -nlt 64 -nlf 4 -nbp 1,8 -nbt 64 -nbf 2,3 run`.  
-  This installs PostgreSQL and runs YCSB workload A with varying target. The driver is monolithic with 64 threads. The experiments runs a second time with the driver scaled out to 8 instances each having 8 threads.
-1. You can watch status using `bexperiments status` while running.
-1. After benchmarking has finished, you will see a summary.  
-  For further inspecting, you can use a Python interface.
+```bash
+bexhoma ycsb run -ms 1 -sf 1 -xwl a -dbms PostgreSQL \
+  -xtb 16384 -nlp 1 -nlt 64 -xnlf 4 -nbp 1,8 -nbt 64 -xnbf 2,3
+```
 
-See more details at https://bexhoma.readthedocs.io/en/latest/Example-YCSB.html
+Loads 1 million rows, then runs workload A (50% reads / 50% updates, 1 million operations) targeting 32,768 ops/s (16,384 × 2) and 49,152 ops/s (16,384 × 3). Each target is tested with 64 driver threads as a single pod and again split across 8 pods.
 
-### HammerDB's TPC-C
+See more details in the [YCSB example](https://bexhoma.readthedocs.io/en/latest/Example-YCSB.html).
 
-1. Run `python hammerdb.py -ms 1 -tr -sf 16 -sd 5 -dbms PostgreSQL -nlt 16 -nbp 1,2 -nbt 16 run`.  
-  This installs PostgreSQL and runs HammerDB's TPC-C with 16 warehouses. The driver is monolithic with 16 threads. The experiments runs a second time with the driver scaled out to 2 instances each having 8 threads.
-1. You can watch status using `bexperiments status` while running.
-1. After benchmarking has finished, you will see a summary.  
-  For further inspecting, you can use a Python interface.
+### TPC-C (HammerDB)
 
-See more details at https://bexhoma.readthedocs.io/en/latest/Example-HammerDB.html
+```bash
+bexhoma hammerdb run -ms 1 -sf 16 -xsd 5 -dbms PostgreSQL \
+  -nlt 16 -nbp 1,2 -nbt 16
+```
 
-### Benchbase's TPC-C
+Loads a TPC-C schema with 16 warehouses using 16 loader threads, then benchmarks for 5 minutes with 16 virtual users — first in a single pod, then split across 2 pods.
 
-1. Run `python benchbase.py -ms 1 -tr -sf 16 -sd 5 -dbms PostgreSQL -nbp 1,2 -nbt 16 -nbf 16 -tb 1024 run`.  
-  This installs PostgreSQL and runs Benchbase's TPC-C with 16 warehouses. The driver is monolithic with 16 threads. The experiments runs a second time with the driver scaled out to 2 instances each having 8 threads.
-1. You can watch status using `bexperiments status` while running.
-1. After benchmarking has finished, you will see a summary.  
-  For further inspecting, you can use a Python interface.
+See more details in the [HammerDB example](https://bexhoma.readthedocs.io/en/latest/Example-HammerDB.html).
 
-See more details at https://bexhoma.readthedocs.io/en/latest/Example-HammerDB.html
+### TPC-C (Benchbase)
+
+```bash
+bexhoma benchbase run -ms 1 -sf 16 -xsd 5 -dbms PostgreSQL \
+  -nbp 1,2 -nbt 16 -xnbf 16 -xtb 1024
+```
+
+Loads a TPC-C schema with 16 warehouses, then benchmarks for 5 minutes targeting 16,384 ops/s (1,024 × 16) with 16 threads — first in a single pod, then split across 2 pods.
+
+See more details in the [Benchbase example](https://bexhoma.readthedocs.io/en/latest/Example-Benchbase.html).
 
 ### TPC-H
 
-1. Run `python tpch.py -ms 1 -dbms PostgreSQL run`.  
-  This installs PostgreSQL and runs TPC-H at scale factor 1. The driver is monolithic.
-1. You can watch status using `bexperiments status` while running.
-1. After benchmarking has finished, you will see a summary.  
-  For further inspecting, you can use a Python interface.
+```bash
+bexhoma tpch run -ms 1 -dbms PostgreSQL
+```
 
-See more details at https://bexhoma.readthedocs.io/en/latest/Example-TPC-H.html
+Loads 1 GB of TPC-H data (scale factor 1) and runs all 22 decision-support queries with a single client.
+
+See more details in the [TPC-H example](https://bexhoma.readthedocs.io/en/latest/Example-TPC-H.html).
 
 ### TPC-DS
 
-1. Run `python tpcds.py -ms 1 -dbms PostgreSQL run`.  
-  This installs PostgreSQL and runs TPC-DS at scale factor 1. The driver is monolithic.
-1. You can watch status using `bexperiments status` while running.
-1. After benchmarking has finished, you will see a summary.  
-  For further inspecting, you can use a dashboard or a Python interface.
+```bash
+bexhoma tpcds run -ms 1 -dbms PostgreSQL
+```
 
-See more details at https://bexhoma.readthedocs.io/en/latest/Example-TPC-DS.html
+Loads 1 GB of TPC-DS data (scale factor 1) and runs all 99 decision-support queries with a single client.
 
+See more details in the [TPC-DS example](https://bexhoma.readthedocs.io/en/latest/Example-TPC-DS.html).
 
+### SSB
 
+```bash
+bexhoma ssb run -ms 1 -dbms PostgreSQL
+```
 
-## More Informations
+Generates Star Schema Benchmark data (scale factor 1) and runs its 13 queries with a single client. `-xsv flat` uses one denormalized table instead of the star schema, `-xqv random` draws random query parameters.
 
-For full power, use this tool as an orchestrator as in [2]. It also starts a monitoring container using [Prometheus](https://prometheus.io/) and a metrics collector container using [cAdvisor](https://github.com/google/cadvisor). For analytical use cases, the Python package [dbmsbenchmarker](https://github.com/Beuth-Erdelt/DBMS-Benchmarker), [3], is used as query executor and evaluator as in [1,2].
-For transactional use cases, HammerDB's TPC-C, Benchbase's TPC-C and YCSB are used as drivers for generating and loading data and for running the workload as in [4].
+See more details in the [SSB example](https://bexhoma.readthedocs.io/en/latest/Example-SSB.html).
 
-See the [images](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/) folder for more details.
+### Hardware (fio)
+
+```bash
+bexhoma hardware run -ms 1 -dbms Hardware -xht fio -xts 1G -xtd 30 -xfrw randread -xfbs 4k -xfid 16 -xfe libaio -nbp 1 -nbt 1 -ne 1
+```
+
+Runs a single 30-second fio random-read test at 4k block size and queue depth 16 directly against a dedicated SUT container over SSH, bypassing any DBMS.
+
+See more details in the [fio disk benchmark example](https://bexhoma.readthedocs.io/en/latest/Example-Hardware.html#fio-disk-benchmarks).
+
+### Hardware (sysbench)
+
+```bash
+bexhoma hardware run -ms 1 -dbms Hardware -xht sysbench -xtd 30 -nbp 1 -nbt 4 -ne 1
+```
+
+Runs a single 30-second sysbench CPU/memory test with 4 threads directly against a dedicated SUT container over SSH, bypassing any DBMS.
+
+See more details in the [sysbench CPU benchmark example](https://bexhoma.readthedocs.io/en/latest/Example-Hardware.html#sysbench-cpu-noisy-neighbor-benchmarks).
+
+### Hardware (sockperf)
+
+```bash
+bexhoma hardware run -ms 1 -dbms Hardware -xht sockperf -xtd 300 -xspm ul -xspr max -xsps 8192 -xspp tcp -nbp 1 -nbt 1 -ne 1
+```
+
+Runs a single 5-minute sockperf under-load test over TCP at message size 8192 bytes (PostgreSQL's page size, `BLCKSZ`) directly against a dedicated SUT container, bypassing any DBMS.
+
+See more details in the [sockperf network benchmark example](https://bexhoma.readthedocs.io/en/latest/Example-Hardware.html#sockperf-network-benchmarks).
+
+## Architecture
+
+Bexhoma deploys [Prometheus](https://prometheus.io/) for monitoring and [cAdvisor](https://github.com/google/cadvisor) on every cluster node for resource metrics, unless the cluster has a Prometheus already.
+For analytical benchmarks the [dbmsbenchmarker](https://github.com/Beuth-Erdelt/DBMS-Benchmarker) package [3] is used as query executor and evaluator [1,2].
+For transactional workloads, HammerDB, Benchbase, and YCSB act as drivers [4].
 
 <p align="center">
     <img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/experiment-with-orchestrator.png" width="800">
 </p>
 
-## Contributing, Bug Reports
+See the [`images/`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/) folder for more details.
 
-If you have any question or found a bug, please report them to our [Github issue tracker](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues).
-In any bug report, please let us know:
+## Contributing
 
-* Which operating system and hardware (32 bit or 64 bit) you are using
-* Python version
-* Bexhoma version (or git commit/date)
-* Traceback that occurs (the full error message)
+We welcome contributions of all kinds — code, documentation, bug reports, and more.
+Please first read the [contribution guide](https://bexhoma.readthedocs.io/en/latest/CONTRIBUTING.html).
 
-We are always looking for people interested in helping with code development, documentation writing, technical administration, and whatever else comes up.
-If you wish to contribute, please first read the [contribution section](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/CONTRIBUTING.md) or visit the [documentation](https://bexhoma.readthedocs.io/en/latest/CONTRIBUTING.html).
+If you find a bug, please open an issue on the [issue tracker](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/issues) and include:
+
+- Operating system and architecture
+- Python version
+- Bexhoma version (or git commit / date)
+- Full traceback
 
 ## References
 
-If you use Bexhoma in work contributing to a scientific publication, we kindly ask that you cite our application note [2] or [1]:
+If you use Bexhoma in work contributing to a scientific publication, please cite [2] or [1]:
 
-[1] [A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based DBMS Performance Benchmarking](https://doi.org/10.1007/978-3-030-84924-5_6)
-> Erdelt P.K. (2021)
-> A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based DBMS Performance Benchmarking.
-> In: Nambiar R., Poess M. (eds) Performance Evaluation and Benchmarking. TPCTC 2020.
-> Lecture Notes in Computer Science, vol 12752. Springer, Cham.
-> https://doi.org/10.1007/978-3-030-84924-5_6
+**[1]** Erdelt P.K. (2021). *A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based DBMS Performance Benchmarking.* TPCTC 2020, LNCS 12752, Springer.  
+https://doi.org/10.1007/978-3-030-84924-5_6
 
-[2] [Orchestrating DBMS Benchmarking in the Cloud with Kubernetes](https://doi.org/10.1007/978-3-030-94437-7_6)
-> Erdelt P.K. (2022)
-> Orchestrating DBMS Benchmarking in the Cloud with Kubernetes.
-> In: Nambiar R., Poess M. (eds) Performance Evaluation and Benchmarking. TPCTC 2021.
-> Lecture Notes in Computer Science, vol 13169. Springer, Cham.
-> https://doi.org/10.1007/978-3-030-94437-7_6
+**[2]** Erdelt P.K. (2022). *Orchestrating DBMS Benchmarking in the Cloud with Kubernetes.* TPCTC 2021, LNCS 13169, Springer.  
+https://doi.org/10.1007/978-3-030-94437-7_6
 
-[3] [DBMS-Benchmarker: Benchmark and Evaluate DBMS in Python](https://doi.org/10.21105/joss.04628)
-> Erdelt P.K., Jestel J. (2022).
-> DBMS-Benchmarker: Benchmark and Evaluate DBMS in Python.
-> Journal of Open Source Software, 7(79), 4628
-> https://doi.org/10.21105/joss.04628
+**[3]** Erdelt P.K., Jestel J. (2022). *DBMS-Benchmarker: Benchmark and Evaluate DBMS in Python.* JOSS 7(79), 4628.  
+https://doi.org/10.21105/joss.04628
 
-[4] [A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools](https://doi.org/10.1007/978-3-031-68031-1_9)
-> Erdelt, P.K. (2024).
-> A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools.
-> In: Nambiar, R., Poess, M. (eds) Performance Evaluation and Benchmarking. TPCTC 2023.
-> Lecture Notes in Computer Science, vol 14247. Springer, Cham.
-> https://doi.org/10.1007/978-3-031-68031-1_9
+**[4]** Erdelt P.K. (2024). *A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools.* TPCTC 2023, LNCS 14247, Springer.  
+https://doi.org/10.1007/978-3-031-68031-1_9
+
+**[5]** Erdelt P.K., Rabl T. (2026). *Benchmarking Multi-Tenant Architectures in PostgreSQL.* EDBT 2026.  
+https://doi.org/10.48786/edbt.2026.46
+
+## License
+
+Bexhoma's code is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
+Some parts of the repository are licensed differently, marked by an `SPDX-License-Identifier` where the file format allows:
+
+* The specifications of the catalog and result contracts (`contracts/`, and their documentation pages) and the experiment design handbook (`agent/handbook/`) are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), so that other tools can adopt them; quotations of other works in the handbook remain under the rights of their authors.
+* The logo and other brand assets in [docs/logo](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/docs/logo) are licensed under [CC BY 4.0](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/docs/logo/README.md).
+* The ClickBench queries and table definitions in `experiments/clickbench/` are taken from [ClickBench](https://github.com/ClickHouse/ClickBench) and licensed, as upstream, under [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt), for non-commercial use only; see [experiments/clickbench/README.md](experiments/clickbench/README.md). They are not part of the PyPI package.
+
+Bexhoma runs software of others that it does not distribute: the DBMS under test are pulled from the images of their vendors, and the Python dependencies are installed by pip.
+Each is subject to its own licence, and some DBMS licences restrict publishing benchmark results (see [docs/Publishing-Results.md](docs/Publishing-Results.md)).
+The Docker images built from `images/` and published on Docker Hub do contain software of others (benchmark drivers, data generators, JDBC drivers, client tools), with their licence texts in `/licenses/`.
+All material of others, in the repository, in the images or needed to run experiments, is listed with its licence in [THIRD_PARTY.md](THIRD_PARTY.md).
+Results obtained with Bexhoma are not official TPC benchmark results, see the [note on TPC](THIRD_PARTY.md#note-on-tpc).

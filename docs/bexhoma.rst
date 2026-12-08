@@ -7,6 +7,10 @@ Subpackages
 .. toctree::
    :maxdepth: 4
 
+   bexhoma.benchmarks
+   bexhoma.collectors
+   bexhoma.evaluators
+   bexhoma.experiments
    bexhoma.scripts
 
 Submodules
@@ -17,7 +21,6 @@ Submodules
 
    bexhoma.clusters
    bexhoma.configurations
-   bexhoma.experiments
 
 Module contents
 ---------------

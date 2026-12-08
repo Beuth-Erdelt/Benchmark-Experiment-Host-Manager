@@ -1,0 +1,389 @@
+{
+ "configfolder": "experiments/hardware",
+ "configurations": [
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "hardware_type": "sockperf",
+    "usecase": "hardware"
+   },
+   "alias": "Hardware",
+   "benchmarking_parameters": {
+    "HARDWARE_DURATION": "60",
+    "HARDWARE_SIZE": "1G",
+    "HARDWARE_TEST_DIR": "/database/fio-test",
+    "HARDWARE_TYPE": "sockperf"
+   },
+   "benchmarking_parameters_list": [
+    {
+     "HARDWARE_DURATION": "60",
+     "HARDWARE_FIO_BS": "8k",
+     "HARDWARE_FIO_ENGINE": "sync",
+     "HARDWARE_FIO_FDATASYNC": "0",
+     "HARDWARE_FIO_FSYNC": "0",
+     "HARDWARE_FIO_IODEPTH": "1",
+     "HARDWARE_FIO_NUMJOBS": "1",
+     "HARDWARE_FIO_OVERWRITE": "0",
+     "HARDWARE_FIO_RW": "randrw",
+     "HARDWARE_FIO_RWMIXREAD": "50",
+     "HARDWARE_NETPERF_PROTOCOL": "tcp",
+     "HARDWARE_SIZE": "1G",
+     "HARDWARE_SOCKPERF_MODE": "pp",
+     "HARDWARE_SOCKPERF_MPS": "max",
+     "HARDWARE_SOCKPERF_MSGSIZE": "64",
+     "HARDWARE_SOCKPERF_PROTOCOL": "tcp",
+     "HARDWARE_TEST_DIR": "/database/fio-test",
+     "HARDWARE_THREADS": "1",
+     "HARDWARE_TYPE": "sockperf"
+    },
+    {
+     "HARDWARE_DURATION": "60",
+     "HARDWARE_FIO_BS": "8k",
+     "HARDWARE_FIO_ENGINE": "sync",
+     "HARDWARE_FIO_FDATASYNC": "0",
+     "HARDWARE_FIO_FSYNC": "0",
+     "HARDWARE_FIO_IODEPTH": "1",
+     "HARDWARE_FIO_NUMJOBS": "1",
+     "HARDWARE_FIO_OVERWRITE": "0",
+     "HARDWARE_FIO_RW": "randrw",
+     "HARDWARE_FIO_RWMIXREAD": "50",
+     "HARDWARE_NETPERF_PROTOCOL": "tcp",
+     "HARDWARE_SIZE": "1G",
+     "HARDWARE_SOCKPERF_MODE": "pp",
+     "HARDWARE_SOCKPERF_MPS": "max",
+     "HARDWARE_SOCKPERF_MSGSIZE": "64",
+     "HARDWARE_SOCKPERF_PROTOCOL": "udp",
+     "HARDWARE_TEST_DIR": "/database/fio-test",
+     "HARDWARE_THREADS": "1",
+     "HARDWARE_TYPE": "sockperf"
+    },
+    {
+     "HARDWARE_DURATION": "60",
+     "HARDWARE_FIO_BS": "8k",
+     "HARDWARE_FIO_ENGINE": "sync",
+     "HARDWARE_FIO_FDATASYNC": "0",
+     "HARDWARE_FIO_FSYNC": "0",
+     "HARDWARE_FIO_IODEPTH": "1",
+     "HARDWARE_FIO_NUMJOBS": "1",
+     "HARDWARE_FIO_OVERWRITE": "0",
+     "HARDWARE_FIO_RW": "randrw",
+     "HARDWARE_FIO_RWMIXREAD": "50",
+     "HARDWARE_NETPERF_PROTOCOL": "tcp",
+     "HARDWARE_SIZE": "1G",
+     "HARDWARE_SOCKPERF_MODE": "ul",
+     "HARDWARE_SOCKPERF_MPS": "max",
+     "HARDWARE_SOCKPERF_MSGSIZE": "64",
+     "HARDWARE_SOCKPERF_PROTOCOL": "tcp",
+     "HARDWARE_TEST_DIR": "/database/fio-test",
+     "HARDWARE_THREADS": "1",
+     "HARDWARE_TYPE": "sockperf"
+    },
+    {
+     "HARDWARE_DURATION": "60",
+     "HARDWARE_FIO_BS": "8k",
+     "HARDWARE_FIO_ENGINE": "sync",
+     "HARDWARE_FIO_FDATASYNC": "0",
+     "HARDWARE_FIO_FSYNC": "0",
+     "HARDWARE_FIO_IODEPTH": "1",
+     "HARDWARE_FIO_NUMJOBS": "1",
+     "HARDWARE_FIO_OVERWRITE": "0",
+     "HARDWARE_FIO_RW": "randrw",
+     "HARDWARE_FIO_RWMIXREAD": "50",
+     "HARDWARE_NETPERF_PROTOCOL": "tcp",
+     "HARDWARE_SIZE": "1G",
+     "HARDWARE_SOCKPERF_MODE": "ul",
+     "HARDWARE_SOCKPERF_MPS": "max",
+     "HARDWARE_SOCKPERF_MSGSIZE": "64",
+     "HARDWARE_SOCKPERF_PROTOCOL": "udp",
+     "HARDWARE_TEST_DIR": "/database/fio-test",
+     "HARDWARE_THREADS": "1",
+     "HARDWARE_TYPE": "sockperf"
+    }
+   ],
+   "configuration": "Hardware-1",
+   "data_components": null,
+   "dialect": "",
+   "docker": "Hardware",
+   "eval_parameters": {
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "hardware",
+       "fixed_parallelism": false,
+       "name": "hardware",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "HARDWARE_DURATION": "60",
+        "HARDWARE_FIO_BS": "8k",
+        "HARDWARE_FIO_ENGINE": "sync",
+        "HARDWARE_FIO_FDATASYNC": "0",
+        "HARDWARE_FIO_FSYNC": "0",
+        "HARDWARE_FIO_IODEPTH": "1",
+        "HARDWARE_FIO_NUMJOBS": "1",
+        "HARDWARE_FIO_OVERWRITE": "0",
+        "HARDWARE_FIO_RW": "randrw",
+        "HARDWARE_FIO_RWMIXREAD": "50",
+        "HARDWARE_NETPERF_PROTOCOL": "tcp",
+        "HARDWARE_SIZE": "1G",
+        "HARDWARE_SOCKPERF_MODE": "pp",
+        "HARDWARE_SOCKPERF_MPS": "max",
+        "HARDWARE_SOCKPERF_MSGSIZE": "64",
+        "HARDWARE_SOCKPERF_PROTOCOL": "tcp",
+        "HARDWARE_TEST_DIR": "/database/fio-test",
+        "HARDWARE_THREADS": "1",
+        "HARDWARE_TYPE": "sockperf"
+       },
+       "resetscript": [],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-hardware.yml"
+      }
+     ],
+     [
+      {
+       "benchmarker": "hardware",
+       "fixed_parallelism": false,
+       "name": "hardware",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "HARDWARE_DURATION": "60",
+        "HARDWARE_FIO_BS": "8k",
+        "HARDWARE_FIO_ENGINE": "sync",
+        "HARDWARE_FIO_FDATASYNC": "0",
+        "HARDWARE_FIO_FSYNC": "0",
+        "HARDWARE_FIO_IODEPTH": "1",
+        "HARDWARE_FIO_NUMJOBS": "1",
+        "HARDWARE_FIO_OVERWRITE": "0",
+        "HARDWARE_FIO_RW": "randrw",
+        "HARDWARE_FIO_RWMIXREAD": "50",
+        "HARDWARE_NETPERF_PROTOCOL": "tcp",
+        "HARDWARE_SIZE": "1G",
+        "HARDWARE_SOCKPERF_MODE": "pp",
+        "HARDWARE_SOCKPERF_MPS": "max",
+        "HARDWARE_SOCKPERF_MSGSIZE": "64",
+        "HARDWARE_SOCKPERF_PROTOCOL": "udp",
+        "HARDWARE_TEST_DIR": "/database/fio-test",
+        "HARDWARE_THREADS": "1",
+        "HARDWARE_TYPE": "sockperf"
+       },
+       "resetscript": [],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-hardware.yml"
+      }
+     ],
+     [
+      {
+       "benchmarker": "hardware",
+       "fixed_parallelism": false,
+       "name": "hardware",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "HARDWARE_DURATION": "60",
+        "HARDWARE_FIO_BS": "8k",
+        "HARDWARE_FIO_ENGINE": "sync",
+        "HARDWARE_FIO_FDATASYNC": "0",
+        "HARDWARE_FIO_FSYNC": "0",
+        "HARDWARE_FIO_IODEPTH": "1",
+        "HARDWARE_FIO_NUMJOBS": "1",
+        "HARDWARE_FIO_OVERWRITE": "0",
+        "HARDWARE_FIO_RW": "randrw",
+        "HARDWARE_FIO_RWMIXREAD": "50",
+        "HARDWARE_NETPERF_PROTOCOL": "tcp",
+        "HARDWARE_SIZE": "1G",
+        "HARDWARE_SOCKPERF_MODE": "ul",
+        "HARDWARE_SOCKPERF_MPS": "max",
+        "HARDWARE_SOCKPERF_MSGSIZE": "64",
+        "HARDWARE_SOCKPERF_PROTOCOL": "tcp",
+        "HARDWARE_TEST_DIR": "/database/fio-test",
+        "HARDWARE_THREADS": "1",
+        "HARDWARE_TYPE": "sockperf"
+       },
+       "resetscript": [],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-hardware.yml"
+      }
+     ],
+     [
+      {
+       "benchmarker": "hardware",
+       "fixed_parallelism": false,
+       "name": "hardware",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "HARDWARE_DURATION": "60",
+        "HARDWARE_FIO_BS": "8k",
+        "HARDWARE_FIO_ENGINE": "sync",
+        "HARDWARE_FIO_FDATASYNC": "0",
+        "HARDWARE_FIO_FSYNC": "0",
+        "HARDWARE_FIO_IODEPTH": "1",
+        "HARDWARE_FIO_NUMJOBS": "1",
+        "HARDWARE_FIO_OVERWRITE": "0",
+        "HARDWARE_FIO_RW": "randrw",
+        "HARDWARE_FIO_RWMIXREAD": "50",
+        "HARDWARE_NETPERF_PROTOCOL": "tcp",
+        "HARDWARE_SIZE": "1G",
+        "HARDWARE_SOCKPERF_MODE": "ul",
+        "HARDWARE_SOCKPERF_MPS": "max",
+        "HARDWARE_SOCKPERF_MSGSIZE": "64",
+        "HARDWARE_SOCKPERF_PROTOCOL": "udp",
+        "HARDWARE_TEST_DIR": "/database/fio-test",
+        "HARDWARE_THREADS": "1",
+        "HARDWARE_TYPE": "sockperf"
+       },
+       "resetscript": [],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-hardware.yml"
+      }
+     ]
+    ],
+    "loader": []
+   },
+   "indexing": "",
+   "loading_deactivated": true,
+   "loading_parameters": {},
+   "max_sut_dbms": null,
+   "monitoring_sut": true,
+   "num_loading": 0,
+   "num_loading_pods": 0,
+   "num_tenants": 0,
+   "num_worker": 0,
+   "path_experiment_docker": "Hardware",
+   "prometheus_interval": "10s",
+   "prometheus_timeout": "10s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "0",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "",
+     "gpu": ""
+    },
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "sut",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": null,
+    "storageConfiguration": "hardware",
+    "storageSize": ""
+   },
+   "storage_label": "hardware",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {},
+   "sut_pod_name": "",
+   "sut_role": "data",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-Hardware.yml",
+   "tenant_per": "",
+   "volume": "hardware",
+   "worker_metric_strip_container": false
+  }
+ ],
+ "experiment": {
+  "benchmarking_active": true,
+  "benchmarking_patch": "",
+  "cluster_monitor_cluster_active": false,
+  "dbms_args": [],
+  "ddl_assignments": {},
+  "ddl_keys_given": [],
+  "keep_sut": false,
+  "load_durability": "relaxed",
+  "loading_deactivated": true,
+  "loading_patch": "",
+  "max_experiment_minutes": null,
+  "max_loading_idle_minutes": 15,
+  "max_loading_minutes": null,
+  "monitor_app_active": false,
+  "monitoring_active": false,
+  "monitoring_metric_overrides": {},
+  "multi_tenant_volume": false,
+  "num_tenants": 0,
+  "query_management": {
+   "delay": 0,
+   "numCooldown": 0,
+   "numRun": 0,
+   "numWarmup": 0,
+   "timer": {
+    "connection": {
+     "active": true,
+     "delay": 0
+    },
+    "datatransfer": {
+     "active": false,
+     "compare": "result",
+     "precision": 0,
+     "sorted": true,
+     "store": "dataframe"
+    }
+   }
+  },
+  "resetscript_active": false,
+  "resource_cells": [
+   {
+    "cpu": "4",
+    "cpu_limit": "0",
+    "memory": "16Gi",
+    "memory_limit": "0",
+    "storage_type": null,
+    "worker_nodes": null
+   }
+  ],
+  "resources": {
+   "limits": {
+    "cpu": "0",
+    "memory": "0"
+   },
+   "nodeSelector": {
+    "cpu": "",
+    "gpu": ""
+   },
+   "requests": {
+    "cpu": "4",
+    "gpu": 0,
+    "memory": "16Gi"
+   }
+  },
+  "storage": {
+   "keep": true,
+   "storageClassName": null,
+   "storageSize": ""
+  },
+  "storage_types": [
+   null
+  ],
+  "tenant_per": "",
+  "workload": {
+   "benchmarking_active": true,
+   "defaultParameters": {
+    "HARDWARE_TYPE": "sockperf"
+   },
+   "info": "This experiment measures raw hardware I/O (fio), CPU/memory (sysbench), single-connection network latency/throughput (sockperf), or many-connection network throughput (netperf) performance.\nBenchmark tool: sockperf.\nDuration per round is 60s.\nMode(s) swept: ['pp', 'ul'] (pp = ping-pong, ul = under-load).\nProtocol(s) swept: ['tcp', 'udp'].\nMessage size(s) swept: [64] bytes.\nMessage rate(s) swept: ['max'] (messages/sec, or 'max' for uncapped).\nLoad durability is relaxed (-xld; restored after the load).\nExperiment uses bexhoma version <VERSION>.\nExperiment is limited to DBMS ['Hardware'].\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run once.\nLoading is not checked for idleness: that needs monitoring (-m or -mc).\nSUT requests 4 CPU and 16Gi RAM.",
+   "load_durability": "relaxed",
+   "loading_active": false,
+   "monitoring_components": {},
+   "multi_tenant_volume": false,
+   "name": "Hardware Benchmark (sockperf)",
+   "num_run": 0,
+   "num_tenants": 0,
+   "optional_monitoring_components": [],
+   "tenant_per": "",
+   "type": "hardware"
+  }
+ }
+}

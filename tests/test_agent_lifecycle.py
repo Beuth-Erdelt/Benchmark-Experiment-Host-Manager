@@ -1,0 +1,1444 @@
+"""Tests for the optional operator-side vLLM lifecycle wrapper."""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+from agent import lifecycle as lifecycle_module
+from agent.lifecycle import (
+    AgentLifecycle,
+    LifecycleConfig,
+    LifecycleError,
+    ModelServer,
+    _install_signal_handlers,
+    _parser,
+)
+from agent import lifecycle_controller as controller_module
+from agent.lifecycle_controller import (
+    _events,
+    _latest_resumable,
+    _resume_benchmark_orchestrator,
+    _write_in_cluster_kubeconfig,
+    _write_runtime_cluster_config,
+)
+
+__all__: list[str] = []
+
+MANIFEST = Path(__file__).parents[1] / "agent" / "k8s" / "vllm-qwen38-27b.yml"
+CONTROLLER_MANIFEST = (
+    Path(__file__).parents[1] / "agent" / "k8s" / "lifecycle-controller.yml"
+)
+
+
+def _model_job() -> dict:
+    """Return the model server Job document from the shipped manifest."""
+    documents = list(yaml.safe_load_all(MANIFEST.read_text(encoding="utf-8")))
+    return next(document for document in documents if document.get("kind") == "Job")
+
+
+def _model_pod() -> dict:
+    """Return the pod template the model server Job runs."""
+    return _model_job()["spec"]["template"]
+
+
+def _watchdog_script() -> str:
+    """Return the exact watchdog function and loop embedded in the pod."""
+    startup = _model_pod()["spec"]["containers"][0]["args"][0]
+    return startup[startup.index("probe_activity() {"):]
+
+
+def _probe_program() -> str:
+    """Return the embedded Python metric parser with a local-file input."""
+    startup = _model_pod()["spec"]["containers"][0]["args"][0]
+    start = startup.index("import sys\n", startup.index("probe_activity()"))
+    end = startup.index("\nPY\n", start)
+    program = startup[start:end]
+    reader_start = program.index("    with urllib.request.urlopen(")
+    reader_end = program.index("except OSError", reader_start)
+    file_reader = """\
+    with open(sys.argv[1], "rb") as response:
+        body = response.read().decode("utf-8", "replace")
+"""
+    return program[:reader_start] + file_reader + program[reader_end:]
+
+
+class _Server:
+    def __init__(self) -> None:
+        self.actions: list[str] = []
+
+    def switch(self, state: str) -> None:
+        self.actions.append(state)
+
+
+class _FlakyServer(_Server):
+    def __init__(self, failed_starts: int) -> None:
+        super().__init__()
+        self.failed_starts = failed_starts
+
+    def switch(self, state: str) -> None:
+        super().switch(state)
+        if state == "up" and self.failed_starts:
+            self.failed_starts -= 1
+            raise LifecycleError("no GPU capacity")
+
+
+class _Lifecycle(AgentLifecycle):
+    def __init__(self, *args, runs: list[Path], **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.runs = runs
+        self.invocations: list[tuple[str, Path | None]] = []
+        self.cleaned_codes: list[str] = []
+
+    def _invoke_agent(self, phase, task=None, source=None):
+        self.invocations.append((phase, source))
+        staged = self.runs.pop(0)
+        if phase in ("design", "baseline"):
+            return staged
+        if source is None:
+            raise AssertionError("interpretation requires an investigation")
+        with (source / "trajectory.jsonl").open("a", encoding="utf-8") as destination:
+            destination.write((staged / "trajectory.jsonl").read_text(encoding="utf-8"))
+        return source
+
+    def _cleanup_failed_benchmark(self, code: str) -> None:
+        """Record deterministic cleanup without calling a real cluster."""
+        self.cleaned_codes.append(code)
+
+
+def _trajectory(directory: Path, phase: str, **outcome) -> Path:
+    directory.mkdir(parents=True)
+    events = [
+        {"type": "meta", "phase": phase},
+        {"type": "outcome", **outcome},
+    ]
+    (directory / "trajectory.jsonl").write_text(
+        "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+    (directory / "answer.md").write_text(outcome.get("summary", ""), encoding="utf-8")
+    return directory
+
+
+class AgentLifecycleTest(unittest.TestCase):
+    def test_main_keeps_api_key_out_of_child_command(self) -> None:
+        """Pass a configured key through the environment, never through argv."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            final_run = root / "run"
+            final_run.mkdir()
+            arguments = argparse.Namespace(
+                task="question",
+                resume=None,
+                model="served-model",
+                interpret_model=None,
+                base_url="https://model.example/v1",
+                api_key="cli-secret-value",
+                root=str(root),
+                results=None,
+                trajectories="trajectories",
+                status="status",
+                server_script="agent/model_server.sh",
+                model_server_manifest=None,
+                poll_seconds=1.0,
+                benchmark_timeout_seconds=0.0,
+                unschedulable_timeout_seconds=0.0,
+                server_retry_seconds=1.0,
+                server_start_attempts=1,
+                attempts=1,
+                followups=0,
+                temperature=0.0,
+                max_tokens=1024,
+                catalog="contracts/contract_catalog.yml",
+                environment="dev/catalog/environment.yml",
+                method="",
+                inbox="inbox",
+                dry_run=True,
+                enable_thinking=False,
+                allow_parallel_runs=False,
+                baseline=False,
+            )
+            parser = mock.Mock()
+            parser.parse_args.return_value = arguments
+            lifecycle = mock.Mock()
+            lifecycle.run.return_value = final_run
+
+            with (
+                mock.patch.object(lifecycle_module, "load_dotenv"),
+                mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+                mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+                mock.patch.object(lifecycle_module, "ModelServer"),
+                mock.patch.object(
+                    lifecycle_module, "AgentLifecycle", return_value=lifecycle,
+                ) as lifecycle_class,
+                mock.patch.dict(os.environ, {"AGENT_API_KEY": "file-secret-value"}),
+            ):
+                self.assertEqual(lifecycle_module.main(), 0)
+                child_command = lifecycle_class.call_args.args[1]
+                self.assertEqual(os.environ["AGENT_API_KEY"], "cli-secret-value")
+
+            self.assertNotIn("--api-key", child_command)
+            self.assertNotIn("cli-secret-value", child_command)
+
+    def test_enable_thinking_forwards_to_the_child_only_when_set(self) -> None:
+        """Off by default, matching the direct agent CLI's own default."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run").mkdir()
+            for enabled, expected in ((False, False), (True, True)):
+                arguments = self._wrapper_arguments(root, enable_thinking=enabled)
+                parser = mock.Mock()
+                parser.parse_args.return_value = arguments
+                lifecycle = mock.Mock()
+                lifecycle.run.return_value = root / "run"
+                with (
+                    mock.patch.object(lifecycle_module, "load_dotenv"),
+                    mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+                    mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+                    mock.patch.object(lifecycle_module, "ModelServer"),
+                    mock.patch.object(
+                        lifecycle_module, "AgentLifecycle", return_value=lifecycle,
+                    ) as lifecycle_class,
+                ):
+                    self.assertEqual(lifecycle_module.main(), 0)
+                    child_command = lifecycle_class.call_args.args[1]
+                self.assertEqual("--enable-thinking" in child_command, expected)
+
+    def _wrapper_arguments(self, root: Path, **overrides) -> argparse.Namespace:
+        """Build a complete wrapper argument set, so a test states only its point."""
+        arguments = argparse.Namespace(
+            task="question", resume=None, model="served-model",
+            interpret_model=None,
+            base_url="https://model.example/v1", api_key="key", root=str(root),
+            results=None, trajectories="trajectories", status="status",
+            server_script="agent/model_server.sh", model_server_manifest=None,
+            poll_seconds=1.0,
+            benchmark_timeout_seconds=0.0, unschedulable_timeout_seconds=0.0,
+            server_retry_seconds=1.0,
+            server_start_attempts=1, attempts=1, followups=0, temperature=0.0,
+            max_tokens=1024, catalog="contracts/contract_catalog.yml",
+            environment="dev/catalog/environment.yml", method="", inbox="inbox",
+            dry_run=True, enable_thinking=False, allow_parallel_runs=False,
+            baseline=False,
+        )
+        for name, value in overrides.items():
+            setattr(arguments, name, value)
+        return arguments
+
+    def _run_main(self, arguments: argparse.Namespace, environment: dict[str, str]) -> int:
+        """Run the wrapper's ``main`` with everything below the argument check stubbed."""
+        parser = mock.Mock()
+        parser.parse_args.return_value = arguments
+        lifecycle = mock.Mock()
+        lifecycle.run.return_value = Path(arguments.root) / "run"
+        with (
+            mock.patch.object(lifecycle_module, "load_dotenv"),
+            mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+            mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+            mock.patch.object(lifecycle_module, "ModelServer"),
+            mock.patch.object(lifecycle_module, "AgentLifecycle", return_value=lifecycle),
+            mock.patch.dict(os.environ, environment, clear=False),
+        ):
+            return lifecycle_module.main()
+
+    def test_a_misspelled_model_server_owner_is_refused(self) -> None:
+        """Only two answers exist, and guessing at a third changes the lifecycle."""
+        with tempfile.TemporaryDirectory() as temporary:
+            code = self._run_main(
+                self._wrapper_arguments(Path(temporary)),
+                {"AGENT_MODEL_SERVER": "bundeled"},
+            )
+
+        self.assertEqual(code, 2)
+
+    def test_allow_parallel_runs_forwards_to_the_child_only_when_set(self) -> None:
+        """Parallel lifecycles need every phase's agent to accept a busy cluster."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run").mkdir()
+            for enabled in (False, True):
+                parser = mock.Mock()
+                parser.parse_args.return_value = self._wrapper_arguments(
+                    root, allow_parallel_runs=enabled)
+                lifecycle = mock.Mock()
+                lifecycle.run.return_value = root / "run"
+                with (
+                    mock.patch.object(lifecycle_module, "load_dotenv"),
+                    mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+                    mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+                    mock.patch.object(lifecycle_module, "ModelServer"),
+                    mock.patch.object(
+                        lifecycle_module, "AgentLifecycle", return_value=lifecycle,
+                    ) as lifecycle_class,
+                ):
+                    self.assertEqual(lifecycle_module.main(), 0)
+                    child_command = lifecycle_class.call_args.args[1]
+                self.assertEqual("--allow-parallel-runs" in child_command, enabled)
+
+    def test_a_shared_server_tells_the_switch_script_so(self) -> None:
+        """The script must not replace another lifecycle's model pod."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run").mkdir()
+            parser = mock.Mock()
+            parser.parse_args.return_value = self._wrapper_arguments(root)
+            lifecycle = mock.Mock()
+            lifecycle.run.return_value = root / "run"
+            seen: list[str | None] = []
+
+            def build(*_args, **_kwargs) -> mock.Mock:
+                seen.append(os.environ.get("MODEL_SERVER_SHARED"))
+                return lifecycle
+
+            with (
+                mock.patch.object(lifecycle_module, "load_dotenv"),
+                mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+                mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+                mock.patch.object(lifecycle_module, "ModelServer") as server_class,
+                mock.patch.object(lifecycle_module, "AgentLifecycle", side_effect=build),
+                mock.patch.dict(os.environ, {"AGENT_MODEL_SERVER": "shared"}),
+            ):
+                os.environ.pop("MODEL_SERVER_SHARED", None)
+                self.assertEqual(lifecycle_module.main(), 0)
+
+        self.assertEqual(seen, ["1"])
+        self.assertTrue(server_class.call_args.kwargs["shared"])
+
+    def test_every_model_server_owner_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            for owner in ("bundled", "shared", "external"):
+                (Path(temporary) / "run").mkdir(exist_ok=True)
+                code = self._run_main(
+                    self._wrapper_arguments(Path(temporary)),
+                    {"AGENT_MODEL_SERVER": owner},
+                )
+                self.assertEqual(code, 0, owner)
+
+    def test_a_handbook_path_that_names_no_file_is_refused(self) -> None:
+        """A typo would otherwise silently run the ablation's other arm."""
+        with tempfile.TemporaryDirectory() as temporary:
+            code = self._run_main(
+                self._wrapper_arguments(
+                    Path(temporary), method="agent/experiment_design_handbok.md",
+                ),
+                {"AGENT_MODEL_SERVER": "bundled"},
+            )
+
+        self.assertEqual(code, 2)
+
+    def test_an_empty_handbook_path_still_designs_without_one(self) -> None:
+        """Empty is the deliberate no-handbook arm and stays legal."""
+        with tempfile.TemporaryDirectory() as temporary:
+            (Path(temporary) / "run").mkdir()
+            code = self._run_main(
+                self._wrapper_arguments(Path(temporary), method=""),
+                {"AGENT_MODEL_SERVER": "bundled"},
+            )
+
+        self.assertEqual(code, 0)
+
+    def test_controller_job_has_durable_state_and_retry_semantics(self) -> None:
+        documents = list(yaml.safe_load_all(
+            CONTROLLER_MANIFEST.read_text(encoding="utf-8")
+        ))
+        job = next(document for document in documents if document.get("kind") == "Job")
+        pod = job["spec"]["template"]["spec"]
+
+        self.assertEqual(pod["restartPolicy"], "OnFailure")
+        self.assertEqual(pod["serviceAccountName"], "agent-lifecycle")
+        self.assertNotIn("activeDeadlineSeconds", job["spec"])
+        self.assertEqual(
+            pod["volumes"][0]["persistentVolumeClaim"]["claimName"],
+            "agent-lifecycle-state",
+        )
+
+    def test_controller_writes_rotating_in_cluster_credentials(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            account = root / "account"
+            account.mkdir()
+            (account / "ca.crt").write_text("certificate", encoding="utf-8")
+            (account / "token").write_text("token", encoding="utf-8")
+            destination = root / "kubeconfig.yml"
+
+            _write_in_cluster_kubeconfig(
+                destination, "research", "kubernetes.default.svc", "443", account
+            )
+
+            configuration = yaml.safe_load(destination.read_text(encoding="utf-8"))
+            self.assertEqual(
+                configuration["contexts"][0]["context"]["namespace"], "research"
+            )
+            self.assertEqual(
+                configuration["users"][0]["user"]["tokenFile"],
+                str(account / "token"),
+            )
+
+    def test_controller_forwards_attempts_and_max_tokens_only_when_set(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "input").mkdir()
+            (root / "input" / "task.txt").write_text("question\n", encoding="utf-8")
+            base_environment = {
+                "AGENT_ROOT": str(root), "AGENT_STATE_ROOT": str(root / "state"),
+                "AGENT_INPUT_DIRECTORY": str(root / "input"),
+                "AGENT_LIFECYCLE_ID": "run", "POD_NAMESPACE": "research",
+                "KUBERNETES_SERVICE_HOST": "10.0.0.1", "AGENT_MODEL": "model",
+            }
+
+            def command_for(extra: dict[str, str]) -> list[str]:
+                with mock.patch.dict(os.environ, {**base_environment, **extra}, clear=True), \
+                        mock.patch.object(controller_module, "_write_in_cluster_kubeconfig"), \
+                        mock.patch.object(controller_module, "_write_runtime_cluster_config"), \
+                        mock.patch.object(controller_module, "_refresh_environment"), \
+                        mock.patch.object(controller_module.os, "execv") as execv:
+                    controller_module.main()
+                return execv.call_args.args[1]
+
+            configured = command_for({"AGENT_ATTEMPTS": "10", "AGENT_MAX_TOKENS": "65536"})
+            self.assertEqual(configured[configured.index("--attempts") + 1], "10")
+            self.assertEqual(configured[configured.index("--max-tokens") + 1], "65536")
+
+            defaulted = command_for({})
+            self.assertNotIn("--attempts", defaulted)
+            self.assertNotIn("--max-tokens", defaulted)
+
+    def test_controller_injects_namespace_context_and_result_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.config"
+            destination = root / "cluster.config"
+            source.write_text(
+                repr({
+                    "benchmarker": {"resultfolder": "/old"},
+                    "credentials": {"k8s": {"context": {
+                        "portable": {
+                            "namespace": "old",
+                            "port": 9091,
+                            "storage_classes": ["shared"],
+                        },
+                    }}},
+                }),
+                encoding="utf-8",
+            )
+
+            _write_runtime_cluster_config(
+                source, destination, "research", root / "results", "portable"
+            )
+
+            configuration = ast.literal_eval(destination.read_text(encoding="utf-8"))
+            context = configuration["credentials"]["k8s"]["context"]
+            self.assertEqual(list(context), ["agent-in-cluster"])
+            self.assertEqual(context["agent-in-cluster"]["namespace"], "research")
+            self.assertEqual(
+                configuration["benchmarker"]["resultfolder"], str(root / "results")
+            )
+
+    def test_controller_recovers_submission_recorded_before_phase_outcome(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            trajectories = root / "trajectories"
+            statuses = root / "status"
+            run = trajectories / "run"
+            phase = run / "phases" / "01-design"
+            phase.mkdir(parents=True)
+            statuses.mkdir()
+            (run / "trajectory.jsonl").write_text(
+                json.dumps({"type": "meta", "phase": "design"}) + "\n",
+                encoding="utf-8",
+            )
+            specification = phase / "submitted-experiment.yml"
+            specification.write_text("mode: run\n", encoding="utf-8")
+            (statuses / "42.json").write_text(json.dumps({
+                "code": "42",
+                "spec": str(specification),
+            }), encoding="utf-8")
+
+            resumable = _latest_resumable(trajectories, statuses)
+
+            self.assertEqual(resumable, run)
+            recovered = _events(run)[-1]
+            self.assertEqual(recovered["code"], "42")
+            self.assertTrue(recovered["recovered_after_restart"])
+
+    def test_controller_resumes_bexhoma_with_same_code_after_pod_restart(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            run = root / "trajectories" / "run"
+            phase = run / "phases" / "01-design"
+            statuses = root / "status"
+            results = root / "results"
+            phase.mkdir(parents=True)
+            statuses.mkdir()
+            results.mkdir()
+            specification = phase / "submitted-experiment.yml"
+            catalog = phase / "submitted-contract_catalog.yml"
+            log = phase / "bexhoma.log"
+            specification.write_text("mode: run\n", encoding="utf-8")
+            catalog.write_text("catalog_contract_version: 1.0.0\n", encoding="utf-8")
+            log.write_text("first process\n", encoding="utf-8")
+            (run / "trajectory.jsonl").write_text(
+                json.dumps({"type": "meta", "phase": "design"}) + "\n"
+                + json.dumps({"type": "outcome", "code": "42"}) + "\n",
+                encoding="utf-8",
+            )
+            status_file = statuses / "42.json"
+            status_file.write_text(json.dumps({
+                "code": "42",
+                "state": "running",
+                "pid": 99,
+                "spec": str(specification),
+                "results": str(results / "42"),
+                "log": str(log),
+                "provenance": {"contract_catalog.yml": str(catalog)},
+            }), encoding="utf-8")
+            process = mock.Mock(pid=1234)
+
+            with mock.patch(
+                "agent.lifecycle_controller.subprocess.Popen", return_value=process
+            ) as launch:
+                _resume_benchmark_orchestrator(run, statuses, results, root)
+
+            command = launch.call_args.args[0]
+            self.assertEqual(command[-2:], ["--experiment-code", "42"])
+            self.assertEqual(command[command.index("--catalog") + 1], str(catalog))
+            persisted = json.loads(status_file.read_text(encoding="utf-8"))
+            self.assertEqual(persisted["pid"], 1234)
+            self.assertTrue(persisted["resumed_after_controller_restart"])
+            self.assertIn("resuming BeXhoma", log.read_text(encoding="utf-8"))
+
+    def test_the_handbook_is_one_switch_from_the_wrapper_to_the_agent(self) -> None:
+        """The ablation needs the handbook off without editing any file."""
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AGENT_METHOD", None)
+            default = _parser().parse_args(["--task", "q"])
+        self.assertEqual(default.method, "agent/handbook/handbook.md")
+
+        without = _parser().parse_args(["--task", "q", "--method", ""])
+        self.assertEqual(without.method, "")
+
+        with mock.patch.dict(os.environ, {"AGENT_METHOD": ""}):
+            from_environment = _parser().parse_args(["--task", "q"])
+        self.assertEqual(from_environment.method, "")
+
+    def test_enable_thinking_defaults_off_and_follows_its_env_var(self) -> None:
+        """The wrapper must accept the same flag the direct agent CLI takes."""
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AGENT_ENABLE_THINKING", None)
+            self.assertFalse(_parser().parse_args(["--task", "q"]).enable_thinking)
+
+        with mock.patch.dict(os.environ, {"AGENT_ENABLE_THINKING": "true"}):
+            arguments = _parser().parse_args(["--task", "q"])
+        self.assertTrue(arguments.enable_thinking)
+
+    def test_the_wrapper_defaults_to_three_validation_attempts(self) -> None:
+        """The wrapper must pass the direct agent CLI's retry budget unchanged."""
+        arguments = _parser().parse_args(["--task", "q"])
+
+        self.assertEqual(arguments.attempts, 3)
+
+    def test_model_manifest_accepts_h200_or_b200(self) -> None:
+        expressions = _model_pod()["spec"]["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"][0]["matchExpressions"]
+
+        self.assertIn(
+            {"key": "gpu", "operator": "In", "values": ["h200", "b200"]},
+            expressions,
+        )
+
+    def test_model_pod_releases_the_gpu_when_it_is_left_idle(self) -> None:
+        """The GPU must come back even when no wrapper is there to hand it back."""
+        pod = _model_pod()
+        container = pod["spec"]["containers"][0]
+        environment = {entry["name"]: entry["value"] for entry in container["env"]}
+
+        # Always would restart the pod the moment the watchdog ended it.
+        self.assertEqual(pod["spec"]["restartPolicy"], "OnFailure")
+        self.assertEqual(
+            _model_job()["metadata"]["annotations"][
+                "bexhoma.local/model-server-generation"],
+            "idle-watchdog-v4",
+        )
+        self.assertGreater(int(environment["IDLE_SHUTDOWN_SECONDS"]), 0)
+        self.assertGreater(int(environment["IDLE_POLL_SECONDS"]), 0)
+        # The shell has to survive the server launch to be able to watch it.
+        self.assertIn("VLLM_PID=$!", container["args"][0])
+
+    def test_a_finished_model_server_is_removed_by_kubernetes(self) -> None:
+        """A Completed pod must not linger once the watchdog has ended it."""
+        job = _model_job()
+
+        self.assertGreater(job["spec"]["ttlSecondsAfterFinished"], 0)
+        # The Service finds the Job's pod, whose name is generated, by label.
+        service = next(
+            document for document in yaml.safe_load_all(
+                MANIFEST.read_text(encoding="utf-8"))
+            if document.get("kind") == "Service")
+        labels = _model_pod()["metadata"]["labels"]
+        for key, value in service["spec"]["selector"].items():
+            self.assertEqual(labels[key], value)
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_model_pod_startup_script_is_valid_shell(self) -> None:
+        """This script only ever runs in-cluster, so syntax is checked here."""
+        script = _model_pod()["spec"]["containers"][0]["args"][0]
+        with tempfile.NamedTemporaryFile("w", suffix=".sh") as handle:
+            handle.write(script)
+            handle.flush()
+            checked = subprocess.run(
+                ["bash", "-n", handle.name], capture_output=True, text=True)
+
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_exact_pod_watchdog_stops_only_after_observed_activity_goes_idle(self) -> None:
+        """Exercise the shipped loop with long and between-poll request signals."""
+        watchdog = _watchdog_script()
+        loop = watchdog[watchdog.index("idle_seconds=0"):]
+        readings = self.root / "readings.txt"
+        readings.write_text("0 0.000\n1 0.000\n0 1.000\n0 1.000\n0 1.000\n")
+        position = self.root / "position.txt"
+        position.write_text("1\n")
+        script = f"""\
+set -euo pipefail
+IDLE_SHUTDOWN_SECONDS=2
+IDLE_POLL_SECONDS=1
+SHUTDOWN_GRACE_SECONDS=1
+sleep() {{ :; }}
+python3 -c 'import time; time.sleep(30)' &
+VLLM_PID=$!
+probe_activity() {{
+    position=$(cat {position})
+    sed -n "${{position}}p" {readings}
+    echo $((position + 1)) > {position}
+}}
+{loop}
+"""
+
+        result = subprocess.run(
+            ["bash", "-c", script], capture_output=True, text=True, timeout=10)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertGreaterEqual(int(position.read_text()), 6)
+        self.assertIn("releasing the GPU", result.stdout)
+        self.assertIn("kill -KILL", _watchdog_script())
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_watchdog_fails_open_without_both_metric_classes(self) -> None:
+        """Incomplete telemetry must not be treated as proof that the pod is idle."""
+        metrics = self.root / "metrics.txt"
+        metrics.write_text(
+            'vllm:num_requests_running{model_name="test"} 0\n'
+            'vllm:num_requests_waiting{model_name="test"} 0\n')
+
+        result = subprocess.run(
+            ["python3", "-c", _probe_program(), str(metrics)],
+            capture_output=True, text=True, timeout=10)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("incomplete vLLM request metrics", result.stderr)
+
+    @unittest.skipIf(sys.platform == "win32",
+                     "os.kill(SIGTERM) terminates the process on Windows instead of calling the handler")
+    def test_termination_signal_still_stops_the_model_server(self) -> None:
+        """A polite kill must release the GPU, not strand it as the default would."""
+        class _Signalled(_Lifecycle):
+            def _invoke_agent(self, phase, task=None, source=None):
+                os.kill(os.getpid(), signal.SIGTERM)
+                raise AssertionError("the signal did not interrupt the phase")
+
+        lifecycle = _Signalled(self.config, ["agent"], self.server, runs=[])
+        previous = signal.getsignal(signal.SIGTERM)
+        _install_signal_handlers()
+        try:
+            with self.assertRaisesRegex(LifecycleError, "SIGTERM"):
+                lifecycle.run("question")
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+        self.assertEqual(self.server.actions, ["up", "down"])
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve()
+        self.trajectories = self.root / "trajectories"
+        self.results = self.root / "results"
+        self.status = self.root / "status"
+        self.inbox = self.root / "inbox"
+        for path in (self.trajectories, self.results, self.status, self.inbox):
+            path.mkdir()
+        self.config = LifecycleConfig(
+            root=self.root,
+            trajectories=self.trajectories,
+            results=self.results,
+            status=self.status,
+            inbox=self.inbox,
+            server_script=self.root / "server.sh",
+            poll_seconds=0.001,
+        )
+        self.server = _Server()
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _report(self, code: str) -> None:
+        report = self.results / code / "report" / "index.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("done\n", encoding="utf-8")
+
+    def test_server_is_off_during_benchmark_and_after_final_verdict(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[design, final])
+
+        result = lifecycle.run("question")
+
+        self.assertEqual(result, design)
+        self.assertEqual(self.server.actions, ["up", "down", "up", "down"])
+        self.assertEqual(lifecycle.invocations, [("design", None), ("interpret", design)])
+
+    def test_baseline_phase_runs_before_design_and_is_linked_from_it(self) -> None:
+        """The bare-model answer is its own investigation, referenced by the design."""
+        baseline = _trajectory(
+            self.trajectories / "0", "baseline", code=None,
+            summary="a direct answer", phase_complete=True)
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server,
+            runs=[baseline, design, final], baseline=True)
+
+        result = lifecycle.run("question")
+
+        self.assertEqual(result, design)
+        self.assertEqual(
+            lifecycle.invocations,
+            [("baseline", None), ("design", None), ("interpret", design)],
+        )
+        events = [
+            json.loads(line)
+            for line in (design / "trajectory.jsonl").read_text().splitlines()
+        ]
+        link = next(event for event in events if event["type"] == "baseline")
+        self.assertEqual(link["run"], str(baseline))
+        self.assertEqual(link["answer"], str(baseline / "answer.md"))
+
+    def test_a_failed_baseline_phase_does_not_stop_the_investigation(self) -> None:
+        """The baseline is a comparison point; losing it must not lose the run."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+
+        class _BaselineFails(_Lifecycle):
+            def _invoke_agent(self, phase, task=None, source=None):
+                if phase == "baseline":
+                    self.invocations.append((phase, source))
+                    raise LifecycleError("baseline phase failed with exit code 1")
+                return super()._invoke_agent(phase, task, source)
+
+        lifecycle = _BaselineFails(
+            self.config, ["agent"], self.server, runs=[design, final], baseline=True)
+
+        result = lifecycle.run("question")
+
+        self.assertEqual(result, design)
+        self.assertEqual(
+            lifecycle.invocations,
+            [("baseline", None), ("design", None), ("interpret", design)],
+        )
+
+    def test_baseline_defaults_off_and_can_be_switched_on(self) -> None:
+        with mock.patch.dict(os.environ, {"AGENT_BASELINE": ""}, clear=False):
+            self.assertFalse(_parser().parse_args(["--task", "q"]).baseline)
+            self.assertFalse(
+                _parser().parse_args(["--task", "q", "--no-baseline"]).baseline
+            )
+            self.assertTrue(
+                _parser().parse_args(["--task", "q", "--baseline"]).baseline
+            )
+
+    def test_an_endpoint_we_do_not_host_is_chained_without_being_switched(self) -> None:
+        """A hosted API or a running Ollama needs the phase chain, not a server switch."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        server = ModelServer(self.config.server_script, bundled=False)
+        lifecycle = _Lifecycle(self.config, ["agent"], server, runs=[design, final])
+
+        with mock.patch("agent.lifecycle.subprocess.run") as run_command:
+            result = lifecycle.run("question")
+
+        self.assertEqual(result, design)
+        self.assertEqual(
+            lifecycle.invocations, [("design", None), ("interpret", design)])
+        run_command.assert_not_called()
+
+    def test_a_design_that_never_submitted_is_a_failure_not_a_verdict(self) -> None:
+        """Running out of validation attempts must not be reported as an answer."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code=None,
+            summary="I designed an experiment but the catalog refused it")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design])
+
+        with self.assertRaisesRegex(LifecycleError, "neither a submitted benchmark"):
+            lifecycle.run("question")
+
+    def test_a_dry_run_still_ends_at_a_validated_design(self) -> None:
+        """With no benchmark to wait for, the validated design is the whole run."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code=None, summary="validated")
+        lifecycle = _Lifecycle(
+            self.config, ["agent", "--dry-run"], self.server, runs=[design])
+
+        self.assertEqual(lifecycle.run("question"), design)
+
+    def test_who_owns_the_endpoint_decides_whether_the_switch_runs(self) -> None:
+        """.env chooses the backend, so it also decides whether a server is switched."""
+        commands: list[list[str]] = []
+
+        def record(command: list[str], check: bool) -> subprocess.CompletedProcess:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0)
+
+        ModelServer(self.config.server_script, run_command=record).switch("up")
+        ModelServer(
+            self.config.server_script, bundled=False, run_command=record).switch("up")
+
+        self.assertEqual(
+            commands, [["bash", str(self.config.server_script), "up"]])
+
+    def test_a_shared_server_is_started_but_never_stopped(self) -> None:
+        """Another lifecycle may still be using it; its idle watchdog stops it."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        commands: list[list[str]] = []
+
+        def record(command: list[str], check: bool) -> subprocess.CompletedProcess:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0)
+
+        server = ModelServer(self.config.server_script, run_command=record, shared=True)
+        lifecycle = _Lifecycle(self.config, ["agent"], server, runs=[design, final])
+
+        lifecycle.run("question")
+
+        self.assertEqual(
+            [command[-1] for command in commands], ["up", "up"])
+
+    def test_a_powershell_switch_script_is_run_through_powershell(self) -> None:
+        """A Windows workstation has no bash, so a .ps1 switch uses powershell."""
+        commands: list[list[str]] = []
+
+        def record(command: list[str], check: bool) -> subprocess.CompletedProcess:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0)
+
+        script = self.root / "model_server.ps1"
+        ModelServer(script, run_command=record).switch("down")
+
+        self.assertEqual(
+            commands,
+            [["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+              "-File", str(script), "down"]])
+
+    def test_followup_repeats_the_off_wait_on_cycle(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        followup = _trajectory(
+            self.trajectories / "2", "interpret", code="102",
+            summary="follow-up submitted", phase_complete=True)
+        final = _trajectory(
+            self.trajectories / "3", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        self._report("102")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[design, followup, final])
+
+        lifecycle.run("question")
+
+        self.assertEqual(
+            self.server.actions, ["up", "down", "up", "down", "up", "down"])
+        self.assertEqual(lifecycle.invocations[-1], ("interpret", design))
+
+    def test_an_authored_followup_that_was_not_submitted_is_retried(self) -> None:
+        """A validated follow-up whose submission the cluster refused -- a stale
+        run lock did exactly this on 2026-09-22 -- must be attempted again
+        rather than ending the investigation with no verdict."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        refused = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            validated_path="inbox/followup.yml", summary="could not submit")
+        submitted = _trajectory(
+            self.trajectories / "3", "interpret", code="102",
+            summary="follow-up submitted", phase_complete=True)
+        final = _trajectory(
+            self.trajectories / "4", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        self._report("102")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server,
+                               runs=[design, refused, submitted, final])
+
+        lifecycle.run("question")
+
+        self.assertEqual([phase for phase, _ in lifecycle.invocations],
+                         ["design", "interpret", "interpret", "interpret"])
+
+    def test_a_followup_refused_again_and_again_ends_the_run(self) -> None:
+        """The retry is bounded, so a permanently refused follow-up reports a
+        failure instead of looping."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        refusals = [
+            _trajectory(self.trajectories / str(index), "interpret", code=None,
+                        validated_path="inbox/followup.yml", summary="could not submit")
+            for index in range(2, 6)
+        ]
+        self._report("101")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server,
+                               runs=[design, *refusals])
+
+        with self.assertRaises(lifecycle_module.LifecycleError):
+            lifecycle.run("question")
+
+    def test_resume_does_not_start_model_before_waiting_for_active_benchmark(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[final])
+
+        lifecycle.run(None, resume=design)
+
+        self.assertEqual(self.server.actions, ["down", "up", "down"])
+
+    def test_result_directory_comes_from_what_the_agent_recorded(self) -> None:
+        """The wrapper must not need its own copy of where results land."""
+        elsewhere = self.root / "somewhere-else" / "101"
+        (self.status / "101.json").write_text(
+            json.dumps({"code": "101", "results": str(elsewhere)}), encoding="utf-8")
+        config = LifecycleConfig(**{**self.config.__dict__, "results": None})
+        lifecycle = _Lifecycle(config, ["agent"], self.server, runs=[])
+
+        located = lifecycle._result_directory("101", self.status / "101.json")
+
+        self.assertEqual(located, elsewhere)
+
+    def test_result_directory_without_any_source_is_an_error(self) -> None:
+        """Silence here would mean polling a path nobody ever writes to."""
+        config = LifecycleConfig(**{**self.config.__dict__, "results": None})
+        lifecycle = _Lifecycle(config, ["agent"], self.server, runs=[])
+
+        with self.assertRaisesRegex(LifecycleError, "cannot locate results"):
+            lifecycle._result_directory("101", self.status / "missing.json")
+
+    def test_failed_benchmark_still_leaves_server_down(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        (self.status / "101.json").write_text(
+            json.dumps({"state": "failed"}), encoding="utf-8")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[], sleep=lambda _: None)
+
+        with self.assertRaisesRegex(LifecycleError, "marked failed"):
+            lifecycle.run(None, resume=design)
+
+        self.assertEqual(self.server.actions, ["down", "down"])
+        self.assertEqual(lifecycle.cleaned_codes, ["101"])
+
+    def test_a_finished_benchmark_is_recorded_as_finished(self) -> None:
+        """Nothing else in a sequential run corrects the state written at submission."""
+        status_file = self.status / "101.json"
+        status = {"code": "101", "state": "running", "results": str(self.results / "101")}
+        status_file.write_text(json.dumps(status), encoding="utf-8")
+        self._report("101")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[])
+
+        lifecycle._wait_for_report("101")
+
+        self.assertEqual(
+            json.loads(status_file.read_text(encoding="utf-8")),
+            {**status, "state": "finished"},
+        )
+
+    def test_a_benchmark_whose_process_exited_is_recorded_as_failed(self) -> None:
+        status_file = self.status / "101.json"
+        status_file.write_text(
+            json.dumps({"code": "101", "state": "running", "pid": 4242}),
+            encoding="utf-8")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[], sleep=lambda _: None,
+            refused_pods=lambda _code: [])
+
+        with (
+            mock.patch("agent.lifecycle._pid_alive", return_value=False),
+            self.assertRaisesRegex(LifecycleError, "exited before producing"),
+        ):
+            lifecycle._wait_for_report("101")
+
+        self.assertEqual(
+            json.loads(status_file.read_text(encoding="utf-8"))["state"], "failed")
+
+    def test_a_benchmark_whose_process_may_still_run_keeps_its_state(self) -> None:
+        """While bexhoma may still run, the harness must count the cluster as busy."""
+        status_file = self.status / "101.json"
+        refusal = ["bexhoma-sut-postgresql-1-101-abc: 0/28 nodes are available"]
+        cases = {
+            "given up as unschedulable": (
+                LifecycleConfig(
+                    **{**self.config.__dict__, "unschedulable_timeout_seconds": 900.0}),
+                refusal, "unschedulable"),
+            "no longer waited for": (
+                LifecycleConfig(
+                    **{**self.config.__dict__, "benchmark_timeout_seconds": 1.0}),
+                [], "timed out"),
+        }
+        for case, (config, refused, message) in cases.items():
+            with self.subTest(case):
+                status_file.write_text(
+                    json.dumps({"code": "101", "state": "running"}), encoding="utf-8")
+                lifecycle = _Lifecycle(
+                    config, ["agent"], self.server, runs=[], sleep=lambda _: None,
+                    refused_pods=lambda _code, refused=refused: refused)
+
+                with (
+                    mock.patch("agent.lifecycle.time.monotonic", side_effect=_clock()),
+                    self.assertRaisesRegex(LifecycleError, message),
+                ):
+                    lifecycle._wait_for_report("101")
+
+                self.assertEqual(
+                    json.loads(status_file.read_text(encoding="utf-8"))["state"],
+                    "running")
+
+    def test_failed_benchmark_cleanup_uses_the_exact_experiment_code(self) -> None:
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        with mock.patch(
+            "agent.lifecycle.subprocess.run",
+            return_value=mock.Mock(returncode=0),
+        ) as run:
+            lifecycle._cleanup_failed_benchmark("101")
+
+        run.assert_called_once_with(
+            [sys.executable, "-c", lifecycle_module._MANAGER_ENTRY,
+             "stop", "-e", "101"],
+            cwd=self.root,
+            check=False,
+        )
+
+    def test_incomplete_final_phase_is_an_error_and_cleans_up(self) -> None:
+        """Once its repetitions are spent, an interpretation that never completes
+        ends the run, with the server released."""
+        incomplete = _trajectory(
+            self.trajectories / "1", "interpret", code=None,
+            summary="partial", phase_complete=False)
+        repeats = [
+            _trajectory(self.trajectories / str(index), "interpret", code=None,
+                        summary="partial", phase_complete=False)
+            for index in range(2, 2 + lifecycle_module._INCOMPLETE_INTERPRETATION_ATTEMPTS)
+        ]
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=repeats)
+
+        with self.assertRaisesRegex(LifecycleError, "neither a submitted benchmark"):
+            lifecycle.run(None, resume=incomplete)
+
+        self.assertEqual(
+            [phase for phase, _ in lifecycle.invocations],
+            ["interpret"] * lifecycle_module._INCOMPLETE_INTERPRETATION_ATTEMPTS)
+        self.assertEqual(self.server.actions[-1], "down")
+
+    def test_a_resumed_incomplete_interpretation_is_repeated(self) -> None:
+        """r1 of the 2026-09-29 Nex batch recorded an interpretation without its
+        closing text. Every restart then read that same outcome and raised again
+        without rerunning anything, until the Job's retries were gone."""
+        incomplete = _trajectory(
+            self.trajectories / "1", "interpret", code=None,
+            summary="partial", phase_complete=False)
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[final])
+
+        lifecycle.run(None, resume=incomplete)
+
+        self.assertEqual(lifecycle.invocations, [("interpret", incomplete)])
+        # The resumed process starts the server before the model is needed.
+        self.assertEqual(self.server.actions, ["up", "down"])
+
+    def test_server_start_retries_until_shared_gpu_is_available(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        server = _FlakyServer(failed_starts=2)
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], server, runs=[design, final], sleep=lambda _: None)
+
+        lifecycle.run("question")
+
+        self.assertEqual(
+            server.actions, ["up", "up", "up", "down", "up", "down"])
+
+    def test_finite_server_start_attempts_fail_and_clean_up(self) -> None:
+        config = LifecycleConfig(
+            **{
+                **self.config.__dict__,
+                "server_start_attempts": 2,
+            }
+        )
+        server = _FlakyServer(failed_starts=2)
+        lifecycle = _Lifecycle(
+            config, ["agent"], server, runs=[], sleep=lambda _: None)
+
+        with self.assertRaisesRegex(LifecycleError, "no GPU capacity"):
+            lifecycle.run("question")
+
+        self.assertEqual(server.actions, ["up", "up", "down"])
+
+    def test_a_failed_phase_reports_what_refused_it(self) -> None:
+        """An exit code and a path do not say why a question went unanswered."""
+        investigation = _trajectory(
+            self.trajectories / "one", "design", code="101", summary="submitted")
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        def refuse(*args, **kwargs):
+            with (investigation / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"type": "meta", "phase": "interpret"}) + "\n")
+                log.write(json.dumps({
+                    "type": "tool_call", "tool": "validate",
+                    "result": {"valid": False, "errors": [
+                        {"stage": "catalog", "message": "resources.cpu is a sweep list"},
+                    ]},
+                }) + "\n")
+                log.write(json.dumps({
+                    "type": "outcome", "code": None,
+                    "summary": "the catalog forbids the comparison this question needs",
+                }) + "\n")
+            return mock.Mock(returncode=1)
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=refuse):
+            with self.assertRaises(LifecycleError) as failure:
+                lifecycle._invoke_agent("interpret", source=investigation)
+
+        message = str(failure.exception)
+        self.assertIn("resources.cpu is a sweep list", message)
+        self.assertIn("the catalog forbids the comparison this question needs", message)
+
+    def test_a_concurrent_agent_does_not_take_over_the_investigation(self) -> None:
+        """Several lifecycles share one trajectory folder; each keeps its own run."""
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        def design(command, *args, **kwargs):
+            own = _trajectory(self.trajectories / "20260926T100000000000",
+                              "design", code="101", summary="submitted")
+            # Another lifecycle's design phase finishes meanwhile, with a newer name.
+            _trajectory(self.trajectories / "20260926T100000000001",
+                        "design", code="102", summary="submitted")
+            record = Path(command[command.index("--run-record") + 1])
+            record.write_text(str(own), encoding="utf-8")
+            return mock.Mock(returncode=0)
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=design):
+            result = lifecycle._invoke_agent("design", task="question")
+
+        self.assertEqual(result, (self.trajectories / "20260926T100000000000").resolve())
+
+    def test_real_invoker_appends_interpretation_to_same_investigation(self) -> None:
+        investigation = _trajectory(
+            self.trajectories / "one", "design", code="101", summary="submitted"
+        )
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        def append_phase(*args, **kwargs):
+            with (investigation / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"type": "meta", "phase": "interpret"}) + "\n")
+                log.write(json.dumps({
+                    "type": "outcome", "code": None,
+                    "summary": "aggregated verdict", "phase_complete": True,
+                }) + "\n")
+            return mock.Mock(returncode=0)
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=append_phase):
+            result = lifecycle._invoke_agent("interpret", source=investigation)
+
+        self.assertEqual(result, investigation)
+        phases = [
+            json.loads(line).get("phase")
+            for line in (investigation / "trajectory.jsonl").read_text().splitlines()
+            if json.loads(line).get("type") == "meta"
+        ]
+        self.assertEqual(phases, ["design", "interpret"])
+
+    def test_the_verdict_may_run_on_a_stronger_model_than_the_design(self) -> None:
+        investigation = _trajectory(
+            self.trajectories / "one", "design", code="101", summary="submitted"
+        )
+        lifecycle = AgentLifecycle(
+            self.config, ["agent", "--model", "small"], self.server,
+            interpret_model="large",
+        )
+        commands: list[list[str]] = []
+
+        def record(command, *args, **kwargs):
+            commands.append(list(command))
+            with (investigation / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"type": "meta", "phase": "interpret"}) + "\n")
+                log.write(json.dumps({
+                    "type": "outcome", "code": None,
+                    "summary": "aggregated verdict", "phase_complete": True,
+                }) + "\n")
+            return mock.Mock(returncode=0)
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=record):
+            lifecycle._invoke_agent("interpret", source=investigation)
+
+        # argparse keeps the last --model, so the override must come after the
+        # base command's own for the interpretation to run on the larger model.
+        command = commands[0]
+        self.assertEqual(command[-2:], ["--model", "large"])
+        self.assertGreater(
+            len(command) - 2, command.index("--model"),
+            "the design model must still be present and overridden, not removed",
+        )
+
+    def test_without_an_override_the_verdict_keeps_the_design_model(self) -> None:
+        investigation = _trajectory(
+            self.trajectories / "one", "design", code="101", summary="submitted"
+        )
+        lifecycle = AgentLifecycle(self.config, ["agent", "--model", "small"], self.server)
+        commands: list[list[str]] = []
+
+        def record(command, *args, **kwargs):
+            commands.append(list(command))
+            with (investigation / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"type": "meta", "phase": "interpret"}) + "\n")
+                log.write(json.dumps({
+                    "type": "outcome", "code": None,
+                    "summary": "aggregated verdict", "phase_complete": True,
+                }) + "\n")
+            return mock.Mock(returncode=0)
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=record):
+            lifecycle._invoke_agent("interpret", source=investigation)
+
+        self.assertEqual(commands[0].count("--model"), 1)
+
+
+class UnschedulableBenchmarkTest(unittest.TestCase):
+    """The wait gives up on a benchmark whose Pods the scheduler refuses."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.trajectories = self.root / "trajectories"
+        self.results = self.root / "results"
+        self.status = self.root / "status"
+        self.inbox = self.root / "inbox"
+        for path in (self.trajectories, self.results, self.status, self.inbox):
+            path.mkdir()
+        self.config = LifecycleConfig(
+            root=self.root,
+            trajectories=self.trajectories,
+            results=self.results,
+            status=self.status,
+            inbox=self.inbox,
+            server_script=self.root / "server.sh",
+            poll_seconds=0.001,
+            unschedulable_timeout_seconds=900.0,
+        )
+        self.server = _Server()
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _waiting_lifecycle(self, refusals: list[list[str] | None]) -> _Lifecycle:
+        """Build a lifecycle whose scheduling checks return `refusals` in turn."""
+        (self.status / "101.json").write_text(
+            json.dumps({"state": "running"}), encoding="utf-8")
+        return _Lifecycle(
+            self.config, ["agent"], self.server, runs=[],
+            sleep=lambda _: None,
+            refused_pods=lambda _code: refusals.pop(0) if refusals else [],
+        )
+
+    def test_a_pod_refused_past_the_grace_period_fails_the_benchmark(self) -> None:
+        refusal = ["bexhoma-sut-postgresql-1-101-abc: 0/28 nodes are available"]
+        lifecycle = self._waiting_lifecycle([refusal] * 40)
+
+        with (
+            mock.patch("agent.lifecycle.time.monotonic", side_effect=_clock()),
+            self.assertRaisesRegex(LifecycleError, "unschedulable"),
+        ):
+            lifecycle._wait_for_report("101")
+
+        self.assertEqual(lifecycle.cleaned_codes, ["101"])
+
+    def test_pods_pend_indefinitely_without_an_unschedulable_timeout(self) -> None:
+        report = self.results / "101" / "report" / "index.md"
+        refusal = ["bexhoma-sut-postgresql-1-101-abc: 0/28 nodes are available"]
+        self.config = LifecycleConfig(
+            **{**self.config.__dict__, "unschedulable_timeout_seconds": 0.0})
+        lifecycle = self._waiting_lifecycle([refusal] * 400)
+        polls = []
+
+        def sleep(_seconds: float) -> None:
+            polls.append(1)
+            if len(polls) == 300:
+                report.parent.mkdir(parents=True, exist_ok=True)
+                report.write_text("done", encoding="utf-8")
+
+        lifecycle._sleep = sleep
+        with mock.patch("agent.lifecycle.time.monotonic", side_effect=_clock()):
+            self.assertEqual(lifecycle._wait_for_report("101"), report)
+
+        self.assertEqual(lifecycle.cleaned_codes, [])
+
+    def test_a_pod_that_schedules_within_the_grace_period_is_not_failed(self) -> None:
+        report = self.results / "101" / "report" / "index.md"
+        refusal = ["bexhoma-sut-postgresql-1-101-abc: 0/28 nodes are available"]
+        # Refused twice, then placed; the report appears on the next poll.
+        lifecycle = self._waiting_lifecycle([refusal, refusal, [], []])
+        polls = []
+
+        def sleep(_seconds: float) -> None:
+            polls.append(1)
+            if len(polls) == 5:
+                report.parent.mkdir(parents=True, exist_ok=True)
+                report.write_text("done", encoding="utf-8")
+
+        lifecycle._sleep = sleep
+        with mock.patch("agent.lifecycle.time.monotonic", side_effect=_clock()):
+            self.assertEqual(lifecycle._wait_for_report("101"), report)
+
+        self.assertEqual(lifecycle.cleaned_codes, [])
+
+    def test_an_unreachable_cluster_never_counts_as_a_refusal(self) -> None:
+        report = self.results / "101" / "report" / "index.md"
+        lifecycle = self._waiting_lifecycle([None] * 40)
+        polls = []
+
+        def sleep(_seconds: float) -> None:
+            polls.append(1)
+            if len(polls) == 30:
+                report.parent.mkdir(parents=True, exist_ok=True)
+                report.write_text("done", encoding="utf-8")
+
+        lifecycle._sleep = sleep
+        with mock.patch("agent.lifecycle.time.monotonic", side_effect=_clock()):
+            self.assertEqual(lifecycle._wait_for_report("101"), report)
+
+        self.assertEqual(lifecycle.cleaned_codes, [])
+
+    def test_only_this_benchmark_s_refused_pods_are_read(self) -> None:
+        pods = {"items": [
+            {"metadata": {"name": "bexhoma-sut-postgresql-1-101-abc"},
+             "status": {"phase": "Pending", "conditions": [
+                 {"type": "PodScheduled", "status": "False",
+                  "message": "0/28 nodes are available"}]}},
+            {"metadata": {"name": "bexhoma-sut-postgresql-1-999-xyz"},
+             "status": {"phase": "Pending", "conditions": [
+                 {"type": "PodScheduled", "status": "False",
+                  "message": "someone else's problem"}]}},
+            {"metadata": {"name": "bexhoma-sut-postgresql-1-101-run"},
+             "status": {"phase": "Running", "conditions": [
+                 {"type": "PodScheduled", "status": "True"}]}},
+        ]}
+
+        with mock.patch(
+            "agent.lifecycle.subprocess.run",
+            return_value=mock.Mock(returncode=0, stdout=json.dumps(pods)),
+        ):
+            refused = lifecycle_module._refused_pods("101")
+
+        self.assertEqual(len(refused), 1)
+        self.assertIn("101-abc", refused[0])
+
+    def test_a_failing_kubectl_is_reported_as_unknown_not_as_refused(self) -> None:
+        with mock.patch(
+            "agent.lifecycle.subprocess.run",
+            return_value=mock.Mock(returncode=1, stdout=""),
+        ):
+            self.assertIsNone(lifecycle_module._refused_pods("101"))
+
+        with mock.patch("agent.lifecycle.subprocess.run", side_effect=OSError):
+            self.assertIsNone(lifecycle_module._refused_pods("101"))
+
+
+def _clock(step: float = 60.0):
+    """Yield a monotonic clock advancing `step` seconds per reading."""
+    current = 0.0
+    while True:
+        yield current
+        current += step
+
+
+class EnvironmentRefreshCommandTest(unittest.TestCase):
+    """The in-cluster start refreshes an existing environment.yml and keeps its baseline (#965)."""
+
+    def test_new_file_without_seed_is_created(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            command = controller_module._environment_command(destination, Path(temporary) / "absent.yml")
+        self.assertNotIn("--refresh", command)
+        self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+    def test_existing_file_is_refreshed_without_the_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            destination.write_text("{}\n", encoding="utf-8")
+            seed = Path(temporary) / "seed.yml"
+            seed.write_text("{}\n", encoding="utf-8")
+            command = controller_module._environment_command(destination, seed)
+        sections = command[command.index("--refresh") + 1].split(",")
+        self.assertNotIn("baseline", sections)
+        self.assertNotIn("current_load", sections)
+        self.assertEqual(command[command.index("--input") + 1], str(destination))
+
+    def test_seed_from_the_inputs_is_refreshed_into_the_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "environment.yml"
+            seed = Path(temporary) / "seed.yml"
+            seed.write_text("{}\n", encoding="utf-8")
+            command = controller_module._environment_command(destination, seed)
+        self.assertEqual(command[command.index("--input") + 1], str(seed))
+        self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+
+if __name__ == "__main__":
+    unittest.main()

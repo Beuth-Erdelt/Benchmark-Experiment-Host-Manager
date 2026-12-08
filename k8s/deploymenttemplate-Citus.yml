@@ -1,0 +1,299 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 5432}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  #clusterIP: None
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-citus
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      # pause container is PID 1 and reaps orphans (e.g. of a timed-out probe);
+      # postgres as PID 1 would take them for crashed backends and restart all of them
+      shareProcessNamespace: true
+      containers:
+      - name: dbms
+        image: citusdata/citus:14.2.0 # not -alpine: 14.2.0-alpine fails ~5% of TPC-C New Order with "could not append to file"
+        # raise soft nofile limit (1024) to the hard limit; max_files_per_process is capped by it
+        command: ["bash", "-c", "ulimit -S -n \"$(ulimit -H -n)\" || true; exec docker-entrypoint.sh \"$@\"", "docker-entrypoint.sh"]
+        args: [
+          "-c", "max_worker_processes=16",
+          "-c", "max_parallel_workers=16",
+          "-c", "max_parallel_workers_per_gather=8",
+          "-c", "max_parallel_maintenance_workers=4", # only for PostgreSQL > 10 (?)
+          "-c", "max_wal_size=32GB",
+          "-c", "shared_buffers=16GB",
+          #"-c", "shared_memory_size=32GB", # read-only
+          "-c", "max_connections=1024",
+          "-c", "autovacuum_max_workers=10",
+          "-c", "autovacuum_vacuum_cost_limit=3000",
+          "-c", "vacuum_cost_limit=1000",
+          "-c", "checkpoint_completion_target=0.9",
+          "-c", "cpu_tuple_cost=0.03",
+          "-c", "effective_cache_size=32GB",
+          "-c", "maintenance_work_mem=512MB",
+          #"-c", "max_connections=1700",
+          #"-c", "random_page_cost=1.1",
+          "-c", "wal_buffers=64MB",
+          "-c", "work_mem=64MB",
+          #"-c", "huge_pages=on",
+          "-c", "temp_buffers=64MB",
+          "-c", "autovacuum_work_mem=-1",
+          "-c", "max_stack_depth=4MB",
+          "-c", "max_files_per_process=4000",
+          "-c", "effective_io_concurrency=32",
+          "-c", "wal_level=replica",
+          "-c", "max_wal_senders=8",
+          "-c", "checkpoint_timeout=1h",
+          "-c", "checkpoint_warning=0",
+          "-c", "autovacuum=on",
+          "-c", "max_locks_per_transaction=64",
+          "-c", "max_pred_locks_per_transaction=64",
+          "-c", "default_statistics_target=500",
+          "-c", "random_page_cost=1.1"
+        ]
+        env:
+        - name: POSTGRES_HOST_AUTH_METHOD
+          value: trust
+        # PG 18 images default to /var/lib/postgresql/18/docker and refuse a mount at .../data without this
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        ports:
+        - {containerPort: 5432}
+        resources:
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 16000m, memory: 128Gi}
+        volumeMounts:
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
+        - {mountPath: /dev/shm, name: dshm}
+        - {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
+        lifecycle:
+          postStart:
+            exec:
+              command: ["/bin/sh", "-c", "echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message"]
+          preStop:
+            exec:
+              command: ["/bin/sh", "-c", "gosu postgres /usr/lib/postgresql/18/bin/pg_ctl stop -m smart -t 120"]
+        readinessProbe:
+          exec:
+            command:
+              - /bin/sh
+              - "-c"
+              - >
+                if pg_isready -h localhost -p 5432 -U postgres > /dev/null; then
+                  recovery_status=$(psql -h localhost -p 5432 -U postgres -t -c "SELECT pg_is_in_recovery();" | xargs);
+                  [ "$recovery_status" = "f" ] && exit 0 || exit 1;
+                else
+                  exit 1;
+                fi
+          initialDelaySeconds: 15
+          periodSeconds: 60
+          successThreshold: 3
+          timeoutSeconds: 10
+      volumes:
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}
+      - name: dshm
+        emptyDir:
+          medium: Memory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    {app: bexhoma, component: worker, configuration: default, experiment: default}
+  clusterIP: None
+  ports:
+  - {port: 5432, protocol: TCP, name: port-dbms, targetPort: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bexhoma-worker
+  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+spec:
+  selector:
+    matchLabels:
+      {app: bexhoma, component: worker, configuration: default, experiment: default}
+  serviceName: bexhoma-workers
+  replicas: 6
+  template:
+    metadata:
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      # pause container is PID 1 and reaps orphans (e.g. of a timed-out probe);
+      # postgres as PID 1 would take them for crashed backends and restart all of them
+      shareProcessNamespace: true
+      containers:
+      - name: dbms
+        image: citusdata/citus:14.2.0 # not -alpine: 14.2.0-alpine fails ~5% of TPC-C New Order with "could not append to file"
+        # raise soft nofile limit (1024) to the hard limit; max_files_per_process is capped by it
+        command: ["bash", "-c", "ulimit -S -n \"$(ulimit -H -n)\" || true; exec docker-entrypoint.sh \"$@\"", "docker-entrypoint.sh"]
+        args: [
+          "-c", "max_worker_processes=16",
+          "-c", "max_parallel_workers=16",
+          "-c", "max_parallel_workers_per_gather=8",
+          "-c", "max_parallel_maintenance_workers=4", # only for PostgreSQL > 10 (?)
+          "-c", "max_wal_size=32GB",
+          "-c", "shared_buffers=16GB",
+          #"-c", "shared_memory_size=32GB", # read-only
+          "-c", "max_connections=1024",
+          "-c", "autovacuum_max_workers=10",
+          "-c", "autovacuum_vacuum_cost_limit=3000",
+          "-c", "vacuum_cost_limit=1000",
+          "-c", "checkpoint_completion_target=0.9",
+          "-c", "cpu_tuple_cost=0.03",
+          "-c", "effective_cache_size=32GB",
+          "-c", "maintenance_work_mem=512MB",
+          #"-c", "max_connections=1700",
+          #"-c", "random_page_cost=1.1",
+          "-c", "wal_buffers=64MB",
+          "-c", "work_mem=64MB",
+          #"-c", "huge_pages=on",
+          "-c", "temp_buffers=64MB",
+          "-c", "autovacuum_work_mem=-1",
+          # Citus 14.0-14.2 on a worker: every execution of a prepared statement on a
+          # distributed table adds a local plan to its generic plan (citusdata/citus#8824),
+          # so client sessions on workers (YCSB host list) grow until OOM. Custom plans
+          # are not cached. Remove once the image contains #8824.
+          "-c", "plan_cache_mode=force_custom_plan",
+          "-c", "max_stack_depth=4MB",
+          "-c", "max_files_per_process=4000",
+          "-c", "effective_io_concurrency=32",
+          "-c", "wal_level=replica",
+          "-c", "max_wal_senders=8",
+          "-c", "checkpoint_timeout=1h",
+          "-c", "checkpoint_warning=0",
+          "-c", "autovacuum=on",
+          "-c", "max_locks_per_transaction=64",
+          "-c", "max_pred_locks_per_transaction=64",
+          "-c", "default_statistics_target=500",
+          "-c", "random_page_cost=1.1"
+        ]
+        env:
+        - name: PGPASSWORD
+          value: postgres
+          #valueFrom:
+          #  secretKeyRef:
+          #    name: citus-secrets
+          #    key: password
+        - name: POSTGRES_PASSWORD
+          value: postgres
+          #valueFrom:
+          #  secretKeyRef:
+          #    name: citus-secrets
+          #    key: password
+        # PG 18 images default to /var/lib/postgresql/18/docker and refuse a mount at .../data without this
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        # one env list only: a second 'env:' key of this container would replace this one
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: POSTGRES_HOST_AUTH_METHOD
+          value: trust
+        volumeMounts:
+        - name: bxw
+          mountPath: /var/lib/postgresql/data
+        - {mountPath: /dev/shm, name: dshm}
+        #lifecycle:
+        #  postStart:
+        #    exec:
+        #      command: 
+        #      - /bin/sh
+        #      - -c
+        #      #- if [ ${POD_IP} ]; then sleep 10 ; echo '${HOSTNAME}.citus-workers' ; fi
+        #      - if [ ${POD_IP} ]; then {sleep 180 ; psql --host=bexhoma-service --port 9091 --username=postgres --command="SELECT * from master_add_node('${HOSTNAME}.citus-workers', 5432);" }& fi
+        ports:
+        - containerPort: 5432
+        lifecycle:
+          postStart:
+            exec:
+              command: ["/bin/sh", "-c", "echo 'Hello from the postStart handler' > /usr/share/message && cat /usr/share/message"]
+          preStop:
+            exec:
+              command: ["/bin/sh", "-c", "gosu postgres /usr/lib/postgresql/18/bin/pg_ctl stop -m smart -t 120"]
+        readinessProbe:
+          exec:
+            command:
+              - /bin/sh
+              - "-c"
+              - >
+                if pg_isready -h localhost -p 5432 -U postgres > /dev/null; then
+                  recovery_status=$(psql -h localhost -p 5432 -U postgres -t -c "SELECT pg_is_in_recovery();" | xargs);
+                  [ "$recovery_status" = "f" ] && exit 0 || exit 1;
+                else
+                  exit 1;
+                fi
+          initialDelaySeconds: 15
+          periodSeconds: 60
+          successThreshold: 3
+          timeoutSeconds: 10
+        #livenessProbe:
+        #  exec:
+        #    command:
+        #    - ./pg_healthcheck
+        #  initialDelaySeconds: 60
+      volumes:
+      - name: bxw
+        persistentVolumeClaim: {claimName: bxw}
+      - name: dshm
+        emptyDir:
+          medium: Memory
+  volumeClaimTemplates:
+  - metadata:
+      name: bxw
+      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 50Gi
+      storageClassName: shared

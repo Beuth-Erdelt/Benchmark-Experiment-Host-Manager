@@ -1,0 +1,142 @@
+{
+ "calls": [
+  [
+   "jobs.get_job_status",
+   [
+    ""
+   ],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ],
+  [
+   "jobs.get_jobs",
+   [
+    "bexhoma",
+    "loading",
+    "42",
+    "PostgreSQL-1"
+   ],
+   {}
+  ],
+  [
+   "jobs.get_job_status",
+   [
+    "bexhoma-loading-postgresql-1-42-1"
+   ],
+   {}
+  ],
+  [
+   "jobs.get_job_pods",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "loading",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42",
+    "jobname": "bexhoma-loading-postgresql-1-42-1"
+   }
+  ],
+  [
+   "api.get_pod_status",
+   [
+    "loader-a"
+   ],
+   {}
+  ],
+  [
+   "api.get_pod_containers",
+   [
+    "loader-a"
+   ],
+   {}
+  ],
+  [
+   "archive.pod_log_exists",
+   [],
+   {
+    "container": "datagenerator",
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.store_pod_log",
+   [],
+   {
+    "container": "datagenerator",
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.pod_log_exists",
+   [],
+   {
+    "container": "datagenerator",
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.pod_log_exists",
+   [],
+   {
+    "container": "sensor",
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.pod_log_exists",
+   [],
+   {
+    "container": "sensor",
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.pod_description_exists",
+   [],
+   {
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.store_pod_description",
+   [],
+   {
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "archive.pod_description_exists",
+   [],
+   {
+    "pod_name": "loader-a"
+   }
+  ],
+  [
+   "api.get_pods_labels",
+   [],
+   {
+    "app": "bexhoma",
+    "component": "sut",
+    "configuration": "PostgreSQL-1",
+    "experiment": "42"
+   }
+  ]
+ ],
+ "config": {
+  "loading_active": true,
+  "loading_failed": [],
+  "loading_failed_fatal": "",
+  "loading_finished": false,
+  "loading_started": true,
+  "monitor_loading": true,
+  "time_loading": 0,
+  "time_loading_end": 0,
+  "time_loading_start": 0,
+  "times_scripts": {}
+ },
+ "stdout": []
+}

@@ -1,0 +1,295 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1796531170
+Experiment                    : starts at 2026-12-06 05:26:11.740221 (1792607.9730394)
+Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
+Workload is 'A'.
+Number of rows to insert is 1000000.
+Ordering of inserts is hashed.
+Number of operations is 1000000.
+Batch size is ''.
+Target is based on multiples of '16384'.
+Factors for loading are [4].
+Factors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.
+Status is logged every 10s.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.5.
+Experiment is limited to DBMS ['MySQL'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Loading is tested with [64] threads, split into [8] pods.
+Benchmarking is tested with [64] threads, split into [1] pods.
+Benchmarking is run as [1, 2] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+SUT requests 4 CPU and 16Gi RAM.
+Cluster monitoring            : is running
+MySQL-1                       : will start now
+MySQL-1                       : deployments ['sut']
+MySQL-1                       : stateful sets []
+MySQL-1                       : pvcs ['sut']
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796531170
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796531170
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796531170
+Loop pass                     : took 4.6s (1 kubectl calls 1.7s, 10 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 16 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-06 04:30:56 (that is in 120 secs)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-06 04:30:56
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-06 04:30:56
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-06 04:30:56
+Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796531170-7845df849-xksk4 to load scripts
+MySQL-1                       : start asynch loading scripts of type schema
+MySQL-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
+MySQL-1                       : Schema scripts done after 8s
+MySQL-1                       : is loading
+Loop pass                     : took 25.8s (10 kubectl calls 17.6s, 38 API requests 3.6s)
+- waiting 30s -               : done
+MySQL-1                       : showing loader times (ycsb-loader)
+MySQL-1                       : generator times (start/end per pod and container) []
+MySQL-1                       : loader times (start/end per pod and container) [(1796531496, 1796531513), (1796531497, 1796531514), (1796531497, 1796531514), (1796531497, 1796531514), (1796531496, 1796531513), (1796531497, 1796531514), (1796531496, 1796531513), (1796531497, 1796531514)]
+MySQL-1                       : total times (start/end per pod and container) [(1796531496, 1796531513), (1796531497, 1796531514), (1796531497, 1796531514), (1796531497, 1796531514), (1796531496, 1796531513), (1796531497, 1796531514), (1796531496, 1796531513), (1796531497, 1796531514)]
+MySQL-1                       : loader timespan (first to last [s]) = 18
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796531170-7845df849-xksk4 to load scripts
+MySQL-1                       : start asynch loading scripts of type index
+MySQL-1                       : is loading
+Loop pass                     : took 32.2s (15 kubectl calls 26.4s, 72 API requests 3.9s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796531170 initialized to 1.
+MySQL-1                       : benchmarks done 0 of 1. This will be client 1
+mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
+MySQL-1                       : reset (reset_1_1_1) completed in 171s
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796531170
+MySQL-1                       : submitted benchmarker job in 11.8s (4 kubectl calls 7.1s, 24 API requests 4.6s)
+Loop pass                     : took 202.0s (12 kubectl calls 191.1s, 50 API requests 7.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796531170/mysql-1-1-1-1.config
+mysql-1-1-1-1                 : showing benchmarker times
+mysql-1-1-1-1                 : benchmarker timespan job from 1796531780 to 1796531882
+mysql-1-1-1-1                 : benchmarker timespan pods from 1796531783 to 1796531848
+mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 65
+mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796531783, 1796531848)]
+mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796531783, 1796531848)]}
+Loop pass                     : took 9.7s (3 kubectl calls 6.7s, 25 API requests 3.0s)
+Experiment                    : Reset experiment counter. This is first run of client number 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MySQL-1-1796531170 initialized to 2.
+MySQL-1                       : benchmarks done 0 of 1. This will be client 2
+mysql-1-1-2-1                 : start benchmarking (benchmark_run=1)
+MySQL-1                       : reset (reset_1_2_1) completed in 131s
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796531170
+MySQL-1                       : submitted benchmarker job in 9.2s (3 kubectl calls 5.9s, 13 API requests 2.3s)
+Loop pass                     : took 165.7s (11 kubectl calls 156.8s, 38 API requests 5.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 22 API requests 1.3s)
+- waiting 30s -               : done
+mysql-1-1-2-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796531170/mysql-1-1-2-1.config
+mysql-1-1-2-1                 : showing benchmarker times
+mysql-1-1-2-1                 : benchmarker timespan job from 1796532049 to 1796532121
+mysql-1-1-2-1                 : benchmarker timespan pods from 1796532054 to 1796532089
+mysql-1-1-2-1                 : benchmarker timespan (start to end single container [s]) = 35
+mysql-1-1-2-1                 : benchmarker times (start/end per pod and container) = [(1796532055, 1796532089), (1796532054, 1796532089)]
+mysql-1-1-2-1                 : found and updated times {'benchmarker': [(1796532055, 1796532089), (1796532054, 1796532089)]}
+Loop pass                     : took 10.4s (4 kubectl calls 6.9s, 30 API requests 1.6s)
+MySQL-1                       : can be stopped
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796531170-7845df849-xksk4
+Loop pass                     : took 5.9s (2 kubectl calls 3.3s, 34 API requests 1.7s)
+Experiment                    : ends at 2026-12-06 05:42:11.098048 (1793567.3106172) - 959.34s total
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+YCSB SF=1
+* Type: ycsb
+* Duration: 960s 
+* Code: 1796531170
+* YCSB driver runs the experiment.
+* This experiment compares run time and resource consumption of YCSB queries.
+  * Workload is 'A'.
+  * Number of rows to insert is 1000000.
+  * Ordering of inserts is hashed.
+  * Number of operations is 1000000.
+  * Batch size is ''.
+  * Target is based on multiples of '16384'.
+  * Factors for loading are [4].
+  * Factors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.
+  * Status is logged every 10s.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['MySQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Loading is tested with [64] threads, split into [8] pods.
+  * Benchmarking is tested with [64] threads, split into [1] pods.
+  * Benchmarking is run as [1, 2] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 4 CPU and 16Gi RAM.
+
+### Connections
+* mysql-1-1-1-1 uses docker image mysql:9.7.2
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:966461
+  * datadisk:34722
+  * volume_size:1.8T
+  * volume_used:944G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796531170
+* mysql-1-1-2-1 uses docker image mysql:9.7.2
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:967600
+  * datadisk:34722
+  * volume_size:1.8T
+  * volume_used:945G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796531170
+
+### Ingestion
+* MySQL-1: 8 of 8 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-mysql-1-1796531170-7845df849-xksk4: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS MySQL-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS MySQL-1 - Experiment 1 Client 2: ycsb (2 pods)
+
+#### Planned
+
+* DBMS MySQL-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS MySQL-1 - Experiment 1 Client 2: ycsb (2 pods)
+
+### Loading
+
+#### Per Connection
+
+| connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
+|:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
+| mysql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7541.93 |                16574.00 |            125000.00 |                              9687.00 | 1.00 |              217.21 |
+| mysql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7576.22 |                16499.00 |            125000.00 |                              9615.00 | 1.00 |              218.20 |
+| mysql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7456.90 |                16763.00 |            125000.00 |                              9375.00 | 1.00 |              214.76 |
+| mysql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7539.20 |                16580.00 |            125000.00 |                              9551.00 | 1.00 |              217.13 |
+| mysql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7469.38 |                16735.00 |            125000.00 |                              9279.00 | 1.00 |              215.12 |
+| mysql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7547.40 |                16562.00 |            125000.00 |                              9319.00 | 1.00 |              217.37 |
+| mysql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7509.31 |                16646.00 |            125000.00 |                              9215.00 | 1.00 |              216.27 |
+| mysql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7587.71 |                16474.00 |            125000.00 |                              9559.00 | 1.00 |              218.53 |
+
+#### Per Run
+
+| DBMS      |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
+|:----------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
+| MySQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |              214.76 |                        60228.05 |                16763.00 |           1000000.00 |                              9450.00 |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    16384 |        0 |                        15616.46 |                64035.00 |             500221 |                             889.00 |               499779 |                              7727.00 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |        64 |    16384 |        0 |                        14733.18 |                33937.00 |             250187 |                             714.00 |               249813 |                              7767.00 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |        64 |    16384 |        0 |                        15001.50 |                33330.00 |             250371 |                             829.00 |               249629 |                              6919.00 |
+
+#### Per Phase
+
+| DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    16384 |        0 |                        15616.46 |                64035.00 |             500221 |                             889.00 |               499779 |                              7727.00 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 |       128 |    32768 |        0 |                        29734.68 |                33937.00 |             500558 |                             829.00 |               499442 |                              7767.00 |
+
+#### Reset
+
+| phase       | job           |   experiment_run |   client |   benchmark_run |   time_reset | reset_failed   |
+|:------------|:--------------|-----------------:|---------:|----------------:|-------------:|:---------------|
+| mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       171.00 |                |
+| mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       131.00 |                |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Loading Phase: all rows inserted
+* TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+* TEST passed: Reset scripts ran without errors
+
+Test successful!

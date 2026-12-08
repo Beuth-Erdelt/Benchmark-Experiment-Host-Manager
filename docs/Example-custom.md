@@ -7,12 +7,12 @@ This example assumes you have
 
 ## Prerequisites
 
-We need a dummy to mimick the existence of a DBMS managed by bexhoma and a query file in a certain format.
+This needs a dummy that stands for a DBMS managed by bexhoma, and a query file in a certain format.
 
 ### Dummy DBMS
 
-Inside the `docker` section of the `cluster.config` we define infos how to connect to a DBMS (keep key `Dummy` here, adjust all the rest):
-```
+Inside the `docker` section of the `cluster.config` define how to connect to the DBMS (keep key `Dummy` here, adjust all the rest):
+```python
         'Dummy': {
             'loadData': '',
             'delay_prepare': 0,
@@ -41,63 +41,27 @@ For more details about the format see https://dbmsbenchmarker.readthedocs.io/en/
 
 ## Run Experiment
 
-Example: Run `python example.py run -dbms Dummy -ne 5 -nr 100` to run experiment with 5 parallel benchmarkers and repeat each query 100 times.
+Example: Run `python example.py run -dbms Dummy -ne 5 -xqr 100` to run experiment with 5 parallel benchmarkers and repeat each query 100 times.
 
 ## Background Information
 
-1. The script installs a Dummy DBMS according to `k8s/deploymenttemplate-Dummy.yml`. This is just a lightweight busybox container running an endless sleep. Bexhoma writes status information about the components to the benchmarked DBMS container. If the DBMS is not managed by bexhoma, we need such a Dummy container otherwise. The container will be removed automatically after experiment has finished.
+1. The script installs a Dummy DBMS according to `k8s/deploymenttemplate-Dummy.yml`. This is just a lightweight busybox container running an endless sleep. Bexhoma writes status information about the components to the benchmarked DBMS container. A DBMS not managed by bexhoma therefore needs such a Dummy container. The container will be removed automatically after experiment has finished.
 
 The DBMSBenchmarker Docker container needs to have the required JDBC driver included.
 
-Currently, the image contains the following:
-```
-
-######### Specific version of PostgreSQL JDBC #########
-RUN wget https://jdbc.postgresql.org/download/postgresql-42.5.0.jar --no-check-certificate
-RUN cp postgresql-42.5.0.jar jars/postgresql-42.5.0.jar
-
-######### Specific version of MySQL JDBC #########
-RUN wget https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-j-8.0.31.tar.gz
-RUN tar -zxvf mysql-connector-j-8.0.31.tar.gz
-RUN cp mysql-connector-j-8.0.31/mysql-connector-j-8.0.31.jar jars/mysql-connector-j-8.0.31.jar
-
-######### Specific version of MariaDB JDBC #########
-RUN wget https://dlm.mariadb.com/2678616/Connectors/java/connector-java-3.1.0/mariadb-java-client-3.1.0.jar
-RUN cp mariadb-java-client-3.1.0.jar jars/mariadb-java-client-3.1.0.jar
-
-######### Specific version of MonetDB JDBC #########
-RUN wget https://www.monetdb.org/downloads/Java/archive/monetdb-jdbc-3.3.jre8.jar --no-check-certificate
-RUN cp monetdb-jdbc-3.3.jre8.jar jars/monetdb-jdbc-3.3.jre8.jar
-
-######### Specific version of MonetDB JDBC #########
-RUN wget https://www.monetdb.org/downloads/Java/monetdb-jdbc-3.3.jre8.jar --no-check-certificate
-RUN cp monetdb-jdbc-3.3.jre8.jar jars/monetdb-jdbc-3.3.jre8.jar
-
-######### Specific version of SingleStore JDBC #########
-RUN wget https://github.com/memsql/S2-JDBC-Connector/releases/download/v1.1.4/singlestore-jdbc-client-1.1.4.jar
-RUN cp singlestore-jdbc-client-1.1.4.jar jars/singlestore-jdbc-client-1.1.4.jar
-
-######### Specific version of Kinetica JDBC #########
-RUN wget https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.8.7.tar.gz
-RUN tar -zxvf v7.1.8.7.tar.gz
-RUN cp kinetica-client-jdbc-7.1.8.7/kinetica-jdbc-7.1.8.7-jar-with-dependencies.jar jars/kinetica-jdbc-7.1.8.7-jar-with-dependencies.jar
-
-######### Specific version of YugabyteDB JDBC #########
-RUN wget https://github.com/yugabyte/pgjdbc/releases/download/v42.3.5-yb-2/jdbc-yugabytedb-42.3.5-yb-2.jar
-RUN cp jdbc-yugabytedb-42.3.5-yb-2.jar jars/jdbc-yugabytedb-42.3.5-yb-2.jar
-```
+The JDBC drivers of the image are listed in its [Dockerfile](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/benchmarker_dbmsbenchmarker).
 
 ## Status and Evaluation
 
-You can see the status of running experiments via `bexperiments status`
+You can see the status of running experiments via `bexhoma status`
 
 Finished experiments can be inspected locally or using the dashboard container.
-`bexperiments dashboard` forwards to dashboard to `localhost:8888`.
+`bexhoma dashboard` forwards to dashboard to `localhost:8888`.
 You can connect to a Jupyter server there (password is admin).
 
 There is a variety of evaluation tools included.
 For example to compute the total throughput:
-```
+```python
 from dbmsbenchmarker import *
 
 resultfolder = "/results/"
@@ -125,7 +89,7 @@ print(time_start, time_end, time_end-time_start)
 might print something like `1691160697 1691160833 136` (total time of 136 seconds).
 
 The dict `benchmarker_times` contains (for 20 parallel benchmarkers) something like
-```
+```bash
 Dummy-BHT-1-1-1-9
   time_start:1691160740
   time_end:1691160741
@@ -187,3 +151,5 @@ Dummy-BHT-1-1-1-18
   time_start:1691160821
   time_end:1691160823
 ```
+
+

@@ -1,6 +1,59 @@
 # Image of Monitoring Container
 
-This image contains an instance of [Prometheus](https://prometheus.io/).
+The image is based on [prom/prometheus](https://hub.docker.com/r/prom/prometheus).
 
-It expects the content of the config file (normally `/etc/prometheus/prometheus.yml`) as a string in `$BEXHOMA_WORKERS`.
+This folder contains the Dockerfile for a Prometheus monitoring container used by Bexhoma.
+At startup the container writes `$BEXHOMA_WORKERS` to `/etc/prometheus/prometheus-bexhoma.yml`
+and launches Prometheus with that configuration.
 
+Prometheus listens on port `9090` (web UI and HTTP API).
+The time-series data directory is `/prometheus` (mounted as a volume).
+The configuration always comes from `BEXHOMA_WORKERS`; the image bundles none of its own.
+
+## Directory layout
+
+```
+images/monitoring/
+├── Dockerfile         — image definition
+└── README.md          — this file
+```
+
+There are no shell scripts and no subdirectories.
+
+## Execution flow
+
+The container has a single entry point defined inline in `CMD`:
+
+1. Write `$BEXHOMA_WORKERS` to `/etc/prometheus/prometheus-bexhoma.yml`.
+2. Start `/bin/prometheus` with `--config.file=/etc/prometheus/prometheus-bexhoma.yml`.
+
+`ENTRYPOINT [""]` clears the default entrypoint of the `prom/prometheus` base
+image (which would otherwise exec the binary directly and ignore `CMD`).
+
+## Environment variables
+
+### Prometheus configuration
+
+* `BEXHOMA_WORKERS`: Full YAML content of the Prometheus scrape configuration.
+  Written to `/etc/prometheus/prometheus-bexhoma.yml` at container startup.
+  When empty the container starts with an empty configuration and Prometheus will
+  report a parse error; always supply a valid YAML string.
+
+## Key design decisions
+
+| Decision | Reason |
+|---|---|
+| Config supplied as an env-var string | Kubernetes can inject the full YAML via a ConfigMap without mounting a volume |
+| `ENTRYPOINT [""]` clears base entrypoint | The `prom/prometheus` image sets its own `ENTRYPOINT`; clearing it lets `CMD` run as a plain shell string |
+
+## Ports and volumes
+
+| Resource | Value | Purpose |
+|---|---|---|
+| Port | `9090` | Prometheus web UI and HTTP API |
+| Volume | `/prometheus` | Time-series data storage |
+
+## Style conventions
+
+- **Dockerfile**: Single `ENV BEXHOMA_WORKERS=""` with a comment explaining the purpose; `ENTRYPOINT` has an inline comment explaining why it clears the base entrypoint.
+- **This README**: Documents every ENV and explains the relationship between `BEXHOMA_WORKERS` and the runtime config file.

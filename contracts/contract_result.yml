@@ -1,0 +1,299 @@
+# SPDX-License-Identifier: CC-BY-4.0 (LICENSES/CC-BY-4.0.txt), unlike the AGPL code
+# contract_result.yml — machine-readable description of what a completed
+# experiment run's result folder contains and how to decode its filenames.
+# Self-contained: every field an agent needs is data below (entry_point/
+# structure/tiers/provenance/versions/key_metrics_by_benchmark_type/
+# validity/verdict_shape/answer_contract/agent_summary_contract/known_gaps),
+# not comments. Design rationale and provenance (not needed to read this
+# file): contracts/contract_result_comments.md
+
+result_contract_version: "1.15.0"  # == bexhoma.report_writer.SCHEMA_VERSION
+
+entry_point:
+  with_report: "report/index.md"
+  with_report_why: "only exists if the run passed -rp/--report (any entry script, or `bexhoma summary -e <code> -rp` run later against the same result folder)"
+  without_report:
+    - connections.config
+    - queries.config
+  without_report_why: "always exist once benchmarking started; read these directly if -rp was not used"
+
+structure:
+  result_dir: "{resultfolder}/{code}/"
+  experiment_code:
+    type: unix-timestamp-seconds
+    why: "generated once at experiment start; unique and monotonically increasing, but NOT evidence two codes ran under comparable conditions"
+  identifiers:
+    # decode any of these by counting dash-separated segments from the right
+    # phase/job/connection are always lowercased, including the embedded
+    # configuration segment (e.g. "postgresql-1", not "PostgreSQL-1") — matching
+    # every k8s object/log filename. The standalone `configuration` column shown
+    # elsewhere (e.g. connections.config, report tables) keeps its original display
+    # case; only these compound dash-joined identifiers are lowercased.
+    configuration: "<system>-<n>"
+    phase: "<configuration>-<experiment_run>-<client>"
+    job: "<configuration>-<experiment_run>-<client>-<benchmark_run>"
+    connection: "<configuration>-<experiment_run>-<client>-<benchmark_run>-<pod>"
+  identifier_terms:
+    configuration: {meaning: "SUT instance name (lowercased when embedded in phase/job/connection; original case when shown standalone)", example: "postgresql-1"}
+    experiment_run: {meaning: "repeat counter for the whole experiment (-nc)", example: "2"}
+    client: {meaning: "1-based index of the benchmark phase/round within a run (-ne)", example: "3"}
+    benchmark_run: {meaning: "1-based index of a parallel benchmark job within a round (query stream vs. refresh stream, etc.)", example: "1"}
+    pod: {meaning: "1-based index of a driver pod within a job", example: "1"}
+  raw_filenames:
+    pattern: "<app>-<component>-<configuration>-<code>[-<experiment_run>[-<client>[-<benchmark_run>]]][-<k8s_pod_hash>-<k8s_pod_suffix>]"
+    example: "bexhoma-benchmarker-postgresql-1-1784910886-1-1-1-qp9nt.dbmsbenchmarker.log"
+    why: "decode by counting from `code`, not from the right — a trailing Kubernetes pod suffix (hash + 5 random chars) isn't part of the schema and can't be told apart from it by position alone"
+    sut_files: "follow the pattern like every other component: one archived manifest, container log, describe log and restarts snapshot per experiment_run, even though the live SUT Deployment is restarted in place across -nc runs and its own k8s metadata.name carries no experiment_run"
+
+tiers:
+  1_answers:
+    files: ["report/index.md"]
+    read_when: always
+  2_evidence:
+    files: ["report/workflow.md", "report/loading.md", "report/benchmarking.md", "report/monitoring.md", "report/connections.md"]
+    read_when: "an actual metric value is needed, or a Tests-table failure needs tracing to its connection/phase"
+    note: "each written only if that phase was active"
+    ceph_storage:
+      where: "report/monitoring.md Ceph Storage (per component: one row per configuration), report/connections.md storage_monitoring_* per configuration"
+      present_when: "the cluster config defines Ceph storage metrics and hardware monitoring was on; per configuration only when its storage is Ceph (connections.md storage_monitoring_reason says why not, e.g. ephemeral, ramdisk, CephFS has no per-volume statistics); such a configuration shows n/a, never 0"
+      semantics: "This SUT = the configuration's own RBD volume(s) as Ceph saw them; Other Volumes = mean rate of every other volume in the same Ceph pool over the phase; All Clients = the whole pool. Other pools on the same disks are not counted; the exporter lags the I/O by about 1-2 minutes"
+      reading_rule: "descriptive only, no validity check reads it: the pool is shared and normally busy, so load from other volumes is the usual operating condition, not a fault. It matters for a comparison when it differs between the configurations or phases being compared; between a Ceph class and node-local or in-memory storage it is part of what distinguishes the backends, not a confounder"
+  3_diagnosis:
+    files: ["report/files.md", "<result_dir>/*"]
+    read_when: "tier 2's aggregated tables don't resolve the question"
+    note: "not new files — the pre-existing result folder. report/files.md links every one of them exactly once, in one section per kind of file (see provenance below); each tier-2 file's Provenance footer links only the files.md sections behind that page. Open files.md by section: its headings are the group names"
+
+provenance:
+  agent_inputs:
+    "experiment.yml": "immutable copy of the exact validated specification submitted"
+    "contract_catalog.yml": "input contract used to validate and resolve the specification"
+    "contract_result.yml": "output contract in force when the experiment was submitted"
+    "environment.yml": "cluster descriptor used for validation; absent only when none was available"
+  connections:
+    "connections.config": "repr() list of every connection dict (identity, params, timings)"
+    "{job}.config": "durable single-connection backup, survives dashboard rewrites; named by the job identifier (<configuration>-<experiment_run>-<client>-<benchmark_run>), so every driver pod of that job shares it"
+    "queries.config": "SF/type/duration/defaultParameters/benchmark_sequence/workflow_planned"
+  workflow:
+    "bexhoma-experiment-dict-{configuration}-{code}.json": "the loader/benchmarker plan submitted for that configuration — the exact round/entry layout, written once at experiment start"
+    "*.yml": "rendered K8s Job/Deployment/Service manifests actually submitted; every image: field is a concrete tag, BEXHOMA_PACKAGE_VERSION already substituted"
+    "*.yaml": "same as *.yml"
+    "*.describe.log": "kubectl describe pod: scheduling/image-pull/restart/OOMKill and node-readiness events (a NodeNotReady on the SUT's node withdraws its service endpoint, so new connections are refused while the process itself keeps running)"
+    "experiment.yml, experiment.yaml, contract_catalog.yml, contract_result.yml, catalog.yaml, environment.yml (whichever exist)": "the input(s) this run was actually built from, not a K8s manifest — a YAML-driven run (experiment.py) copies the experiment.yml/.yaml it was given, plus (catalog-driven only) the contract_catalog.yml/contract_result.yml pair that governed it, or (self-specified only) any catalog:/environment: pointer files the spec named; a hand-typed `python tpch.py ...` invocation writes none of these — see answer_contract.hypothesis below for what that means for an agent"
+  loading:
+    "*-loading-*.sql.log": "rendered SQL script SOURCE, despite the .log suffix"
+    "*-loading-*.sh.log": "rendered bash script SOURCE, despite the .log suffix"
+    "*-loading-*.stdout.log": "stdout of that script"
+    "*-loading-*.stderr.log": "stderr — check first on a silent loading failure"
+    "*-loading-*.datagenerator.log": "stdout of one loading pod's data-generation init container"
+    "*-loading-*.sensor.log": "stdout of one loading pod's loading container: the per-table client command actually issued and what it returned (a row count on success, a client error otherwise), one file per pod"
+  benchmarking:
+    "bexhoma-benchmarker-*.log": "raw per-pod benchmarker/driver stdout"
+    "bexhoma-benchmarker.*.all.df.pickle": "cached parsed+aggregated DataFrame"
+    "queries.config": "literal SQL text — DBMSBenchmarker-family (TPC-H/TPC-DS) only"
+  monitoring:
+    "query_{component}_metric_{key}.csv": "wide format: one column per connection, one row per Prometheus scrape; {component} is a fixed vocabulary owned by the vendored dbmsbenchmarker dependency (e.g. loading, benchmarking, loader, benchmarker, datagenerator) plus any registered application component"
+    "bexhoma-metrics-{connection}-{component_type}.log": "output of each Prometheus fetch bexhoma ran in the dashboard pod; a `Metrics missing for <title> (<query>)` line marks a metric that returned no data"
+  restarts:
+    "bexhoma-sut-{configuration}-{code}-{experiment_run}-restarts.json": "per-pod SUT container restart counts ({pod: {counts: '<space-separated counts>', containers: {<container>: <count>}}}; older files map pod to the counts string only), one archived snapshot per experiment_run; restartCount is cumulative across runs (same pod, not recreated), so aggregate by max per pod, not by summing every file"
+  sut:
+    "bexhoma-sut-{configuration}-{code}-{experiment_run}.yml": "SUT Deployment manifest, one archived copy per experiment_run — the live object itself is restarted in place, not recreated, so copies can be identical"
+    "bexhoma-sut-{configuration}-{code}-{experiment_run}-*.{container}.log": "SUT container stdout, one capture per experiment_run"
+    "bexhoma-sut-{configuration}-{code}-{experiment_run}-*.{container}.previous.log": "stdout of the container instance that terminated, captured only for a restarted container — the running instance's log starts after the restart, so only this one says why it died; a container restarted several times keeps only the last terminated instance"
+    "bexhoma-sut-{configuration}-{code}-{experiment_run}-*.describe.log": "kubectl describe pod, one capture per experiment_run; each container's Last State block (Reason, Exit Code, Finished) says why its latest restart happened, and its Mounts plus the pod's Volumes say whether its data directory survived that restart"
+
+versions:
+  images: recorded_as_tag_not_digest
+  images_why: "every submitted manifest's image: field is a concrete tag (provenance.workflow *.yml); connections.config's dockerimage field mirrors the SUT's resolved tag too; no sha256 digest either way, so a re-pushed tag is invisible"
+  bexhoma: recorded_directly_and_via_image_tag
+  bexhoma_why: "report/index.md frontmatter's bexhoma_version field records the installed bexhoma.__version__ at report-generation time (report_writer.py::_write_index_md()); this can differ from the version that actually ran the experiment when -rp/--report is applied later (e.g. `bexhoma summary -e <code> -rp`) after an upgrade. For the version that actually submitted the workflow, BEXHOMA_PACKAGE_VERSION in every bexhoma/* image tag is substituted with the real installed version before the manifest is written (clusters.py::create_object_from_file()) and can't drift on a later report regeneration -- prefer that source when submission-time accuracy matters more than convenience"
+  dbmsbenchmarker: not_recorded
+  dbmsbenchmarker_why: "baked into the bexhoma/benchmarker_dbmsbenchmarker image, whose own tag tracks bexhoma's version, not dbmsbenchmarker's"
+
+key_metrics_by_benchmark_type:
+  dbmsbenchmarker:
+    entry_scripts: [tpch.py, tpcds.py]
+    columns: ["Geo Times [s]", "Power@Size [~Q/h]", "Throughput@Size"]
+    pooling: "Per Connection, Per Phase and the latency table count only queries that succeeded in every connection of the experiment; a note under each says which queries were left out, and why a table is empty"
+    partial_results: "report/benchmarking.md Query Completion per Phase (completed/pods per phase and query), Per Phase (Complete Phases Only) and Latency of Timer Execution [ms] (Complete Phases Only): the same metrics and per-query latencies, pooled only over phases in which every pod completed every active query; both written only when some phase is incomplete"
+  ycsb:
+    entry_scripts: [ycsb.py]
+    columns: ["[OVERALL].Throughput(ops/sec)"]
+    note: "tested separately for the loading phase and the benchmarking phase"
+  hammerdb:
+    entry_scripts: [hammerdb.py]
+    columns: [NOPM]
+  benchbase:
+    entry_scripts: [benchbase.py]
+    columns: ["Throughput (requests/second)"]
+  hardware:
+    entry_scripts: [hardware.py]
+    columns: ["IOPS", "CPU events/sec", "message rate", "transaction rate"]
+    note: "one active probe at a time: fio/sysbench/sockperf/netperf"
+
+validity:
+  - id: workflow_as_planned
+    kind: absolute
+    checks: "planned (queries.config's workflow_planned) == actual submitted jobs/pods"
+  - id: no_sut_container_restarts
+    kind: absolute
+    checks: "bexhoma-sut-*-restarts.json sums to 0"
+    reports:
+      where: "report/index.md Health Summary (count per reason), report/connections.md SUT Container Restarts (one line per restarted container)"
+      fields: [container, reason, exit_code, finished, data_volume]
+      source: "the pod's latest provenance.sut *.describe.log: the container's Last State block"
+      semantics: "reason is the Kubernetes termination reason of the most recent restart (OOMKilled, Error, ...), or unknown when no describe log was captured; only the latest termination is recorded, so a container restarted several times shows the last reason only"
+    scopes: "every metric of the restarted configuration from the restart's finished time onward"
+  - id: sut_data_survived_restarts
+    kind: absolute
+    label: "SUT data survived container restarts"
+    checks: "every restarted SUT container keeps its data directory on a mounted volume: a mount at or above PGDATA when the container sets it, otherwise any mount other than /dev/shm, the raw-data volume bexhoma-data, or a ConfigMap/Secret/Projected/DownwardAPI volume"
+    skipped_when: "there were no restarts, or no describe log explains them"
+    why: "without such a volume the data lives in the container's writable layer, which a restart discards; the DBMS re-initializes an empty database while the pod still carries loaded=True, so bexhoma does not reload it"
+    scopes: "every query of that configuration after the restart ran against an empty database; its SQL errors (relation ... does not exist) are consequences of the restart, not findings about the queries"
+  - id: loading_measured_in_experiment
+    kind: absolute
+    label: "Loading measured in this experiment"
+    checks: "no configuration found its persistent volume already loaded by an earlier experiment (connections.config's storage_reused); absent from results written before storage_reused was recorded"
+    skipped_when: "a configuration reused a volume an earlier experiment had loaded; the label then reads 'Loading measured in this experiment (storage reused, loading times inherited: <configurations>)'. Reuse is deliberate (the volume was not removed), so it is not a failure, but the scope below still applies to the listed configurations. Since 1.15.0 also when loading was switched off by -sl (connections.config's loading_deactivated, for a DBMS bexhoma does not manage): the label reads '(loading skipped by -sl, DBMS not managed by bexhoma: <configurations>)'; and when the experiment has no loading phase at all (hardware benchmarks, workload loading_active false): '(no loading phase in this experiment)'; before 1.15.0 both passed this test although nothing was loaded"
+    why: "bexhoma reuses a loaded volume of the same name: loading is skipped and its loading times are copied from the volume's labels, so they describe the experiment that filled it. An experiment.yml prevents it with resources.storage.remove_existing (default true with a storage_class)"
+    reports:
+      where: "report/connections.md, per configuration: storage_reused, and the volume as sut_storage_storageClassName / sut_storage_storageConfiguration"
+    scopes: "loading times (time_load and its parts, Throughput [SF/h]) of the reused configurations; benchmarking metrics stay valid"
+    repetitions:
+      semantics: "not part of the check: connections.config's loading_inherited is true for each repetition that found its volume already loaded -- by an earlier experiment (then storage_reused is true too) or by an earlier repetition of this experiment; absent from results written before it was recorded"
+      why: "with a persistent volume, repetitions 2..n keep the volume of repetition 1 unless the experiment sets resources.storage.remove_per_repetition (-rsrp): loading is skipped and its loading times are copied, so they are no further measurement of loading. Ephemeral storage and remove_per_repetition load in every repetition"
+      where: "report/connections.md per connection, and the loading Per Run table (TPC-H, Benchbase, TPC-C) as column loading_inherited; YCSB lists only repetitions that loaded"
+      scopes: "loading statistics across repetitions (mean, spread) use only rows with loading_inherited false; benchmarking metrics stay valid"
+  - id: key_metric_present
+    kind: absolute
+    checks: "benchmark-type headline column(s) contain no 0/NaN — see key_metrics_by_benchmark_type"
+  - id: no_sql_errors
+    kind: absolute
+    scope: dbmsbenchmarker_family_only
+  - id: no_sql_warnings
+    kind: absolute
+    scope: dbmsbenchmarker_family_only
+    checks: "no result-set mismatch inside one driver process: each result set is compared against the first one that same process stored — across a query's numRun repetitions on one connection, and across connections only when one process drives several"
+    why: "bexhoma gives every benchmarking pod its own process and exactly one connection, so at numRun=1 there is nothing to compare against and the check passes vacuously; PASS never certifies that two configurations, phases or experiment_runs returned the same rows"
+  - id: monitoring_component_cpu_nonzero
+    kind: absolute
+    checks: "per monitored component, over the connections whose phase window is measurable: at least 1.2 x the cluster Prometheus scrape interval (cluster.config monitor.scrape_interval, default 30 s) for the SUT, workers and jobs whose queries select their own pods ({pods}), 2 x for jobs (loader, data generator, benchmarker) with an old query; shorter phases show CPU [CPUs] as `n/a` and are left out; SKIPPED (not failed) when no connection of the component is measurable"
+  - id: no_monitoring_metrics_missing
+    kind: absolute
+    label: "No monitoring metrics missing"
+    checks: "no `Metrics missing for` line in provenance.monitoring's bexhoma-metrics-*.log or provenance.benchmarking's bexhoma-benchmarker-*.log (DBMSBenchmarker fetching per-stream metrics itself), counting a gap both logs report once; SKIPPED (not failed) when every gap is expected; WARNING (not failed) when every remaining gap has a warning reason"
+    why: "dbmsbenchmarker fills a metric Prometheus returned no data for with zeros and only logs it, so the zeros otherwise read as a measured idle component"
+    expected_gaps:
+      "data pre-existing": "an optional component (the data generator) had nothing to do and exited before the first scrape"
+      "series exists only while non-zero": "the metric is marked sparse in cluster.config (e.g. backends waiting on locks, CPU throttling of a container without a CPU limit); no data means 0"
+      "phase shorter than scrape interval": "the fetch's window (Interval length in its bexhoma-metrics-*.log) was shorter than the component needs at the scrape interval (see monitoring_component_cpu_nonzero), so no scrape may have landed inside it; its CPU [CPUs] is n/a"
+    warning_gaps:
+      "no activity seen, the pods were scraped": "the metric is marked activity_dependent in cluster.config (filesystem read/write: cAdvisor reports a device only after I/O on it) and the metric it names (CPU utilization) has data for the same connection and component, so the pods were scraped but did no such activity; plausible for an in-memory DBMS, a reason to check the setup for one that stores its data on disk. Without that data the gap stays unexpected"
+    reports:
+      where: "report/index.md Health Summary (count and titles of unexpected gaps; separate lines for expected ones and for those that need judgement), report/monitoring.md Missing Metrics (source, title, connection, query, component, expected, warning)"
+    scopes: "the listed metrics' values in monitoring.md where `expected` and `warning` are empty; expected gaps' zeros are correct; warning gaps' zeros are probably correct and need judgement; other metrics stay valid"
+  - id: explain_captured_for_all_queries
+    kind: absolute
+    scope: dbmsbenchmarker_family_only
+    checks: "every active query has an EXPLAIN captured for at least one connection; SKIPPED (not failed) when -se/--store-explain was not used, so nothing was captured at all"
+  - id: loader_pods_without_errors
+    kind: absolute
+    label: "Loader pods without errors"
+    since: "1.14.0"
+    checks: "no loader pod of this experiment ended Failed or with a container exit code != 0 (provenance.loading *.describe.log), no loading job counted failed pods (*.describe.job.log 'Pods Statuses'), and no BEXHOMA_INGEST:<unit>:<expected>:<reported>:failed line in a loader container log; loading jobs never retry a pod (backoffLimit 0)"
+    skipped_when: "not recorded at all when no loader pod of this experiment was stored (loading by scripts only, or a reused volume)"
+    reports:
+      where: "summary sections Loader Pods with Errors and Ingestion (units ok per configuration)"
+    scopes: "every metric of the listed configurations: their data may be incomplete"
+  - id: loading_completed_without_failures
+    kind: absolute
+    label: "Loading completed without failures"
+    since: "1.14.0"
+    checks: "connections.config's loading_failed is empty for every connection: no SUT container restart between the start and the end of loading, no failed script upload; absent from results written before loading_failed was recorded"
+    why: "a failed load (this, failed loading scripts, or failed loader pods) never labels its volume loaded=True; bexhoma refuses to reuse a volume with loaded=False or loading_failed=True before an experiment's first repetition (remove it with -rsr)"
+    scopes: "every metric of the listed configurations"
+  - id: loaded_data_complete
+    kind: absolute
+    implemented: partial
+    why: "nothing reads the loaded tables (by design: no COUNT(*), nothing that changes the database's state). Completeness rests on the loaders' own replies (BEXHOMA_INGEST lines, checked by loader_pods_without_errors) where a loader image prints them; loaders without them are judged by their exit code only; see known_gaps"
+  - id: cross_experiment_comparison
+    kind: comparative
+    implemented: false
+    why: "BeXhoma does not validate comparisons across result folders — see known_gaps.
+      The optional agent harness enforces follow_up_of lineage and a material treatment
+      change while authoring a follow-up, but still interprets each result independently"
+
+verdict_shape:
+  fields: {passed: int, failed: int, skipped: int, warning: int}
+  source: "report/index.md frontmatter's overall_status"
+  rule: "only a FAILED row scopes/invalidates metrics below it in report/index.md; a SKIPPED row never does; a WARNING row does not either, but its label names what was not seen and needs judgement before a conclusion relies on it"
+  since: "warning since 1.13.0; a report of an earlier version has no warning field (count it as 0)"
+
+agent_summary_contract:
+  version: "1.0.0"
+  output_file: "<result_dir>/agent_summary.yml"
+  present_when: "the optional agent harness has successfully interpreted this result"
+  absent_when: "the result has not been interpreted by the agent harness; BeXhoma alone does not create this file"
+  purpose: "portable, compact lineage memory for authoring a later follow-up without loading ancestor reports or trajectories"
+  interpretation_scope: "the verdict is derived from this experiment alone; ancestor summaries are never evidence for interpreting it"
+  fields:
+    agent_summary_version: {type: str, const: "1.0.0"}
+    experiment_code: {type: str, source: structure.experiment_code}
+    follow_up_of: {type: "str|null", source: "experiment.yml.follow_up_of"}
+    hypothesis: {type: "str|null", source: "experiment.yml.hypothesis"}
+    verdict:
+      type: object
+      fields:
+        status:
+          type: enum
+          values: [supported, refuted, inconclusive, invalid]
+          semantics: "scientific disposition of the recorded hypothesis, distinct from verdict_shape's mechanical validity counts"
+        conclusion: {type: str, semantics: "compact finding produced by the one-result interpretation"}
+        evidence_paths: {type: "list[str]", semantics: "paths relative to this result directory"}
+    technical_validity:
+      type: object
+      fields:
+        failed_checks: {type: int, source: "report/index.md frontmatter's overall_status.failed"}
+        scope: {type: str, semantics: "which conclusions are affected by failed checks; empty when none failed"}
+    unresolved_question:
+      type: str
+      semantics: "the one question selected for a follow-up; empty when interpretation finishes"
+  lineage_use: "follow follow_up_of through sibling result directories and read only agent_summary.yml from each ancestor, oldest first; stop at a missing, malformed, mismatched, or cyclic record"
+
+answer_contract:
+  hypothesis:
+    source_file: experiment.yml
+    source_location: "<result_dir>/experiment.yml"
+    source_fields: [title, hypothesis, discriminates, follow_up_of]
+    present_when: "the run was launched via `python experiment.py run <file>.yml` (catalog-driven) — copied verbatim at run start; see provenance.workflow above"
+    absent_when: "a direct entry-script run (e.g. `python tpch.py run -dbms ...`) never had a catalog file to copy — state 'no hypothesis recorded' rather than reconstructing one from workload params"
+    also_copied: [contract_catalog.yml, contract_result.yml]
+    also_copied_why: "the exact contracts that governed this run, frozen at run time — may differ from the repo's current copies of the same files if bexhoma was upgraded since"
+  steps:
+    - id: hypothesis
+      instruction: "Restate the question being tested, quoting experiment.yml's hypothesis field verbatim when present; otherwise state plainly that this run carries no recorded hypothesis."
+    - id: verdict
+      instruction: "State the scientific hypothesis verdict as supported, refuted, inconclusive, or invalid; separately state pass/fail/skip counts and whether any FAILED row scopes or invalidates a metric reported below it."
+      source: [agent_summary_contract.fields.verdict, verdict_shape]
+      failure_causality:
+        instruction: "When any check failed, start from the first failure instead of adding failures up. report/index.md's Failure Timeline orders failures by when they began and places each in the phase that was running; it does not decide causes. Errors that follow a SUT restart are usually its downstream effects, not independent findings — check the evidence before attributing."
+        source: "report/index.md Failure Timeline: SUT restarts at their termination time, plus benchmark-specific failures (DBMSBenchmarker: per phase, the queries that failed in some pods, over that phase's time window)"
+        downstream_of_restart:
+          - "connection or I/O errors in the streams running when the container terminated"
+          - "missing relations and every other error after the restart when sut_data_survived_restarts failed"
+        for_restart: "state its reason (validity.no_sut_container_restarts.reports) and what was running at its finished time: the round, the number of concurrent streams, and the query, read from the benchmarker logs of that round"
+        why: "a restart turns into many failed checks and SQL errors; counting them as separate findings hides the one cause that a follow-up has to address"
+    - id: evidence
+      instruction: "Cite the specific tier-1 or tier-2 file and value backing every claim in the verdict."
+      source: tiers
+    - id: follow_up
+      instruction: "If the verdict does not fully resolve the hypothesis, or discriminates names a factor not yet varied, propose one new experiment.yml with follow_up_of set to this run's experiment_code."
+      source: "experiment.yml's discriminates/follow_up_of fields when present; otherwise known_gaps.cross_experiment_comparison applies"
+
+known_gaps:
+  - "no sha256 image digest is recorded (a re-pushed tag is invisible to this contract)"
+  - "dbmsbenchmarker's own package version is not recorded separately from bexhoma's"
+  - "no comparative/historical (cross-experiment) validity check exists in a result folder; 'compare only within one experiment code' remains the interpretation rule. contract_catalog.yml's follow_up_of field records the intended prior-run lineage when an experiment.yml sets it. After one-result interpretation, the optional agent harness writes agent_summary.yml and supplies compact ancestor summaries only to follow-up authoring; it does not treat them as evidence or synthesize their metrics. The harness also validates that a newly authored follow-up names the current result code and changes at least one execution-relevant field, but BeXhoma itself does not enforce these conditions"
+  - "since 1.14.0 every loader image checks the reply of its own load statements and exits 1 on an error or a short count (BEXHOMA_INGEST lines, test loader_pods_without_errors; ClickHouse: exit code only, Benchbase: no counts); nothing reads the loaded tables. Results of older loader images: loading is verified only by the loading Job exiting successfully — the per-table loader scripts reported success unconditionally. A database missing whole tables — e.g. because a node or service blip refused new connections part-way through the load — therefore passes every check: metric columns stay non-zero, a query over an empty table returns an empty result quickly instead of erroring, and no_sql_warnings cannot see it. Detect it in tier-3 provenance.loading: every loading pod's *.sensor.log records what the client returned for each table — a row count on success, an error otherwise — and, where the workload runs a post-load statistics step, that script's *.stderr.log carries the engine's live row count per table (0 = empty table) and its *.stdout.log prints the reference-table counts the script already selects (TPC-H on PostgreSQL expects nation=25, region=5). Corroborate in benchmarking.md: a repetition whose per-query latency collapses by orders of magnitude on exactly the queries touching the missing tables, while queries that avoid them keep their usual timings"
+  - "no_sql_warnings compares result sets only inside one driver process (see validity.no_sql_warnings), and bexhoma runs one process per benchmarking pod with a single connection; nothing in the result folder certifies that two configurations, two phases or two experiment_runs returned the same rows"
+  - "per-system post_load selection (indexes/constraints/statistics, chosen via contract_catalog.yml's systems[].post_load) is not surfaced as a tier-1/2 field anywhere — connections.config/queries.config record which SUT ran, not which post-load steps it received; reconstruct it from tier-3 provenance.loading's *-loading-*.sql.log (rendered DDL source) per configuration"

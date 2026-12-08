@@ -1,0 +1,4 @@
+print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
+    
+Popen ['jupyter', 'notebook', '--notebook-dir', 'images/evaluator_dbmsbenchmarker/notebooks', '--NotebookApp.ip', '0.0.0.0', '--no-browser', '--NotebookApp.allow_origin', '*']
+--- exit None

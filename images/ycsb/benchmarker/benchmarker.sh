@@ -8,24 +8,28 @@ SECONDS_START_SCRIPT=$SECONDS
 
 ######################## Show general parameters ########################
 echo "BEXHOMA_CONNECTION:$BEXHOMA_CONNECTION"
+echo "BEXHOMA_EXPERIMENT:$BEXHOMA_EXPERIMENT"
 echo "BEXHOMA_EXPERIMENT_RUN:$BEXHOMA_EXPERIMENT_RUN"
 echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
 echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
+echo "BEXHOMA_BENCHMARK_RUN:$BEXHOMA_BENCHMARK_RUN"
+echo "BEXHOMA_DBMS:$BEXHOMA_DBMS"
+echo "BEXHOMA_DBMS_TYPE:$BEXHOMA_DBMS_TYPE"
 
 ######################## Wait for synched starting time ########################
-echo "benchmark started at $DBMSBENCHMARKER_NOW"
-echo "benchmark should wait until $DBMSBENCHMARKER_START"
-if test "$DBMSBENCHMARKER_START" != "0"
+echo "benchmark started at $BEXHOMA_TIME_NOW"
+echo "benchmark should wait until $BEXHOMA_TIME_START"
+if test "$BEXHOMA_TIME_START" != "0"
 then
-    benchmark_start_epoch=$(date -u -d "$DBMSBENCHMARKER_NOW" +%s)
+    benchmark_start_epoch=$(date -u -d "$BEXHOMA_TIME_NOW" +%s)
     echo "that is $benchmark_start_epoch"
 
-    TZ=UTC printf -v current_epoch '%(%Y-%m-%d %H:%M:%S)T\n' -1 
+    TZ=UTC printf -v current_epoch '%(%Y-%m-%d %H:%M:%S)T\n' -1
     echo "now is $current_epoch"
     current_epoch=$(date -u +%s)
     echo "that is $current_epoch"
-    target_epoch=$(date -u -d "$DBMSBENCHMARKER_START" +%s)
-    echo "wait until $DBMSBENCHMARKER_START"
+    target_epoch=$(date -u -d "$BEXHOMA_TIME_START" +%s)
+    echo "wait until $BEXHOMA_TIME_START"
     echo "that is $target_epoch"
     sleep_seconds=$(( $target_epoch - $current_epoch ))
     echo "that is wait $sleep_seconds seconds"
@@ -47,14 +51,30 @@ mkdir -p /results/$BEXHOMA_EXPERIMENT
 
 ######################## Get number of client in job queue ########################
 echo "Querying message queue bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-# redis-cli -h 'bexhoma-messagequeue' lpop "bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-CHILD="$(redis-cli -h 'bexhoma-messagequeue' lpop bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT)"
-if [ -z "$CHILD" ]
+BEXHOMA_CHILD="$(redis-cli -h 'bexhoma-messagequeue' lpop bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT)"
+if [ -z "$BEXHOMA_CHILD" ]
 then
-    echo "No entry found in message queue. I assume this is the first child."
-    CHILD=1
+    # bexhoma fills the queue with 1..parallelism before every job, also for one pod.
+    # Empty means a pod Kubernetes started again (backoffLimit) after one of its pods
+    # failed, or Redis is unreachable. Running as child 1 would run that child twice
+    # and leave the failed pod's child out, so fail the pod instead.
+    echo "FATAL: no child number in message queue bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT (queue empty or Redis unreachable)"
+    exit 1
 else
-    echo "Found entry number $CHILD in message queue."
+    echo "Found entry number $BEXHOMA_CHILD in message queue."
+fi
+
+######################## Read per-pod config from Redis ########################
+BEXHOMA_POD_CONFIG_KEY="bexhoma-benchmarker-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT-config-$BEXHOMA_CHILD"
+echo "Querying per-pod config at $BEXHOMA_POD_CONFIG_KEY"
+BEXHOMA_POD_CONFIG_JSON="$(redis-cli -h 'bexhoma-messagequeue' get "$BEXHOMA_POD_CONFIG_KEY")"
+if [ -z "$BEXHOMA_POD_CONFIG_JSON" ] || [ "$BEXHOMA_POD_CONFIG_JSON" = "nil" ]; then
+    echo "No per-pod config found in Redis."
+else
+    eval "$(echo "$BEXHOMA_POD_CONFIG_JSON" \
+      | tr -d '{}' \
+      | tr ',' '\n' \
+      | awk 'BEGIN{FS="\""} NF>=4 && $2!="" {print "export BEXHOMA_POD_"$2"=\""$4"\""; print "echo \"BEXHOMA_POD_"$2"="$4"\""}')"
 fi
 
 ######################## Adjust parameter to job number ########################
@@ -70,76 +90,170 @@ fi
 
 ######################## Generate workflow ########################
 # for parallel benchmarking pods
-OPERATIONS_TOTAL=$(($YCSB_OPERATIONS*$NUM_PODS))
+OPERATIONS_TOTAL=$(($YCSB_OPERATIONS*$BEXHOMA_NUM_PODS))
 # for loading phase
-ROW_PART=$(($YCSB_ROWS/$NUM_PODS))
-ROW_START=$(($YCSB_ROWS/$NUM_PODS*($CHILD-1)))
-# for benchmarking phase - workload E, we again insert 5% new rows
-#ROWS_TO_INSERT=$(awk "BEGIN {print 0.05*$OPERATIONS_TOTAL}")
-# assume 100% of operations are INSERTs
-ROWS_TO_INSERT=$OPERATIONS_TOTAL
-ROW_PART_AFTER_LOADING=$(($ROWS_TO_INSERT/$NUM_PODS))
-ROW_START_AFTER_LOADING=$(($ROWS_TO_INSERT/$NUM_PODS*($CHILD-1)+$YCSB_ROWS))
+ROW_PART=$(($YCSB_ROWS/$BEXHOMA_NUM_PODS))
+ROW_START=$(($YCSB_ROWS/$BEXHOMA_NUM_PODS*($BEXHOMA_CHILD-1)))
+# for benchmarking phase - workload D and E, we again insert 5% new rows
+ROWS_TO_INSERT=$(awk "BEGIN {print 0.05*$OPERATIONS_TOTAL}")
+ROW_PART_AFTER_LOADING=$(($ROWS_TO_INSERT/$BEXHOMA_NUM_PODS))
+# The number of inserts of a pod is random (5% of the operations, binomially distributed), so a
+# pod may insert more than ROW_PART_AFTER_LOADING keys. The key ranges of neighbouring pods are
+# therefore spaced 25% wider than that, otherwise a pod running over its range collides with
+# the keys of the next pod (duplicate key errors).
+ROW_STRIDE_AFTER_LOADING=$(($ROW_PART_AFTER_LOADING+$ROW_PART_AFTER_LOADING/4+100))
+ROW_START_AFTER_LOADING=$(($ROW_STRIDE_AFTER_LOADING*($BEXHOMA_CHILD-1)+$YCSB_ROWS))
 # if new rows are to be inserted in benchmark, too
 ROWS_AFTER_BENCHMARK=$((ROW_START_AFTER_LOADING+ROW_PART_AFTER_LOADING))
 
-#### execution of workload known complete key range from 0 to (all) rows
+# benchmarking uses the complete key range so all parallel pods cover the full dataset
 ROW_PART=$YCSB_ROWS
 ROW_START=0
 
-######################## Wait until all pods of job are ready ########################
-echo "Querying counter bexhoma-benchmarker-podcount-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-# add this pod to counter
-redis-cli -h 'bexhoma-messagequeue' incr "bexhoma-benchmarker-podcount-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
-# wait for number of pods to be as expected
-while : ; do
-    PODS_RUNNING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT)"
-    echo "Found $PODS_RUNNING / $NUM_PODS running pods"
-    if [[ "$PODS_RUNNING" =~ ^[0-9]+$ ]]
+######################## JDBC driver that is not part of the image ########################
+# BEXHOMA_JAR_URL (from the parameters of the DBMS in cluster.config): the driver is
+# downloaded at the start, for drivers whose license does not allow bexhoma to ship them
+# in its public images (IBM Db2). BEXHOMA_JAR_SHA256 is checked if set.
+if [ -n "$BEXHOMA_JAR_URL" ]
+then
+    JAR_TARGET="jars/$(basename "$BEXHOMA_JAR_URL")"
+    if [ ! -s "$JAR_TARGET" ]
     then
-        echo "PODS_RUNNING contains a number."
-    else
-        echo "PODS_RUNNING does not contain a number."
-        exit 0
+        echo "Downloading JDBC driver $BEXHOMA_JAR_URL to $JAR_TARGET"
+        for JAR_ATTEMPT in 1 2 3 4 5
+        do
+            wget -q -O "$JAR_TARGET" "$BEXHOMA_JAR_URL" && break
+            rm -f "$JAR_TARGET"
+            sleep 5
+        done
     fi
-    if  test "$PODS_RUNNING" == $NUM_PODS
+    if [ ! -s "$JAR_TARGET" ]
     then
-        echo "OK, found $NUM_PODS ready pods."
+        echo "ERROR: cannot download JDBC driver $BEXHOMA_JAR_URL"
+        exit 1
+    fi
+    if [ -n "$BEXHOMA_JAR_SHA256" ] && ! echo "$BEXHOMA_JAR_SHA256  $JAR_TARGET" | sha256sum -c -
+    then
+        echo "ERROR: checksum of $JAR_TARGET does not match BEXHOMA_JAR_SHA256"
+        rm -f "$JAR_TARGET"
+        exit 1
+    fi
+fi
+
+######################## Wait until all pods of job are ready ########################
+echo "Decrementing job counter bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
+redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT"
+while : ; do
+    PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-job-$BEXHOMA_CONNECTION-$BEXHOMA_EXPERIMENT)"
+    echo "Pods still missing in job: $PODS_MISSING"
+    if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
+    then
+        echo "OK, all pods in job are ready."
         break
-    elif test "$PODS_RUNNING" -gt $NUM_PODS
-    then
-        echo "Too many pods! Restart occured?"
-        exit 0
     else
-        echo "We have to wait"
         sleep 1
     fi
 done
 
+######################## Wait until all pods of round are ready ########################
+echo "Decrementing round counter bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT"
+redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT"
+while : ; do
+    PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-round-$BEXHOMA_EXPERIMENT_RUN-$BEXHOMA_CLIENT-$BEXHOMA_CONFIGURATION-$BEXHOMA_EXPERIMENT)"
+    echo "Pods still missing in round: $PODS_MISSING"
+    if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
+    then
+        echo "OK, all pods in round are ready."
+        break
+    else
+        sleep 1
+    fi
+done
+
+######################## Wait until all pods of experiment are ready ########################
+if [ "$BEXHOMA_TENANT_BY" = "container" ]; then
+    echo "Decrementing experiment counter bexhoma-benchmarker-podcount-exp-$BEXHOMA_EXPERIMENT"
+    redis-cli -h 'bexhoma-messagequeue' decr "bexhoma-benchmarker-podcount-exp-$BEXHOMA_EXPERIMENT"
+    while : ; do
+        PODS_MISSING="$(redis-cli -h 'bexhoma-messagequeue' get bexhoma-benchmarker-podcount-exp-$BEXHOMA_EXPERIMENT)"
+        echo "Pods still missing in experiment: $PODS_MISSING"
+        if [[ "$PODS_MISSING" =~ ^-?[0-9]+$ ]] && test "$PODS_MISSING" -le 0
+        then
+            echo "OK, all pods in experiment are ready."
+            break
+        else
+            sleep 1
+        fi
+    done
+fi
+
 ######################## Show more parameters ########################
-echo "CHILD $CHILD"
-echo "NUM_PODS $NUM_PODS"
-echo "SF $SF"
-echo "YCSB_ROWS $YCSB_ROWS"
-echo "ROW_PART $ROW_PART"
-echo "ROW_START $ROW_START"
-echo "ROWS_TO_INSERT $ROWS_TO_INSERT"
-echo "ROWS_AFTER_BENCHMARK $ROWS_AFTER_BENCHMARK"
-echo "ROW_PART_AFTER_LOADING $ROW_PART_AFTER_LOADING"
-echo "ROW_START_AFTER_LOADING $ROW_START_AFTER_LOADING"
-echo "OPERATIONS_TOTAL $OPERATIONS_TOTAL"
-echo "YCSB_OPERATIONS $YCSB_OPERATIONS"
-echo "YCSB_THREADCOUNT $YCSB_THREADCOUNT"
-echo "YCSB_TARGET $YCSB_TARGET"
-echo "YCSB_WORKLOAD $YCSB_WORKLOAD"
+echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
+echo "BEXHOMA_NUM_PODS:$BEXHOMA_NUM_PODS"
+echo "SF:$SF"
+echo "YCSB_ROWS:$YCSB_ROWS"
+echo "ROW_PART:$ROW_PART"
+echo "ROW_START:$ROW_START"
+echo "ROWS_TO_INSERT:$ROWS_TO_INSERT"
+echo "ROWS_AFTER_BENCHMARK:$ROWS_AFTER_BENCHMARK"
+echo "ROW_PART_AFTER_LOADING:$ROW_PART_AFTER_LOADING"
+echo "ROW_START_AFTER_LOADING:$ROW_START_AFTER_LOADING"
+echo "OPERATIONS_TOTAL:$OPERATIONS_TOTAL"
+echo "YCSB_OPERATIONS:$YCSB_OPERATIONS"
+echo "YCSB_THREADCOUNT:$YCSB_THREADCOUNT"
+echo "YCSB_TARGET:$YCSB_TARGET"
+echo "YCSB_WORKLOAD:$YCSB_WORKLOAD"
 echo "YCSB_BATCHSIZE:$YCSB_BATCHSIZE"
+echo "YCSB_MEASUREMENT_TYPE:$YCSB_MEASUREMENT_TYPE"
+echo "YCSB_INSERTORDER:$YCSB_INSERTORDER"
+echo "YCSB_MAX_EXECUTION:$YCSB_MAX_EXECUTION"
 
 ######################## Generate driver file ########################
-echo "db.driver=$BEXHOMA_DRIVER
-db.url=$BEXHOMA_URL
+# Redis, Cassandra, Aerospike or JDBC
+#redis.cluster=false  # Set to true if using Redis Cluster
+#redis.pipeline=true  # Enable pipelining for performance
+#redis.pipeline.maxsize=50  # Adjust based on workload
+if [[ "$YCSB_USE_HOSTLIST" == "1" || "$YCSB_USE_HOSTLIST" == "true" ]]; then
+    echo "YCSB_USE_HOSTLIST is enabled"
+    URL=$BEXHOMA_URL_LIST
+else
+    echo "YCSB_USE_HOSTLIST is not enabled"
+    URL=$BEXHOMA_URL
+fi
+
+if [[ "$BEXHOMA_DBMS_TYPE" == "redis" || "$BEXHOMA_DBMS_TYPE" == "redis-cluster" ]]; then
+    echo "BEXHOMA_DBMS_TYPE is set to Redis"
+    echo "redis.host=$BEXHOMA_HOST
+redis.port=$BEXHOMA_PORT
+redis.passwd=$BEXHOMA_PASSWORD
+" > db.properties
+elif [[ "$BEXHOMA_DBMS_TYPE" == "cassandra" ]]; then
+    echo "BEXHOMA_DBMS_TYPE is set to Cassandra"
+    # The driver connects to every node it discovers on the port of its contact points,
+    # so a cluster is reached through its workers on 9042, not through the SUT service.
+    if [ -n "$BEXHOMA_WORKER_LIST" ]; then
+        echo "hosts=$BEXHOMA_WORKER_LIST
+port=9042
+" > db.properties
+    else
+        echo "hosts=$BEXHOMA_HOST
+port=$BEXHOMA_PORT
+" > db.properties
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
+    echo "BEXHOMA_DBMS_TYPE is set to Aerospike"
+    # The client learns all nodes of a cluster from the seed and connects to each of them.
+    echo "as.host=$BEXHOMA_HOST
+as.port=$BEXHOMA_PORT
+as.namespace=${AEROSPIKE_NAMESPACE:-ycsb}
+" > db.properties
+else
+    echo "db.driver=$BEXHOMA_DRIVER
+db.url=$URL
 db.user=$BEXHOMA_USER
 db.passwd=$BEXHOMA_PASSWORD
 " > db.properties
+fi
 
 if [ -z "$YCSB_BATCHSIZE" ]
 then
@@ -156,8 +270,8 @@ cat db.properties
 FILENAME_TEMPLATE="workloads/workload$YCSB_WORKLOAD"
 FILENAME=/tmp/workload
 cp $FILENAME_TEMPLATE $FILENAME
-echo "FILENAME $FILENAME"
-echo "FILENAME_TEMPLATE $FILENAME_TEMPLATE"
+echo "FILENAME:$FILENAME"
+echo "FILENAME_TEMPLATE:$FILENAME_TEMPLATE"
 
 sed -i "s/ROWS_AFTER_BENCHMARK/$ROWS_AFTER_BENCHMARK/" $FILENAME
 sed -i "s/ROW_START_AFTER_LOADING/$ROW_START_AFTER_LOADING/" $FILENAME
@@ -169,37 +283,10 @@ sed -i "s/ROW_START/$ROW_START/" $FILENAME
 sed -i "s/ROW_PART/$ROW_PART/" $FILENAME
 sed -i "s/YCSB_THREADCOUNT/$YCSB_THREADCOUNT/" $FILENAME
 sed -i "s/YCSB_TARGET/$YCSB_TARGET/" $FILENAME
+sed -i "s/YCSB_STATUS_INTERVAL/$YCSB_STATUS_INTERVAL/" $FILENAME
+sed -i "s/YCSB_MEASUREMENT_TYPE/$YCSB_MEASUREMENT_TYPE/" $FILENAME
+sed -i "s/YCSB_INSERTORDER/$YCSB_INSERTORDER/" $FILENAME
 
-echo "# Yahoo! Cloud System Benchmark
-# Workload A: Update heavy workload
-#   Application example: Session store recording recent actions
-#                        
-#   Read/update ratio: 50/50
-#   Request distribution: zipfian
-
-recordcount=$YCSB_ROWS
-operationcount=$YCSB_OPERATIONS
-workload=site.ycsb.workloads.CoreWorkload
-
-readallfields=true
-
-readproportion=0.5
-updateproportion=0.5
-scanproportion=0
-insertproportion=0
-
-requestdistribution=zipfian
-
-status.interval=$YCSB_STATUS_INTERVAL
-
-insertstart=$ROW_START
-insertcount=$ROW_PART
-
-threadcount=$YCSB_THREADCOUNT
-target=$YCSB_TARGET
-" > workload_test
-
-#cat workload_test
 cat $FILENAME
 
 ######################## Start measurement of time ########################
@@ -207,13 +294,55 @@ SECONDS_START=$SECONDS
 echo "Start $SECONDS_START seconds"
 bexhoma_start_epoch=$(date -u +%s)
 
-######################## Execute workload ###################
-if test $YCSB_STATUS -ne 0
-then
-    # report status
-    time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -s
+######################## Build optional flags ###################
+if [ "${YCSB_MAX_EXECUTION:-0}" -gt 0 ]; then
+    YCSB_MAXEXECTIME_FLAG="-p maxexecutiontime=$YCSB_MAX_EXECUTION"
 else
-    time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR
+    YCSB_MAXEXECTIME_FLAG=""
+fi
+
+######################## Execute workload ###################
+# to force "new" method of measurement: -p measurementtype=hdrhistogram
+if [[ "$BEXHOMA_DBMS_TYPE" == "redis" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "redis-cluster" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run redis -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR -p redis.cluster=true $YCSB_MAXEXECTIME_FLAG
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "cassandra" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run cassandra-cql -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+    fi
+elif [[ "$BEXHOMA_DBMS_TYPE" == "aerospike" ]]; then
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run aerospike -P $FILENAME -P db.properties $YCSB_MAXEXECTIME_FLAG
+    fi
+else
+    if test $YCSB_STATUS -ne 0
+    then
+        # report status
+        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG -s
+    else
+        time bin/ycsb run jdbc -P $FILENAME -P db.properties -cp jars/$BEXHOMA_JAR $YCSB_MAXEXECTIME_FLAG
+    fi
 fi
 
 ######################## End time measurement ###################
@@ -237,6 +366,37 @@ echo "BEXHOMA_DURATION:$DURATION_SCRIPT"
 bexhoma_end_epoch=$(date -u +%s)
 echo "BEXHOMA_START:$bexhoma_start_epoch"
 echo "BEXHOMA_END:$bexhoma_end_epoch"
+
+######################## Parameters summary ########################
+echo "BEXHOMA_CONNECTION:$BEXHOMA_CONNECTION"
+echo "BEXHOMA_EXPERIMENT:$BEXHOMA_EXPERIMENT"
+echo "BEXHOMA_EXPERIMENT_RUN:$BEXHOMA_EXPERIMENT_RUN"
+echo "BEXHOMA_CONFIGURATION:$BEXHOMA_CONFIGURATION"
+echo "BEXHOMA_CLIENT:$BEXHOMA_CLIENT"
+echo "BEXHOMA_BENCHMARK_RUN:$BEXHOMA_BENCHMARK_RUN"
+echo "BEXHOMA_DBMS:$BEXHOMA_DBMS"
+echo "BEXHOMA_DBMS_TYPE:$BEXHOMA_DBMS_TYPE"
+echo "BEXHOMA_CHILD:$BEXHOMA_CHILD"
+echo "BEXHOMA_NUM_PODS:$BEXHOMA_NUM_PODS"
+echo "SF:$SF"
+echo "YCSB_ROWS:$YCSB_ROWS"
+echo "ROW_PART:$ROW_PART"
+echo "ROW_START:$ROW_START"
+echo "ROWS_TO_INSERT:$ROWS_TO_INSERT"
+echo "ROWS_AFTER_BENCHMARK:$ROWS_AFTER_BENCHMARK"
+echo "ROW_PART_AFTER_LOADING:$ROW_PART_AFTER_LOADING"
+echo "ROW_START_AFTER_LOADING:$ROW_START_AFTER_LOADING"
+echo "OPERATIONS_TOTAL:$OPERATIONS_TOTAL"
+echo "YCSB_OPERATIONS:$YCSB_OPERATIONS"
+echo "YCSB_THREADCOUNT:$YCSB_THREADCOUNT"
+echo "YCSB_TARGET:$YCSB_TARGET"
+echo "YCSB_WORKLOAD:$YCSB_WORKLOAD"
+echo "YCSB_BATCHSIZE:$YCSB_BATCHSIZE"
+echo "YCSB_MEASUREMENT_TYPE:$YCSB_MEASUREMENT_TYPE"
+echo "YCSB_INSERTORDER:$YCSB_INSERTORDER"
+echo "YCSB_MAX_EXECUTION:$YCSB_MAX_EXECUTION"
+echo "FILENAME:$FILENAME"
+echo "FILENAME_TEMPLATE:$FILENAME_TEMPLATE"
 
 ######################## Exit successfully ###################
 exit 0

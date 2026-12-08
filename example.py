@@ -1,9 +1,13 @@
 """
-:Date: 2023-08-04
-:Version: 1.0
-:Authors: Patrick K. Erdelt
+CLI entry point for custom SQL query experiments in a Kubernetes cluster.
 
-Performs experiment by running custom SQL queries.
+Runs user-defined SQL queries via DBMSBenchmarker. Serves as a starting
+point for custom bexhoma experiments.
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2023 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
 """
 from bexhoma import *
 from dbmsbenchmarker import *
@@ -11,6 +15,7 @@ import logging
 import urllib3
 import logging
 import argparse
+import sys
 import time
 from timeit import default_timer
 import datetime
@@ -32,7 +37,8 @@ if __name__ == '__main__':
     parser.add_argument('-e', '--experiment', help='sets experiment code for continuing started experiment', default=None)
     parser.add_argument('-m', '--monitoring', help='activates monitoring', action='store_true')
     parser.add_argument('-mc', '--monitoring-cluster', help='activates monitoring for all nodes of cluster', action='store_true', default=False)
-    parser.add_argument('-ms', '--max-sut', help='maximum number of parallel DBMS configurations, default is no limit', default=None)
+    parser.add_argument('-ms', '--max-sut', help='maximum number of parallel DBMS configurations cluster-wide, default is no limit', default=None)
+    parser.add_argument('-mse', '--max-sut-experiment', help='maximum number of parallel DBMS configurations in this experiment, default is no limit', default=None)
     parser.add_argument('-dt', '--datatransfer', help='activates datatransfer', action='store_true', default=False)
     parser.add_argument('-md', '--monitoring-delay', help='time to wait [s] before execution of the runs of a query', default=10)
     parser.add_argument('-nr', '--num-run', help='number of runs per query', default=1)
@@ -47,7 +53,6 @@ if __name__ == '__main__':
     parser.add_argument('-rst', '--request-storage-type', help='request persistent storage of certain type', default=None, choices=[None, '', 'local-hdd', 'shared'])
     parser.add_argument('-rss', '--request-storage-size', help='request persistent storage of certain size', default='10Gi')
     parser.add_argument('-rnn', '--request-node-name', help='request a specific node', default=None)
-    parser.add_argument('-tr', '--test-result', help='test if result fulfills some basic requirements', action='store_true', default=False)
     parser.add_argument('-rcp', '--recreate-parameter', help='recreate parameter for randomized queries', default=None)
     # evaluate args
     args = parser.parse_args()
@@ -76,8 +81,6 @@ if __name__ == '__main__':
     timeout = int(args.timeout)
     # how often to repeat experiment?
     num_experiment_to_apply = int(args.num_config)
-    # should results be tested for validity?
-    test_result = args.test_result
     # configure number of clients per config
     list_clients = args.num_query_executors.split(",")
     if len(list_clients) > 0:
@@ -93,7 +96,7 @@ if __name__ == '__main__':
     ##############
     aws = args.aws
     if aws:
-        cluster = clusters.aws(context=args.context)
+        cluster = clusters.AWS(context=args.context)
         # scale up
         node_sizes = {
             'auxiliary': 1,
@@ -102,18 +105,17 @@ if __name__ == '__main__':
         }
         #cluster.scale_nodegroups(node_sizes)
     else:
-        cluster = clusters.kubernetes(context=args.context)
+        cluster = clusters.Kubernetes(context=args.context)
     cluster_name = cluster.contextdata['clustername']
     if args.max_sut is not None:
         cluster.max_sut = int(args.max_sut)
-    # set experiment
-    if code is None:
-        code = cluster.code
     ##############
     ### prepare and configure experiment
     ##############
     experiment = experiments.example(cluster=cluster, timeout=timeout, code=code, num_experiment_to_apply=num_experiment_to_apply, queryfile='queries.config')
-    #cluster.set_experiments_configfolder('experiments/example')
+    if args.max_sut_experiment is not None:
+        experiment.max_sut = int(args.max_sut_experiment)
+    #experiment.set_experiments_configfolder('experiments/example')
     experiment.prometheus_interval = "10s"
     experiment.prometheus_timeout = "10s"
     # remove running dbms
@@ -132,7 +134,6 @@ if __name__ == '__main__':
             monitoring = 'auxiliary',
             benchmarking = 'auxiliary',
             )
-    cluster.max_sut = 1 # can only run 1 in same cluster because of fixed service
     ##############
     ### add configs of dbms to be tested
     ##############
@@ -141,6 +142,7 @@ if __name__ == '__main__':
         name_format = 'Dummy-{cluster}'
         config = configurations.default(experiment=experiment, docker='Dummy', configuration=name_format.format(cluster=cluster_name), dialect='PostgreSQL', alias='DBMS A1')
         config.loading_finished = True
+        config.max_sut_dbms = 1
     ##############
     ### wait for necessary nodegroups to have planned size
     ##############
@@ -169,10 +171,6 @@ if __name__ == '__main__':
     experiment.stop_benchmarker()
     experiment.stop_sut()
     #experiment.zip() # OOM? exit code 137
-    if test_result:
-        test_result_code = experiment.test_results()
-        if test_result_code == 0:
-            print("Test successful!")
-    cluster.restart_dashboard()
+    cluster.components.restart_dashboard()
     experiment.show_summary()
-exit()
+    sys.exit(experiment.tests_outcome())

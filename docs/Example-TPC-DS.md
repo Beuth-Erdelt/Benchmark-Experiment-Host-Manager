@@ -5,11 +5,11 @@
 TPC-DS does allow scaling data generation and ingestion, and scaling the benchmarking driver.
 Scale-out can simulate distributed clients for the loading test and the throughput test [2].
 
-This example shows how to benchmark 99 reading queries Q1-Q99 derived from TPC-DS in MonetDB, PostgreSQL and MariaDB.
+This example shows how to benchmark 99 reading queries Q1-Q99 derived from TPC-DS in PostgreSQL.
 
 > The query file is derived from the TPC-DS and as such is not comparable to published TPC-DS results, as the query file results do not comply with the TPC-DS Specification.
 
-In particular we had to apply changes to the queries, because
+The queries are adapted, because
 * MySQL and MariaDB do not have a FULL OUTER JOIN (Q51, Q97, ...)
 * MySQL and MariaDB do CASTing to INTEGER differently
 * column names may differ if AS is not used
@@ -24,7 +24,6 @@ The schema of
 * MariaDB: sets primary keys before import, all foreign key constraints and indexes on foreign keys of fact tables and customer table after import
 * PostgreSQL: sets primary keys before import, all foreign key constraints and indexes on foreign keys of fact tables and customer table after import
 
-**MySQL is excluded currently because the treatment of NULL during INSERT is complicated.**
 
 
 
@@ -32,6 +31,8 @@ The schema of
 Exact performance depends on a number of parameters.
 You may get different results.
 These examples are solely to illustrate how to use bexhoma and show the result evaluation.**
+
+For a comparison of multiple DBMS (PostgreSQL, MonetDB, MySQL, MariaDB) see [TestCases.md](TestCases.md#tpc-ds).
 
 1. Official TPC-DS benchmark - http://www.tpc.org/tpcds
 1. A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools: https://doi.org/10.1007/978-3-031-68031-1_9
@@ -44,49 +45,64 @@ BEXHOMA_NODE_SUT="cl-worker11"
 BEXHOMA_NODE_LOAD="cl-worker19"
 BEXHOMA_NODE_BENCHMARK="cl-worker19"
 LOG_DIR="./logs_tests"
+BEXHOMA_MS=1
+BEXHOMA_STORAGE_CLASS="shared"
 
 mkdir -p $LOG_DIR
 ```
 
-For performing the experiment we can run the [tpcds file](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/tpcds.py).
+The experiment is run with the [tpcds file](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/tpcds.py).
 
 Example:
 ```bash
-nohup python tpcds.py -ms 3 -dt -tr \
+bexhoma tpcds \
+  -dbms PostgreSQL \
+  -sf 1 \
   -nlp 8 \
   -nlt 8 \
-  -sf 1 \
+  -xii -xic -xis \
+  -xdt \
+  -ms $BEXHOMA_MS \
   -t 1200 \
-  -ii -ic -is \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  run </dev/null &>$LOG_DIR/doc_tpcds_testcase_compare.log &
+  --set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB \
+  run &>$LOG_DIR/docs_tpcds_postgresql.log
 ```
 
 This
-* starts a clean instance of PostgreSQL, MonetDB and MariaDB (at the same time, `-ms`)
+* starts a clean instance of PostgreSQL
+  * fixed 64 Gi RAM (request `-rr` and limit `-lr`)
   * data directory inside a Docker container
-  * with a maximum of 1 DBMS per time (`-ms`)
-* creates TPC-DS schema in each database
-* starts 8 loader pods per DBMS (`-nlp`)
+* creates TPC-DS schema in the database
+* starts 8 loader pods (`-nlp`)
   * with a data generator (init) container each
-    * each generating a portion of TPC-DS data of scaling factor 1 (`-sf`)
+    * generating a portion of TPC-DS data of scaling factor 1 (`-sf`)
     * storing the data in a distributed filesystem (shared disk)
     * if data is already present: do nothing
   * with a loading container each
     * importing TPC-DS data from the distributed filesystem
-    * MySQL: only one pod active and it loads with 8 threads (`-nlt`)
-* creates contraints (`-ic`) and indexes (`-ii`) and updates table statistics (`-is`) in each DBMS after ingestion
-* runs 1 stream of TPC-DS queries per DBMS
-  * all DBMS use the same parameters
-  * data transfer is also measured (`-dt`)
+    * `-nlt 8` is ignored: the TPC-DS loaders use one connection per pod, and bexhoma says so in the log
+* creates constraints (`-xic`) and indexes (`-xii`) and updates table statistics (`-xis`) after ingestion
+* runs 1 stream of TPC-DS queries
+  * data transfer is also measured (`-xdt`)
 * shows a summary
 
-Make sure your cluster can handle 4 DBMS at the same time.
-Otherwise adjust die parameter `-ms`.
 
 ### Status
 
-You can watch the status while benchmark is running via `bexperiments status`
+You can watch the status while benchmark is running via `bexhoma status`
 
 ```bash
 Dashboard: Running
@@ -117,347 +133,260 @@ If something goes wrong, you can also clean up manually with `bexperiment stop` 
 
 At the end of a benchmark you will see a summary like
 
-```bash
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_postgresql_summary.md" target="_blank" rel="noopener">docs_tpcds_postgresql.log</a></summary>
+
+```markdown
 ## Show Summary
 
 ### Workload
 TPC-DS Queries SF=1
-    Type: tpcds
-    Duration: 24807s 
-    Code: 1730998769
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=1) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 3600.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Database is persisted to disk of type shared and size 10Gi.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1] times the number of benchmarking pods.
-    Experiment is run once.
+* Type: tpcds
+* Duration: 591s 
+* Code: 1796556284
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1200.
+  * Data transfer volume per query is also measured.
+  * Import sets indexes and constraints after loading and recomputes statistics.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 50Gi.
+  * Loading is tested with [8] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
-MariaDB-BHT-8-1-1 uses docker image mariadb:11.4.2
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:315628068
-    datadisk:4318681
-    volume_size:10G
-    volume_used:4.5G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-1-1 uses docker image monetdb/monetdb:Aug2024
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:315907364
-    datadisk:3149141
-    volume_size:10G
-    volume_used:2.8G
-    requests_cpu:4
-    requests_memory:16Gi
-MySQL-BHT-64-1-1 uses docker image mysql:8.4.0
-    RAM:541008605184
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:315906840
-    datadisk:8487572
-    volume_size:10G
-    volume_used:8.1G
-    requests_cpu:4
-    requests_memory:16Gi
-PostgreSQL-BHT-8-1-1 uses docker image postgres:16.1
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:315907364
-    datadisk:5845688
-    volume_size:10G
-    volume_used:5.6G
-    requests_cpu:4
-    requests_memory:16Gi
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:933099
+  * datadisk:5787
+  * volume_size:1.8T
+  * volume_used:912G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796556284
 
-### Errors (failed queries)
-            MariaDB-BHT-8-1-1  MonetDB-BHT-8-1-1  MySQL-BHT-64-1-1  PostgreSQL-BHT-8-1-1
-TPC-DS Q4               False              False             False                  True
-TPC-DS Q16               True              False             False                 False
-TPC-DS Q35              False              False             False                  True
-TPC-DS Q36              False               True             False                 False
-TPC-DS Q86              False               True             False                 False
-TPC-DS Q94               True              False             False                 False
-TPC-DS Q95               True              False             False                 False
-TPC-DS Q4
-PostgreSQL-BHT-8-1-1: numRun 1: : org.postgresql.util.PSQLException: ERROR: canceling statement due to user request
-TPC-DS Q16
-MariaDB-BHT-8-1-1: numRun 1: : java.sql.SQLTimeoutException: (conn=45) Query execution was interrupted (max_statement_time exceeded)
-TPC-DS Q35
-PostgreSQL-BHT-8-1-1: numRun 1: : org.postgresql.util.PSQLException: ERROR: canceling statement due to user request
-TPC-DS Q36
-MonetDB-BHT-8-1-1: numRun 1: : 
-TPC-DS Q86
-MonetDB-BHT-8-1-1: numRun 1: : 
-TPC-DS Q94
-MariaDB-BHT-8-1-1: numRun 1: : java.sql.SQLTimeoutException: (conn=45) Query execution was interrupted (max_statement_time exceeded)
-TPC-DS Q95
-MariaDB-BHT-8-1-1: numRun 1: : java.sql.SQLTimeoutException: (conn=45) Query execution was interrupted (max_statement_time exceeded)
+### Ingestion
+* PostgreSQL-1: 39 of 39 units ok
 
-### Warnings (result mismatch)
-            MariaDB-BHT-8-1-1  MonetDB-BHT-8-1-1  MySQL-BHT-64-1-1  PostgreSQL-BHT-8-1-1
-TPC-DS Q3               False               True              True                  True
-TPC-DS Q4               False              False              True                 False
-TPC-DS Q5               False               True              True                  True
-TPC-DS Q6               False               True              True                  True
-TPC-DS Q7               False               True              True                 False
-TPC-DS Q9               False              False              True                 False
-TPC-DS Q10              False              False              True                 False
-TPC-DS Q11              False               True              True                 False
-TPC-DS Q12              False              False              True                 False
-TPC-DS Q13              False              False              True                 False
-TPC-DS Q15              False              False              True                  True
-TPC-DS Q16              False               True              True                  True
-TPC-DS Q18              False               True              True                  True
-TPC-DS Q19              False               True              True                  True
-TPC-DS Q20              False              False              True                 False
-TPC-DS Q21              False               True              True                  True
-TPC-DS Q22              False               True              True                  True
-TPC-DS Q25              False              False              True                 False
-TPC-DS Q26              False              False              True                 False
-TPC-DS Q27              False               True             False                  True
-TPC-DS Q28              False              False              True                 False
-TPC-DS Q29              False              False              True                 False
-TPC-DS Q30              False              False              True                 False
-TPC-DS Q31              False              False              True                 False
-TPC-DS Q32              False              False              True                 False
-TPC-DS Q33              False              False              True                 False
-TPC-DS Q35              False              False              True                 False
-TPC-DS Q36              False              False              True                  True
-TPC-DS Q37              False              False              True                 False
-TPC-DS Q38              False              False              True                 False
-TPC-DS Q40              False              False              True                 False
-TPC-DS Q41              False              False              True                 False
-TPC-DS Q42              False              False              True                 False
-TPC-DS Q44              False               True              True                  True
-TPC-DS Q45              False              False              True                 False
-TPC-DS Q47              False              False              True                 False
-TPC-DS Q48              False              False              True                 False
-TPC-DS Q49              False              False              True                 False
-TPC-DS Q50              False              False              True                 False
-TPC-DS Q51              False              False              True                 False
-TPC-DS Q52              False               True              True                  True
-TPC-DS Q53              False              False              True                 False
-TPC-DS Q55              False               True              True                  True
-TPC-DS Q57              False              False              True                 False
-TPC-DS Q60              False              False              True                 False
-TPC-DS Q62              False               True              True                  True
-TPC-DS Q63              False              False              True                 False
-TPC-DS Q64              False               True              True                  True
-TPC-DS Q65              False              False              True                 False
-TPC-DS Q66              False               True              True                  True
-TPC-DS Q67              False              False              True                  True
-TPC-DS Q69              False              False              True                 False
-TPC-DS Q70              False               True              True                 False
-TPC-DS Q71              False               True              True                  True
-TPC-DS Q72              False              False              True                  True
-TPC-DS Q74              False              False              True                 False
-TPC-DS Q75              False               True              True                  True
-TPC-DS Q76              False              False              True                 False
-TPC-DS Q77              False              False              True                 False
-TPC-DS Q78              False               True              True                  True
-TPC-DS Q79              False              False              True                 False
-TPC-DS Q80              False               True              True                  True
-TPC-DS Q81              False              False              True                 False
-TPC-DS Q82              False              False              True                 False
-TPC-DS Q83              False               True              True                  True
-TPC-DS Q84              False               True              True                  True
-TPC-DS Q86              False              False              True                  True
-TPC-DS Q87              False              False              True                 False
-TPC-DS Q88              False              False              True                 False
-TPC-DS Q90              False              False              True                 False
-TPC-DS Q91              False               True              True                  True
-TPC-DS Q92              False              False              True                 False
-TPC-DS Q93              False              False              True                  True
-TPC-DS Q94              False               True              True                  True
-TPC-DS Q95              False               True              True                  True
-TPC-DS Q96              False              False              True                 False
-TPC-DS Q97              False               True              True                  True
-TPC-DS Q98              False               True              True                 False
-TPC-DS Q99              False              False              True                 False
-
-### Latency of Timer Execution [ms]
-DBMS           MariaDB-BHT-8-1-1  MonetDB-BHT-8-1-1  MySQL-BHT-64-1-1  PostgreSQL-BHT-8-1-1
-TPC-DS Q1                 234.89             546.17             90.33                224.88
-TPC-DS Q2               15733.01             225.20             15.09                941.55
-TPC-DS Q3                 124.45             276.69              3.25                263.96
-TPC-DS Q5               32044.60             910.59             15.13               1408.92
-TPC-DS Q6                2952.45             135.14              3.28             166434.35
-TPC-DS Q7               17655.72             874.35              3.82               1006.64
-TPC-DS Q8               15684.37             195.32              4.62                609.42
-TPC-DS Q9               13741.03              72.62              3.91               6251.91
-TPC-DS Q10              21689.41            1745.88              4.98             284378.99
-TPC-DS Q11              73544.50             626.28             10.64             432507.83
-TPC-DS Q12                969.24              24.60              2.73                140.99
-TPC-DS Q13               3394.49             167.73              4.24                578.62
-TPC-DS Q14a+b          255379.21            2802.04             24.09              32314.36
-TPC-DS Q15               9258.48              28.86              1.99                262.98
-TPC-DS Q17               2964.39             173.35              2.98                326.26
-TPC-DS Q18              11092.89             264.56              2.58                712.99
-TPC-DS Q19                157.53              40.99              2.06                365.87
-TPC-DS Q20               1710.96              27.25              2.07                205.40
-TPC-DS Q21              80649.85             995.14              3.16                651.06
-TPC-DS Q22                289.66            1891.36              1.73               9651.71
-TPC-DS Q23a+b          305703.27            2712.64             11.46              13935.91
-TPC-DS Q24a+b             202.78             533.10              8.21                605.77
-TPC-DS Q25               2550.50             135.92              4.19                519.95
-TPC-DS Q26               9085.62              63.30              2.14                590.01
-TPC-DS Q27              16129.08             127.42              2.49                 60.84
-TPC-DS Q28              10142.61              64.77              3.32               4582.77
-TPC-DS Q29               2365.61             107.11              2.12                360.55
-TPC-DS Q30               1087.73              26.70              3.48               2934.66
-TPC-DS Q31              73575.99             165.00              7.25              12493.45
-TPC-DS Q32                 17.29              17.28              1.83               1817.02
-TPC-DS Q33              17871.82              65.93              4.54              68404.81
-TPC-DS Q34               3471.98             110.17              2.31                 62.60
-TPC-DS Q37              13917.62             200.02              1.88                894.17
-TPC-DS Q38              26933.80             194.85              2.02               3003.07
-TPC-DS Q39a+b          314649.13            1726.96              7.84               7257.92
-TPC-DS Q40                742.29              43.50              2.22                321.60
-TPC-DS Q41               1905.34               9.24              4.72               3126.81
-TPC-DS Q42                241.66              19.98              1.84                354.27
-TPC-DS Q43              11848.38              56.83              2.45                 57.91
-TPC-DS Q44                  2.26              32.50              2.73                363.56
-TPC-DS Q45               6531.64              27.03              2.13                205.81
-TPC-DS Q46               6634.46              61.70              2.52                 59.59
-TPC-DS Q47              63809.07             322.25              5.93               4130.72
-TPC-DS Q48               4842.44              90.49              2.55                760.71
-TPC-DS Q49                385.44             409.44              4.51               1282.20
-TPC-DS Q50               2177.33             224.65              2.93                101.79
-TPC-DS Q51              26141.03             573.01              3.88               2962.69
-TPC-DS Q52                243.09              23.76              1.79                347.87
-TPC-DS Q53                570.09              26.21              2.07                425.54
-TPC-DS Q54              24100.34              26.06              3.16                146.66
-TPC-DS Q55                 52.54              16.89              1.55                345.15
-TPC-DS Q56                931.19              28.02              3.32               1685.83
-TPC-DS Q57              33756.39             114.87              3.64               1844.09
-TPC-DS Q58              23395.79              43.70              3.08                851.18
-TPC-DS Q59              38293.21              95.51              3.03               1139.08
-TPC-DS Q60               4482.14              24.32              3.28               8329.23
-TPC-DS Q61               1607.11              81.09              2.30                310.62
-TPC-DS Q62               7338.44              32.03              2.48                277.92
-TPC-DS Q63                550.30              26.66              1.75                413.34
-TPC-DS Q64               2147.96             416.90              6.44                831.68
-TPC-DS Q65              22494.64              86.88              1.64               1536.94
-TPC-DS Q66              14467.77             271.82              4.74                693.65
-TPC-DS Q67              28196.42             675.60              1.66               3083.72
-TPC-DS Q68               6239.14              38.24              1.64                 58.28
-TPC-DS Q69              22372.43              39.85              1.84                477.95
-TPC-DS Q70              33113.76             461.29              1.76               1191.98
-TPC-DS Q71              19338.94              30.66              1.95               5149.30
-TPC-DS Q72            1438669.73             433.61              1.88               3843.29
-TPC-DS Q73               3512.66              25.28              1.69                 59.30
-TPC-DS Q74              65301.95             184.69              3.54            1837094.25
-TPC-DS Q75               5778.79             665.48              3.61               2482.34
-TPC-DS Q76               1588.71              35.89              1.75                704.01
-TPC-DS Q77              24184.88              73.77              4.26                920.29
-TPC-DS Q78              45076.74             771.53              2.87               3191.72
-TPC-DS Q79               9777.07              46.53              1.55                814.98
-TPC-DS Q80               2253.20             460.16              3.36               4130.29
-TPC-DS Q81               3332.93             112.75              2.22             125318.26
-TPC-DS Q82              14135.94             191.22              1.51                957.50
-TPC-DS Q83               3468.11              20.96              2.51                265.98
-TPC-DS Q84                168.33             129.73              1.41                 92.87
-TPC-DS Q85                342.85              38.11              2.02                178.26
-TPC-DS Q87              26928.49             278.90              1.59               2932.82
-TPC-DS Q88              42140.24             111.23              4.73               7550.98
-TPC-DS Q89                 33.87              36.84              1.66                 61.55
-TPC-DS Q90                401.79              14.24              1.66                257.42
-TPC-DS Q91               1622.58             147.60              2.01                155.84
-TPC-DS Q92                 18.97              14.44              1.64               6215.01
-TPC-DS Q93                 98.23              99.19              1.56                136.40
-TPC-DS Q96               2253.33              14.08              1.32                317.86
-TPC-DS Q97              18796.60             228.94              2.00               1010.71
-TPC-DS Q98               3441.29              40.94              1.67                311.42
-TPC-DS Q99              16934.55              75.98              1.71                410.62
-
-### Loading [s]
-                      timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MariaDB-BHT-8-1-1              0.0          635.0         4.0     8580.0    9228.0
-MonetDB-BHT-8-1-1              1.0          108.0         6.0       43.0     167.0
-MySQL-BHT-64-1-1               1.0           13.0         6.0      119.0     150.0
-PostgreSQL-BHT-8-1-1           1.0          134.0         2.0       84.0     229.0
-
-### Geometric Mean of Medians of Timer Run [s]
-                      Geo Times [s]
-DBMS                               
-MariaDB-BHT-8-1-1              4.40
-MonetDB-BHT-8-1-1              0.12
-MySQL-BHT-64-1-1               0.00
-PostgreSQL-BHT-8-1-1           1.10
-
-### Power@Size
-                      Power@Size [~Q/h]
-DBMS                                   
-MariaDB-BHT-8-1-1                819.98
-MonetDB-BHT-8-1-1              32521.87
-MySQL-BHT-64-1-1             1206858.79
-PostgreSQL-BHT-8-1-1            3319.55
-
-### Throughput@Size
-                                                 time [s]  count  SF  Throughput@Size [~GB/h]
-DBMS               SF num_experiment num_client                                              
-MariaDB-BHT-8-1    1  1              1              14455      1   1                     5.48
-MonetDB-BHT-8-1    1  1              1                 44      1   1                  1800.00
-MySQL-BHT-64-1     1  1              1                  4      1   1                 19800.00
-PostgreSQL-BHT-8-1 1  1              1              10327      1   1                     7.67
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796556284-b965dc5fb-64gbt: 0
 
 ### Workflow
 
 #### Actual
-DBMS MariaDB-BHT-8 - Pods [[1]]
-DBMS MonetDB-BHT-8 - Pods [[1]]
-DBMS MySQL-BHT-64 - Pods [[1]]
-DBMS PostgreSQL-BHT-8 - Pods [[1]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
 
 #### Planned
-DBMS PostgreSQL-BHT-8 - Pods [[1]]
-DBMS MonetDB-BHT-8 - Pods [[1]]
-DBMS MariaDB-BHT-8 - Pods [[1]]
-DBMS MySQL-BHT-64 - Pods [[1]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    1 |       93.00 |           5.00 |            1.00 |         43.00 |           37.00 |              8 |         0 |             | None           |             0 | False         |               38.71 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        140 |            0.33 |            11120.95 |           2545.71 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        140 |            0.33 |            11120.95 |           2545.71 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-----------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   postgresql-1-1-1-1-1 |
+|:--------------|-----------------------:|
+| TPC-DS Q1     |                 104.69 |
+| TPC-DS Q2     |                 345.64 |
+| TPC-DS Q3     |                 194.32 |
+| TPC-DS Q4     |                5729.07 |
+| TPC-DS Q5     |                 483.42 |
+| TPC-DS Q6     |               49775.15 |
+| TPC-DS Q7     |                 338.87 |
+| TPC-DS Q8     |                  51.57 |
+| TPC-DS Q9     |                1841.62 |
+| TPC-DS Q10    |                 917.13 |
+| TPC-DS Q11    |                3125.12 |
+| TPC-DS Q12    |                  58.00 |
+| TPC-DS Q13    |                 497.52 |
+| TPC-DS Q14a+b |                2175.66 |
+| TPC-DS Q15    |                 107.96 |
+| TPC-DS Q16    |                 194.20 |
+| TPC-DS Q17    |                 264.05 |
+| TPC-DS Q18    |                 355.16 |
+| TPC-DS Q19    |                 145.54 |
+| TPC-DS Q20    |                  84.67 |
+| TPC-DS Q21    |                 320.04 |
+| TPC-DS Q22    |                2635.94 |
+| TPC-DS Q23a+b |                3578.60 |
+| TPC-DS Q24a+b |                 671.83 |
+| TPC-DS Q25    |                 304.93 |
+| TPC-DS Q26    |                 193.77 |
+| TPC-DS Q27    |                 308.95 |
+| TPC-DS Q28    |                1530.40 |
+| TPC-DS Q29    |                 292.85 |
+| TPC-DS Q30    |                8914.06 |
+| TPC-DS Q31    |                1778.44 |
+| TPC-DS Q32    |                 113.72 |
+| TPC-DS Q33    |                 341.48 |
+| TPC-DS Q34    |                  19.96 |
+| TPC-DS Q35    |                1048.85 |
+| TPC-DS Q36    |                 304.89 |
+| TPC-DS Q37    |                 364.66 |
+| TPC-DS Q38    |                 888.18 |
+| TPC-DS Q39a+b |                2321.77 |
+| TPC-DS Q40    |                 111.62 |
+| TPC-DS Q41    |                 889.94 |
+| TPC-DS Q42    |                 101.52 |
+| TPC-DS Q43    |                  21.66 |
+| TPC-DS Q44    |                   3.34 |
+| TPC-DS Q45    |                 160.79 |
+| TPC-DS Q46    |                  38.09 |
+| TPC-DS Q47    |                1261.25 |
+| TPC-DS Q48    |                 515.32 |
+| TPC-DS Q49    |                 438.52 |
+| TPC-DS Q50    |                 489.05 |
+| TPC-DS Q51    |                 735.19 |
+| TPC-DS Q52    |                 101.36 |
+| TPC-DS Q53    |                 132.82 |
+| TPC-DS Q54    |                  69.76 |
+| TPC-DS Q55    |                  91.05 |
+| TPC-DS Q56    |                 324.82 |
+| TPC-DS Q57    |                 749.16 |
+| TPC-DS Q58    |                 374.78 |
+| TPC-DS Q59    |                 452.60 |
+| TPC-DS Q60    |                 304.25 |
+| TPC-DS Q61    |                 118.73 |
+| TPC-DS Q62    |                  99.96 |
+| TPC-DS Q63    |                 124.08 |
+| TPC-DS Q64    |                 633.90 |
+| TPC-DS Q65    |                 545.56 |
+| TPC-DS Q66    |                 174.37 |
+| TPC-DS Q67    |                2651.11 |
+| TPC-DS Q68    |                  32.99 |
+| TPC-DS Q69    |                 338.49 |
+| TPC-DS Q70    |                 382.96 |
+| TPC-DS Q71    |                 284.45 |
+| TPC-DS Q72    |                 868.63 |
+| TPC-DS Q73    |                  24.09 |
+| TPC-DS Q74    |                 853.89 |
+| TPC-DS Q75    |                 844.89 |
+| TPC-DS Q76    |                 239.12 |
+| TPC-DS Q77    |                 314.18 |
+| TPC-DS Q78    |                1073.61 |
+| TPC-DS Q79    |                 142.16 |
+| TPC-DS Q80    |                 388.82 |
+| TPC-DS Q81    |                6399.25 |
+| TPC-DS Q82    |                 281.15 |
+| TPC-DS Q83    |                  68.44 |
+| TPC-DS Q84    |                  68.89 |
+| TPC-DS Q85    |                 278.01 |
+| TPC-DS Q86    |                 199.60 |
+| TPC-DS Q87    |                 854.01 |
+| TPC-DS Q88    |                2167.09 |
+| TPC-DS Q89    |                 121.33 |
+| TPC-DS Q90    |                 103.79 |
+| TPC-DS Q91    |                 114.72 |
+| TPC-DS Q92    |                  47.20 |
+| TPC-DS Q93    |                 273.31 |
+| TPC-DS Q94    |                 143.43 |
+| TPC-DS Q95    |                2767.04 |
+| TPC-DS Q96    |                 100.40 |
+| TPC-DS Q97    |                 343.76 |
+| TPC-DS Q98    |                 134.07 |
+| TPC-DS Q99    |                 170.28 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
 
 ### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST failed: SQL errors
-TEST failed: SQL warnings (result mismatch)
-TEST passed: Workflow as planned
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
+
+</details>
 
 This gives a survey about the errors and warnings (result set mismatch) and the latencies of execution per query.
 Moreover the loading times (schema creation, ingestion and indexing), the geometric mean of query execution times and the TPC-DS metrics power and throughput are reported.
-Please note that the results are not suitable for being published as official TPC-DS results.
-In particular the refresh streams are missing.
+The results are not official TPC-DS results.
+The data maintenance functions are not included.
 
-To see the summary again you can simply call `bexperiments summary -e 1730998769` with the experiment code.
+To see the summary again you can simply call `bexhoma summary -e 1750150367` with the experiment code.
 
-For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1730998769 -e yes`.
+For a more detailed query-wise evaluation you can call `dbmsbenchmarker read -r ~/benchmarks/1750150367 -e yes`.
 
-To inspect result sets you can call `python evaluate.py -r ~/benchmarks/ -e 1730390884 -q 4 resultsets` (here: for query 4).
+To inspect result sets you can call `python evaluate.py -r ~/benchmarks/ -e 1750150367 -q 4 resultsets` (here: for query 4).
 
-To compare result sets you can call `dbmsinspect -r ~/benchmarks -c 1730998769 -q 4` (here: for query 4).
+To compare result sets you can call `dbmsinspect -r ~/benchmarks -c 1750150367 -q 4` (here: for query 4).
 This shows the differences in result sets only.
 
 
@@ -468,16 +397,16 @@ Detailed evaluations can be done using DBMSBenchmarker
 * [Dashboard](https://dbmsbenchmarker.readthedocs.io/en/latest/Dashboard.html)
 * [Jupyter Notebooks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/images/evaluator_dbmsbenchmarker/notebooks/)
 
-You can connect to an evaluation server in the cluster by `bexperiments dashboard`.
+You can connect to an evaluation server in the cluster by `bexhoma dashboard`.
 This forwards ports, so you have
 * a DBMSBenchmarker dashboard in browser at http://localhost:8050
 * a Jupyter notebook server at http://localhost:8888 containing the example notebooks
 
-You can connect to a local evaluation server by `bexperiments localdashboard`.
+You can connect to a local evaluation server by `bexhoma localdashboard`.
 This forwards ports, so you have
 * a DBMSBenchmarker dashboard in browser at http://localhost:8050
 
-You can connect to a local jupyter server by `bexperiments jupyter`.
+You can connect to a local jupyter server by `bexhoma jupyter`.
 This forwards ports, so you have
 * a Jupyter notebook server at http://localhost:8888 containing the example notebooks
 
@@ -507,570 +436,948 @@ The Dockerfiles for the components can be found in https://github.com/Beuth-Erde
 
 You maybe want to adjust some of the parameters that are set in the file: `python tpcds.py -h`
 
+Each query client runs the full query stream in one pod, so there is no split of one client over pods and threads: more parallel clients come from `-ne`. `-nbp` and `-nbt`, which the other benchmarks use for that split, are refused here.
+
 ```bash
-usage: tpcds.py [-h] [-aws] [-dbms {PostgreSQL,MonetDB,MySQL,MariaDB}] [-lit LIMIT_IMPORT_TABLE] [-db] [-sl] [-cx CONTEXT] [-e EXPERIMENT] [-m] [-mc] [-ms MAX_SUT] [-dt] [-nr NUM_RUN] [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nls NUM_LOADING_SPLIT]
-                [-nlp NUM_LOADING_PODS] [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS] [-nbt NUM_BENCHMARKING_THREADS] [-sf SCALING_FACTOR] [-t TIMEOUT] [-rr REQUEST_RAM] [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU] [-rgt REQUEST_GPU_TYPE]
-                [-rst {None,,local-hdd,shared}] [-rss REQUEST_STORAGE_SIZE] [-rnn REQUEST_NODE_NAME] [-rnl REQUEST_NODE_LOADING] [-rnb REQUEST_NODE_BENCHMARKING] [-tr] [-ii] [-ic] [-is] [-rcp] [-shq]
+usage: tpcds.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
+                [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
+                [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
+                [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
+                [-et EXPERIMENT_TIMEOUT] [-lt LOADING_TIMEOUT]
+                [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
+                [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+                [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
+                [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
+                [-nlt NUM_LOADING_THREADS] [-sf SCALING_FACTOR] [-t TIMEOUT]
+                [-lr LIMIT_RAM] [-lc LIMIT_CPU] [-rr REQUEST_RAM]
+                [-rc REQUEST_CPU] [-rct REQUEST_CPU_TYPE] [-rg REQUEST_GPU]
+                [-rgt REQUEST_GPU_TYPE] [-rst REQUEST_STORAGE_TYPE]
+                [-rss REQUEST_STORAGE_SIZE] [-rsr] [-rsrp]
+                [-rnn [REQUEST_NODE_NAME]] [-rnl [REQUEST_NODE_LOADING]]
+                [-rnb [REQUEST_NODE_BENCHMARKING]]
+                [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
+                [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
+                [--set SETS]
+                [-dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...]]
+                [-xlit LIMIT_IMPORT_TABLE] [-xdt] [-xqr NUM_RUN]
+                [-xnls NUM_LOADING_SPLIT] [-xii] [-xic] [-xis] [-xcol] [-xrcp]
+                [-xrd] [-xshq] [-xaq ACTIVE_QUERIES] [-xve] [-xse]
+                [-xrw RECONNECT_WAIT]
                 {profiling,run,start,load,empty,summary}
 
-Performs a TPC-DS experiment. Data is generated and imported into a DBMS from a distributed filesystem (shared disk).
+Run TPC-DS benchmark queries against a DBMS in Kubernetes. Data is generated
+on a shared distributed filesystem and loaded in parallel. Supports optional
+index, constraint, and statistics creation; multi-stream query ordering.
 
 positional arguments:
   {profiling,run,start,load,empty,summary}
-                        profile the import or run the TPC-DS queries
+                        experiment phase: profile import, run queries, start
+                        SUT only, load data, empty tables, or summarize
+                        results
 
 options:
   -h, --help            show this help message and exit
-  -aws, --aws           fix components to node groups at AWS
-  -dbms {PostgreSQL,MonetDB,MySQL,MariaDB}, --dbms {PostgreSQL,MonetDB,MySQL,MariaDB}
-                        DBMS
-  -lit LIMIT_IMPORT_TABLE, --limit-import-table LIMIT_IMPORT_TABLE
-                        limit import to one table, name of this table
-  -db, --debug          dump debug informations
-  -sl, --skip-loading   do not ingest, start benchmarking immediately
+  -aws, --aws           pin components to AWS EKS node groups
+  -db, --debug          enable debug logging
+  -sl, --skip-loading   skip data loading and start benchmarking immediately
+  -ss, --skip-shutdown  keep SUT pods running after the experiment finishes;
+                        same as --keep-sut yes
+  -ks {auto,yes,no}, --keep-sut {auto,yes,no}
+                        keep the SUT of each configuration's last repetition
+                        running at the end: auto (default) keeps it in modes
+                        load and start and stops it otherwise; yes keeps it,
+                        no stops it. A kept SUT that another configuration
+                        waits for (-ms/-mse) is stopped
+  -xld {durable,relaxed,unsafe}, --load-durability {durable,relaxed,unsafe}
+                        durability of the DBMS during the load only
+                        (afterwards the configured state of template and --set
+                        is restored): durable makes the load crash-safe (e.g.
+                        PostgreSQL synchronous_commit/fsync on, MySQL
+                        innodb_flush_log_at_trx_commit=1); relaxed (default)
+                        commits without flushing and skips checks (e.g.
+                        PostgreSQL synchronous_commit=off, MySQL
+                        innodb_flush_log_at_trx_commit); unsafe uses the
+                        strongest lever of the DBMS (e.g. MySQL redo log off,
+                        PostgreSQL fsync=off), a crash during the load can
+                        lose data. Runs the scripts durability-<level>.* and
+                        restoredurability-<level>.* the DBMS folder has
+  -ar, --activate-reset
+                        activate configured reset scripts (e.g.
+                        CHECKPOINT/VACUUM) when set on a benchmarker entry;
+                        off by default
   -cx CONTEXT, --context CONTEXT
-                        context of Kubernetes (for a multi cluster environment), default is current context
+                        kubectl context to use (default: current context)
   -e EXPERIMENT, --experiment EXPERIMENT
-                        sets experiment code for continuing started experiment
-  -m, --monitoring      activates monitoring
+                        resume an existing experiment by its code
+  -m, --monitoring      enable Prometheus monitoring for the SUT
+  -ma, --monitoring-app
+                        enable application-level metrics collection
   -mc, --monitoring-cluster
-                        activates monitoring for all nodes of cluster
+                        enable node-level monitoring for the entire cluster
+  -mm MONITORING_METRICS, --monitoring-metrics MONITORING_METRICS
+                        switch single cluster-wide hardware metrics of
+                        cluster.config on or off for this experiment,
+                        overriding their 'active' flag, e.g.
+                        total_gpu_util=on,total_network_rx=off; needs -m or
+                        -mc
   -ms MAX_SUT, --max-sut MAX_SUT
-                        maximum number of parallel DBMS configurations, default is no limit
-  -dt, --datatransfer   activates transfer of data per query (not only execution)
-  -nr NUM_RUN, --num-run NUM_RUN
-                        number of runs per query
+                        maximum number of DBMS configurations to run in
+                        parallel cluster-wide (default: no limit)
+  -mse MAX_SUT_EXPERIMENT, --max-sut-experiment MAX_SUT_EXPERIMENT
+                        maximum number of DBMS configurations in this
+                        experiment to run in parallel (default: no limit)
+  -et EXPERIMENT_TIMEOUT, --experiment-timeout EXPERIMENT_TIMEOUT
+                        maximum wall-clock duration of the experiment in
+                        minutes; when exceeded, the experiment is stopped and
+                        all its components are removed from the cluster
+                        (default: no limit)
+  -lt LOADING_TIMEOUT, --loading-timeout LOADING_TIMEOUT
+                        maximum loading duration per configuration in minutes;
+                        captures diagnostics and removes the experiment when
+                        exceeded (default: no limit)
+  -lit LOADING_IDLE_TIMEOUT, --loading-idle-timeout LOADING_IDLE_TIMEOUT
+                        minutes the SUT and loading pods of a configuration
+                        may stay idle (almost no CPU) before its loading is
+                        aborted; needs -m or -mc, 0 turns the check off
+                        (default: 15)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
-                        number of runs per configuration
+                        number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
-                        comma separated list of number of parallel clients
-  -nls NUM_LOADING_SPLIT, --num-loading-split NUM_LOADING_SPLIT
-                        portion of loaders that should run in parallel
+                        comma-separated list of parallel client counts to
+                        sweep
+  -nw NUM_WORKER, --num-worker NUM_WORKER
+                        number of worker nodes for distributed DBMS
+  -nwr NUM_WORKER_REPLICAS, --num-worker-replicas NUM_WORKER_REPLICAS
+                        number of replicas per worker node
+  -nws NUM_WORKER_SHARDS, --num-worker-shards NUM_WORKER_SHARDS
+                        number of shards per worker node
+  -xddl DDL_PARAMETERS, --ddl-parameter DDL_PARAMETERS
+                        DDL parameter KEY=VALUE filled into the schema scripts
+                        of every DBMS whose folder declares KEY in ddl-
+                        parameters.config (repeatable); a comma list KEY=V1,V2
+                        sweeps it, one configuration per value (several swept
+                        keys: one per combination)
   -nlp NUM_LOADING_PODS, --num-loading-pods NUM_LOADING_PODS
-                        total number of loaders per configuration
+                        comma-separated list of total loader pod counts
   -nlt NUM_LOADING_THREADS, --num-loading-threads NUM_LOADING_THREADS
-                        total number of threads per loading process
-  -nbp NUM_BENCHMARKING_PODS, --num-benchmarking-pods NUM_BENCHMARKING_PODS
-                        comma separated list of number of benchmarkers per configuration
-  -nbt NUM_BENCHMARKING_THREADS, --num-benchmarking-threads NUM_BENCHMARKING_THREADS
-                        total number of threads per benchmarking process
+                        comma-separated list of total loader threads (split
+                        across pods)
   -sf SCALING_FACTOR, --scaling-factor SCALING_FACTOR
-                        scaling factor (SF)
+                        scaling factor controlling dataset size
   -t TIMEOUT, --timeout TIMEOUT
-                        timeout for a run of a query
+                        per-query timeout in seconds
+  -lr LIMIT_RAM, --limit-ram LIMIT_RAM
+                        RAM limit for the SUT and worker pods (e.g. 64Gi; 0 =
+                        no limit); comma-separated to sweep several settings
+                        (e.g. 32Gi,64Gi), one configuration per entry
+  -lc LIMIT_CPU, --limit-cpu LIMIT_CPU
+                        CPU limit for the SUT and worker pods (e.g. 4; 0 = no
+                        limit); comma-separated to sweep, must then match the
+                        length of any other swept resource list
   -rr REQUEST_RAM, --request-ram REQUEST_RAM
-                        request ram for sut, default 16Gi
+                        RAM request for the SUT and worker pods (e.g. 16Gi);
+                        comma-separated to sweep several settings (e.g.
+                        32Gi,64Gi), one configuration per entry
   -rc REQUEST_CPU, --request-cpu REQUEST_CPU
-                        request cpus for sut, default 4
+                        CPU request for the SUT and worker pods (e.g. 4);
+                        comma-separated to sweep, must then match the length
+                        of any other swept resource list
   -rct REQUEST_CPU_TYPE, --request-cpu-type REQUEST_CPU_TYPE
-                        request node for sut to have node label cpu=
+                        require SUT node to carry label cpu=<value>
   -rg REQUEST_GPU, --request-gpu REQUEST_GPU
-                        request number of gpus for sut
+                        number of GPUs to request for the SUT pod
   -rgt REQUEST_GPU_TYPE, --request-gpu-type REQUEST_GPU_TYPE
-                        request node for sut to have node label gpu=
-  -rst {None,,local-hdd,shared}, --request-storage-type {None,,local-hdd,shared}
-                        request persistent storage of certain type
+                        require SUT node to carry label gpu=<value>
+  -rst REQUEST_STORAGE_TYPE, --request-storage-type REQUEST_STORAGE_TYPE
+                        storage class for the SUT persistent volume ('' or
+                        unset = ephemeral, 'ramdisk' = in-memory; other values
+                        must be declared for the active cluster context, see
+                        cluster config 'storage_classes'); comma-separated to
+                        sweep the class, one configuration per entry and
+                        paired by position with -rc/-lc/-rr/-lr, an empty
+                        entry meaning ephemeral
   -rss REQUEST_STORAGE_SIZE, --request-storage-size REQUEST_STORAGE_SIZE
-                        request persistent storage of certain size
-  -rnn REQUEST_NODE_NAME, --request-node-name REQUEST_NODE_NAME
-                        request a specific node for sut
-  -rnl REQUEST_NODE_LOADING, --request-node-loading REQUEST_NODE_LOADING
-                        request a specific node for loading pods
-  -rnb REQUEST_NODE_BENCHMARKING, --request-node-benchmarking REQUEST_NODE_BENCHMARKING
-                        request a specific node for benchmarking pods
-  -tr, --test-result    test if result fulfills some basic requirements
-  -ii, --init-indexes   adds indexes to tables after ingestion
-  -ic, --init-constraints
-                        adds constraints to tables after ingestion
-  -is, --init-statistics
-                        recomputes statistics of tables after ingestion
-  -rcp, --recreate-parameter
-                        recreate parameter for randomized queries
-  -shq, --shuffle-queries
-                        have different orderings per stream
+                        size of the SUT persistent volume (e.g. 10Gi)
+  -rsr, --request-storage-remove
+                        delete any existing PVC for the SUT before starting
+  -rsrp, --request-storage-remove-per-repetition
+                        delete the PVC of the SUT before every repetition
+                        (-nc), so each repetition loads into a fresh volume;
+                        implies -rsr
+  -rnn [REQUEST_NODE_NAME], --request-node-name [REQUEST_NODE_NAME]
+                        pin the SUT pod to this Kubernetes node
+  -rnl [REQUEST_NODE_LOADING], --request-node-loading [REQUEST_NODE_LOADING]
+                        pin loader pods to this Kubernetes node
+  -rnb [REQUEST_NODE_BENCHMARKING], --request-node-benchmarking [REQUEST_NODE_BENCHMARKING]
+                        pin benchmarker pods to this Kubernetes node
+  -rnp [REQUEST_NODE_POOLING], --request-node-pooling [REQUEST_NODE_POOLING]
+                        pin pooling pods to this Kubernetes node
+  -rnw [REQUEST_NODE_WORKER], --request-node-worker [REQUEST_NODE_WORKER]
+                        pin the worker pods (all StatefulSets of the SUT) to
+                        these Kubernetes nodes, joined by '+' and spread
+                        evenly (e.g. cl-worker37+cl-worker38+cl-worker39);
+                        'sut' stands for the -rnn node; comma-separated to
+                        sweep, one configuration per entry and paired by
+                        position with -rc/-lc/-rr/-lr/-rst
+  -mtn MULTI_TENANT_NUM, --multi-tenant-num MULTI_TENANT_NUM
+                        number of tenants for multi-tenant experiments
+  -mtb MULTI_TENANT_BY, --multi-tenant-by MULTI_TENANT_BY
+                        tenancy granularity: schema, database, or container
+  -mtv, --multi-tenant-volume
+                        allocate a separate persistent volume per tenant
+  -rp, --report         also write a tiered Markdown summary report
+                        (report/index.md + detail files) to the result folder
+  --set SETS            override a deployment parameter, e.g.
+                        deployment[bexhoma-deployment-
+                        postgres].container[dbms].max_worker_processes=128;
+                        the name in deployment[...] is metadata.name of the
+                        Deployment in the DBMS template (PostgreSQL -c
+                        key=value, MySQL/MariaDB --key=value, chosen by the
+                        template) or an environment variable via
+                        ...container[dbms].env.NAME=VALUE; an emptyDir volume
+                        of the SUT via
+                        deployment[NAME].volume[VOLUME].sizeLimit=64Gi or
+                        .medium=Memory (empty: node disk)
+  -dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...], --dbms [{PostgreSQL,MySQL,MariaDB,MariaDBCS,MonetDB,ClickHouse,ClickHouseCluster,ClickHouseKeeper,StarRocks,StarRocksCluster,DB2} ...]
+                        one or more DBMS engines to test
+  -xlit LIMIT_IMPORT_TABLE, --xlimit-import-table LIMIT_IMPORT_TABLE
+                        import only this table (useful for partial re-loads)
+  -xdt, --xdata-transfer
+                        also measure data transfer volume per query
+  -xqr NUM_RUN, --xnum-query-runs NUM_RUN
+                        number of times to repeat each query
+  -xnls NUM_LOADING_SPLIT, --xnum-loading-split NUM_LOADING_SPLIT
+                        number of parallel loader batches (total loaders ÷
+                        this = batch size)
+  -xii, --xinit-indexes
+                        create indexes on all tables after loading
+  -xic, --xinit-constraints
+                        add primary-key and foreign-key constraints after
+                        loading
+  -xis, --xinit-statistics
+                        run ANALYZE / UPDATE STATISTICS after loading
+  -xcol, --xinit-columns
+                        use columnar storage (Citus only)
+  -xrcp, --xrecreate-parameter
+                        regenerate random query parameters for each stream
+  -xrd, --xrecreate-data
+                        generate the raw data again although it exists on the
+                        shared data volume, e.g. to measure the data generator
+                        (-mc); the new files replace the old ones atomically,
+                        so a loader of a parallel configuration keeps reading
+                        complete files
+  -xshq, --xshuffle-queries
+                        shuffle query execution order independently per stream
+  -xaq ACTIVE_QUERIES, --xactive-queries ACTIVE_QUERIES
+                        comma-separated 1-based query numbers to run, e.g.
+                        3,5,6,7 (all other queries are set inactive in the
+                        query config uploaded to the cluster; unset = run all
+                        queries as defined in the query config file)
+  -xve, --xverbose-explain
+                        run and print configured EXPLAIN statements after each
+                        benchmark query (requires an 'explain' key in the DBMS
+                        connection's JDBC config)
+  -xse, --xstore-explain
+                        run configured EXPLAIN statements after the first run
+                        of each benchmark query and store the result in the
+                        protocol (requires an 'explain' key in the DBMS
+                        connection's JDBC config)
+  -xrw RECONNECT_WAIT, --xreconnect-wait RECONNECT_WAIT
+                        seconds the benchmarker waits for the DBMS after a
+                        broken connection before it connects again (0: no
+                        reconnect)
 ```
 
 ## Monitoring
 
-[Monitoring](Monitoring.html) can be activated for DBMS only (`-m`) or for all components (`-mc`).
+[Monitoring](Monitoring.md) can be activated for DBMS only (`-m`) or for all components (`-mc`).
 
 Example:
 ```bash
-nohup python tpcds.py -ms 1 -dt -tr \
-  -dbms MonetDB \
+bexhoma tpcds \
+  -dbms PostgreSQL \
+  -sf 3 \
   -nlp 8 \
   -nlt 8 \
-  -sf 3 \
+  -xii -xic -xis \
+  -xdt \
+  -m \
+  -ms $BEXHOMA_MS \
   -t 1200 \
-  -ii -ic -is \
-  -m -mc \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  run </dev/null &>$LOG_DIR/doc_tpcds_testcase_monitoring.log &
+  --set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB \
+  run &>$LOG_DIR/docs_tpcds_postgresql_monitoring.log
 ```
 
-If monitoring is activated, the summary also contains a section like
-```bash
+If monitoring is activated, the summary also contains a section like this:
+
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_postgresql_monitoring_summary.md" target="_blank" rel="noopener">docs_tpcds_postgresql_monitoring.log</a></summary>
+
+```markdown
 ## Show Summary
 
 ### Workload
 TPC-DS Queries SF=3
-    Type: tpcds
-    Duration: 726s 
-    Code: 1730389898
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=3) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 600.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    System metrics are monitored by a cluster-wide installation.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1] times the number of benchmarking pods.
-    Experiment is run once.
+* Type: tpcds
+* Duration: 1146s 
+* Code: 1796556933
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=3) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1200.
+  * Data transfer volume per query is also measured.
+  * Import sets indexes and constraints after loading and recomputes statistics.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 50Gi.
+  * Loading is tested with [8] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
-MonetDB-BHT-8-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:260978700
-    datadisk:6065900
-    requests_cpu:4
-    requests_memory:16Gi
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:974434
+  * datadisk:14228
+  * volume_size:1.8T
+  * volume_used:952G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796556933
 
-### Errors (failed queries)
-No errors
+### Ingestion
+* PostgreSQL-1: 39 of 39 units ok
 
-### Warnings (result mismatch)
-No warnings
-
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1
-TPC-DS Q1                  62.97
-TPC-DS Q2                 534.62
-TPC-DS Q3                  44.31
-TPC-DS Q4                3845.58
-TPC-DS Q5                 764.13
-TPC-DS Q6                 244.52
-TPC-DS Q7                 100.44
-TPC-DS Q8                 180.42
-TPC-DS Q9                 140.16
-TPC-DS Q10                149.38
-TPC-DS Q11               1797.21
-TPC-DS Q12                 49.17
-TPC-DS Q13                170.82
-TPC-DS Q14a+b            6787.00
-TPC-DS Q15                 49.01
-TPC-DS Q16                317.06
-TPC-DS Q17                434.33
-TPC-DS Q18                305.86
-TPC-DS Q19                 91.21
-TPC-DS Q20                 60.16
-TPC-DS Q21                136.73
-TPC-DS Q22               2989.99
-TPC-DS Q23a+b            8791.66
-TPC-DS Q24a+b             356.62
-TPC-DS Q25                334.82
-TPC-DS Q26                 70.04
-TPC-DS Q27                357.87
-TPC-DS Q28                173.86
-TPC-DS Q29                332.73
-TPC-DS Q30                 29.23
-TPC-DS Q31                539.12
-TPC-DS Q32                 39.95
-TPC-DS Q33                 47.61
-TPC-DS Q34                 55.19
-TPC-DS Q35                192.41
-TPC-DS Q37                 77.10
-TPC-DS Q38                633.56
-TPC-DS Q39a+b            3954.81
-TPC-DS Q40                 91.26
-TPC-DS Q41                 13.00
-TPC-DS Q42                 35.87
-TPC-DS Q43                135.63
-TPC-DS Q44                106.18
-TPC-DS Q45                 36.34
-TPC-DS Q46                 70.02
-TPC-DS Q47                623.51
-TPC-DS Q48                133.55
-TPC-DS Q49                274.97
-TPC-DS Q50                210.24
-TPC-DS Q51               1795.68
-TPC-DS Q52                 36.86
-TPC-DS Q53                 53.48
-TPC-DS Q54                125.95
-TPC-DS Q55                 28.33
-TPC-DS Q56                 54.86
-TPC-DS Q57                179.49
-TPC-DS Q58                140.61
-TPC-DS Q59                256.00
-TPC-DS Q60                 56.49
-TPC-DS Q61                 61.78
-TPC-DS Q62                 52.96
-TPC-DS Q63                 54.18
-TPC-DS Q64               1100.35
-TPC-DS Q65                391.17
-TPC-DS Q66                271.59
-TPC-DS Q67               2353.67
-TPC-DS Q68                 79.73
-TPC-DS Q69                112.86
-TPC-DS Q71                 63.78
-TPC-DS Q72                288.28
-TPC-DS Q73                 50.75
-TPC-DS Q74                537.08
-TPC-DS Q75               2449.19
-TPC-DS Q76                 71.73
-TPC-DS Q77                173.96
-TPC-DS Q78               3092.98
-TPC-DS Q79                 88.23
-TPC-DS Q80               2664.39
-TPC-DS Q81                 53.47
-TPC-DS Q82                375.68
-TPC-DS Q83                 30.70
-TPC-DS Q84                 16.77
-TPC-DS Q85                 78.00
-TPC-DS Q87                782.68
-TPC-DS Q88                184.58
-TPC-DS Q89                 82.09
-TPC-DS Q90                 21.34
-TPC-DS Q91                 26.00
-TPC-DS Q92                 26.51
-TPC-DS Q93                405.65
-TPC-DS Q94                 65.22
-TPC-DS Q95                176.05
-TPC-DS Q96                 25.71
-TPC-DS Q97                816.58
-TPC-DS Q98                 86.52
-TPC-DS Q99                100.61
-
-### Loading [s]
-                   timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1           1.0          289.0         8.0      108.0     414.0
-
-### Geometric Mean of Medians of Timer Run [s]
-                   Geo Times [s]
-DBMS                            
-MonetDB-BHT-8-1-1           0.18
-
-### Power@Size
-                   Power@Size [~Q/h]
-DBMS                                
-MonetDB-BHT-8-1-1           63256.32
-
-### Throughput@Size
-                                              time [s]  count  SF  Throughput@Size [~GB/h]
-DBMS            SF num_experiment num_client                                              
-MonetDB-BHT-8-1 3  1              1                 70      1   3                  3394.29
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796556933-67c68ffb89-7pwjg: 0
 
 ### Workflow
 
 #### Actual
-DBMS MonetDB-BHT-8 - Pods [[1]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
 
 #### Planned
-DBMS MonetDB-BHT-8 - Pods [[1]]
 
-### Ingestion - SUT
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1      709.64     2.26          2.18                 8.71
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
 
-### Ingestion - Loader
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1       52.21     0.28          1.04                 2.26
+### Loading
 
-### Execution - SUT
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1      353.58        0          4.68                10.47
+#### Per Run
 
-### Execution - Benchmarker
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1       13.68        0          0.24                 0.26
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    3 |      229.00 |           6.00 |            0.00 |        135.00 |           80.00 |              8 |         0 |             | None           |             0 | False         |               47.16 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        536 |            0.84 |            13037.51 |           1994.78 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        536 |            0.84 |            13037.51 |           1994.78 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-----------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   postgresql-1-1-1-1-1 |
+|:--------------|-----------------------:|
+| TPC-DS Q1     |                 220.07 |
+| TPC-DS Q2     |                 884.25 |
+| TPC-DS Q3     |                 715.26 |
+| TPC-DS Q4     |               18016.80 |
+| TPC-DS Q5     |                1985.86 |
+| TPC-DS Q6     |              223974.91 |
+| TPC-DS Q7     |                 599.59 |
+| TPC-DS Q8     |                 113.96 |
+| TPC-DS Q9     |                3750.99 |
+| TPC-DS Q10    |                1237.87 |
+| TPC-DS Q11    |               11624.62 |
+| TPC-DS Q12    |                 147.25 |
+| TPC-DS Q13    |                1127.18 |
+| TPC-DS Q14a+b |                9721.28 |
+| TPC-DS Q15    |                 312.20 |
+| TPC-DS Q16    |                 459.48 |
+| TPC-DS Q17    |                 742.52 |
+| TPC-DS Q18    |                 833.66 |
+| TPC-DS Q19    |                 427.54 |
+| TPC-DS Q20    |                 252.61 |
+| TPC-DS Q21    |                 517.79 |
+| TPC-DS Q22    |                7645.49 |
+| TPC-DS Q23a+b |               13714.25 |
+| TPC-DS Q24a+b |                1009.61 |
+| TPC-DS Q25    |                 646.71 |
+| TPC-DS Q26    |                 427.39 |
+| TPC-DS Q27    |                 606.08 |
+| TPC-DS Q28    |                2671.67 |
+| TPC-DS Q29    |                 851.73 |
+| TPC-DS Q30    |               73458.55 |
+| TPC-DS Q31    |                4035.90 |
+| TPC-DS Q32    |                 459.15 |
+| TPC-DS Q33    |                1036.22 |
+| TPC-DS Q34    |                  39.99 |
+| TPC-DS Q35    |                1374.56 |
+| TPC-DS Q36    |                 886.00 |
+| TPC-DS Q37    |                 737.18 |
+| TPC-DS Q38    |                3260.97 |
+| TPC-DS Q39a+b |                6381.75 |
+| TPC-DS Q40    |                 292.49 |
+| TPC-DS Q41    |                2263.10 |
+| TPC-DS Q42    |                 390.00 |
+| TPC-DS Q43    |                  54.06 |
+| TPC-DS Q44    |                   2.39 |
+| TPC-DS Q45    |                 189.65 |
+| TPC-DS Q46    |                  55.06 |
+| TPC-DS Q47    |                4525.02 |
+| TPC-DS Q48    |                1072.00 |
+| TPC-DS Q49    |                1188.70 |
+| TPC-DS Q50    |                1844.26 |
+| TPC-DS Q51    |                2254.80 |
+| TPC-DS Q52    |                 304.78 |
+| TPC-DS Q53    |                 590.30 |
+| TPC-DS Q54    |                 565.54 |
+| TPC-DS Q55    |                 250.84 |
+| TPC-DS Q56    |                 722.32 |
+| TPC-DS Q57    |                1867.56 |
+| TPC-DS Q58    |                 823.91 |
+| TPC-DS Q59    |                1361.02 |
+| TPC-DS Q60    |                 846.81 |
+| TPC-DS Q61    |                 111.58 |
+| TPC-DS Q62    |                 254.68 |
+| TPC-DS Q63    |                 333.40 |
+| TPC-DS Q64    |                1088.65 |
+| TPC-DS Q65    |                1923.23 |
+| TPC-DS Q66    |                 538.84 |
+| TPC-DS Q67    |                9401.32 |
+| TPC-DS Q68    |                  64.25 |
+| TPC-DS Q69    |                 789.60 |
+| TPC-DS Q70    |                1104.25 |
+| TPC-DS Q71    |                 650.55 |
+| TPC-DS Q72    |                2600.39 |
+| TPC-DS Q73    |                  36.93 |
+| TPC-DS Q74    |                1515.69 |
+| TPC-DS Q75    |                2983.02 |
+| TPC-DS Q76    |                 362.91 |
+| TPC-DS Q77    |                 618.35 |
+| TPC-DS Q78    |                3047.27 |
+| TPC-DS Q79    |                 427.68 |
+| TPC-DS Q80    |                 789.53 |
+| TPC-DS Q81    |               54565.22 |
+| TPC-DS Q82    |                 981.58 |
+| TPC-DS Q83    |                 127.19 |
+| TPC-DS Q84    |                 210.95 |
+| TPC-DS Q85    |                 501.98 |
+| TPC-DS Q86    |                 529.50 |
+| TPC-DS Q87    |                1855.35 |
+| TPC-DS Q88    |                3101.21 |
+| TPC-DS Q89    |                 375.67 |
+| TPC-DS Q90    |                 282.54 |
+| TPC-DS Q91    |                 136.77 |
+| TPC-DS Q92    |                 167.66 |
+| TPC-DS Q93    |                 674.17 |
+| TPC-DS Q94    |                 306.08 |
+| TPC-DS Q95    |                6934.16 |
+| TPC-DS Q96    |                 270.79 |
+| TPC-DS Q97    |                 931.14 |
+| TPC-DS Q98    |                 427.90 |
+| TPC-DS Q99    |                 692.16 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Monitoring
+
+### Loading phase: SUT deployment
+
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| postgresql-1-1-1-1 |       245.11 |      2.02 |           6.37 |                 13.05 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| postgresql-1-1-1-1 |       652.92 |      2.00 |           6.82 |                 13.92 |
+
+### Missing Monitoring Metrics
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 
 ### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST passed: No SQL errors
-TEST passed: No SQL warnings
-TEST passed: Ingestion SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Ingestion Loader contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution Benchmarker contains no 0 or NaN in CPU [CPUs]
-TEST passed: Workflow as planned
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (32 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
-This gives a survey about CPU (in CPU seconds) and RAM usage (in Gb) during loading and execution of the benchmark.
-MonetDB is fast, so we cannot see a lot (metrics are fetched every 30 seconds).
+</details>
 
+This gives a survey about CPU (in CPU seconds) and RAM usage (in Gb) during loading and execution of the benchmark.
+Metrics are fetched every 30 seconds, so a short phase has few samples.
+
+
+## Resources of the Clients
+
+[Example: Resources of the Clients](Example-Clients.md#tpc-ds) shows the CPU and RAM of the clients of TPC-DS.
 
 ## Perform Benchmark - Throughput Test
 
-For performing the experiment we can run the [tpcds file](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/tpcds.py).
+The experiment is run with the [tpcds file](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/tpcds.py).
 
 Example:
 ```bash
-nohup python tpcds.py -ms 1 -dt -tr \
-  -dbms MonetDB \
-  -nlp 8 \
-  -nlt 8 \
+bexhoma tpcds \
+  -dbms PostgreSQL \
   -sf 1 \
-  -t 1200 \
-  -ii -ic -is \
   -nc 1 \
   -ne 1,2 \
+  -nlp 8 \
+  -nlt 8 \
+  -xii -xic -xis \
+  -xdt \
+  -ms $BEXHOMA_MS \
+  -t 1200 \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  run </dev/null &>$LOG_DIR/doc_tpcds_testcase_throughput.log &
+  --set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB \
+  run &>$LOG_DIR/docs_tpcds_postgresql_throughput.log
 ```
 
 This runs 3 streams (`-ne`), the first one as a single stream and the following 2 in parallel.
 
-```bash
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_postgresql_throughput_summary.md" target="_blank" rel="noopener">docs_tpcds_postgresql_throughput.log</a></summary>
+
+```markdown
 ## Show Summary
 
 ### Workload
 TPC-DS Queries SF=1
-    Type: tpcds
-    Duration: 542s 
-    Code: 1730317653
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=1) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 600.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1, 2] times the number of benchmarking pods.
-    Experiment is run once.
+* Type: tpcds
+* Duration: 862s 
+* Code: 1796558163
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1200.
+  * Data transfer volume per query is also measured.
+  * Import sets indexes and constraints after loading and recomputes statistics.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 50Gi.
+  * Loading is tested with [8] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1, 2] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
-MonetDB-BHT-8-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:258056336
-    datadisk:3146824
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:258107624
-    datadisk:3198112
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-2 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:258107624
-    datadisk:3198112
-    requests_cpu:4
-    requests_memory:16Gi
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:972238
+  * datadisk:5787
+  * volume_size:1.8T
+  * volume_used:950G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796558163
+* postgresql-1-1-2-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:972239
+  * datadisk:5787
+  * volume_size:1.8T
+  * volume_used:950G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796558163
+* postgresql-1-1-2-1-2 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:972239
+  * datadisk:5787
+  * volume_size:1.8T
+  * volume_used:950G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796558163
 
-### Errors (failed queries)
-No errors
+### Ingestion
+* PostgreSQL-1: 39 of 39 units ok
 
-### Warnings (result mismatch)
-No warnings
-
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1  MonetDB-BHT-8-2-1  MonetDB-BHT-8-2-2
-TPC-DS Q1                  52.98              42.35              40.88
-TPC-DS Q2                 190.06             139.34             138.69
-TPC-DS Q3                  23.93              48.12              17.95
-TPC-DS Q4                1175.21            1140.20            1188.24
-TPC-DS Q5                 276.22             232.87             264.24
-TPC-DS Q6                  72.40              61.95              71.45
-TPC-DS Q7                  61.08              46.80              51.83
-TPC-DS Q8                  34.93              33.47              40.64
-TPC-DS Q9                  57.54              57.35              56.31
-TPC-DS Q10                 60.09              30.39              42.65
-TPC-DS Q11                610.81             552.57             595.01
-TPC-DS Q12                 21.66              18.52              19.45
-TPC-DS Q13                103.69              92.67              88.23
-TPC-DS Q14a+b            2372.95            2081.48            2055.55
-TPC-DS Q15                 32.83              21.10              22.20
-TPC-DS Q16                 52.66              33.67              34.08
-TPC-DS Q17                162.18             100.17             106.85
-TPC-DS Q18                141.12              98.36              98.21
-TPC-DS Q19                 36.94              36.81              37.06
-TPC-DS Q20                 27.46              25.26              25.30
-TPC-DS Q21                 76.70              52.65              61.83
-TPC-DS Q22               1047.68            1029.34             983.00
-TPC-DS Q23a+b            2521.53            2530.04            2555.41
-TPC-DS Q24a+b             141.40             136.92             138.26
-TPC-DS Q25                105.49              96.44              95.33
-TPC-DS Q26                 59.91              57.38              60.22
-TPC-DS Q27                146.26             117.09             104.31
-TPC-DS Q28                 72.42              66.55              76.98
-TPC-DS Q29                104.95             102.30              92.19
-TPC-DS Q30                 26.63              20.24              21.31
-TPC-DS Q31                175.30             129.30             144.72
-TPC-DS Q32                 17.12              17.81              17.13
-TPC-DS Q33                 23.13              25.71              24.92
-TPC-DS Q34                 26.40              23.09              24.18
-TPC-DS Q35                 71.55              68.59              71.29
-TPC-DS Q37                 64.60              44.50              62.91
-TPC-DS Q38                216.91             173.32             185.62
-TPC-DS Q39a+b            1226.89            1071.67            1005.83
-TPC-DS Q40                 61.56              37.21              42.41
-TPC-DS Q41                  8.13               8.31               8.87
-TPC-DS Q42                 22.86              18.59              24.70
-TPC-DS Q43                 58.19              68.64              59.22
-TPC-DS Q44                 30.47              31.20              31.79
-TPC-DS Q45                 23.19              22.96              26.50
-TPC-DS Q46                 43.35              35.89              38.12
-TPC-DS Q47                286.02             264.16             236.53
-TPC-DS Q48                103.14              85.05              92.22
-TPC-DS Q49                127.83              86.84              96.73
-TPC-DS Q50                100.18              95.28             101.64
-TPC-DS Q51                639.18             631.49             601.57
-TPC-DS Q52                 19.63              22.54              19.85
-TPC-DS Q53                 26.74              26.36              27.12
-TPC-DS Q54                 53.71              22.20              25.44
-TPC-DS Q55                 15.52              17.08              16.03
-TPC-DS Q56                 28.20              24.24              24.52
-TPC-DS Q57                 95.36              98.06              96.13
-TPC-DS Q58                 50.01              54.38              44.99
-TPC-DS Q59                 99.74              97.03              94.58
-TPC-DS Q60                 27.31              31.31              63.72
-TPC-DS Q61                 31.10              34.30              32.59
-TPC-DS Q62                 31.76              23.92              36.64
-TPC-DS Q63                 26.42              26.93              28.43
-TPC-DS Q64                253.44             265.37             257.72
-TPC-DS Q65                 92.16              94.19              99.27
-TPC-DS Q66                120.74             114.30             124.59
-TPC-DS Q67                690.45             685.76             649.91
-TPC-DS Q68                 50.67              35.02              36.50
-TPC-DS Q69                 40.58              40.51              36.91
-TPC-DS Q71                 33.21              32.97              27.77
-TPC-DS Q72                160.02             142.97             148.49
-TPC-DS Q73                 23.47              24.01              24.50
-TPC-DS Q74                602.89             578.14             585.55
-TPC-DS Q75                671.14             646.76             679.46
-TPC-DS Q76                 35.84              38.33              35.80
-TPC-DS Q77                 69.53              61.24              48.26
-TPC-DS Q78                849.84             770.34             807.75
-TPC-DS Q79                 40.95              48.63              40.12
-TPC-DS Q80                599.98             476.06             473.29
-TPC-DS Q81                 30.89              29.07              40.99
-TPC-DS Q82                150.65              49.78              50.42
-TPC-DS Q83                 16.66              16.59              24.88
-TPC-DS Q84                 14.38              14.18              16.13
-TPC-DS Q85                 36.15              69.79              35.17
-TPC-DS Q87                244.91             246.37             257.06
-TPC-DS Q88                 89.78              83.52              90.83
-TPC-DS Q89                 39.14              48.36              41.03
-TPC-DS Q90                 18.09              12.22              15.77
-TPC-DS Q91                 23.62              25.50              24.50
-TPC-DS Q92                 16.18              14.60              16.56
-TPC-DS Q93                 82.97              87.75              91.61
-TPC-DS Q94                 17.78              17.50              16.94
-TPC-DS Q95                121.50             132.12             129.57
-TPC-DS Q96                 16.20              13.04              17.24
-TPC-DS Q97                213.12             224.09             223.01
-TPC-DS Q98                 40.63              45.60              39.48
-TPC-DS Q99                 61.33              52.73              59.19
-
-### Loading [s]
-                   timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1           1.0          113.0         9.0       41.0     171.0
-MonetDB-BHT-8-2-1           1.0          113.0         9.0       41.0     171.0
-MonetDB-BHT-8-2-2           1.0          113.0         9.0       41.0     171.0
-
-### Geometric Mean of Medians of Timer Run [s]
-                   Geo Times [s]
-DBMS                            
-MonetDB-BHT-8-1-1           0.08
-MonetDB-BHT-8-2-1           0.08
-MonetDB-BHT-8-2-2           0.08
-
-### Power@Size
-                   Power@Size [~Q/h]
-DBMS                                
-MonetDB-BHT-8-1-1           47181.62
-MonetDB-BHT-8-2-1           52119.86
-MonetDB-BHT-8-2-2           50777.18
-
-### Throughput@Size
-                                              time [s]  count  SF  Throughput@Size [~GB/h]
-DBMS            SF num_experiment num_client                                              
-MonetDB-BHT-8-1 1  1              1                 30      1   1                  2640.00
-MonetDB-BHT-8-2 1  1              2                 31      2   1                  5109.68
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796558163-6d45dff9d9-qkl9q: 0
 
 ### Workflow
 
 #### Actual
-DBMS MonetDB-BHT-8 - Pods [[1, 2]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 1 Client 2: tpcds (2 pods)
 
 #### Planned
-DBMS MonetDB-BHT-8 - Pods [[1, 2]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 1 Client 2: tpcds (2 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    1 |      101.00 |           5.00 |            1.00 |         46.00 |           41.00 |              8 |         0 |             | None           |             0 | False         |               35.64 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        161 |            0.33 |            11274.18 |           2213.66 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        168 |            0.33 |            11225.17 |           2121.43 |          -1 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        172 |            0.34 |            10923.23 |           2072.09 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        161 |            0.33 |            11274.18 |           2213.66 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        172 |            0.33 |            11073.17 |           4144.19 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-----------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+| postgresql-1-1-2 |      2 | 2/2         | 2/2         | 2/2         | 2/2         | 2/2         | 2/2         | 2/2         | 2/2         | 2/2         | 2/2          | 2/2          | 2/2          | 2/2          | 2/2             | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2             | 2/2             | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2             | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | 2/2          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |   postgresql-1-1-2-1-2 |
+|:--------------|-----------------------:|-----------------------:|-----------------------:|
+| TPC-DS Q1     |                  96.18 |                  99.69 |                  95.13 |
+| TPC-DS Q2     |                 340.94 |                 337.83 |                 338.74 |
+| TPC-DS Q3     |                 114.25 |                 111.54 |                 109.01 |
+| TPC-DS Q4     |                5504.02 |                5715.40 |                5807.28 |
+| TPC-DS Q5     |                 464.11 |                 474.14 |                 484.41 |
+| TPC-DS Q6     |               50135.38 |               49582.29 |               53095.48 |
+| TPC-DS Q7     |                 315.04 |                 610.70 |                 323.70 |
+| TPC-DS Q8     |                 122.20 |                 121.95 |                 120.82 |
+| TPC-DS Q9     |                1896.75 |                1869.92 |                1844.68 |
+| TPC-DS Q10    |                 885.74 |                 874.94 |                 892.13 |
+| TPC-DS Q11    |                3120.19 |                3103.90 |                3139.40 |
+| TPC-DS Q12    |                  55.12 |                  55.61 |                  58.81 |
+| TPC-DS Q13    |                 482.79 |                 477.31 |                 481.68 |
+| TPC-DS Q14a+b |                2196.28 |                2209.98 |                3056.18 |
+| TPC-DS Q15    |                 101.86 |                  99.91 |                  93.92 |
+| TPC-DS Q16    |                 192.48 |                 196.61 |                 197.27 |
+| TPC-DS Q17    |                 338.07 |                 265.14 |                 250.50 |
+| TPC-DS Q18    |                 350.24 |                 299.67 |                 300.38 |
+| TPC-DS Q19    |                 138.29 |                 181.53 |                 140.23 |
+| TPC-DS Q20    |                  87.04 |                  85.07 |                  82.72 |
+| TPC-DS Q21    |                 243.81 |                 557.38 |                 236.96 |
+| TPC-DS Q22    |                2679.55 |                2966.91 |                3203.24 |
+| TPC-DS Q23a+b |                4404.79 |                4941.94 |                4425.90 |
+| TPC-DS Q24a+b |                  98.51 |                  85.04 |                  87.19 |
+| TPC-DS Q25    |                 262.70 |                 248.46 |                 347.39 |
+| TPC-DS Q26    |                 204.66 |                 206.44 |                 196.85 |
+| TPC-DS Q27    |                 314.29 |                 332.45 |                 568.98 |
+| TPC-DS Q28    |                1350.76 |                1380.31 |                1345.03 |
+| TPC-DS Q29    |                 283.86 |                 273.88 |                 268.29 |
+| TPC-DS Q30    |                7906.11 |                8077.17 |                7623.37 |
+| TPC-DS Q31    |                1303.25 |                1383.52 |                1325.36 |
+| TPC-DS Q32    |                 100.09 |                  97.81 |                 107.15 |
+| TPC-DS Q33    |                 337.44 |                 329.50 |                 369.38 |
+| TPC-DS Q34    |                  19.87 |                  18.00 |                  17.16 |
+| TPC-DS Q35    |                 997.66 |                 954.60 |                1287.49 |
+| TPC-DS Q36    |                 262.44 |                 266.54 |                 288.74 |
+| TPC-DS Q37    |                 344.51 |                 337.56 |                 344.41 |
+| TPC-DS Q38    |                 825.56 |                 835.21 |                 793.73 |
+| TPC-DS Q39a+b |                2351.74 |                2388.71 |                2120.17 |
+| TPC-DS Q40    |                 112.90 |                  98.31 |                 100.36 |
+| TPC-DS Q41    |                 741.35 |                 748.51 |                 756.65 |
+| TPC-DS Q42    |                  92.20 |                  94.72 |                  88.76 |
+| TPC-DS Q43    |                  21.15 |                  21.10 |                  18.95 |
+| TPC-DS Q44    |                 383.07 |                 395.55 |                 405.37 |
+| TPC-DS Q45    |                  78.19 |                  76.39 |                  67.73 |
+| TPC-DS Q46    |                  29.89 |                  28.31 |                  31.15 |
+| TPC-DS Q47    |                1287.01 |                1289.62 |                1526.32 |
+| TPC-DS Q48    |                 477.03 |                 484.53 |                 482.02 |
+| TPC-DS Q49    |                 439.75 |                 433.82 |                 509.93 |
+| TPC-DS Q50    |                 429.23 |                 313.02 |                 320.92 |
+| TPC-DS Q51    |                 713.39 |                 757.85 |                 740.43 |
+| TPC-DS Q52    |                  94.44 |                  89.64 |                  85.87 |
+| TPC-DS Q53    |                 121.35 |                 123.96 |                 116.10 |
+| TPC-DS Q54    |                  68.76 |                  68.17 |                 147.63 |
+| TPC-DS Q55    |                  91.42 |                  87.94 |                 153.57 |
+| TPC-DS Q56    |                 286.56 |                 296.41 |                 277.95 |
+| TPC-DS Q57    |                 744.32 |                 784.15 |                 719.43 |
+| TPC-DS Q58    |                 313.53 |                 352.03 |                 313.87 |
+| TPC-DS Q59    |                 417.35 |                 581.89 |                 413.53 |
+| TPC-DS Q60    |                 332.85 |                 656.12 |                 400.92 |
+| TPC-DS Q61    |                 108.80 |                 104.31 |                 103.78 |
+| TPC-DS Q62    |                  86.41 |                  82.76 |                  85.68 |
+| TPC-DS Q63    |                 123.06 |                 123.03 |                 119.77 |
+| TPC-DS Q64    |                 620.77 |                 621.80 |                 649.81 |
+| TPC-DS Q65    |                 530.75 |                 512.15 |                 695.77 |
+| TPC-DS Q66    |                 166.69 |                 162.50 |                 167.70 |
+| TPC-DS Q67    |                2564.73 |                2498.85 |                2470.34 |
+| TPC-DS Q68    |                  31.80 |                  30.80 |                  30.96 |
+| TPC-DS Q69    |                 311.02 |                 388.67 |                 296.76 |
+| TPC-DS Q70    |                 414.04 |                 539.88 |                 410.36 |
+| TPC-DS Q71    |                 312.30 |                 271.23 |                 253.09 |
+| TPC-DS Q72    |                 801.72 |                 794.13 |                 800.78 |
+| TPC-DS Q73    |                  23.15 |                   2.64 |                  20.41 |
+| TPC-DS Q74    |                 829.14 |                 832.38 |                 839.77 |
+| TPC-DS Q75    |                 596.80 |                 582.91 |                 583.05 |
+| TPC-DS Q76    |                 248.73 |                 252.59 |                 418.61 |
+| TPC-DS Q77    |                 281.68 |                 280.86 |                 300.28 |
+| TPC-DS Q78    |                1035.41 |                1014.04 |                1059.17 |
+| TPC-DS Q79    |                 148.26 |                 147.72 |                 148.48 |
+| TPC-DS Q80    |                 357.65 |                 382.27 |                 372.28 |
+| TPC-DS Q81    |               32614.63 |               33290.54 |               33509.23 |
+| TPC-DS Q82    |                 351.29 |                 360.84 |                 348.86 |
+| TPC-DS Q83    |                  70.49 |                  68.16 |                  71.43 |
+| TPC-DS Q84    |                  20.95 |                  17.52 |                  18.46 |
+| TPC-DS Q85    |                 270.26 |                 273.79 |                 414.09 |
+| TPC-DS Q86    |                 164.85 |                 177.80 |                 179.86 |
+| TPC-DS Q87    |                 863.50 |                 844.44 |                 861.55 |
+| TPC-DS Q88    |                1990.65 |                1923.92 |                2228.74 |
+| TPC-DS Q89    |                 109.53 |                 112.61 |                 116.54 |
+| TPC-DS Q90    |                 104.79 |                  99.31 |                 100.38 |
+| TPC-DS Q91    |                  86.77 |                  91.70 |                  90.13 |
+| TPC-DS Q92    |                  43.89 |                  50.27 |                  41.93 |
+| TPC-DS Q93    |                 267.54 |                 281.99 |                 243.42 |
+| TPC-DS Q94    |                 133.51 |                 138.49 |                 144.22 |
+| TPC-DS Q95    |                2645.34 |                3011.63 |                2776.53 |
+| TPC-DS Q96    |                  98.18 |                  98.61 |                 101.60 |
+| TPC-DS Q97    |                 330.06 |                 362.70 |                 350.94 |
+| TPC-DS Q98    |                 137.62 |                 137.79 |                 146.79 |
+| TPC-DS Q99    |                 165.54 |                 167.12 |                 164.31 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
 
 ### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST passed: No SQL errors
-TEST passed: No SQL warnings
-TEST passed: Workflow as planned
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
+
+</details>
 
 All executions use the same database, so loading times are the same.
 
 Per default, all 3 streams use the same random parameters (like YEAR in Q1) and run in ordering Q1-Q99.
 You can change this via
-* `-rcp`: Each stream has it's own random parameters
-* `-shq`: Use the ordering per stream as required by the TPC-DS specification
+* `-xrcp`: Each stream has it's own random parameters
+* `-xshq`: Use the ordering per stream as required by the TPC-DS specification
+
+## Reset Scripts
+
+With `-ar`, a reset script runs before each benchmarking round (statistics, persist, counters; e.g. `VACUUM ANALYZE`, `CHECKPOINT` and a statistics reset for PostgreSQL), so every stream starts from a comparable state.
+See [Reset scripts](DBMS.md#reset-scripts--ar) for what each DBMS does.
 
 ## Use Persistent Storage
 
 The default behaviour of bexhoma is that the database is stored inside the ephemeral storage of the Docker container.
 If your cluster allows dynamic provisioning of volumes, you might request a persistent storage of a certain type (storageClass) and size.
+With repetitions (`-nc`), `-rsr` removes an existing volume only before the first repetition and later repetitions reuse it without loading; `-rsrp` removes it before every repetition. See [Concepts](Concepts.md).
 
 Example:
 ```bash
-nohup python tpcds.py -ms 1 -dt -tr \
-  -dbms MonetDB \
+bexhoma tpcds \
+  -dbms PostgreSQL \
+  -sf 1 \
+  -nc 2 \
   -nlp 8 \
   -nlt 8 \
-  -sf 1 \
+  -xii -xic -xis \
+  -xdt \
+  -ms $BEXHOMA_MS \
   -t 1200 \
-  -ii -ic -is \
-  -nc 2 \
-  -rst shared -rss 10Gi \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rsr \
+  -rss 50Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  run </dev/null &>$LOG_DIR/doc_tpcds_testcase_storage.log &
+  --set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB \
+  run &>$LOG_DIR/docs_tpcds_postgresql_storage.log
 ```
-The following status shows we have a volumes of type `shared`.
+The following status shows a volume of type `shared`.
 Every experiment running TPC-DS of SF=1 at MonetDB will take the database from this volume and skip loading.
 In this example `-nc` is set to two, that is the complete experiment is repeated twice for statistical confidence.
 The first instance of MonetDB mounts the volume and generates the data.
 All other instances just use the database without generating and loading data.
 
-```
+```bash
 +-----------------------------------------+-----------------+--------------+--------------+-------------------+------------+----------------------+-----------+----------+--------+--------+
 | Volumes                                 | configuration   | experiment   | loaded [s]   |   timeLoading [s] | dbms       | storage_class_name   | storage   | status   | size   | used   |
 +=========================================+=================+==============+==============+===================+============+======================+===========+==========+========+========+
@@ -1090,211 +1397,281 @@ All other instances just use the database without generating and loading data.
 
 The result looks something like
 
-```bash
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_postgresql_storage_summary.md" target="_blank" rel="noopener">docs_tpcds_postgresql_storage.log</a></summary>
+
+```markdown
 ## Show Summary
 
 ### Workload
 TPC-DS Queries SF=1
-    Type: tpcds
-    Duration: 822s 
-    Code: 1731082481
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=1) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 1200.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Database is persisted to disk of type shared and size 30Gi.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1] times the number of benchmarking pods.
-    Experiment is run 2 times.
+* Type: tpcds
+* Duration: 1126s 
+* Code: 1796559109
+* This includes the reading queries of TPC-DS.
+* This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
+  * TPC-DS (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1200.
+  * Data transfer volume per query is also measured.
+  * Import sets indexes and constraints after loading and recomputes statistics.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [8] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run 2 times.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
-MonetDB-BHT-8-1-1-1 uses docker image monetdb/monetdb:Aug2024
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:347859424
-    datadisk:3147733
-    volume_size:30G
-    volume_used:2.8G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-1-1 uses docker image monetdb/monetdb:Aug2024
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:347859364
-    datadisk:3276631
-    volume_size:30G
-    volume_used:3.2G
-    requests_cpu:4
-    requests_memory:16Gi
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:931748
+  * datadisk:5794
+  * volume_size:49G
+  * volume_used:5.7G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796559109
+* postgresql-1-2-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:931790
+  * datadisk:5794
+  * volume_size:49G
+  * volume_used:5.7G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796559109
 
-### Errors (failed queries)
-            MonetDB-BHT-8-1-1-1  MonetDB-BHT-8-2-1-1
-TPC-DS Q36                 True                 True
-TPC-DS Q86                 True                 True
-TPC-DS Q36
-MonetDB-BHT-8-1-1-1: numRun 1: : 
-MonetDB-BHT-8-2-1-1: numRun 1: : 
-TPC-DS Q86
-MonetDB-BHT-8-1-1-1: numRun 1: : 
-MonetDB-BHT-8-2-1-1: numRun 1: : 
+### Inherited Loading
+* loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
 
-### Warnings (result mismatch)
-No warnings
+### Data Parameters of Reused Volumes
+* PostgreSQL-1: DDL values of the volume: index_method=btree
+* PostgreSQL-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1-1  MonetDB-BHT-8-2-1-1
-TPC-DS Q1                   168.84               565.43
-TPC-DS Q2                   287.59               679.23
-TPC-DS Q3                   282.97               467.61
-TPC-DS Q4                  2518.67              2728.85
-TPC-DS Q5                   649.96              3015.32
-TPC-DS Q6                   184.92               462.35
-TPC-DS Q7                  1183.94              1298.37
-TPC-DS Q8                   152.81               328.03
-TPC-DS Q9                   186.18               164.67
-TPC-DS Q10                 2791.51              2760.26
-TPC-DS Q11                  619.74               609.30
-TPC-DS Q12                   70.78               166.07
-TPC-DS Q13                  182.39               177.18
-TPC-DS Q14a+b              2240.61              2248.29
-TPC-DS Q15                   24.24                27.30
-TPC-DS Q16                  646.58               682.15
-TPC-DS Q17                  182.57               603.97
-TPC-DS Q18                  346.90               176.36
-TPC-DS Q19                   47.03                90.23
-TPC-DS Q20                   27.07                27.68
-TPC-DS Q21                 1258.18              1627.85
-TPC-DS Q22                 1849.55              1936.32
-TPC-DS Q23a+b              2122.79              2256.81
-TPC-DS Q24a+b               635.78               409.56
-TPC-DS Q25                  108.43               118.79
-TPC-DS Q26                   50.48               416.18
-TPC-DS Q27                  144.51               146.58
-TPC-DS Q28                   64.86                63.41
-TPC-DS Q29                  116.74               109.34
-TPC-DS Q30                   30.11               187.22
-TPC-DS Q31                  158.54               607.93
-TPC-DS Q32                   17.13                25.19
-TPC-DS Q33                  174.20                36.88
-TPC-DS Q34                  106.55               342.44
-TPC-DS Q35                   74.08               925.96
-TPC-DS Q37                  144.53               174.75
-TPC-DS Q38                  209.40               192.61
-TPC-DS Q39a+b              1396.28              1867.91
-TPC-DS Q40                   56.06                60.85
-TPC-DS Q41                   10.52                 9.08
-TPC-DS Q42                   20.76                25.77
-TPC-DS Q43                   67.03                54.90
-TPC-DS Q44                   90.88                80.48
-TPC-DS Q45                   25.99                28.12
-TPC-DS Q46                  116.69               107.87
-TPC-DS Q47                  238.03               294.97
-TPC-DS Q48                  106.16               105.47
-TPC-DS Q49                  131.09              1351.96
-TPC-DS Q50                  129.38               188.98
-TPC-DS Q51                  582.73               601.34
-TPC-DS Q52                   20.19                21.67
-TPC-DS Q53                   27.26                27.55
-TPC-DS Q54                   22.55                22.65
-TPC-DS Q55                   16.53                16.23
-TPC-DS Q56                   27.58                44.58
-TPC-DS Q57                  124.34                87.33
-TPC-DS Q58                   48.19                57.48
-TPC-DS Q59                  108.11               122.73
-TPC-DS Q60                   65.98                23.54
-TPC-DS Q61                   66.39               122.68
-TPC-DS Q62                   81.81               537.52
-TPC-DS Q63                   27.85                27.02
-TPC-DS Q64                  682.90               786.95
-TPC-DS Q65                   80.21               113.05
-TPC-DS Q66                  247.82               444.34
-TPC-DS Q67                  649.55               667.30
-TPC-DS Q68                   37.20                40.16
-TPC-DS Q69                   27.27                28.58
-TPC-DS Q70                  162.72               366.32
-TPC-DS Q71                   30.91                37.48
-TPC-DS Q72                 1086.50               529.90
-TPC-DS Q73                   25.54                26.12
-TPC-DS Q74                  176.75               178.95
-TPC-DS Q75                  638.06               661.88
-TPC-DS Q76                   35.94                37.20
-TPC-DS Q77                   67.06                93.31
-TPC-DS Q78                  762.11               875.07
-TPC-DS Q79                  132.88                71.34
-TPC-DS Q80                  431.28               420.46
-TPC-DS Q81                  202.50                57.89
-TPC-DS Q82                  182.42               177.76
-TPC-DS Q83                   55.39               241.31
-TPC-DS Q84                   86.85                97.76
-TPC-DS Q85                   87.58               101.64
-TPC-DS Q87                  271.64               268.04
-TPC-DS Q88                  112.71               357.29
-TPC-DS Q89                   37.67                37.54
-TPC-DS Q90                   12.45                16.90
-TPC-DS Q91                  120.52                37.53
-TPC-DS Q92                   13.58                14.60
-TPC-DS Q93                   95.07                90.28
-TPC-DS Q94                   19.48               306.54
-TPC-DS Q95                  130.32               134.48
-TPC-DS Q96                   18.17                13.98
-TPC-DS Q97                  252.89               237.52
-TPC-DS Q98                   40.00                40.22
-TPC-DS Q99                  349.07               306.37
+### Ingestion
+* PostgreSQL-1: 39 of 39 units ok
 
-### Loading [s]
-                     timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1-1           1.0          102.0         6.0       47.0     163.0
-MonetDB-BHT-8-2-1-1           1.0          102.0         6.0       47.0     163.0
-
-### Geometric Mean of Medians of Timer Run [s]
-                     Geo Times [s]
-DBMS                              
-MonetDB-BHT-8-1-1-1           0.13
-MonetDB-BHT-8-2-1-1           0.17
-
-### Power@Size
-                     Power@Size [~Q/h]
-DBMS                                  
-MonetDB-BHT-8-1-1-1           28980.04
-MonetDB-BHT-8-2-1-1           22306.10
-
-### Throughput@Size
-                                                time [s]  count  SF  Throughput@Size [~GB/h]
-DBMS              SF num_experiment num_client                                              
-MonetDB-BHT-8-1-1 1  1              1                 45      1   1                  1760.00
-MonetDB-BHT-8-2-1 1  2              1                107      1   1                   740.19
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796559109-5f8494b7d5-8xcbg: 0
+* bexhoma-sut-postgresql-1-1796559109-8646445768-7lj66: 0
 
 ### Workflow
 
 #### Actual
-DBMS MonetDB-BHT-8 - Pods [[1], [1]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 2 Client 1: tpcds (1 pods)
 
 #### Planned
-DBMS MonetDB-BHT-8 - Pods [[1], [1]]
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 2 Client 1: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |    1 |       99.00 |           7.00 |            0.00 |         41.00 |           39.00 |              8 |         0 |             | None           |             0 | False         |               36.36 | False               |
+| PostgreSQL-1-2 |                2 |    1 |       99.00 |           7.00 |            0.00 |         41.00 |           39.00 |              8 |         0 |             | None           |             0 | False         |               36.36 | True                |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        162 |            0.33 |            11122.84 |           2200.00 |          -1 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        182 |            0.38 |             9820.77 |           1958.24 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        162 |            0.33 |            11122.84 |           2200.00 |          -1 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        182 |            0.38 |             9820.77 |           1958.24 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | TPC-DS Q1   | TPC-DS Q2   | TPC-DS Q3   | TPC-DS Q4   | TPC-DS Q5   | TPC-DS Q6   | TPC-DS Q7   | TPC-DS Q8   | TPC-DS Q9   | TPC-DS Q10   | TPC-DS Q11   | TPC-DS Q12   | TPC-DS Q13   | TPC-DS Q14a+b   | TPC-DS Q15   | TPC-DS Q16   | TPC-DS Q17   | TPC-DS Q18   | TPC-DS Q19   | TPC-DS Q20   | TPC-DS Q21   | TPC-DS Q22   | TPC-DS Q23a+b   | TPC-DS Q24a+b   | TPC-DS Q25   | TPC-DS Q26   | TPC-DS Q27   | TPC-DS Q28   | TPC-DS Q29   | TPC-DS Q30   | TPC-DS Q31   | TPC-DS Q32   | TPC-DS Q33   | TPC-DS Q34   | TPC-DS Q35   | TPC-DS Q36   | TPC-DS Q37   | TPC-DS Q38   | TPC-DS Q39a+b   | TPC-DS Q40   | TPC-DS Q41   | TPC-DS Q42   | TPC-DS Q43   | TPC-DS Q44   | TPC-DS Q45   | TPC-DS Q46   | TPC-DS Q47   | TPC-DS Q48   | TPC-DS Q49   | TPC-DS Q50   | TPC-DS Q51   | TPC-DS Q52   | TPC-DS Q53   | TPC-DS Q54   | TPC-DS Q55   | TPC-DS Q56   | TPC-DS Q57   | TPC-DS Q58   | TPC-DS Q59   | TPC-DS Q60   | TPC-DS Q61   | TPC-DS Q62   | TPC-DS Q63   | TPC-DS Q64   | TPC-DS Q65   | TPC-DS Q66   | TPC-DS Q67   | TPC-DS Q68   | TPC-DS Q69   | TPC-DS Q70   | TPC-DS Q71   | TPC-DS Q72   | TPC-DS Q73   | TPC-DS Q74   | TPC-DS Q75   | TPC-DS Q76   | TPC-DS Q77   | TPC-DS Q78   | TPC-DS Q79   | TPC-DS Q80   | TPC-DS Q81   | TPC-DS Q82   | TPC-DS Q83   | TPC-DS Q84   | TPC-DS Q85   | TPC-DS Q86   | TPC-DS Q87   | TPC-DS Q88   | TPC-DS Q89   | TPC-DS Q90   | TPC-DS Q91   | TPC-DS Q92   | TPC-DS Q93   | TPC-DS Q94   | TPC-DS Q95   | TPC-DS Q96   | TPC-DS Q97   | TPC-DS Q98   | TPC-DS Q99   | complete   |
+|:-----------------|-------:|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:----------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+| postgresql-1-2-1 |      1 | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1         | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1             | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | 1/1          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries       |   postgresql-1-1-1-1-1 |   postgresql-1-2-1-1-1 |
+|:--------------|-----------------------:|-----------------------:|
+| TPC-DS Q1     |                  89.34 |                 212.66 |
+| TPC-DS Q2     |                 342.11 |                 721.96 |
+| TPC-DS Q3     |                 171.43 |                 244.22 |
+| TPC-DS Q4     |                5500.10 |                6311.89 |
+| TPC-DS Q5     |                 470.92 |                 735.97 |
+| TPC-DS Q6     |               49434.19 |               54947.19 |
+| TPC-DS Q7     |                 327.22 |                 522.15 |
+| TPC-DS Q8     |                 125.59 |                 261.58 |
+| TPC-DS Q9     |                1858.06 |                2142.84 |
+| TPC-DS Q10    |                 875.09 |                2824.42 |
+| TPC-DS Q11    |                3127.60 |                3394.26 |
+| TPC-DS Q12    |                  55.18 |                  57.32 |
+| TPC-DS Q13    |                 484.94 |                 490.35 |
+| TPC-DS Q14a+b |                2169.95 |                2699.66 |
+| TPC-DS Q15    |                  96.44 |                 106.79 |
+| TPC-DS Q16    |                 198.16 |                 202.53 |
+| TPC-DS Q17    |                 271.70 |                 272.11 |
+| TPC-DS Q18    |                 359.46 |                 338.05 |
+| TPC-DS Q19    |                 191.50 |                 150.70 |
+| TPC-DS Q20    |                  89.38 |                  83.74 |
+| TPC-DS Q21    |                 242.60 |                 546.25 |
+| TPC-DS Q22    |                2680.55 |                2743.16 |
+| TPC-DS Q23a+b |                3613.70 |                4529.08 |
+| TPC-DS Q24a+b |                 580.12 |                 662.64 |
+| TPC-DS Q25    |                 271.10 |                 266.08 |
+| TPC-DS Q26    |                 190.18 |                 208.60 |
+| TPC-DS Q27    |                 327.61 |                 352.97 |
+| TPC-DS Q28    |                1348.78 |                1929.30 |
+| TPC-DS Q29    |                 293.23 |                 278.01 |
+| TPC-DS Q30    |                7544.39 |                8114.99 |
+| TPC-DS Q31    |                1306.22 |                2102.80 |
+| TPC-DS Q32    |                  83.45 |                 100.81 |
+| TPC-DS Q33    |                 320.26 |                 324.51 |
+| TPC-DS Q34    |                  17.38 |                  23.05 |
+| TPC-DS Q35    |                 972.64 |                 995.06 |
+| TPC-DS Q36    |                 284.94 |                 487.92 |
+| TPC-DS Q37    |                 273.65 |                 279.07 |
+| TPC-DS Q38    |                 824.75 |                 796.95 |
+| TPC-DS Q39a+b |                2287.56 |                2586.83 |
+| TPC-DS Q40    |                 112.18 |                 111.90 |
+| TPC-DS Q41    |                 754.63 |                 758.87 |
+| TPC-DS Q42    |                  94.33 |                  92.58 |
+| TPC-DS Q43    |                  23.38 |                  20.90 |
+| TPC-DS Q44    |                 359.10 |                 356.08 |
+| TPC-DS Q45    |                  74.45 |                  67.75 |
+| TPC-DS Q46    |                  28.54 |                  26.30 |
+| TPC-DS Q47    |                1311.77 |                1635.89 |
+| TPC-DS Q48    |                 496.13 |                 497.42 |
+| TPC-DS Q49    |                 431.31 |                 433.94 |
+| TPC-DS Q50    |                 410.82 |                 328.55 |
+| TPC-DS Q51    |                 700.11 |                 685.80 |
+| TPC-DS Q52    |                  90.63 |                  85.16 |
+| TPC-DS Q53    |                 121.31 |                 183.92 |
+| TPC-DS Q54    |                  66.35 |                 101.58 |
+| TPC-DS Q55    |                  88.40 |                  90.35 |
+| TPC-DS Q56    |                 308.78 |                 306.27 |
+| TPC-DS Q57    |                 755.53 |                 753.01 |
+| TPC-DS Q58    |                 359.35 |                 365.29 |
+| TPC-DS Q59    |                 415.94 |                 420.30 |
+| TPC-DS Q60    |                 291.85 |                 296.46 |
+| TPC-DS Q61    |                 105.17 |                  98.24 |
+| TPC-DS Q62    |                  91.85 |                  97.22 |
+| TPC-DS Q63    |                 120.59 |                 183.92 |
+| TPC-DS Q64    |                 647.53 |                 821.95 |
+| TPC-DS Q65    |                 563.47 |                 527.45 |
+| TPC-DS Q66    |                 166.15 |                 201.67 |
+| TPC-DS Q67    |                2546.32 |                2842.24 |
+| TPC-DS Q68    |                  33.37 |                  32.24 |
+| TPC-DS Q69    |                 115.19 |                 119.10 |
+| TPC-DS Q70    |                 356.12 |                 357.99 |
+| TPC-DS Q71    |                 245.38 |                 247.58 |
+| TPC-DS Q72    |                 801.20 |                 866.08 |
+| TPC-DS Q73    |                  22.42 |                  23.45 |
+| TPC-DS Q74    |                 858.69 |                 947.72 |
+| TPC-DS Q75    |                 592.26 |                 592.50 |
+| TPC-DS Q76    |                 128.93 |                 133.83 |
+| TPC-DS Q77    |                 284.47 |                 289.45 |
+| TPC-DS Q78    |                1006.35 |                1014.58 |
+| TPC-DS Q79    |                 170.11 |                 370.49 |
+| TPC-DS Q80    |                 368.78 |                 532.83 |
+| TPC-DS Q81    |               33023.54 |               35600.69 |
+| TPC-DS Q82    |                 355.55 |                 351.64 |
+| TPC-DS Q83    |                  70.39 |                  73.30 |
+| TPC-DS Q84    |                  71.93 |                  72.56 |
+| TPC-DS Q85    |                 269.65 |                 286.68 |
+| TPC-DS Q86    |                 163.70 |                 166.93 |
+| TPC-DS Q87    |                 845.89 |                 879.75 |
+| TPC-DS Q88    |                1985.52 |                2298.56 |
+| TPC-DS Q89    |                 113.78 |                 108.86 |
+| TPC-DS Q90    |                 103.39 |                 100.83 |
+| TPC-DS Q91    |                 120.86 |                 124.09 |
+| TPC-DS Q92    |                  47.80 |                  52.07 |
+| TPC-DS Q93    |                 261.07 |                 203.82 |
+| TPC-DS Q94    |                 134.30 |                 134.64 |
+| TPC-DS Q95    |                2635.30 |                3745.66 |
+| TPC-DS Q96    |                  98.85 |                  95.38 |
+| TPC-DS Q97    |                 344.12 |                 406.20 |
+| TPC-DS Q98    |                 135.96 |                 166.12 |
+| TPC-DS Q99    |                 164.60 |                 164.47 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
 
 ### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST failed: SQL errors
-TEST passed: No SQL warnings
-TEST passed: Workflow as planned
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
+
+</details>
 
 
 The loading times for both instances of loading are the same, since both relate to the same process of ingesting into the database.
@@ -1308,846 +1685,684 @@ Note the added section about `volume_size` and `volume_used` in the connections 
 
 
 
+## Profiling Benchmark
 
+Bexhoma includes a data profiling benchmark as in [1].
+> We differentiate between metric attributes (INTEGER, DOUBLE, DECIMAL) and nominal attributes (others). We seek to obtain basic statistics about the attributes and we use COUNT, COUNT NULL (missing values), COUNT DISTINCT and the distribution: MIN, MAX, truncated AVG of values (metric) or of frequencies (nominal). We query for these 6 statistics per attribute and this yields 429 profiling queries. 
 
+In [1] the benchmark is used to assess node stability and to compare performance of DBMS and cloud providers.
 
+[1] [Orchestrating DBMS Benchmarking in the Cloud with Kubernetes](https://doi.org/10.1007/978-3-030-94437-7_6)
+> Erdelt P.K. (2022)
+> Orchestrating DBMS Benchmarking in the Cloud with Kubernetes.
+> In: Nambiar R., Poess M. (eds) Performance Evaluation and Benchmarking. TPCTC 2021.
+> Lecture Notes in Computer Science, vol 13169. Springer, Cham.
+> https://doi.org/10.1007/978-3-030-94437-7_6
 
+This runs it at TPC-DS SF=10 in PostgreSQL:
 
-
-
-
-
-
-
-
-# Example: MonetDB TPC-DS@100
-
-<img src="https://raw.githubusercontent.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/master/docs/workflow-sketch-simple.png"/>
-
-This example shows how to run Q1-Q99 derived from TPC-DS in MonetDB at SF=100.
-It covers the power and the throughput test.
-The refresh stream is not included.
-
-> The query file is derived from the TPC-DS and as such is not comparable to published TPC-DS results, as the query file results do not comply with the TPC-DS specification.
-
-Official TPC-DS benchmark - http://www.tpc.org/tpcds
-
-**The results are not official benchmark results.
-Exact performance depends on a number of parameters.
-You may get different results.
-These examples are solely to illustrate how to use bexhoma and show the result evaluation.**
-
-
-
-## Generate and Load Data
-
-At first we generate TPC-DS data at SF=100 (`-sf`) with 8 parallel generators (`-nlp`).
-The generated data is stored at the shared disk `data`.
-Moreover the data is loaded into an instance of MonetDB using again 8 parallel loaders.
-Afterwards the script creates contraints (`-ic`) and indexes (`-ii`) and updates table statistics (`-is`).
-The database is located in another shared disk of storageClass shared (`-rst`) and of size 300Gi (`-rss`).
-
-The script also runs a power test (`-ne` set to 1) with timeout 1200s (`-t`) and data transfer activated (`-dt`) once (`-nc` set to 1).
-To avoid conflicts with other experiments we set a maximum of 1 DBMS per time (`-ms`).
-Monitoring is activated (`-m`) for all components (`-mc`).
-The components, that is the SUT (`-rnn`) and the loader (`-rnl`) and the benchmark driver (`-rnb`), are fixed to specific nodes in the cluster.
 
 ```bash
-BEXHOMA_NODE_SUT="cl-worker11"
-BEXHOMA_NODE_LOAD="cl-worker19"
-BEXHOMA_NODE_BENCHMARK="cl-worker19"
-LOG_DIR="./logs_tests"
-
-mkdir -p $LOG_DIR
-
-nohup python tpcds.py -ms 1 \
-  -m -mc \
-  -sf 100 \
-  -ii -ic -is \
-  -nlp 8 -nlt 8 \
-  -nc 1 -ne 1 \
+bexhoma tpcds \
+  -dbms PostgreSQL \
+  -sf 10 \
+  -ne 1,1 \
+  -nlp 8 \
+  -nlt 8 \
+  -xii -xic -xis \
+  -xdt \
+  -m \
+  -ms $BEXHOMA_MS \
+  -lr 64Gi \
+  -rr 64Gi \
+  -rss 100Gi \
+  -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -dbms MonetDB \
-  -t 7200 -dt \
-  -rst shared -rss 300Gi \
-  run &>$LOG_DIR/doc_tpcds_monetdb_1.log &
-```
-
-
-## Status Database and Benchmark
-
-You can watch the status of experiments via `bexperiments status`.
-
-In the following example output we see all components of bexhoma are up and running.
-The cluster stores a MonetDB database corresponding to TPC-DS of SF=100.
-The disk is of storageClass shared and of size 300Gi and 156G of that space is used.
-It took about 4000s to build this database.
-Currently no DBMS is running.
-
-```
-Dashboard: Running
-Message Queue: Running
-Data directory: Running
-Result directory: Running
-Cluster Prometheus: Running
-+-----------------------------------------+-----------------+--------------+--------------+-------------------+------------+----------------------+-----------+----------+--------+--------+
-| Volumes                                 | configuration   | experiment   | loaded [s]   |   timeLoading [s] | dbms       | storage_class_name   | storage   | status   | size   | used   |
-+=========================================+=================+==============+==============+===================+============+======================+===========+==========+========+========+
-| bexhoma-storage-monetdb-tpcds-100       | monetdb         | tpcds-100    | True         |              4019 | MonetDB    | shared               | 300Gi     | Bound    | 300G   | 156G   |
-+-----------------------------------------+-----------------+--------------+--------------+-------------------+------------+----------------------+-----------+----------+--------+--------+
-```
-
-## Summary of Results
-
-At the end of a benchmark you will see a summary like
-
-```bash
-## Show Summary
-
-### Workload
-TPC-DS Queries SF=100
-    Type: tpcds
-    Duration: 9730s 
-    Code: 1730405979
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=100) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 1200.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    System metrics are monitored by a cluster-wide installation.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Database is persisted to disk of type shared and size 300Gi.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1] times the number of benchmarking pods.
-    Experiment is run once.
-
-### Connections
-MonetDB-BHT-8-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254913816
-    datadisk:153205046
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-
-### Errors (failed queries)
-No errors
-
-### Warnings (result mismatch)
-No warnings
-
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1
-TPC-DS Q1                8487.85
-TPC-DS Q2              151923.88
-TPC-DS Q3                 905.48
-TPC-DS Q4              254499.90
-TPC-DS Q5               62567.55
-TPC-DS Q6               11580.69
-TPC-DS Q7                1386.00
-TPC-DS Q8                4412.06
-TPC-DS Q9                1997.43
-TPC-DS Q10               2133.16
-TPC-DS Q11              82401.02
-TPC-DS Q12                898.62
-TPC-DS Q13               2191.91
-TPC-DS Q14a+b          324098.77
-TPC-DS Q15               1846.92
-TPC-DS Q16               7825.79
-TPC-DS Q17              54326.28
-TPC-DS Q18               9313.78
-TPC-DS Q19               3102.17
-TPC-DS Q20                668.31
-TPC-DS Q21                924.07
-TPC-DS Q22              67826.67
-TPC-DS Q23a+b         3093870.15
-TPC-DS Q24a+b           10940.12
-TPC-DS Q25              17420.76
-TPC-DS Q26                973.29
-TPC-DS Q27              13031.49
-TPC-DS Q28               7427.71
-TPC-DS Q29              14588.75
-TPC-DS Q30                792.23
-TPC-DS Q31              19072.92
-TPC-DS Q32                641.79
-TPC-DS Q33               6272.47
-TPC-DS Q34               1787.43
-TPC-DS Q35               7229.82
-TPC-DS Q37               7075.80
-TPC-DS Q38              27739.19
-TPC-DS Q39a+b           72942.27
-TPC-DS Q40               3317.84
-TPC-DS Q41                176.37
-TPC-DS Q42               2202.22
-TPC-DS Q43                667.64
-TPC-DS Q44               1391.02
-TPC-DS Q45                737.27
-TPC-DS Q46               1637.75
-TPC-DS Q47               6753.22
-TPC-DS Q48               2715.50
-TPC-DS Q49              10936.67
-TPC-DS Q50               1829.45
-TPC-DS Q51              46890.66
-TPC-DS Q52               2276.80
-TPC-DS Q53               2243.95
-TPC-DS Q54               4364.62
-TPC-DS Q55                377.10
-TPC-DS Q56               1807.07
-TPC-DS Q57               1117.86
-TPC-DS Q58               4742.87
-TPC-DS Q59              11487.65
-TPC-DS Q60               1415.10
-TPC-DS Q61                717.52
-TPC-DS Q62                755.90
-TPC-DS Q63                955.24
-TPC-DS Q64              46849.52
-TPC-DS Q65              23937.75
-TPC-DS Q66               4750.16
-TPC-DS Q67             105741.06
-TPC-DS Q68               5980.62
-TPC-DS Q69               2460.54
-TPC-DS Q71               1322.11
-TPC-DS Q72              25515.56
-TPC-DS Q73                325.28
-TPC-DS Q74              24674.21
-TPC-DS Q75             123299.04
-TPC-DS Q76              14956.14
-TPC-DS Q77               7376.96
-TPC-DS Q78             176943.68
-TPC-DS Q79               5530.19
-TPC-DS Q80             124497.51
-TPC-DS Q81                784.88
-TPC-DS Q82              57358.76
-TPC-DS Q83                952.67
-TPC-DS Q84                293.56
-TPC-DS Q85               1128.16
-TPC-DS Q87              53821.10
-TPC-DS Q88               5310.08
-TPC-DS Q89               1958.66
-TPC-DS Q90                308.85
-TPC-DS Q91                 80.71
-TPC-DS Q92               1433.28
-TPC-DS Q93              18714.89
-TPC-DS Q94               1680.08
-TPC-DS Q95              18150.04
-TPC-DS Q96                356.39
-TPC-DS Q97              41533.27
-TPC-DS Q98               2601.72
-TPC-DS Q99               1411.17
-
-### Loading [s]
-                   timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1           0.0         1435.0         7.0     2616.0    4066.0
-
-### Geometric Mean of Medians of Timer Run [s]
-                   Geo Times [s]
-DBMS                            
-MonetDB-BHT-8-1-1           5.36
-
-### Power@Size
-                   Power@Size [~Q/h]
-DBMS                                
-MonetDB-BHT-8-1-1            68546.5
-
-### Throughput@Size
-                                               time [s]  count   SF  Throughput@Size [~GB/h]
-DBMS            SF  num_experiment num_client                                               
-MonetDB-BHT-8-1 100 1              1               5413      1  100                  1463.14
-
-### Workflow
-
-#### Actual
-DBMS MonetDB-BHT-8 - Pods [[1]]
-
-#### Planned
-DBMS MonetDB-BHT-8 - Pods [[1]]
-
-### Ingestion - SUT
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1    20953.14    16.82         22.09               126.44
-
-### Ingestion - Loader
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1      2329.5     1.03          41.0                 84.3
-
-### Execution - SUT
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1    20866.68    24.86         148.0               315.74
-
-### Execution - Benchmarker
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1       50.35     0.09          0.36                 0.37
-
-### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST passed: No SQL errors
-TEST passed: No SQL warnings
-TEST passed: Ingestion SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Ingestion Loader contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution Benchmarker contains no 0 or NaN in CPU [CPUs]
-TEST passed: Workflow as planned
-```
-
-## Perform Benchmark - Power Test
-
-We now start a new instance of MonetDB and mount the existing database: we use the prepared database on the shared disk.
-We then run two power tests, one after the other (`-ne 1,1`), and shut down the DBMS.
-This is repeated 2 times (`-nc`).
-
-```bash
-nohup python tpcds.py -ms 1 \
-  -m -mc \
-  -sf 100 \
-  -ii -ic -is \
-  -nlp 8 -nlt 8 \
-  -nc 2 -ne 1,1 \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -dbms MonetDB \
-  -t 7200 -dt \
-  -rst shared -rss 300Gi \
-  run &>$LOG_DIR/doc_tpcds_monetdb_2.log &
+  --set deployment[bexhoma-deployment-postgres].container[dbms].random_page_cost=1.1 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency=200 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].io_method=io_uring \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather=2 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers=4 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes=6 \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers=20GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size=48GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].work_mem=1GB \
+  --set deployment[bexhoma-deployment-postgres].container[dbms].maintenance_work_mem=2GB \
+  profiling &>$LOG_DIR/docs_tpcds_postgresql_profiling.log
 ```
 
 ### Evaluate Results
 
-```bash
+<details>
+<summary>Show <a href="https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/logs_tests/docs_tpcds_postgresql_profiling_summary.md" target="_blank" rel="noopener">docs_tpcds_postgresql_profiling.log</a></summary>
+
+```markdown
 ## Show Summary
 
 ### Workload
-TPC-DS Queries SF=100
-    Type: tpcds
-    Duration: 19958s 
-    Code: 1730416121
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=100) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 1200.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    System metrics are monitored by a cluster-wide installation.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Database is persisted to disk of type shared and size 300Gi.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1, 1] times the number of benchmarking pods.
-    Experiment is run 2 times.
+TPC-DS Data Profiling SF=10
+* Type: tpcds
+* Duration: 2380s 
+* Code: 1796560318
+* We compute for all columns: Minimum, maximum, average, count, count distinct, count NULL and non NULL entries and coefficient of variation.
+* This experiment compares imported TPC-DS data sets in different DBMS.
+  * TPC-DS (SF=10) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q99.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Data transfer volume per query is also measured.
+  * Import sets indexes and constraints after loading and recomputes statistics.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Experiment is limited to DBMS ['PostgreSQL'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database is persisted to disk of type nvme and size 100Gi.
+  * Loading is tested with [8] threads, split into [8] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1, 1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * Deployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'random_page_cost', 'target': 'container'}, '1.1'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_io_concurrency', 'target': 'container'}, '200'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'io_method', 'target': 'container'}, 'io_uring'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers_per_gather', 'target': 'container'}, '2'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_parallel_workers', 'target': 'container'}, '4'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_worker_processes', 'target': 'container'}, '6'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'shared_buffers', 'target': 'container'}, '20GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'effective_cache_size', 'target': 'container'}, '48GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'work_mem', 'target': 'container'}, '1GB'), ({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'maintenance_work_mem', 'target': 'container'}, '2GB')].
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
 ### Connections
-MonetDB-BHT-8-1-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254914096
-    datadisk:162394763
-    volume_size:300G
-    volume_used:155G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-1-2-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254914264
-    datadisk:153668365
-    volume_size:300G
-    volume_used:148G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254914436
-    datadisk:153668366
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-2-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254914776
-    datadisk:153672271
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
+* postgresql-1-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:927350
+  * datadisk:60749
+  * volume_size:98G
+  * volume_used:60G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * eval_parameters
+    * code:1796560318
+* postgresql-1-1-2-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:927321
+  * datadisk:60749
+  * volume_size:98G
+  * volume_used:60G
+  * cpu_list:0-223
+  * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * eval_parameters
+    * code:1796560318
+
+### Reused Storage
+* loading skipped, loading times inherited from an earlier experiment: PostgreSQL-1
+
+### Data Parameters of Reused Volumes
+* PostgreSQL-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
+* no label on the volume (loaded before the labels existed), assumed as requested: PostgreSQL-1 index_method
+
+### SUT Container Restarts
+* bexhoma-sut-postgresql-1-1796560318-74f9d69779-k9qh7: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 1 Client 2: tpcds (1 pods)
+
+#### Planned
+
+* DBMS PostgreSQL-1 - Experiment 1 Client 1: tpcds (1 pods)
+* DBMS PostgreSQL-1 - Experiment 1 Client 2: tpcds (1 pods)
+
+### Loading
+
+#### Per Run
+
+| DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
+|:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
+| PostgreSQL-1-1 |                1 |   10 |      757.00 |           2.00 |            1.00 |        447.00 |          296.00 |              0 |         0 |             | None           |             0 | False         |               47.56 | True                |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
+
+#### Per Phase
+
+| DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
+
+#### Query Completion per Phase
+
+| phase            |   pods | statistics_tab about call_center.cc_call_center_sk - all   | statistics_tab about call_center.cc_call_center_id - all   | statistics_tab about call_center.cc_rec_start_date - all   | statistics_tab about call_center.cc_rec_end_date - all   | statistics_tab about call_center.cc_closed_date_sk - all   | statistics_tab about call_center.cc_open_date_sk - all   | statistics_tab about call_center.cc_name - all   | statistics_tab about call_center.cc_class - all   | statistics_tab about call_center.cc_employees - all   | statistics_tab about call_center.cc_sq_ft - all   | statistics_tab about call_center.cc_hours - all   | statistics_tab about call_center.cc_manager - all   | statistics_tab about call_center.cc_mkt_id - all   | statistics_tab about call_center.cc_mkt_class - all   | statistics_tab about call_center.cc_mkt_desc - all   | statistics_tab about call_center.cc_market_manager - all   | statistics_tab about call_center.cc_division - all   | statistics_tab about call_center.cc_division_name - all   | statistics_tab about call_center.cc_company - all   | statistics_tab about call_center.cc_company_name - all   | statistics_tab about call_center.cc_street_number - all   | statistics_tab about call_center.cc_street_name - all   | statistics_tab about call_center.cc_street_type - all   | statistics_tab about call_center.cc_suite_number - all   | statistics_tab about call_center.cc_city - all   | statistics_tab about call_center.cc_county - all   | statistics_tab about call_center.cc_state - all   | statistics_tab about call_center.cc_zip - all   | statistics_tab about call_center.cc_country - all   | statistics_tab about call_center.cc_gmt_offset - all   | statistics_tab about call_center.cc_tax_percentage - all   | statistics_tab about catalog_page.cp_catalog_page_sk - all   | statistics_tab about catalog_page.cp_catalog_page_id - all   | statistics_tab about catalog_page.cp_start_date_sk - all   | statistics_tab about catalog_page.cp_end_date_sk - all   | statistics_tab about catalog_page.cp_department - all   | statistics_tab about catalog_page.cp_catalog_number - all   | statistics_tab about catalog_page.cp_catalog_page_number - all   | statistics_tab about catalog_page.cp_description - all   | statistics_tab about catalog_page.cp_type - all   | statistics_tab about catalog_returns.cr_returned_date_sk - all   | statistics_tab about catalog_returns.cr_returned_time_sk - all   | statistics_tab about catalog_returns.cr_item_sk - all   | statistics_tab about catalog_returns.cr_refunded_customer_sk - all   | statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all   | statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all   | statistics_tab about catalog_returns.cr_refunded_addr_sk - all   | statistics_tab about catalog_returns.cr_returning_customer_sk - all   | statistics_tab about catalog_returns.cr_returning_cdemo_sk - all   | statistics_tab about catalog_returns.cr_returning_hdemo_sk - all   | statistics_tab about catalog_returns.cr_returning_addr_sk - all   | statistics_tab about catalog_returns.cr_call_center_sk - all   | statistics_tab about catalog_returns.cr_catalog_page_sk - all   | statistics_tab about catalog_returns.cr_ship_mode_sk - all   | statistics_tab about catalog_returns.cr_warehouse_sk - all   | statistics_tab about catalog_returns.cr_reason_sk - all   | statistics_tab about catalog_returns.cr_order_number - all   | statistics_tab about catalog_returns.cr_return_quantity - all   | statistics_tab about catalog_returns.cr_return_amount - all   | statistics_tab about catalog_returns.cr_return_tax - all   | statistics_tab about catalog_returns.cr_return_amt_inc_tax - all   | statistics_tab about catalog_returns.cr_fee - all   | statistics_tab about catalog_returns.cr_return_ship_cost - all   | statistics_tab about catalog_returns.cr_refunded_cash - all   | statistics_tab about catalog_returns.cr_reversed_charge - all   | statistics_tab about catalog_returns.cr_store_credit - all   | statistics_tab about catalog_returns.cr_net_loss - all   | statistics_tab about catalog_sales.cs_sold_date_sk - all   | statistics_tab about catalog_sales.cs_sold_time_sk - all   | statistics_tab about catalog_sales.cs_ship_date_sk - all   | statistics_tab about catalog_sales.cs_bill_customer_sk - all   | statistics_tab about catalog_sales.cs_bill_cdemo_sk - all   | statistics_tab about catalog_sales.cs_bill_hdemo_sk - all   | statistics_tab about catalog_sales.cs_bill_addr_sk - all   | statistics_tab about catalog_sales.cs_ship_customer_sk - all   | statistics_tab about catalog_sales.cs_ship_cdemo_sk - all   | statistics_tab about catalog_sales.cs_ship_hdemo_sk - all   | statistics_tab about catalog_sales.cs_ship_addr_sk - all   | statistics_tab about catalog_sales.cs_call_center_sk - all   | statistics_tab about catalog_sales.cs_catalog_page_sk - all   | statistics_tab about catalog_sales.cs_ship_mode_sk - all   | statistics_tab about catalog_sales.cs_warehouse_sk - all   | statistics_tab about catalog_sales.cs_item_sk - all   | statistics_tab about catalog_sales.cs_promo_sk - all   | statistics_tab about catalog_sales.cs_order_number - all   | statistics_tab about catalog_sales.cs_quantity - all   | statistics_tab about catalog_sales.cs_wholesale_cost - all   | statistics_tab about catalog_sales.cs_list_price - all   | statistics_tab about catalog_sales.cs_sales_price - all   | statistics_tab about catalog_sales.cs_ext_discount_amt - all   | statistics_tab about catalog_sales.cs_ext_sales_price - all   | statistics_tab about catalog_sales.cs_ext_wholesale_cost - all   | statistics_tab about catalog_sales.cs_ext_list_price - all   | statistics_tab about catalog_sales.cs_ext_tax - all   | statistics_tab about catalog_sales.cs_coupon_amt - all   | statistics_tab about catalog_sales.cs_ext_ship_cost - all   | statistics_tab about catalog_sales.cs_net_paid - all   | statistics_tab about catalog_sales.cs_net_paid_inc_tax - all   | statistics_tab about catalog_sales.cs_net_paid_inc_ship - all   | statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all   | statistics_tab about catalog_sales.cs_net_profit - all   | statistics_tab about customer.c_customer_sk - all   | statistics_tab about customer.c_customer_id - all   | statistics_tab about customer.c_current_cdemo_sk - all   | statistics_tab about customer.c_current_hdemo_sk - all   | statistics_tab about customer.c_current_addr_sk - all   | statistics_tab about customer.c_first_shipto_date_sk - all   | statistics_tab about customer.c_first_sales_date_sk - all   | statistics_tab about customer.c_salutation - all   | statistics_tab about customer.c_first_name - all   | statistics_tab about customer.c_last_name - all   | statistics_tab about customer.c_preferred_cust_flag - all   | statistics_tab about customer.c_birth_day - all   | statistics_tab about customer.c_birth_month - all   | statistics_tab about customer.c_birth_year - all   | statistics_tab about customer.c_birth_country - all   | statistics_tab about customer.c_login - all   | statistics_tab about customer.c_email_address - all   | statistics_tab about customer.c_last_review_date - all   | statistics_tab about customer_address.ca_address_sk - all   | statistics_tab about customer_address.ca_address_id - all   | statistics_tab about customer_address.ca_street_number - all   | statistics_tab about customer_address.ca_street_name - all   | statistics_tab about customer_address.ca_street_type - all   | statistics_tab about customer_address.ca_suite_number - all   | statistics_tab about customer_address.ca_city - all   | statistics_tab about customer_address.ca_county - all   | statistics_tab about customer_address.ca_state - all   | statistics_tab about customer_address.ca_zip - all   | statistics_tab about customer_address.ca_country - all   | statistics_tab about customer_address.ca_gmt_offset - all   | statistics_tab about customer_address.ca_location_type - all   | statistics_tab about customer_demographics.cd_demo_sk - all   | statistics_tab about customer_demographics.cd_gender - all   | statistics_tab about customer_demographics.cd_marital_status - all   | statistics_tab about customer_demographics.cd_education_status - all   | statistics_tab about customer_demographics.cd_purchase_estimate - all   | statistics_tab about customer_demographics.cd_credit_rating - all   | statistics_tab about customer_demographics.cd_dep_count - all   | statistics_tab about customer_demographics.cd_dep_employed_count - all   | statistics_tab about customer_demographics.cd_dep_college_count - all   | statistics_tab about date_dim.d_date_sk - all   | statistics_tab about date_dim.d_date_id - all   | statistics_tab about date_dim.d_date - all   | statistics_tab about date_dim.d_month_seq - all   | statistics_tab about date_dim.d_week_seq - all   | statistics_tab about date_dim.d_quarter_seq - all   | statistics_tab about date_dim.d_year - all   | statistics_tab about date_dim.d_dow - all   | statistics_tab about date_dim.d_moy - all   | statistics_tab about date_dim.d_dom - all   | statistics_tab about date_dim.d_qoy - all   | statistics_tab about date_dim.d_fy_year - all   | statistics_tab about date_dim.d_fy_quarter_seq - all   | statistics_tab about date_dim.d_fy_week_seq - all   | statistics_tab about date_dim.d_day_name - all   | statistics_tab about date_dim.d_quarter_name - all   | statistics_tab about date_dim.d_holiday - all   | statistics_tab about date_dim.d_weekend - all   | statistics_tab about date_dim.d_following_holiday - all   | statistics_tab about date_dim.d_first_dom - all   | statistics_tab about date_dim.d_last_dom - all   | statistics_tab about date_dim.d_same_day_ly - all   | statistics_tab about date_dim.d_same_day_lq - all   | statistics_tab about date_dim.d_current_day - all   | statistics_tab about date_dim.d_current_week - all   | statistics_tab about date_dim.d_current_month - all   | statistics_tab about date_dim.d_current_quarter - all   | statistics_tab about date_dim.d_current_year - all   | statistics_tab about dbgen_version.dv_version - all   | statistics_tab about dbgen_version.dv_create_date - all   | statistics_tab about dbgen_version.dv_create_time - all   | statistics_tab about dbgen_version.dv_cmdline_args - all   | statistics_tab about household_demographics.hd_demo_sk - all   | statistics_tab about household_demographics.hd_income_band_sk - all   | statistics_tab about household_demographics.hd_buy_potential - all   | statistics_tab about household_demographics.hd_dep_count - all   | statistics_tab about household_demographics.hd_vehicle_count - all   | statistics_tab about income_band.ib_income_band_sk - all   | statistics_tab about income_band.ib_lower_bound - all   | statistics_tab about income_band.ib_upper_bound - all   | statistics_tab about inventory.inv_date_sk - all   | statistics_tab about inventory.inv_item_sk - all   | statistics_tab about inventory.inv_warehouse_sk - all   | statistics_tab about inventory.inv_quantity_on_hand - all   | statistics_tab about item.i_item_sk - all   | statistics_tab about item.i_item_id - all   | statistics_tab about item.i_rec_start_date - all   | statistics_tab about item.i_rec_end_date - all   | statistics_tab about item.i_item_desc - all   | statistics_tab about item.i_current_price - all   | statistics_tab about item.i_wholesale_cost - all   | statistics_tab about item.i_brand_id - all   | statistics_tab about item.i_brand - all   | statistics_tab about item.i_class_id - all   | statistics_tab about item.i_class - all   | statistics_tab about item.i_category_id - all   | statistics_tab about item.i_category - all   | statistics_tab about item.i_manufact_id - all   | statistics_tab about item.i_manufact - all   | statistics_tab about item.i_size - all   | statistics_tab about item.i_formulation - all   | statistics_tab about item.i_color - all   | statistics_tab about item.i_units - all   | statistics_tab about item.i_container - all   | statistics_tab about item.i_manager_id - all   | statistics_tab about item.i_product_name - all   | statistics_tab about promotion.p_promo_sk - all   | statistics_tab about promotion.p_promo_id - all   | statistics_tab about promotion.p_start_date_sk - all   | statistics_tab about promotion.p_end_date_sk - all   | statistics_tab about promotion.p_item_sk - all   | statistics_tab about promotion.p_cost - all   | statistics_tab about promotion.p_response_target - all   | statistics_tab about promotion.p_promo_name - all   | statistics_tab about promotion.p_channel_dmail - all   | statistics_tab about promotion.p_channel_email - all   | statistics_tab about promotion.p_channel_catalog - all   | statistics_tab about promotion.p_channel_tv - all   | statistics_tab about promotion.p_channel_radio - all   | statistics_tab about promotion.p_channel_press - all   | statistics_tab about promotion.p_channel_event - all   | statistics_tab about promotion.p_channel_demo - all   | statistics_tab about promotion.p_channel_details - all   | statistics_tab about promotion.p_purpose - all   | statistics_tab about promotion.p_discount_active - all   | statistics_tab about reason.r_reason_sk - all   | statistics_tab about reason.r_reason_id - all   | statistics_tab about reason.r_reason_desc - all   | statistics_tab about ship_mode.sm_ship_mode_sk - all   | statistics_tab about ship_mode.sm_ship_mode_id - all   | statistics_tab about ship_mode.sm_type - all   | statistics_tab about ship_mode.sm_code - all   | statistics_tab about ship_mode.sm_carrier - all   | statistics_tab about ship_mode.sm_contract - all   | statistics_tab about store.s_store_sk - all   | statistics_tab about store.s_store_id - all   | statistics_tab about store.s_rec_start_date - all   | statistics_tab about store.s_rec_end_date - all   | statistics_tab about store.s_closed_date_sk - all   | statistics_tab about store.s_store_name - all   | statistics_tab about store.s_number_employees - all   | statistics_tab about store.s_floor_space - all   | statistics_tab about store.s_hours - all   | statistics_tab about store.s_manager - all   | statistics_tab about store.s_market_id - all   | statistics_tab about store.s_geography_class - all   | statistics_tab about store.s_market_desc - all   | statistics_tab about store.s_market_manager - all   | statistics_tab about store.s_division_id - all   | statistics_tab about store.s_division_name - all   | statistics_tab about store.s_company_id - all   | statistics_tab about store.s_company_name - all   | statistics_tab about store.s_street_number - all   | statistics_tab about store.s_street_name - all   | statistics_tab about store.s_street_type - all   | statistics_tab about store.s_suite_number - all   | statistics_tab about store.s_city - all   | statistics_tab about store.s_county - all   | statistics_tab about store.s_state - all   | statistics_tab about store.s_zip - all   | statistics_tab about store.s_country - all   | statistics_tab about store.s_gmt_offset - all   | statistics_tab about store.s_tax_precentage - all   | statistics_tab about store_returns.sr_returned_date_sk - all   | statistics_tab about store_returns.sr_return_time_sk - all   | statistics_tab about store_returns.sr_item_sk - all   | statistics_tab about store_returns.sr_customer_sk - all   | statistics_tab about store_returns.sr_cdemo_sk - all   | statistics_tab about store_returns.sr_hdemo_sk - all   | statistics_tab about store_returns.sr_addr_sk - all   | statistics_tab about store_returns.sr_store_sk - all   | statistics_tab about store_returns.sr_reason_sk - all   | statistics_tab about store_returns.sr_ticket_number - all   | statistics_tab about store_returns.sr_return_quantity - all   | statistics_tab about store_returns.sr_return_amt - all   | statistics_tab about store_returns.sr_return_tax - all   | statistics_tab about store_returns.sr_return_amt_inc_tax - all   | statistics_tab about store_returns.sr_fee - all   | statistics_tab about store_returns.sr_return_ship_cost - all   | statistics_tab about store_returns.sr_refunded_cash - all   | statistics_tab about store_returns.sr_reversed_charge - all   | statistics_tab about store_returns.sr_store_credit - all   | statistics_tab about store_returns.sr_net_loss - all   | statistics_tab about store_sales.ss_sold_date_sk - all   | statistics_tab about store_sales.ss_sold_time_sk - all   | statistics_tab about store_sales.ss_item_sk - all   | statistics_tab about store_sales.ss_customer_sk - all   | statistics_tab about store_sales.ss_cdemo_sk - all   | statistics_tab about store_sales.ss_hdemo_sk - all   | statistics_tab about store_sales.ss_addr_sk - all   | statistics_tab about store_sales.ss_store_sk - all   | statistics_tab about store_sales.ss_promo_sk - all   | statistics_tab about store_sales.ss_ticket_number - all   | statistics_tab about store_sales.ss_quantity - all   | statistics_tab about store_sales.ss_wholesale_cost - all   | statistics_tab about store_sales.ss_list_price - all   | statistics_tab about store_sales.ss_sales_price - all   | statistics_tab about store_sales.ss_ext_discount_amt - all   | statistics_tab about store_sales.ss_ext_sales_price - all   | statistics_tab about store_sales.ss_ext_wholesale_cost - all   | statistics_tab about store_sales.ss_ext_list_price - all   | statistics_tab about store_sales.ss_ext_tax - all   | statistics_tab about store_sales.ss_coupon_amt - all   | statistics_tab about store_sales.ss_net_paid - all   | statistics_tab about store_sales.ss_net_paid_inc_tax - all   | statistics_tab about store_sales.ss_net_profit - all   | statistics_tab about time_dim.t_time_sk - all   | statistics_tab about time_dim.t_time_id - all   | statistics_tab about time_dim.t_time - all   | statistics_tab about time_dim.t_hour - all   | statistics_tab about time_dim.t_minute - all   | statistics_tab about time_dim.t_second - all   | statistics_tab about time_dim.t_am_pm - all   | statistics_tab about time_dim.t_shift - all   | statistics_tab about time_dim.t_sub_shift - all   | statistics_tab about time_dim.t_meal_time - all   | statistics_tab about warehouse.w_warehouse_sk - all   | statistics_tab about warehouse.w_warehouse_id - all   | statistics_tab about warehouse.w_warehouse_name - all   | statistics_tab about warehouse.w_warehouse_sq_ft - all   | statistics_tab about warehouse.w_street_number - all   | statistics_tab about warehouse.w_street_name - all   | statistics_tab about warehouse.w_street_type - all   | statistics_tab about warehouse.w_suite_number - all   | statistics_tab about warehouse.w_city - all   | statistics_tab about warehouse.w_county - all   | statistics_tab about warehouse.w_state - all   | statistics_tab about warehouse.w_zip - all   | statistics_tab about warehouse.w_country - all   | statistics_tab about warehouse.w_gmt_offset - all   | statistics_tab about web_page.wp_web_page_sk - all   | statistics_tab about web_page.wp_web_page_id - all   | statistics_tab about web_page.wp_rec_start_date - all   | statistics_tab about web_page.wp_rec_end_date - all   | statistics_tab about web_page.wp_creation_date_sk - all   | statistics_tab about web_page.wp_access_date_sk - all   | statistics_tab about web_page.wp_autogen_flag - all   | statistics_tab about web_page.wp_customer_sk - all   | statistics_tab about web_page.wp_url - all   | statistics_tab about web_page.wp_type - all   | statistics_tab about web_page.wp_char_count - all   | statistics_tab about web_page.wp_link_count - all   | statistics_tab about web_page.wp_image_count - all   | statistics_tab about web_page.wp_max_ad_count - all   | statistics_tab about web_returns.wr_returned_date_sk - all   | statistics_tab about web_returns.wr_returned_time_sk - all   | statistics_tab about web_returns.wr_item_sk - all   | statistics_tab about web_returns.wr_refunded_customer_sk - all   | statistics_tab about web_returns.wr_refunded_cdemo_sk - all   | statistics_tab about web_returns.wr_refunded_hdemo_sk - all   | statistics_tab about web_returns.wr_refunded_addr_sk - all   | statistics_tab about web_returns.wr_returning_customer_sk - all   | statistics_tab about web_returns.wr_returning_cdemo_sk - all   | statistics_tab about web_returns.wr_returning_hdemo_sk - all   | statistics_tab about web_returns.wr_returning_addr_sk - all   | statistics_tab about web_returns.wr_web_page_sk - all   | statistics_tab about web_returns.wr_reason_sk - all   | statistics_tab about web_returns.wr_order_number - all   | statistics_tab about web_returns.wr_return_quantity - all   | statistics_tab about web_returns.wr_return_amt - all   | statistics_tab about web_returns.wr_return_tax - all   | statistics_tab about web_returns.wr_return_amt_inc_tax - all   | statistics_tab about web_returns.wr_fee - all   | statistics_tab about web_returns.wr_return_ship_cost - all   | statistics_tab about web_returns.wr_refunded_cash - all   | statistics_tab about web_returns.wr_reversed_charge - all   | statistics_tab about web_returns.wr_account_credit - all   | statistics_tab about web_returns.wr_net_loss - all   | statistics_tab about web_sales.ws_sold_date_sk - all   | statistics_tab about web_sales.ws_sold_time_sk - all   | statistics_tab about web_sales.ws_ship_date_sk - all   | statistics_tab about web_sales.ws_item_sk - all   | statistics_tab about web_sales.ws_bill_customer_sk - all   | statistics_tab about web_sales.ws_bill_cdemo_sk - all   | statistics_tab about web_sales.ws_bill_hdemo_sk - all   | statistics_tab about web_sales.ws_bill_addr_sk - all   | statistics_tab about web_sales.ws_ship_customer_sk - all   | statistics_tab about web_sales.ws_ship_cdemo_sk - all   | statistics_tab about web_sales.ws_ship_hdemo_sk - all   | statistics_tab about web_sales.ws_ship_addr_sk - all   | statistics_tab about web_sales.ws_web_page_sk - all   | statistics_tab about web_sales.ws_web_site_sk - all   | statistics_tab about web_sales.ws_ship_mode_sk - all   | statistics_tab about web_sales.ws_warehouse_sk - all   | statistics_tab about web_sales.ws_promo_sk - all   | statistics_tab about web_sales.ws_order_number - all   | statistics_tab about web_sales.ws_quantity - all   | statistics_tab about web_sales.ws_wholesale_cost - all   | statistics_tab about web_sales.ws_list_price - all   | statistics_tab about web_sales.ws_sales_price - all   | statistics_tab about web_sales.ws_ext_discount_amt - all   | statistics_tab about web_sales.ws_ext_sales_price - all   | statistics_tab about web_sales.ws_ext_wholesale_cost - all   | statistics_tab about web_sales.ws_ext_list_price - all   | statistics_tab about web_sales.ws_ext_tax - all   | statistics_tab about web_sales.ws_coupon_amt - all   | statistics_tab about web_sales.ws_ext_ship_cost - all   | statistics_tab about web_sales.ws_net_paid - all   | statistics_tab about web_sales.ws_net_paid_inc_tax - all   | statistics_tab about web_sales.ws_net_paid_inc_ship - all   | statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all   | statistics_tab about web_sales.ws_net_profit - all   | statistics_tab about web_site.web_site_sk - all   | statistics_tab about web_site.web_site_id - all   | statistics_tab about web_site.web_rec_start_date - all   | statistics_tab about web_site.web_rec_end_date - all   | statistics_tab about web_site.web_name - all   | statistics_tab about web_site.web_open_date_sk - all   | statistics_tab about web_site.web_close_date_sk - all   | statistics_tab about web_site.web_class - all   | statistics_tab about web_site.web_manager - all   | statistics_tab about web_site.web_mkt_id - all   | statistics_tab about web_site.web_mkt_class - all   | statistics_tab about web_site.web_mkt_desc - all   | statistics_tab about web_site.web_market_manager - all   | statistics_tab about web_site.web_company_id - all   | statistics_tab about web_site.web_company_name - all   | statistics_tab about web_site.web_street_number - all   | statistics_tab about web_site.web_street_name - all   | statistics_tab about web_site.web_street_type - all   | statistics_tab about web_site.web_suite_number - all   | statistics_tab about web_site.web_city - all   | statistics_tab about web_site.web_county - all   | statistics_tab about web_site.web_state - all   | statistics_tab about web_site.web_zip - all   | statistics_tab about web_site.web_country - all   | statistics_tab about web_site.web_gmt_offset - all   | statistics_tab about web_site.web_tax_percentage - all   | complete   |
+|:-----------------|-------:|:-----------------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------|:-------------------------------------------------|:--------------------------------------------------|:------------------------------------------------------|:--------------------------------------------------|:--------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------|:------------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------|:----------------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------|:---------------------------------------------------------|:-------------------------------------------------|:---------------------------------------------------|:--------------------------------------------------|:------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------------|:-------------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------------|:-----------------------------------------------------------------|:---------------------------------------------------------|:--------------------------------------------------|:-----------------------------------------------------------------|:-----------------------------------------------------------------|:--------------------------------------------------------|:---------------------------------------------------------------------|:------------------------------------------------------------------|:------------------------------------------------------------------|:-----------------------------------------------------------------|:----------------------------------------------------------------------|:-------------------------------------------------------------------|:-------------------------------------------------------------------|:------------------------------------------------------------------|:---------------------------------------------------------------|:----------------------------------------------------------------|:-------------------------------------------------------------|:-------------------------------------------------------------|:----------------------------------------------------------|:-------------------------------------------------------------|:----------------------------------------------------------------|:--------------------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------------------|:--------------------------------------------------------------|:----------------------------------------------------------------|:-------------------------------------------------------------|:---------------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------------|:------------------------------------------------------------|:------------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------------|:------------------------------------------------------------|:------------------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------------|:--------------------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------------|:---------------------------------------------------------------|:--------------------------------------------------------------|:-----------------------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------|:---------------------------------------------------------|:------------------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------------------|:----------------------------------------------------------------|:--------------------------------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------------|:---------------------------------------------------------|:--------------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------------|:---------------------------------------------------|:---------------------------------------------------|:--------------------------------------------------|:------------------------------------------------------------|:--------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------|:------------------------------------------------------|:----------------------------------------------|:------------------------------------------------------|:---------------------------------------------------------|:------------------------------------------------------------|:------------------------------------------------------------|:---------------------------------------------------------------|:-------------------------------------------------------------|:-------------------------------------------------------------|:--------------------------------------------------------------|:------------------------------------------------------|:--------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------|:---------------------------------------------------------|:------------------------------------------------------------|:---------------------------------------------------------------|:--------------------------------------------------------------|:-------------------------------------------------------------|:---------------------------------------------------------------------|:-----------------------------------------------------------------------|:------------------------------------------------------------------------|:--------------------------------------------------------------------|:----------------------------------------------------------------|:-------------------------------------------------------------------------|:------------------------------------------------------------------------|:------------------------------------------------|:------------------------------------------------|:---------------------------------------------|:--------------------------------------------------|:-------------------------------------------------|:----------------------------------------------------|:---------------------------------------------|:--------------------------------------------|:--------------------------------------------|:--------------------------------------------|:--------------------------------------------|:------------------------------------------------|:-------------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------|:------------------------------------------------|:----------------------------------------------------------|:--------------------------------------------------|:-------------------------------------------------|:----------------------------------------------------|:----------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------------|:--------------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------------|:----------------------------------------------------------|:----------------------------------------------------------|:-----------------------------------------------------------|:---------------------------------------------------------------|:----------------------------------------------------------------------|:---------------------------------------------------------------------|:-----------------------------------------------------------------|:---------------------------------------------------------------------|:-----------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------|:---------------------------------------------------|:---------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------------|:--------------------------------------------|:--------------------------------------------|:---------------------------------------------------|:-------------------------------------------------|:----------------------------------------------|:--------------------------------------------------|:---------------------------------------------------|:---------------------------------------------|:------------------------------------------|:---------------------------------------------|:------------------------------------------|:------------------------------------------------|:---------------------------------------------|:------------------------------------------------|:---------------------------------------------|:-----------------------------------------|:------------------------------------------------|:------------------------------------------|:------------------------------------------|:----------------------------------------------|:-----------------------------------------------|:-------------------------------------------------|:--------------------------------------------------|:--------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------|:-------------------------------------------------|:----------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:------------------------------------------------------|:---------------------------------------------------------|:-------------------------------------------------|:---------------------------------------------------------|:------------------------------------------------|:------------------------------------------------|:--------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------|:-----------------------------------------------|:--------------------------------------------------|:---------------------------------------------------|:----------------------------------------------|:----------------------------------------------|:----------------------------------------------------|:--------------------------------------------------|:----------------------------------------------------|:------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------|:-------------------------------------------|:---------------------------------------------|:-----------------------------------------------|:-----------------------------------------------------|:-------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------|:---------------------------------------------------|:------------------------------------------------|:--------------------------------------------------|:---------------------------------------------------|:-------------------------------------------------|:-------------------------------------------------|:--------------------------------------------------|:------------------------------------------|:--------------------------------------------|:-------------------------------------------|:-----------------------------------------|:---------------------------------------------|:------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------|:----------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------------|:--------------------------------------------------------------|:---------------------------------------------------------|:---------------------------------------------------------|:-----------------------------------------------------------------|:--------------------------------------------------|:---------------------------------------------------------------|:------------------------------------------------------------|:--------------------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------------|:---------------------------------------------------------|:----------------------------------------------------|:--------------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------|:----------------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------------|:---------------------------------------------------------------|:-----------------------------------------------------------|:----------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------|:-------------------------------------------------------------|:-------------------------------------------------------|:------------------------------------------------|:------------------------------------------------|:---------------------------------------------|:---------------------------------------------|:-----------------------------------------------|:-----------------------------------------------|:----------------------------------------------|:----------------------------------------------|:--------------------------------------------------|:--------------------------------------------------|:------------------------------------------------------|:------------------------------------------------------|:--------------------------------------------------------|:---------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------------|:----------------------------------------------|:------------------------------------------------|:-----------------------------------------------|:---------------------------------------------|:-------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------|:-----------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------|:----------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------|:-----------------------------------------------------|:---------------------------------------------|:----------------------------------------------|:----------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------------------|:-------------------------------------------------------------|:----------------------------------------------------|:-----------------------------------------------------------------|:--------------------------------------------------------------|:--------------------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------------------|:---------------------------------------------------------------|:---------------------------------------------------------------|:--------------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------|:---------------------------------------------------------|:------------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------------------|:------------------------------------------------|:-------------------------------------------------------------|:----------------------------------------------------------|:------------------------------------------------------------|:-----------------------------------------------------------|:-----------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------|:-----------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------|:-------------------------------------------------------|:------------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------|:-------------------------------------------------------|:---------------------------------------------------|:---------------------------------------------------------|:-----------------------------------------------------|:------------------------------------------------------|:-----------------------------------------------------------|:----------------------------------------------------------|:-------------------------------------------------------------|:---------------------------------------------------------|:--------------------------------------------------|:-----------------------------------------------------|:--------------------------------------------------------|:---------------------------------------------------|:-----------------------------------------------------------|:------------------------------------------------------------|:----------------------------------------------------------------|:-----------------------------------------------------|:--------------------------------------------------|:--------------------------------------------------|:---------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------|:--------------------------------------------------|:-------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------|:---------------------------------------------------------|:-----------------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------|:------------------------------------------------------|:------------------------------------------------------|:-------------------------------------------------------|:-----------------------------------------------|:-------------------------------------------------|:------------------------------------------------|:----------------------------------------------|:--------------------------------------------------|:-----------------------------------------------------|:---------------------------------------------------------|:-----------|
+| postgresql-1-1-1 |      1 | 1/1                                                        | 1/1                                                        | 1/1                                                        | 1/1                                                      | 1/1                                                        | 1/1                                                      | 1/1                                              | 1/1                                               | 1/1                                                   | 1/1                                               | 1/1                                               | 1/1                                                 | 1/1                                                | 1/1                                                   | 1/1                                                  | 1/1                                                        | 1/1                                                  | 1/1                                                       | 1/1                                                 | 1/1                                                      | 1/1                                                       | 1/1                                                     | 1/1                                                     | 1/1                                                      | 1/1                                              | 1/1                                                | 1/1                                               | 1/1                                             | 1/1                                                 | 1/1                                                    | 1/1                                                        | 1/1                                                          | 1/1                                                          | 1/1                                                        | 1/1                                                      | 1/1                                                     | 1/1                                                         | 1/1                                                              | 1/1                                                      | 1/1                                               | 1/1                                                              | 1/1                                                              | 1/1                                                     | 1/1                                                                  | 1/1                                                               | 1/1                                                               | 1/1                                                              | 1/1                                                                   | 1/1                                                                | 1/1                                                                | 1/1                                                               | 1/1                                                            | 1/1                                                             | 1/1                                                          | 1/1                                                          | 1/1                                                       | 1/1                                                          | 1/1                                                             | 1/1                                                           | 1/1                                                        | 1/1                                                                | 1/1                                                 | 1/1                                                              | 1/1                                                           | 1/1                                                             | 1/1                                                          | 1/1                                                      | 1/1                                                        | 1/1                                                        | 1/1                                                        | 1/1                                                            | 1/1                                                         | 1/1                                                         | 1/1                                                        | 1/1                                                            | 1/1                                                         | 1/1                                                         | 1/1                                                        | 1/1                                                          | 1/1                                                           | 1/1                                                        | 1/1                                                        | 1/1                                                   | 1/1                                                    | 1/1                                                        | 1/1                                                    | 1/1                                                          | 1/1                                                      | 1/1                                                       | 1/1                                                            | 1/1                                                           | 1/1                                                              | 1/1                                                          | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                    | 1/1                                                            | 1/1                                                             | 1/1                                                                 | 1/1                                                      | 1/1                                                 | 1/1                                                 | 1/1                                                      | 1/1                                                      | 1/1                                                     | 1/1                                                          | 1/1                                                         | 1/1                                                | 1/1                                                | 1/1                                               | 1/1                                                         | 1/1                                               | 1/1                                                 | 1/1                                                | 1/1                                                   | 1/1                                           | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                         | 1/1                                                            | 1/1                                                          | 1/1                                                          | 1/1                                                           | 1/1                                                   | 1/1                                                     | 1/1                                                    | 1/1                                                  | 1/1                                                      | 1/1                                                         | 1/1                                                            | 1/1                                                           | 1/1                                                          | 1/1                                                                  | 1/1                                                                    | 1/1                                                                     | 1/1                                                                 | 1/1                                                             | 1/1                                                                      | 1/1                                                                     | 1/1                                             | 1/1                                             | 1/1                                          | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                          | 1/1                                         | 1/1                                         | 1/1                                         | 1/1                                         | 1/1                                             | 1/1                                                    | 1/1                                                 | 1/1                                              | 1/1                                                  | 1/1                                             | 1/1                                             | 1/1                                                       | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                                 | 1/1                                                 | 1/1                                                  | 1/1                                                   | 1/1                                                     | 1/1                                                  | 1/1                                                   | 1/1                                                       | 1/1                                                       | 1/1                                                        | 1/1                                                            | 1/1                                                                   | 1/1                                                                  | 1/1                                                              | 1/1                                                                  | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                | 1/1                                                | 1/1                                                     | 1/1                                                         | 1/1                                         | 1/1                                         | 1/1                                                | 1/1                                              | 1/1                                           | 1/1                                               | 1/1                                                | 1/1                                          | 1/1                                       | 1/1                                          | 1/1                                       | 1/1                                             | 1/1                                          | 1/1                                             | 1/1                                          | 1/1                                      | 1/1                                             | 1/1                                       | 1/1                                       | 1/1                                           | 1/1                                            | 1/1                                              | 1/1                                               | 1/1                                               | 1/1                                                    | 1/1                                                  | 1/1                                              | 1/1                                           | 1/1                                                      | 1/1                                                 | 1/1                                                    | 1/1                                                    | 1/1                                                      | 1/1                                                 | 1/1                                                    | 1/1                                                    | 1/1                                                    | 1/1                                                   | 1/1                                                      | 1/1                                              | 1/1                                                      | 1/1                                             | 1/1                                             | 1/1                                               | 1/1                                                    | 1/1                                                    | 1/1                                            | 1/1                                            | 1/1                                               | 1/1                                                | 1/1                                           | 1/1                                           | 1/1                                                 | 1/1                                               | 1/1                                                 | 1/1                                             | 1/1                                                   | 1/1                                              | 1/1                                        | 1/1                                          | 1/1                                            | 1/1                                                  | 1/1                                              | 1/1                                                 | 1/1                                              | 1/1                                                | 1/1                                             | 1/1                                               | 1/1                                                | 1/1                                              | 1/1                                              | 1/1                                               | 1/1                                       | 1/1                                         | 1/1                                        | 1/1                                      | 1/1                                          | 1/1                                             | 1/1                                                 | 1/1                                                            | 1/1                                                          | 1/1                                                   | 1/1                                                       | 1/1                                                    | 1/1                                                    | 1/1                                                   | 1/1                                                    | 1/1                                                     | 1/1                                                         | 1/1                                                           | 1/1                                                      | 1/1                                                      | 1/1                                                              | 1/1                                               | 1/1                                                            | 1/1                                                         | 1/1                                                           | 1/1                                                        | 1/1                                                    | 1/1                                                      | 1/1                                                      | 1/1                                                 | 1/1                                                     | 1/1                                                  | 1/1                                                  | 1/1                                                 | 1/1                                                  | 1/1                                                  | 1/1                                                       | 1/1                                                  | 1/1                                                        | 1/1                                                    | 1/1                                                     | 1/1                                                          | 1/1                                                         | 1/1                                                            | 1/1                                                        | 1/1                                                 | 1/1                                                    | 1/1                                                  | 1/1                                                          | 1/1                                                    | 1/1                                             | 1/1                                             | 1/1                                          | 1/1                                          | 1/1                                            | 1/1                                            | 1/1                                           | 1/1                                           | 1/1                                               | 1/1                                               | 1/1                                                   | 1/1                                                   | 1/1                                                     | 1/1                                                      | 1/1                                                    | 1/1                                                  | 1/1                                                  | 1/1                                                   | 1/1                                           | 1/1                                             | 1/1                                            | 1/1                                          | 1/1                                              | 1/1                                                 | 1/1                                                  | 1/1                                                  | 1/1                                                     | 1/1                                                   | 1/1                                                       | 1/1                                                     | 1/1                                                   | 1/1                                                  | 1/1                                          | 1/1                                           | 1/1                                                 | 1/1                                                 | 1/1                                                  | 1/1                                                   | 1/1                                                          | 1/1                                                          | 1/1                                                 | 1/1                                                              | 1/1                                                           | 1/1                                                           | 1/1                                                          | 1/1                                                               | 1/1                                                            | 1/1                                                            | 1/1                                                           | 1/1                                                     | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                    | 1/1                                                    | 1/1                                                            | 1/1                                             | 1/1                                                          | 1/1                                                       | 1/1                                                         | 1/1                                                        | 1/1                                                  | 1/1                                                    | 1/1                                                    | 1/1                                                    | 1/1                                               | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                    | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                    | 1/1                                                   | 1/1                                                   | 1/1                                                    | 1/1                                                    | 1/1                                                | 1/1                                                    | 1/1                                                | 1/1                                                      | 1/1                                                  | 1/1                                                   | 1/1                                                        | 1/1                                                       | 1/1                                                          | 1/1                                                      | 1/1                                               | 1/1                                                  | 1/1                                                     | 1/1                                                | 1/1                                                        | 1/1                                                         | 1/1                                                             | 1/1                                                  | 1/1                                               | 1/1                                               | 1/1                                                      | 1/1                                                    | 1/1                                            | 1/1                                                    | 1/1                                                     | 1/1                                             | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                                | 1/1                                                      | 1/1                                                  | 1/1                                                    | 1/1                                                     | 1/1                                                   | 1/1                                                   | 1/1                                                    | 1/1                                            | 1/1                                              | 1/1                                             | 1/1                                           | 1/1                                               | 1/1                                                  | 1/1                                                      | yes        |
+| postgresql-1-1-2 |      1 | 1/1                                                        | 1/1                                                        | 1/1                                                        | 1/1                                                      | 1/1                                                        | 1/1                                                      | 1/1                                              | 1/1                                               | 1/1                                                   | 1/1                                               | 1/1                                               | 1/1                                                 | 1/1                                                | 1/1                                                   | 1/1                                                  | 1/1                                                        | 1/1                                                  | 1/1                                                       | 1/1                                                 | 1/1                                                      | 1/1                                                       | 1/1                                                     | 1/1                                                     | 1/1                                                      | 1/1                                              | 1/1                                                | 1/1                                               | 1/1                                             | 1/1                                                 | 1/1                                                    | 1/1                                                        | 1/1                                                          | 1/1                                                          | 1/1                                                        | 1/1                                                      | 1/1                                                     | 1/1                                                         | 1/1                                                              | 1/1                                                      | 1/1                                               | 1/1                                                              | 1/1                                                              | 1/1                                                     | 1/1                                                                  | 1/1                                                               | 1/1                                                               | 1/1                                                              | 1/1                                                                   | 1/1                                                                | 1/1                                                                | 1/1                                                               | 1/1                                                            | 1/1                                                             | 1/1                                                          | 1/1                                                          | 1/1                                                       | 1/1                                                          | 1/1                                                             | 1/1                                                           | 1/1                                                        | 1/1                                                                | 1/1                                                 | 1/1                                                              | 1/1                                                           | 1/1                                                             | 1/1                                                          | 1/1                                                      | 1/1                                                        | 1/1                                                        | 1/1                                                        | 1/1                                                            | 1/1                                                         | 1/1                                                         | 1/1                                                        | 1/1                                                            | 1/1                                                         | 1/1                                                         | 1/1                                                        | 1/1                                                          | 1/1                                                           | 1/1                                                        | 1/1                                                        | 1/1                                                   | 1/1                                                    | 1/1                                                        | 1/1                                                    | 1/1                                                          | 1/1                                                      | 1/1                                                       | 1/1                                                            | 1/1                                                           | 1/1                                                              | 1/1                                                          | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                    | 1/1                                                            | 1/1                                                             | 1/1                                                                 | 1/1                                                      | 1/1                                                 | 1/1                                                 | 1/1                                                      | 1/1                                                      | 1/1                                                     | 1/1                                                          | 1/1                                                         | 1/1                                                | 1/1                                                | 1/1                                               | 1/1                                                         | 1/1                                               | 1/1                                                 | 1/1                                                | 1/1                                                   | 1/1                                           | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                         | 1/1                                                            | 1/1                                                          | 1/1                                                          | 1/1                                                           | 1/1                                                   | 1/1                                                     | 1/1                                                    | 1/1                                                  | 1/1                                                      | 1/1                                                         | 1/1                                                            | 1/1                                                           | 1/1                                                          | 1/1                                                                  | 1/1                                                                    | 1/1                                                                     | 1/1                                                                 | 1/1                                                             | 1/1                                                                      | 1/1                                                                     | 1/1                                             | 1/1                                             | 1/1                                          | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                          | 1/1                                         | 1/1                                         | 1/1                                         | 1/1                                         | 1/1                                             | 1/1                                                    | 1/1                                                 | 1/1                                              | 1/1                                                  | 1/1                                             | 1/1                                             | 1/1                                                       | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                                 | 1/1                                                 | 1/1                                                  | 1/1                                                   | 1/1                                                     | 1/1                                                  | 1/1                                                   | 1/1                                                       | 1/1                                                       | 1/1                                                        | 1/1                                                            | 1/1                                                                   | 1/1                                                                  | 1/1                                                              | 1/1                                                                  | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                | 1/1                                                | 1/1                                                     | 1/1                                                         | 1/1                                         | 1/1                                         | 1/1                                                | 1/1                                              | 1/1                                           | 1/1                                               | 1/1                                                | 1/1                                          | 1/1                                       | 1/1                                          | 1/1                                       | 1/1                                             | 1/1                                          | 1/1                                             | 1/1                                          | 1/1                                      | 1/1                                             | 1/1                                       | 1/1                                       | 1/1                                           | 1/1                                            | 1/1                                              | 1/1                                               | 1/1                                               | 1/1                                                    | 1/1                                                  | 1/1                                              | 1/1                                           | 1/1                                                      | 1/1                                                 | 1/1                                                    | 1/1                                                    | 1/1                                                      | 1/1                                                 | 1/1                                                    | 1/1                                                    | 1/1                                                    | 1/1                                                   | 1/1                                                      | 1/1                                              | 1/1                                                      | 1/1                                             | 1/1                                             | 1/1                                               | 1/1                                                    | 1/1                                                    | 1/1                                            | 1/1                                            | 1/1                                               | 1/1                                                | 1/1                                           | 1/1                                           | 1/1                                                 | 1/1                                               | 1/1                                                 | 1/1                                             | 1/1                                                   | 1/1                                              | 1/1                                        | 1/1                                          | 1/1                                            | 1/1                                                  | 1/1                                              | 1/1                                                 | 1/1                                              | 1/1                                                | 1/1                                             | 1/1                                               | 1/1                                                | 1/1                                              | 1/1                                              | 1/1                                               | 1/1                                       | 1/1                                         | 1/1                                        | 1/1                                      | 1/1                                          | 1/1                                             | 1/1                                                 | 1/1                                                            | 1/1                                                          | 1/1                                                   | 1/1                                                       | 1/1                                                    | 1/1                                                    | 1/1                                                   | 1/1                                                    | 1/1                                                     | 1/1                                                         | 1/1                                                           | 1/1                                                      | 1/1                                                      | 1/1                                                              | 1/1                                               | 1/1                                                            | 1/1                                                         | 1/1                                                           | 1/1                                                        | 1/1                                                    | 1/1                                                      | 1/1                                                      | 1/1                                                 | 1/1                                                     | 1/1                                                  | 1/1                                                  | 1/1                                                 | 1/1                                                  | 1/1                                                  | 1/1                                                       | 1/1                                                  | 1/1                                                        | 1/1                                                    | 1/1                                                     | 1/1                                                          | 1/1                                                         | 1/1                                                            | 1/1                                                        | 1/1                                                 | 1/1                                                    | 1/1                                                  | 1/1                                                          | 1/1                                                    | 1/1                                             | 1/1                                             | 1/1                                          | 1/1                                          | 1/1                                            | 1/1                                            | 1/1                                           | 1/1                                           | 1/1                                               | 1/1                                               | 1/1                                                   | 1/1                                                   | 1/1                                                     | 1/1                                                      | 1/1                                                    | 1/1                                                  | 1/1                                                  | 1/1                                                   | 1/1                                           | 1/1                                             | 1/1                                            | 1/1                                          | 1/1                                              | 1/1                                                 | 1/1                                                  | 1/1                                                  | 1/1                                                     | 1/1                                                   | 1/1                                                       | 1/1                                                     | 1/1                                                   | 1/1                                                  | 1/1                                          | 1/1                                           | 1/1                                                 | 1/1                                                 | 1/1                                                  | 1/1                                                   | 1/1                                                          | 1/1                                                          | 1/1                                                 | 1/1                                                              | 1/1                                                           | 1/1                                                           | 1/1                                                          | 1/1                                                               | 1/1                                                            | 1/1                                                            | 1/1                                                           | 1/1                                                     | 1/1                                                   | 1/1                                                      | 1/1                                                         | 1/1                                                    | 1/1                                                    | 1/1                                                            | 1/1                                             | 1/1                                                          | 1/1                                                       | 1/1                                                         | 1/1                                                        | 1/1                                                  | 1/1                                                    | 1/1                                                    | 1/1                                                    | 1/1                                               | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                    | 1/1                                                        | 1/1                                                     | 1/1                                                     | 1/1                                                    | 1/1                                                   | 1/1                                                   | 1/1                                                    | 1/1                                                    | 1/1                                                | 1/1                                                    | 1/1                                                | 1/1                                                      | 1/1                                                  | 1/1                                                   | 1/1                                                        | 1/1                                                       | 1/1                                                          | 1/1                                                      | 1/1                                               | 1/1                                                  | 1/1                                                     | 1/1                                                | 1/1                                                        | 1/1                                                         | 1/1                                                             | 1/1                                                  | 1/1                                               | 1/1                                               | 1/1                                                      | 1/1                                                    | 1/1                                            | 1/1                                                    | 1/1                                                     | 1/1                                             | 1/1                                               | 1/1                                              | 1/1                                                 | 1/1                                                | 1/1                                                      | 1/1                                                  | 1/1                                                    | 1/1                                                     | 1/1                                                   | 1/1                                                   | 1/1                                                    | 1/1                                            | 1/1                                              | 1/1                                             | 1/1                                           | 1/1                                               | 1/1                                                  | 1/1                                                      | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                                                |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |
+|:-----------------------------------------------------------------------|-----------------------:|-----------------------:|
+| statistics_tab about call_center.cc_call_center_sk - all               |                 153.05 |                 121.05 |
+| statistics_tab about call_center.cc_call_center_id - all               |                   4.32 |                   2.55 |
+| statistics_tab about call_center.cc_rec_start_date - all               |                   1.83 |                   2.28 |
+| statistics_tab about call_center.cc_rec_end_date - all                 |                   1.77 |                   1.83 |
+| statistics_tab about call_center.cc_closed_date_sk - all               |                   1.55 |                   1.36 |
+| statistics_tab about call_center.cc_open_date_sk - all                 |                   1.55 |                   1.44 |
+| statistics_tab about call_center.cc_name - all                         |                   1.83 |                   1.93 |
+| statistics_tab about call_center.cc_class - all                        |                   1.85 |                   1.79 |
+| statistics_tab about call_center.cc_employees - all                    |                   1.87 |                   1.70 |
+| statistics_tab about call_center.cc_sq_ft - all                        |                   1.75 |                   1.54 |
+| statistics_tab about call_center.cc_hours - all                        |                   1.66 |                   1.66 |
+| statistics_tab about call_center.cc_manager - all                      |                   1.78 |                   1.86 |
+| statistics_tab about call_center.cc_mkt_id - all                       |                   1.65 |                   1.76 |
+| statistics_tab about call_center.cc_mkt_class - all                    |                   1.76 |                   2.01 |
+| statistics_tab about call_center.cc_mkt_desc - all                     |                   3.79 |                   1.90 |
+| statistics_tab about call_center.cc_market_manager - all               |                   2.15 |                   1.70 |
+| statistics_tab about call_center.cc_division - all                     |                   1.73 |                   1.62 |
+| statistics_tab about call_center.cc_division_name - all                |                   2.00 |                   1.77 |
+| statistics_tab about call_center.cc_company - all                      |                   1.63 |                   1.83 |
+| statistics_tab about call_center.cc_company_name - all                 |                   1.96 |                   2.24 |
+| statistics_tab about call_center.cc_street_number - all                |                   1.87 |                   1.96 |
+| statistics_tab about call_center.cc_street_name - all                  |                   1.62 |                   1.62 |
+| statistics_tab about call_center.cc_street_type - all                  |                   2.12 |                   1.66 |
+| statistics_tab about call_center.cc_suite_number - all                 |                   1.48 |                   1.66 |
+| statistics_tab about call_center.cc_city - all                         |                   1.65 |                   1.56 |
+| statistics_tab about call_center.cc_county - all                       |                   1.78 |                   1.74 |
+| statistics_tab about call_center.cc_state - all                        |                   1.35 |                   1.41 |
+| statistics_tab about call_center.cc_zip - all                          |                   2.22 |                   1.52 |
+| statistics_tab about call_center.cc_country - all                      |                   1.66 |                   1.25 |
+| statistics_tab about call_center.cc_gmt_offset - all                   |                   2.77 |                   1.58 |
+| statistics_tab about call_center.cc_tax_percentage - all               |                   1.50 |                   1.26 |
+| statistics_tab about catalog_page.cp_catalog_page_sk - all             |                  17.39 |                   5.37 |
+| statistics_tab about catalog_page.cp_catalog_page_id - all             |                  15.63 |                  13.10 |
+| statistics_tab about catalog_page.cp_start_date_sk - all               |                   3.17 |                   3.16 |
+| statistics_tab about catalog_page.cp_end_date_sk - all                 |                   3.14 |                   3.06 |
+| statistics_tab about catalog_page.cp_department - all                  |                   4.84 |                   4.17 |
+| statistics_tab about catalog_page.cp_catalog_number - all              |                   3.23 |                   3.15 |
+| statistics_tab about catalog_page.cp_catalog_page_number - all         |                  55.21 |                   3.39 |
+| statistics_tab about catalog_page.cp_description - all                 |                 310.25 |                  13.61 |
+| statistics_tab about catalog_page.cp_type - all                        |                   4.51 |                   4.37 |
+| statistics_tab about catalog_returns.cr_returned_date_sk - all         |               10056.46 |                 686.98 |
+| statistics_tab about catalog_returns.cr_returned_time_sk - all         |                 323.94 |                 308.62 |
+| statistics_tab about catalog_returns.cr_item_sk - all                  |                 700.35 |                 792.81 |
+| statistics_tab about catalog_returns.cr_refunded_customer_sk - all     |                 329.27 |                 324.35 |
+| statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all        |                 319.55 |                 376.92 |
+| statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all        |                 266.95 |                 394.30 |
+| statistics_tab about catalog_returns.cr_refunded_addr_sk - all         |                 301.41 |                 455.06 |
+| statistics_tab about catalog_returns.cr_returning_customer_sk - all    |                 755.52 |                 826.53 |
+| statistics_tab about catalog_returns.cr_returning_cdemo_sk - all       |                 338.90 |                 329.43 |
+| statistics_tab about catalog_returns.cr_returning_hdemo_sk - all       |                 289.82 |                 307.28 |
+| statistics_tab about catalog_returns.cr_returning_addr_sk - all        |                 334.65 |                 307.74 |
+| statistics_tab about catalog_returns.cr_call_center_sk - all           |                 275.15 |                 264.77 |
+| statistics_tab about catalog_returns.cr_catalog_page_sk - all          |                 264.14 |                 272.54 |
+| statistics_tab about catalog_returns.cr_ship_mode_sk - all             |                 268.19 |                 266.92 |
+| statistics_tab about catalog_returns.cr_warehouse_sk - all             |                 543.18 |                 642.60 |
+| statistics_tab about catalog_returns.cr_reason_sk - all                |                 268.01 |                 411.18 |
+| statistics_tab about catalog_returns.cr_order_number - all             |                 418.97 |                 469.18 |
+| statistics_tab about catalog_returns.cr_return_quantity - all          |                 277.74 |                 280.80 |
+| statistics_tab about catalog_returns.cr_return_amount - all            |                 485.63 |                 502.16 |
+| statistics_tab about catalog_returns.cr_return_tax - all               |                 440.30 |                 451.30 |
+| statistics_tab about catalog_returns.cr_return_amt_inc_tax - all       |                 500.35 |                 513.04 |
+| statistics_tab about catalog_returns.cr_fee - all                      |                 455.86 |                 466.01 |
+| statistics_tab about catalog_returns.cr_return_ship_cost - all         |                 474.32 |                 486.98 |
+| statistics_tab about catalog_returns.cr_refunded_cash - all            |                 494.82 |                 498.88 |
+| statistics_tab about catalog_returns.cr_reversed_charge - all          |                 467.70 |                 475.47 |
+| statistics_tab about catalog_returns.cr_store_credit - all             |                 475.03 |                 478.35 |
+| statistics_tab about catalog_returns.cr_net_loss - all                 |                 500.59 |                 495.93 |
+| statistics_tab about catalog_sales.cs_sold_date_sk - all               |               40815.72 |                3726.19 |
+| statistics_tab about catalog_sales.cs_sold_time_sk - all               |                2502.68 |                2909.46 |
+| statistics_tab about catalog_sales.cs_ship_date_sk - all               |                2843.92 |                2455.81 |
+| statistics_tab about catalog_sales.cs_bill_customer_sk - all           |                4243.56 |                4859.96 |
+| statistics_tab about catalog_sales.cs_bill_cdemo_sk - all              |                2364.25 |                2873.71 |
+| statistics_tab about catalog_sales.cs_bill_hdemo_sk - all              |                2136.36 |                2164.94 |
+| statistics_tab about catalog_sales.cs_bill_addr_sk - all               |                2628.70 |                2358.85 |
+| statistics_tab about catalog_sales.cs_ship_customer_sk - all           |                4391.25 |                4772.25 |
+| statistics_tab about catalog_sales.cs_ship_cdemo_sk - all              |                2484.79 |                2603.47 |
+| statistics_tab about catalog_sales.cs_ship_hdemo_sk - all              |                2311.30 |                2591.56 |
+| statistics_tab about catalog_sales.cs_ship_addr_sk - all               |                4278.74 |                3974.52 |
+| statistics_tab about catalog_sales.cs_call_center_sk - all             |                3798.68 |                3560.81 |
+| statistics_tab about catalog_sales.cs_catalog_page_sk - all            |                2751.42 |                2366.05 |
+| statistics_tab about catalog_sales.cs_ship_mode_sk - all               |                2228.48 |                2575.11 |
+| statistics_tab about catalog_sales.cs_warehouse_sk - all               |                5584.71 |                5236.52 |
+| statistics_tab about catalog_sales.cs_item_sk - all                    |                8968.52 |                8329.15 |
+| statistics_tab about catalog_sales.cs_promo_sk - all                   |                9748.14 |                8355.41 |
+| statistics_tab about catalog_sales.cs_order_number - all               |                4858.53 |                3545.66 |
+| statistics_tab about catalog_sales.cs_quantity - all                   |                2430.51 |                3210.46 |
+| statistics_tab about catalog_sales.cs_wholesale_cost - all             |                4676.04 |                4646.54 |
+| statistics_tab about catalog_sales.cs_list_price - all                 |                4263.35 |                5069.93 |
+| statistics_tab about catalog_sales.cs_sales_price - all                |                4324.37 |                4910.89 |
+| statistics_tab about catalog_sales.cs_ext_discount_amt - all           |                4812.85 |                4848.01 |
+| statistics_tab about catalog_sales.cs_ext_sales_price - all            |                4665.13 |                4840.93 |
+| statistics_tab about catalog_sales.cs_ext_wholesale_cost - all         |                4668.95 |                5805.56 |
+| statistics_tab about catalog_sales.cs_ext_list_price - all             |                5507.68 |                5993.92 |
+| statistics_tab about catalog_sales.cs_ext_tax - all                    |                4200.55 |                4643.83 |
+| statistics_tab about catalog_sales.cs_coupon_amt - all                 |                3710.90 |                5043.44 |
+| statistics_tab about catalog_sales.cs_ext_ship_cost - all              |                4931.13 |                5123.14 |
+| statistics_tab about catalog_sales.cs_net_paid - all                   |                4958.98 |                5664.70 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_tax - all           |                4955.97 |                5819.74 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship - all          |                5534.55 |                6116.65 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all      |                5157.16 |                5970.76 |
+| statistics_tab about catalog_sales.cs_net_profit - all                 |                5080.33 |                5352.05 |
+| statistics_tab about customer.c_customer_sk - all                      |                1475.42 |                 139.48 |
+| statistics_tab about customer.c_customer_id - all                      |                 626.69 |                1129.45 |
+| statistics_tab about customer.c_current_cdemo_sk - all                 |                 362.81 |                 246.72 |
+| statistics_tab about customer.c_current_hdemo_sk - all                 |                 104.51 |                 109.71 |
+| statistics_tab about customer.c_current_addr_sk - all                  |                 314.61 |                 240.58 |
+| statistics_tab about customer.c_first_shipto_date_sk - all             |                  95.23 |                  99.98 |
+| statistics_tab about customer.c_first_sales_date_sk - all              |                  95.18 |                 192.30 |
+| statistics_tab about customer.c_salutation - all                       |                 116.09 |                 136.87 |
+| statistics_tab about customer.c_first_name - all                       |                 170.60 |                 179.30 |
+| statistics_tab about customer.c_last_name - all                        |                 193.39 |                 192.53 |
+| statistics_tab about customer.c_preferred_cust_flag - all              |                 110.81 |                 123.53 |
+| statistics_tab about customer.c_birth_day - all                        |                  89.88 |                  94.42 |
+| statistics_tab about customer.c_birth_month - all                      |                  86.01 |                  94.50 |
+| statistics_tab about customer.c_birth_year - all                       |                  90.01 |                 100.67 |
+| statistics_tab about customer.c_birth_country - all                    |                 199.43 |                 394.77 |
+| statistics_tab about customer.c_login - all                            |                  81.80 |                  89.28 |
+| statistics_tab about customer.c_email_address - all                    |                 717.36 |                1131.98 |
+| statistics_tab about customer.c_last_review_date - all                 |                 177.22 |                 197.12 |
+| statistics_tab about customer_address.ca_address_sk - all              |                 525.12 |                 108.21 |
+| statistics_tab about customer_address.ca_address_id - all              |                 278.87 |                 282.90 |
+| statistics_tab about customer_address.ca_street_number - all           |                  76.57 |                  95.58 |
+| statistics_tab about customer_address.ca_street_name - all             |                  77.31 |                  82.58 |
+| statistics_tab about customer_address.ca_street_type - all             |                  67.47 |                  72.53 |
+| statistics_tab about customer_address.ca_suite_number - all            |                  66.38 |                  68.58 |
+| statistics_tab about customer_address.ca_city - all                    |                  69.94 |                  66.51 |
+| statistics_tab about customer_address.ca_county - all                  |                 104.67 |                  85.02 |
+| statistics_tab about customer_address.ca_state - all                   |                  61.12 |                 117.71 |
+| statistics_tab about customer_address.ca_zip - all                     |                  74.51 |                  84.27 |
+| statistics_tab about customer_address.ca_country - all                 |                  57.81 |                  67.24 |
+| statistics_tab about customer_address.ca_gmt_offset - all              |                  55.92 |                  70.77 |
+| statistics_tab about customer_address.ca_location_type - all           |                  72.61 |                 121.87 |
+| statistics_tab about customer_demographics.cd_demo_sk - all            |                4887.72 |                 572.15 |
+| statistics_tab about customer_demographics.cd_gender - all             |                 328.48 |                 416.44 |
+| statistics_tab about customer_demographics.cd_marital_status - all     |                 321.01 |                 426.14 |
+| statistics_tab about customer_demographics.cd_education_status - all   |                 412.88 |                 441.03 |
+| statistics_tab about customer_demographics.cd_purchase_estimate - all  |                 309.39 |                 304.36 |
+| statistics_tab about customer_demographics.cd_credit_rating - all      |                 405.93 |                 420.40 |
+| statistics_tab about customer_demographics.cd_dep_count - all          |                 296.77 |                 294.49 |
+| statistics_tab about customer_demographics.cd_dep_employed_count - all |                 307.03 |                 290.64 |
+| statistics_tab about customer_demographics.cd_dep_college_count - all  |                 299.27 |                 302.43 |
+| statistics_tab about date_dim.d_date_sk - all                          |                 163.96 |                  18.53 |
+| statistics_tab about date_dim.d_date_id - all                          |                  70.82 |                 137.67 |
+| statistics_tab about date_dim.d_date - all                             |                  40.06 |                  41.29 |
+| statistics_tab about date_dim.d_month_seq - all                        |                  12.98 |                  17.48 |
+| statistics_tab about date_dim.d_week_seq - all                         |                  10.55 |                  14.99 |
+| statistics_tab about date_dim.d_quarter_seq - all                      |                  10.40 |                  17.84 |
+| statistics_tab about date_dim.d_year - all                             |                  20.53 |                  16.83 |
+| statistics_tab about date_dim.d_dow - all                              |                  10.98 |                  12.32 |
+| statistics_tab about date_dim.d_moy - all                              |                  11.20 |                  11.87 |
+| statistics_tab about date_dim.d_dom - all                              |                  12.09 |                  12.24 |
+| statistics_tab about date_dim.d_qoy - all                              |                  11.24 |                  13.20 |
+| statistics_tab about date_dim.d_fy_year - all                          |                  11.36 |                  11.50 |
+| statistics_tab about date_dim.d_fy_quarter_seq - all                   |                  11.21 |                  21.08 |
+| statistics_tab about date_dim.d_fy_week_seq - all                      |                  11.64 |                  17.32 |
+| statistics_tab about date_dim.d_day_name - all                         |                  18.87 |                  19.15 |
+| statistics_tab about date_dim.d_quarter_name - all                     |                  19.29 |                  20.55 |
+| statistics_tab about date_dim.d_holiday - all                          |                  17.99 |                  17.98 |
+| statistics_tab about date_dim.d_weekend - all                          |                  18.58 |                  18.66 |
+| statistics_tab about date_dim.d_following_holiday - all                |                  18.77 |                  21.43 |
+| statistics_tab about date_dim.d_first_dom - all                        |                  12.43 |                  13.06 |
+| statistics_tab about date_dim.d_last_dom - all                         |                  13.63 |                  14.22 |
+| statistics_tab about date_dim.d_same_day_ly - all                      |                  12.59 |                  13.00 |
+| statistics_tab about date_dim.d_same_day_lq - all                      |                  12.90 |                  13.17 |
+| statistics_tab about date_dim.d_current_day - all                      |                  20.16 |                  20.43 |
+| statistics_tab about date_dim.d_current_week - all                     |                  20.30 |                  20.56 |
+| statistics_tab about date_dim.d_current_month - all                    |                  21.69 |                  21.19 |
+| statistics_tab about date_dim.d_current_quarter - all                  |                  21.85 |                  21.47 |
+| statistics_tab about date_dim.d_current_year - all                     |                  21.87 |                  21.66 |
+| statistics_tab about dbgen_version.dv_version - all                    |                   5.06 |                   1.96 |
+| statistics_tab about dbgen_version.dv_create_date - all                |                   1.77 |                   2.00 |
+| statistics_tab about dbgen_version.dv_create_time - all                |                   1.80 |                   3.71 |
+| statistics_tab about dbgen_version.dv_cmdline_args - all               |                   1.90 |                   1.82 |
+| statistics_tab about household_demographics.hd_demo_sk - all           |                  15.59 |                   4.00 |
+| statistics_tab about household_demographics.hd_income_band_sk - all    |                   2.56 |                   4.65 |
+| statistics_tab about household_demographics.hd_buy_potential - all     |                   3.29 |                   6.80 |
+| statistics_tab about household_demographics.hd_dep_count - all         |                   2.66 |                   4.19 |
+| statistics_tab about household_demographics.hd_vehicle_count - all     |                   2.90 |                   4.37 |
+| statistics_tab about income_band.ib_income_band_sk - all               |                  11.40 |                   2.33 |
+| statistics_tab about income_band.ib_lower_bound - all                  |                   1.75 |                   1.67 |
+| statistics_tab about income_band.ib_upper_bound - all                  |                   1.51 |                   1.50 |
+| statistics_tab about inventory.inv_date_sk - all                       |              145857.45 |               22672.31 |
+| statistics_tab about inventory.inv_item_sk - all                       |               68165.31 |               53746.78 |
+| statistics_tab about inventory.inv_warehouse_sk - all                  |               35052.48 |               21564.53 |
+| statistics_tab about inventory.inv_quantity_on_hand - all              |               21662.61 |               23316.11 |
+| statistics_tab about item.i_item_sk - all                              |                 266.49 |                  36.66 |
+| statistics_tab about item.i_item_id - all                              |                  85.27 |                  79.97 |
+| statistics_tab about item.i_rec_start_date - all                       |                  34.92 |                  30.45 |
+| statistics_tab about item.i_rec_end_date - all                         |                  27.78 |                  35.49 |
+| statistics_tab about item.i_item_desc - all                            |                 198.06 |                 265.47 |
+| statistics_tab about item.i_current_price - all                        |                  54.22 |                  36.69 |
+| statistics_tab about item.i_wholesale_cost - all                       |                  42.71 |                  35.11 |
+| statistics_tab about item.i_brand_id - all                             |                  29.20 |                  24.67 |
+| statistics_tab about item.i_brand - all                                |                  87.58 |                  83.25 |
+| statistics_tab about item.i_class_id - all                             |                  21.51 |                  22.31 |
+| statistics_tab about item.i_class - all                                |                  54.37 |                  64.20 |
+| statistics_tab about item.i_category_id - all                          |                  21.08 |                  21.29 |
+| statistics_tab about item.i_category - all                             |                  48.56 |                  63.26 |
+| statistics_tab about item.i_manufact_id - all                          |                  33.01 |                  24.64 |
+| statistics_tab about item.i_manufact - all                             |                  85.20 |                  62.46 |
+| statistics_tab about item.i_size - all                                 |                  60.22 |                  41.23 |
+| statistics_tab about item.i_formulation - all                          |                  97.54 |                  84.44 |
+| statistics_tab about item.i_color - all                                |                  55.10 |                  62.15 |
+| statistics_tab about item.i_units - all                                |                  51.58 |                  53.72 |
+| statistics_tab about item.i_container - all                            |                  50.63 |                  39.14 |
+| statistics_tab about item.i_manager_id - all                           |                  25.37 |                  27.06 |
+| statistics_tab about item.i_product_name - all                         |                 201.21 |                 200.75 |
+| statistics_tab about promotion.p_promo_sk - all                        |                   8.49 |                   1.71 |
+| statistics_tab about promotion.p_promo_id - all                        |                   1.88 |                   2.03 |
+| statistics_tab about promotion.p_start_date_sk - all                   |                   1.54 |                   1.40 |
+| statistics_tab about promotion.p_end_date_sk - all                     |                   1.34 |                   1.47 |
+| statistics_tab about promotion.p_item_sk - all                         |                   1.34 |                   2.15 |
+| statistics_tab about promotion.p_cost - all                            |                   1.36 |                   1.55 |
+| statistics_tab about promotion.p_response_target - all                 |                   1.41 |                   1.43 |
+| statistics_tab about promotion.p_promo_name - all                      |                   2.13 |                   1.52 |
+| statistics_tab about promotion.p_channel_dmail - all                   |                   1.45 |                   1.62 |
+| statistics_tab about promotion.p_channel_email - all                   |                   1.43 |                   1.64 |
+| statistics_tab about promotion.p_channel_catalog - all                 |                   1.41 |                   1.56 |
+| statistics_tab about promotion.p_channel_tv - all                      |                   1.49 |                   1.76 |
+| statistics_tab about promotion.p_channel_radio - all                   |                   1.51 |                   1.85 |
+| statistics_tab about promotion.p_channel_press - all                   |                   1.70 |                   1.90 |
+| statistics_tab about promotion.p_channel_event - all                   |                   2.12 |                   1.65 |
+| statistics_tab about promotion.p_channel_demo - all                    |                   2.26 |                   2.23 |
+| statistics_tab about promotion.p_channel_details - all                 |                   2.12 |                   3.40 |
+| statistics_tab about promotion.p_purpose - all                         |                   1.58 |                   2.79 |
+| statistics_tab about promotion.p_discount_active - all                 |                  12.31 |                   7.22 |
+| statistics_tab about reason.r_reason_sk - all                          |                   3.84 |                   7.90 |
+| statistics_tab about reason.r_reason_id - all                          |                   1.42 |                   1.58 |
+| statistics_tab about reason.r_reason_desc - all                        |                   1.38 |                   1.53 |
+| statistics_tab about ship_mode.sm_ship_mode_sk - all                   |                   2.69 |                   1.49 |
+| statistics_tab about ship_mode.sm_ship_mode_id - all                   |                   1.37 |                   1.55 |
+| statistics_tab about ship_mode.sm_type - all                           |                   1.29 |                   1.47 |
+| statistics_tab about ship_mode.sm_code - all                           |                   1.08 |                   1.54 |
+| statistics_tab about ship_mode.sm_carrier - all                        |                   1.91 |                   1.16 |
+| statistics_tab about ship_mode.sm_contract - all                       |                   1.77 |                   1.39 |
+| statistics_tab about store.s_store_sk - all                            |                 136.47 |                   1.42 |
+| statistics_tab about store.s_store_id - all                            |                   1.42 |                   1.40 |
+| statistics_tab about store.s_rec_start_date - all                      |                   1.59 |                   1.59 |
+| statistics_tab about store.s_rec_end_date - all                        |                   1.43 |                   1.55 |
+| statistics_tab about store.s_closed_date_sk - all                      |                   1.37 |                   1.80 |
+| statistics_tab about store.s_store_name - all                          |                   1.58 |                   1.52 |
+| statistics_tab about store.s_number_employees - all                    |                   1.29 |                   1.39 |
+| statistics_tab about store.s_floor_space - all                         |                   2.30 |                   1.63 |
+| statistics_tab about store.s_hours - all                               |                   2.52 |                   1.56 |
+| statistics_tab about store.s_manager - all                             |                   1.69 |                   1.80 |
+| statistics_tab about store.s_market_id - all                           |                   1.40 |                   1.57 |
+| statistics_tab about store.s_geography_class - all                     |                   1.66 |                   1.52 |
+| statistics_tab about store.s_market_desc - all                         |                   1.69 |                   1.57 |
+| statistics_tab about store.s_market_manager - all                      |                   1.68 |                   1.71 |
+| statistics_tab about store.s_division_id - all                         |                   1.78 |                   1.56 |
+| statistics_tab about store.s_division_name - all                       |                   1.72 |                   1.36 |
+| statistics_tab about store.s_company_id - all                          |                   1.40 |                   1.55 |
+| statistics_tab about store.s_company_name - all                        |                   1.60 |                   1.66 |
+| statistics_tab about store.s_street_number - all                       |                   1.56 |                   1.69 |
+| statistics_tab about store.s_street_name - all                         |                   2.10 |                   1.93 |
+| statistics_tab about store.s_street_type - all                         |                   1.76 |                   2.10 |
+| statistics_tab about store.s_suite_number - all                        |                   1.90 |                   3.00 |
+| statistics_tab about store.s_city - all                                |                   1.80 |                   1.72 |
+| statistics_tab about store.s_county - all                              |                   1.61 |                   1.59 |
+| statistics_tab about store.s_state - all                               |                   1.54 |                   2.49 |
+| statistics_tab about store.s_zip - all                                 |                   1.89 |                   1.72 |
+| statistics_tab about store.s_country - all                             |                   1.85 |                   1.62 |
+| statistics_tab about store.s_gmt_offset - all                          |                   1.66 |                   1.60 |
+| statistics_tab about store.s_tax_precentage - all                      |                   1.54 |                   1.54 |
+| statistics_tab about store_returns.sr_returned_date_sk - all           |               74398.11 |                1749.42 |
+| statistics_tab about store_returns.sr_return_time_sk - all             |                 534.40 |                 531.65 |
+| statistics_tab about store_returns.sr_item_sk - all                    |                1472.99 |                1591.11 |
+| statistics_tab about store_returns.sr_customer_sk - all                |                1295.99 |                1392.65 |
+| statistics_tab about store_returns.sr_cdemo_sk - all                   |                 623.45 |                 641.04 |
+| statistics_tab about store_returns.sr_hdemo_sk - all                   |                 510.86 |                 557.25 |
+| statistics_tab about store_returns.sr_addr_sk - all                    |                 563.37 |                 563.11 |
+| statistics_tab about store_returns.sr_store_sk - all                   |                1149.76 |                1235.89 |
+| statistics_tab about store_returns.sr_reason_sk - all                  |                 500.79 |                 548.04 |
+| statistics_tab about store_returns.sr_ticket_number - all              |                 812.59 |                 634.11 |
+| statistics_tab about store_returns.sr_return_quantity - all            |                 539.10 |                 786.46 |
+| statistics_tab about store_returns.sr_return_amt - all                 |                 882.44 |                1020.55 |
+| statistics_tab about store_returns.sr_return_tax - all                 |                 844.90 |                 866.15 |
+| statistics_tab about store_returns.sr_return_amt_inc_tax - all         |                1088.85 |                1018.90 |
+| statistics_tab about store_returns.sr_fee - all                        |                 858.44 |                 951.47 |
+| statistics_tab about store_returns.sr_return_ship_cost - all           |                 905.94 |                 889.59 |
+| statistics_tab about store_returns.sr_refunded_cash - all              |                 958.01 |                 935.23 |
+| statistics_tab about store_returns.sr_reversed_charge - all            |                 901.45 |                 901.37 |
+| statistics_tab about store_returns.sr_store_credit - all               |                 941.44 |                 977.18 |
+| statistics_tab about store_returns.sr_net_loss - all                   |                 989.30 |                 976.54 |
+| statistics_tab about store_sales.ss_sold_date_sk - all                 |              258847.97 |                8491.47 |
+| statistics_tab about store_sales.ss_sold_time_sk - all                 |                4455.75 |                4610.21 |
+| statistics_tab about store_sales.ss_item_sk - all                      |               22277.43 |               20706.98 |
+| statistics_tab about store_sales.ss_customer_sk - all                  |                8686.47 |                8626.06 |
+| statistics_tab about store_sales.ss_cdemo_sk - all                     |                4939.50 |                5100.50 |
+| statistics_tab about store_sales.ss_hdemo_sk - all                     |                4652.52 |                4975.55 |
+| statistics_tab about store_sales.ss_addr_sk - all                      |                4765.99 |                4869.81 |
+| statistics_tab about store_sales.ss_store_sk - all                     |                8518.53 |                8392.28 |
+| statistics_tab about store_sales.ss_promo_sk - all                     |               19125.19 |               19609.16 |
+| statistics_tab about store_sales.ss_ticket_number - all                |                5042.92 |                5255.85 |
+| statistics_tab about store_sales.ss_quantity - all                     |                4643.67 |                4940.06 |
+| statistics_tab about store_sales.ss_wholesale_cost - all               |                8584.51 |                8635.60 |
+| statistics_tab about store_sales.ss_list_price - all                   |                8465.64 |                8856.68 |
+| statistics_tab about store_sales.ss_sales_price - all                  |                8931.84 |                8470.04 |
+| statistics_tab about store_sales.ss_ext_discount_amt - all             |                7703.84 |                7196.95 |
+| statistics_tab about store_sales.ss_ext_sales_price - all              |                9121.90 |                9473.36 |
+| statistics_tab about store_sales.ss_ext_wholesale_cost - all           |                9598.40 |                9637.49 |
+| statistics_tab about store_sales.ss_ext_list_price - all               |               10384.07 |               10300.80 |
+| statistics_tab about store_sales.ss_ext_tax - all                      |                8534.63 |                9364.96 |
+| statistics_tab about store_sales.ss_coupon_amt - all                   |                7541.29 |                8401.13 |
+| statistics_tab about store_sales.ss_net_paid - all                     |                9768.61 |                9653.92 |
+| statistics_tab about store_sales.ss_net_paid_inc_tax - all             |                9505.95 |                9661.26 |
+| statistics_tab about store_sales.ss_net_profit - all                   |               10022.34 |                9830.51 |
+| statistics_tab about time_dim.t_time_sk - all                          |                  74.95 |                  20.87 |
+| statistics_tab about time_dim.t_time_id - all                          |                  83.92 |                  85.01 |
+| statistics_tab about time_dim.t_time - all                             |                  13.17 |                  12.96 |
+| statistics_tab about time_dim.t_hour - all                             |                  12.54 |                  12.24 |
+| statistics_tab about time_dim.t_minute - all                           |                  13.12 |                  15.17 |
+| statistics_tab about time_dim.t_second - all                           |                  13.90 |                  15.39 |
+| statistics_tab about time_dim.t_am_pm - all                            |                  30.66 |                  30.14 |
+| statistics_tab about time_dim.t_shift - all                            |                  29.59 |                  34.06 |
+| statistics_tab about time_dim.t_sub_shift - all                        |                  29.68 |                  30.64 |
+| statistics_tab about time_dim.t_meal_time - all                        |                  25.68 |                  33.23 |
+| statistics_tab about warehouse.w_warehouse_sk - all                    |                   2.93 |                   1.64 |
+| statistics_tab about warehouse.w_warehouse_id - all                    |                   1.64 |                   1.78 |
+| statistics_tab about warehouse.w_warehouse_name - all                  |                   1.59 |                   1.60 |
+| statistics_tab about warehouse.w_warehouse_sq_ft - all                 |                   1.37 |                   1.31 |
+| statistics_tab about warehouse.w_street_number - all                   |                   1.53 |                   1.41 |
+| statistics_tab about warehouse.w_street_name - all                     |                   1.63 |                   2.63 |
+| statistics_tab about warehouse.w_street_type - all                     |                   1.52 |                   1.43 |
+| statistics_tab about warehouse.w_suite_number - all                    |                   1.52 |                   1.87 |
+| statistics_tab about warehouse.w_city - all                            |                   1.43 |                   1.43 |
+| statistics_tab about warehouse.w_county - all                          |                   1.41 |                   1.44 |
+| statistics_tab about warehouse.w_state - all                           |                   1.60 |                   1.39 |
+| statistics_tab about warehouse.w_zip - all                             |                   1.50 |                   1.32 |
+| statistics_tab about warehouse.w_country - all                         |                   1.56 |                   1.32 |
+| statistics_tab about warehouse.w_gmt_offset - all                      |                   1.46 |                   1.31 |
+| statistics_tab about web_page.wp_web_page_sk - all                     |                   4.60 |                   1.76 |
+| statistics_tab about web_page.wp_web_page_id - all                     |                   1.63 |                   1.78 |
+| statistics_tab about web_page.wp_rec_start_date - all                  |                   1.73 |                   1.24 |
+| statistics_tab about web_page.wp_rec_end_date - all                    |                   1.68 |                   1.31 |
+| statistics_tab about web_page.wp_creation_date_sk - all                |                   1.37 |                   1.28 |
+| statistics_tab about web_page.wp_access_date_sk - all                  |                   1.50 |                   1.36 |
+| statistics_tab about web_page.wp_autogen_flag - all                    |                   1.47 |                   1.12 |
+| statistics_tab about web_page.wp_customer_sk - all                     |                   1.44 |                   1.41 |
+| statistics_tab about web_page.wp_url - all                             |                   1.38 |                   1.69 |
+| statistics_tab about web_page.wp_type - all                            |                   1.60 |                   1.55 |
+| statistics_tab about web_page.wp_char_count - all                      |                   1.53 |                   1.54 |
+| statistics_tab about web_page.wp_link_count - all                      |                   1.57 |                   1.35 |
+| statistics_tab about web_page.wp_image_count - all                     |                   1.58 |                   1.63 |
+| statistics_tab about web_page.wp_max_ad_count - all                    |                   1.63 |                   1.55 |
+| statistics_tab about web_returns.wr_returned_date_sk - all             |                6089.40 |                 338.01 |
+| statistics_tab about web_returns.wr_returned_time_sk - all             |                 165.74 |                 165.13 |
+| statistics_tab about web_returns.wr_item_sk - all                      |                 323.28 |                 307.86 |
+| statistics_tab about web_returns.wr_refunded_customer_sk - all         |                 175.27 |                 211.43 |
+| statistics_tab about web_returns.wr_refunded_cdemo_sk - all            |                 171.09 |                 217.00 |
+| statistics_tab about web_returns.wr_refunded_hdemo_sk - all            |                 139.84 |                 148.00 |
+| statistics_tab about web_returns.wr_refunded_addr_sk - all             |                 169.18 |                 244.75 |
+| statistics_tab about web_returns.wr_returning_customer_sk - all        |                 322.38 |                 337.81 |
+| statistics_tab about web_returns.wr_returning_cdemo_sk - all           |                 169.88 |                 181.67 |
+| statistics_tab about web_returns.wr_returning_hdemo_sk - all           |                 146.95 |                 147.83 |
+| statistics_tab about web_returns.wr_returning_addr_sk - all            |                 173.58 |                 169.69 |
+| statistics_tab about web_returns.wr_web_page_sk - all                  |                 130.34 |                 132.57 |
+| statistics_tab about web_returns.wr_reason_sk - all                    |                 128.72 |                 125.88 |
+| statistics_tab about web_returns.wr_order_number - all                 |                 196.84 |                 146.36 |
+| statistics_tab about web_returns.wr_return_quantity - all              |                 133.45 |                 132.86 |
+| statistics_tab about web_returns.wr_return_amt - all                   |                 264.62 |                 286.66 |
+| statistics_tab about web_returns.wr_return_tax - all                   |                 235.33 |                 222.92 |
+| statistics_tab about web_returns.wr_return_amt_inc_tax - all           |                 263.13 |                 247.94 |
+| statistics_tab about web_returns.wr_fee - all                          |                 235.96 |                 243.94 |
+| statistics_tab about web_returns.wr_return_ship_cost - all             |                 255.12 |                 259.14 |
+| statistics_tab about web_returns.wr_refunded_cash - all                |                 257.58 |                 321.09 |
+| statistics_tab about web_returns.wr_reversed_charge - all              |                 250.50 |                 255.19 |
+| statistics_tab about web_returns.wr_account_credit - all               |                 246.66 |                 261.81 |
+| statistics_tab about web_returns.wr_net_loss - all                     |                 336.99 |                 269.35 |
+| statistics_tab about web_sales.ws_sold_date_sk - all                   |               64318.21 |                2084.07 |
+| statistics_tab about web_sales.ws_sold_time_sk - all                   |                1273.98 |                1299.61 |
+| statistics_tab about web_sales.ws_ship_date_sk - all                   |                4306.73 |                3972.31 |
+| statistics_tab about web_sales.ws_item_sk - all                        |                4267.01 |                4330.19 |
+| statistics_tab about web_sales.ws_bill_customer_sk - all               |                1721.95 |                1712.56 |
+| statistics_tab about web_sales.ws_bill_cdemo_sk - all                  |                1320.50 |                1431.53 |
+| statistics_tab about web_sales.ws_bill_hdemo_sk - all                  |                1222.55 |                1212.77 |
+| statistics_tab about web_sales.ws_bill_addr_sk - all                   |                1545.00 |                1310.69 |
+| statistics_tab about web_sales.ws_ship_customer_sk - all               |                2084.99 |                2147.59 |
+| statistics_tab about web_sales.ws_ship_cdemo_sk - all                  |                1327.33 |                1326.71 |
+| statistics_tab about web_sales.ws_ship_hdemo_sk - all                  |                1228.64 |                1284.25 |
+| statistics_tab about web_sales.ws_ship_addr_sk - all                   |                2027.15 |                2079.14 |
+| statistics_tab about web_sales.ws_web_page_sk - all                    |                1297.47 |                1366.92 |
+| statistics_tab about web_sales.ws_web_site_sk - all                    |                3980.46 |                3717.70 |
+| statistics_tab about web_sales.ws_ship_mode_sk - all                   |                1358.09 |                1345.52 |
+| statistics_tab about web_sales.ws_warehouse_sk - all                   |                3179.15 |                2871.39 |
+| statistics_tab about web_sales.ws_promo_sk - all                       |                4271.36 |                4238.42 |
+| statistics_tab about web_sales.ws_order_number - all                   |                1491.59 |                1388.50 |
+| statistics_tab about web_sales.ws_quantity - all                       |                1321.27 |                1418.02 |
+| statistics_tab about web_sales.ws_wholesale_cost - all                 |                2342.61 |                2427.68 |
+| statistics_tab about web_sales.ws_list_price - all                     |                2228.30 |                2260.06 |
+| statistics_tab about web_sales.ws_sales_price - all                    |                2192.26 |                2214.56 |
+| statistics_tab about web_sales.ws_ext_discount_amt - all               |                2507.05 |                2490.68 |
+| statistics_tab about web_sales.ws_ext_sales_price - all                |                2512.99 |                2599.26 |
+| statistics_tab about web_sales.ws_ext_wholesale_cost - all             |                2575.96 |                2688.00 |
+| statistics_tab about web_sales.ws_ext_list_price - all                 |                2842.41 |                2951.86 |
+| statistics_tab about web_sales.ws_ext_tax - all                        |                2245.22 |                2231.47 |
+| statistics_tab about web_sales.ws_coupon_amt - all                     |                2008.06 |                2002.72 |
+| statistics_tab about web_sales.ws_ext_ship_cost - all                  |                2390.60 |                2370.32 |
+| statistics_tab about web_sales.ws_net_paid - all                       |                2676.85 |                2761.79 |
+| statistics_tab about web_sales.ws_net_paid_inc_tax - all               |                2538.33 |                2535.90 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship - all              |                2690.93 |                2796.21 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all          |                2803.39 |                2842.85 |
+| statistics_tab about web_sales.ws_net_profit - all                     |                2588.22 |                2541.06 |
+| statistics_tab about web_site.web_site_sk - all                        |                   5.54 |                   1.89 |
+| statistics_tab about web_site.web_site_id - all                        |                   1.80 |                   1.61 |
+| statistics_tab about web_site.web_rec_start_date - all                 |                   1.57 |                   1.44 |
+| statistics_tab about web_site.web_rec_end_date - all                   |                   1.50 |                   1.57 |
+| statistics_tab about web_site.web_name - all                           |                   1.30 |                   1.82 |
+| statistics_tab about web_site.web_open_date_sk - all                   |                   1.26 |                   1.48 |
+| statistics_tab about web_site.web_close_date_sk - all                  |                   1.48 |                   1.73 |
+| statistics_tab about web_site.web_class - all                          |                   1.20 |                   1.56 |
+| statistics_tab about web_site.web_manager - all                        |                   1.65 |                   1.67 |
+| statistics_tab about web_site.web_mkt_id - all                         |                   1.42 |                   1.51 |
+| statistics_tab about web_site.web_mkt_class - all                      |                   1.44 |                   1.78 |
+| statistics_tab about web_site.web_mkt_desc - all                       |                   1.37 |                   2.03 |
+| statistics_tab about web_site.web_market_manager - all                 |                   1.50 |                   1.48 |
+| statistics_tab about web_site.web_company_id - all                     |                   1.48 |                   1.27 |
+| statistics_tab about web_site.web_company_name - all                   |                   1.66 |                   1.68 |
+| statistics_tab about web_site.web_street_number - all                  |                   1.41 |                   1.59 |
+| statistics_tab about web_site.web_street_name - all                    |                   1.96 |                   1.59 |
+| statistics_tab about web_site.web_street_type - all                    |                   1.51 |                   1.68 |
+| statistics_tab about web_site.web_suite_number - all                   |                   1.52 |                   1.81 |
+| statistics_tab about web_site.web_city - all                           |                   1.37 |                   1.45 |
+| statistics_tab about web_site.web_county - all                         |                   1.73 |                   1.83 |
+| statistics_tab about web_site.web_state - all                          |                   1.35 |                   1.94 |
+| statistics_tab about web_site.web_zip - all                            |                   1.22 |                   1.73 |
+| statistics_tab about web_site.web_country - all                        |                   1.19 |                   1.76 |
+| statistics_tab about web_site.web_gmt_offset - all                     |                   1.06 |                   2.74 |
+| statistics_tab about web_site.web_tax_percentage - all                 |                   1.26 |                   1.52 |
 
 ### Errors (failed queries)
+
 No errors
 
 ### Warnings (result mismatch)
+
 No warnings
 
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1-1  MonetDB-BHT-8-1-2-1  MonetDB-BHT-8-2-1-1  MonetDB-BHT-8-2-2-1
-TPC-DS Q1                 19634.32              3122.48             19436.17              3067.77
-TPC-DS Q2                203325.35             14007.45            203746.66             13230.24
-TPC-DS Q3                 42866.25              3590.16             83101.51              4970.89
-TPC-DS Q4                351160.24            162193.86            336107.34            157447.65
-TPC-DS Q5                111842.01             33588.12            109826.20             32163.15
-TPC-DS Q6                 12580.57              8472.36             12072.81              6515.58
-TPC-DS Q7                 62299.71              4233.76             57319.94              4562.61
-TPC-DS Q8                 41138.62             18385.78             40353.33              3746.55
-TPC-DS Q9                 16824.15              2477.14             17811.25              1965.28
-TPC-DS Q10                12983.84              4847.01             12142.04              3328.94
-TPC-DS Q11                81974.02             73203.30             82967.20             75322.31
-TPC-DS Q12                 2530.17               655.40              2427.39               590.44
-TPC-DS Q13                 8388.22              5683.23              6831.16              1630.58
-TPC-DS Q14a+b            364469.25            292715.04            359320.98            277743.88
-TPC-DS Q15                10906.39              1102.28              9145.17              1661.15
-TPC-DS Q16                17371.39              1201.63             18045.84               867.85
-TPC-DS Q17                96499.49             50229.22             68194.40             31630.77
-TPC-DS Q18                23316.20             15131.60             22643.95              7867.51
-TPC-DS Q19                 7375.96              3431.83              4319.63              2443.85
-TPC-DS Q20                 1534.48              1285.41              1508.07               671.08
-TPC-DS Q21                77273.33              4877.92             78439.06              1659.85
-TPC-DS Q22                80231.34             81616.97             80584.07             62257.66
-TPC-DS Q23a+b           2363955.25           2546196.19           2009135.96           2467336.99
-TPC-DS Q24a+b              7277.87              6196.78              7424.56              4302.74
-TPC-DS Q25                17897.78             12511.37             21556.02             11737.61
-TPC-DS Q26                 3391.19              2241.43              3583.52               743.99
-TPC-DS Q27                16325.47             16761.93             17749.81             13833.43
-TPC-DS Q28                17884.44              7488.03             17044.73              3828.79
-TPC-DS Q29                12863.84             13971.04             14284.25             11146.77
-TPC-DS Q30                 2622.27               846.71              2743.32               788.93
-TPC-DS Q31                25771.04             21209.35             25968.10             17670.33
-TPC-DS Q32                 2074.52               536.15               662.60               458.80
-TPC-DS Q33                 9341.15              2754.79              6585.91               791.51
-TPC-DS Q34                 4441.03               514.59              2194.20               527.21
-TPC-DS Q35                15834.44              7799.78              7568.51              7801.56
-TPC-DS Q37                18570.40             12124.86             11430.45             11064.35
-TPC-DS Q38                32065.89             28259.69             29258.44             26496.64
-TPC-DS Q39a+b             73579.50             70647.27             94667.31             76026.37
-TPC-DS Q40                 4597.86              4594.75              5530.00              5196.02
-TPC-DS Q41                  448.58               283.19                15.37               421.49
-TPC-DS Q42                 2064.88              1976.44              2728.51               540.56
-TPC-DS Q43                 1081.72               762.04               680.54               517.63
-TPC-DS Q44                 1542.07              1007.91              1480.60               488.47
-TPC-DS Q45                  740.19               732.37               882.79               344.26
-TPC-DS Q46                 1177.84              1294.10              1320.88               943.59
-TPC-DS Q47                 4801.63              5027.35              4990.49              5241.73
-TPC-DS Q48                 1903.71               574.40              1291.03              2191.27
-TPC-DS Q49                36974.38              8943.77             40370.28              7981.21
-TPC-DS Q50                 4752.58              2447.35              2291.48              1740.01
-TPC-DS Q51                46696.55             46669.23             47074.00             45961.28
-TPC-DS Q52                 1172.62              1941.49              2183.50               997.02
-TPC-DS Q53                 1589.66              1318.91              1553.08              1277.11
-TPC-DS Q54                 6817.38              4386.03              6993.93              4270.68
-TPC-DS Q55                  123.31              2135.59               130.30              1262.42
-TPC-DS Q56                 1904.15              1613.02              8961.03               860.15
-TPC-DS Q57                 1515.68              1855.97              1358.42              1113.87
-TPC-DS Q58                 6909.53              4905.17              5231.72              4582.71
-TPC-DS Q59                12154.06             10544.35             11618.51              9880.81
-TPC-DS Q60                14109.51              1550.67              1617.88              1154.82
-TPC-DS Q61                 3203.04               257.58               309.73               262.95
-TPC-DS Q62                 2715.01              1500.46              2981.73               667.20
-TPC-DS Q63                  753.74               541.99               563.20               563.46
-TPC-DS Q64                44234.90             36459.31             41767.23             29958.83
-TPC-DS Q65                23852.91             23393.82             22279.18             20001.86
-TPC-DS Q66                20584.84              3422.25             15632.43              3422.89
-TPC-DS Q67               110918.54            107300.89            104690.22             96695.21
-TPC-DS Q68                19362.20              5366.98             19872.21              1570.54
-TPC-DS Q69                10279.11              2756.73              3491.61              2260.46
-TPC-DS Q71                 3672.33              3214.36              1426.14              1113.17
-TPC-DS Q72                42312.41             69357.12             71569.69             68066.25
-TPC-DS Q73                  402.37               469.98               371.33               507.37
-TPC-DS Q74                24415.12             23262.79             23686.89             22434.35
-TPC-DS Q75               160428.38            106527.82            159908.28            110214.71
-TPC-DS Q76                14068.51             15951.35             13780.44              3094.74
-TPC-DS Q77                 7324.85              7021.75              8500.17              6007.80
-TPC-DS Q78               177657.12            148683.47            179526.55            150401.61
-TPC-DS Q79                 4862.83              3166.87              9947.58              5968.67
-TPC-DS Q80               119687.95            106530.46            117314.53            103188.99
-TPC-DS Q81                 2938.77              1552.18              2297.99              1382.26
-TPC-DS Q82                56103.50              9110.52              9209.18              7388.19
-TPC-DS Q83                 3457.54               275.00              1871.91               602.78
-TPC-DS Q84                  677.06                74.98              1032.02                87.39
-TPC-DS Q85                 2280.84              2250.75              4468.39              1164.20
-TPC-DS Q87                53159.93             38057.72             40239.67             37729.02
-TPC-DS Q88                 3545.43              1541.43              3600.89              1149.82
-TPC-DS Q89                 1536.65              1024.86              2177.86               457.19
-TPC-DS Q90                 1393.46               434.04              1214.47               442.72
-TPC-DS Q91                  798.80               194.61              1284.15               929.59
-TPC-DS Q92                 1960.35               582.73              1484.61               247.44
-TPC-DS Q93                19608.29             17941.48             19647.83             18086.87
-TPC-DS Q94                 2124.08              2243.51              2378.01               884.08
-TPC-DS Q95                18482.05             14451.44             14282.81             14404.21
-TPC-DS Q96                  117.64               117.55               127.07               118.30
-TPC-DS Q97                42127.45             39990.41             41251.34             41905.87
-TPC-DS Q98                 2342.82              1291.38              3667.14              1525.29
-TPC-DS Q99                 3023.86              2592.55              1945.46              1399.32
+### Monitoring
 
-### Loading [s]
-                     timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-1-2-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-2-1-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-2-2-1           0.0         1435.0         7.0     2616.0    4066.0
+### Benchmarking phase: SUT deployment
 
-### Geometric Mean of Medians of Timer Run [s]
-                     Geo Times [s]
-DBMS                              
-MonetDB-BHT-8-1-1-1           9.60
-MonetDB-BHT-8-1-2-1           4.98
-MonetDB-BHT-8-2-1-1           8.38
-MonetDB-BHT-8-2-2-1           3.95
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| postgresql-1-1-1-1 |       875.98 |      1.96 |          20.92 |                 41.18 |
+| postgresql-1-1-2-1 |       907.35 |      1.92 |          23.72 |                 44.31 |
 
-### Power@Size
-                     Power@Size [~Q/h]
-DBMS                                  
-MonetDB-BHT-8-1-1-1           38096.87
-MonetDB-BHT-8-1-2-1           73599.96
-MonetDB-BHT-8-2-1-1           43875.11
-MonetDB-BHT-8-2-2-1           93292.19
-
-### Throughput@Size
-                                                 time [s]  count   SF  Throughput@Size [~GB/h]
-DBMS              SF  num_experiment num_client                                               
-MonetDB-BHT-8-1-1 100 1              1               5510      1  100                  1437.39
-MonetDB-BHT-8-1-2 100 1              2               4507      1  100                  1757.27
-MonetDB-BHT-8-2-1 100 2              1               5073      1  100                  1561.21
-MonetDB-BHT-8-2-2 100 2              2               4269      1  100                  1855.24
-
-### Workflow
-
-#### Actual
-DBMS MonetDB-BHT-8 - Pods [[1, 1], [1, 1]]
-
-#### Planned
-DBMS MonetDB-BHT-8 - Pods [[1, 1], [1, 1]]
-
-### Execution - SUT
-                   CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1-1    18753.02    18.18        133.01               202.86
-MonetDB-BHT-8-1-2    19617.62    20.95        138.81               248.40
-MonetDB-BHT-8-2-1    38492.62    36.87        212.83               285.18
-MonetDB-BHT-8-2-2    18755.20    18.47        170.38               259.19
-
-### Execution - Benchmarker
-                   CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1-1       76.84     0.23          0.42                 0.44
-MonetDB-BHT-8-1-2       76.84     0.21          0.66                 0.70
-MonetDB-BHT-8-2-1       78.23     0.10          0.43                 0.46
-MonetDB-BHT-8-2-2       78.23     0.06          0.66                 0.70
+### Missing Monitoring Metrics
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 
 ### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST passed: No SQL errors
-TEST passed: No SQL warnings
-TEST passed: Execution SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution Benchmarker contains no 0 or NaN in CPU [CPUs]
-TEST passed: Workflow as planned
+* TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: PostgreSQL-1)
+* TEST skipped: Data parameters as requested (unknown, assumed: PostgreSQL-1 index_method)
+* TEST passed: Init scripts without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (58 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!
 ```
 
-## Perform Benchmark - Throughput Test
-
-We now start a new instance of MonetDB and mount the existing database: we use the prepared database on the shared disk.
-We then run two power tests, one after the other, and then a throughput test with 3 parallel driver (`-ne 1,1,3`). and shut down the DBMS.
+</details>
 
 
-```bash
-nohup python tpcds.py -ms 1 \
-  -m -mc \
-  -sf 100 \
-  -ii -ic -is \
-  -nlp 8 -nlt 8 \
-  -nc 1 -ne 1,1,3 \
-  -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
-  -dbms MonetDB \
-  -t 7200 -dt \
-  -rst shared -rss 300Gi \
-  run &>$LOG_DIR/doc_tpcds_monetdb_3.log &
-```
 
-### Evaluate Results
 
-```
-## Show Summary
 
-### Workload
-TPC-DS Queries SF=100
-    Type: tpcds
-    Duration: 18519s 
-    Code: 1730436947
-    This includes the reading queries of TPC-DS.
-    This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
-    TPC-DS (SF=100) data is loaded and benchmark is executed.
-    Query ordering is Q1 - Q99.
-    All instances use the same query parameters.
-    Timeout per query is 1200.
-    Import sets indexes and constraints after loading and recomputes statistics.
-    System metrics are monitored by a cluster-wide installation.
-    Benchmark is limited to DBMS ['MonetDB'].
-    Import is handled by 8 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Database is persisted to disk of type shared and size 300Gi.
-    Loading is tested with [8] threads, split into [8] pods.
-    Benchmarking is tested with [1] threads, split into [1] pods.
-    Benchmarking is run as [1, 1, 3] times the number of benchmarking pods.
-    Experiment is run once.
 
-### Connections
-MonetDB-BHT-8-1-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254914948
-    datadisk:153672273
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-2-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254915288
-    datadisk:153672274
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-3-1 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254915628
-    datadisk:153672274
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-3-2 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254915628
-    datadisk:153672274
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
-MonetDB-BHT-8-3-3 uses docker image monetdb/monetdb:Dec2023
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:254915628
-    datadisk:153672274
-    volume_size:300G
-    volume_used:147G
-    requests_cpu:4
-    requests_memory:16Gi
 
-### Errors (failed queries)
-               MonetDB-BHT-8-1-1  MonetDB-BHT-8-2-1  MonetDB-BHT-8-3-1  MonetDB-BHT-8-3-2  MonetDB-BHT-8-3-3
-TPC-DS Q23a+b              False              False               True               True              False
 
-### Warnings (result mismatch)
-No warnings
 
-### Latency of Timer Execution [ms]
-DBMS           MonetDB-BHT-8-1-1  MonetDB-BHT-8-2-1  MonetDB-BHT-8-3-1  MonetDB-BHT-8-3-2  MonetDB-BHT-8-3-3
-TPC-DS Q1               18538.90            2564.99            2220.44            3423.14            2127.86
-TPC-DS Q2              206626.52           12952.16           25054.57           25312.30           25206.61
-TPC-DS Q3               83923.47            5101.27            6885.62            5025.47            6869.26
-TPC-DS Q4              341735.64          166898.11          174661.85          174263.79          184724.37
-TPC-DS Q5              113147.73           34085.45           39026.79           43528.86           28225.25
-TPC-DS Q6               11724.19            7468.09           16794.39           15240.69           16148.02
-TPC-DS Q7               59291.34            5462.72            4644.01            2257.73            6190.63
-TPC-DS Q8               38243.78            4784.95            4633.57            4655.19            4339.35
-TPC-DS Q9               30894.64            3800.46            6835.66            6615.47            5347.63
-TPC-DS Q10              11754.60            8930.01            2025.92            2264.03            3514.53
-TPC-DS Q11              77910.52           82305.28           95381.96           97042.97           95182.40
-TPC-DS Q12               2640.05            1125.40             568.27            1341.16             747.19
-TPC-DS Q13               5295.13            3076.21            2117.58             381.46            2119.44
-TPC-DS Q14a+b          347309.77          336362.91          334259.51          338778.72          346726.64
-TPC-DS Q15              10819.29            3361.51             700.35             696.32             585.21
-TPC-DS Q16              17402.31             880.24            1675.65            1804.18             770.67
-TPC-DS Q17             105361.40           54613.78           30239.78           30107.69           33232.12
-TPC-DS Q18              22399.99           10421.44            8207.63            7890.14            7610.50
-TPC-DS Q19               7081.09            4718.60             535.36             267.54             259.49
-TPC-DS Q20                660.08             467.20             526.03             462.43             544.21
-TPC-DS Q21              75792.44            4850.98            2013.01             504.70             492.74
-TPC-DS Q22              77925.58           81645.32           77118.38           84165.47           65111.29
-TPC-DS Q24a+b            7943.15           11060.33            3718.91           14801.84            3176.85
-TPC-DS Q25              42011.09           36420.81           19102.83           25421.29           19955.39
-TPC-DS Q26               2507.95             816.84            2036.94            9321.68            2119.76
-TPC-DS Q27              25541.98           24850.50           12828.37           24919.88           44332.58
-TPC-DS Q28              21794.64            6997.52            3551.57            5919.81            7250.54
-TPC-DS Q29              22337.55           14252.95           14942.36           13221.91           12618.90
-TPC-DS Q30               2876.82            1917.35            2225.91            3044.77            2291.65
-TPC-DS Q31              24420.65           22387.04           16419.53           15985.83           17144.23
-TPC-DS Q32               1000.83            1102.64             801.99             435.47             556.06
-TPC-DS Q33              13598.80           13705.28           26606.43            1157.75             853.98
-TPC-DS Q34               3244.01             786.51             509.80            1655.66             769.00
-TPC-DS Q35               7866.53            7540.92            7546.51            8840.01            7531.34
-TPC-DS Q37              20779.53            4183.23            3998.35            5910.21            1475.68
-TPC-DS Q38              29732.39           29028.00           29397.20           28329.74           27820.09
-TPC-DS Q39a+b           98426.42           69300.28           73493.82           69373.18           68516.18
-TPC-DS Q40               4582.57            4241.85            4623.61            3369.54            3497.11
-TPC-DS Q41                244.48             170.95              43.77              37.72             325.69
-TPC-DS Q42               2089.23            1495.20             343.33             186.09            1212.33
-TPC-DS Q43                695.88             594.78             327.10             588.17             581.39
-TPC-DS Q44               1415.14             446.89            1043.17             316.15             392.22
-TPC-DS Q45               1752.86            1192.34             289.06             371.29             571.94
-TPC-DS Q46               2261.84            1112.34            1498.11             504.37             487.35
-TPC-DS Q47               6231.53            6253.64            7008.00            6436.11            5933.75
-TPC-DS Q48               2417.78             630.50            1647.52            7323.05            3036.16
-TPC-DS Q49              36103.78           10268.64           13246.03            8002.66            8280.82
-TPC-DS Q50               2230.24            1672.75            1642.27            2049.90            1219.12
-TPC-DS Q51              46839.43           47730.19           50289.85           49995.35           47831.40
-TPC-DS Q52               1341.16            1283.00             250.51             163.38            1218.38
-TPC-DS Q53               1229.44            1510.02             610.87             598.65             995.26
-TPC-DS Q54               4160.67            5075.40            4342.14            2551.51            5214.75
-TPC-DS Q55                137.30            2420.09             154.20             134.00             148.02
-TPC-DS Q56               8529.82            7424.54             768.85             767.73            1385.61
-TPC-DS Q57               1259.90            1175.05            1205.79            1612.11            1065.38
-TPC-DS Q58               4821.48            4722.62            4917.19            4549.98            4765.35
-TPC-DS Q59              12296.12           10286.31            8886.33            8761.30            6460.04
-TPC-DS Q60               1530.88            1168.67            1071.28            1117.83            1079.16
-TPC-DS Q61               1478.40            1859.86             311.65             765.74             349.23
-TPC-DS Q62               2796.75             686.21             677.18            1946.50            1157.81
-TPC-DS Q63                964.44             542.66             574.59             545.92             546.87
-TPC-DS Q64              41146.04           44234.90           36084.76           15953.11           14065.01
-TPC-DS Q65              21350.44           21049.03           20773.70           22756.05           18895.48
-TPC-DS Q66              17058.07            4993.49            2829.59           10934.63            2803.38
-TPC-DS Q67             108175.28          110521.62          120647.71          100644.12           99478.02
-TPC-DS Q68               4859.84            3099.50            1971.40             257.48            1620.49
-TPC-DS Q69                649.49            1019.74             949.95             999.80             710.93
-TPC-DS Q71               1745.50            1485.03            3398.25            1073.85            1093.97
-TPC-DS Q72              79121.96           78854.07           97114.36           64622.83           58027.22
-TPC-DS Q73                281.33             662.41             324.96            5645.14             279.98
-TPC-DS Q74              98710.09           96902.52           88934.52           85181.47           81699.48
-TPC-DS Q75             159039.22          119952.73          132048.62          144545.27          115533.12
-TPC-DS Q76              12350.49           12267.55            6091.41            1580.38            3162.96
-TPC-DS Q77               7155.27            5473.63            6906.14            9835.00            5571.81
-TPC-DS Q78             167043.52          155490.67          170988.15          162612.76          145893.56
-TPC-DS Q79               3207.19            5585.74            5481.68            3956.64            2552.96
-TPC-DS Q80             126991.90          131982.26          121104.21           93930.91           88835.91
-TPC-DS Q81               2867.30            1713.44            2357.92            2311.51            2305.91
-TPC-DS Q82              26836.80           22369.88           27270.93            1680.02            2847.54
-TPC-DS Q83               1924.84             588.11            2778.61             600.79             510.15
-TPC-DS Q84                569.03             240.97            1103.53              80.13              75.24
-TPC-DS Q85               3017.01            2195.59            2135.49             382.32            1487.40
-TPC-DS Q87              53571.97           53618.47           37358.23           37637.21           38414.79
-TPC-DS Q88               3867.43            1097.83            4118.08             859.60            1172.68
-TPC-DS Q89               2186.33            2626.02            2312.28             519.48            1007.99
-TPC-DS Q90               1027.49             270.62            4491.05             279.03             193.60
-TPC-DS Q91                721.70             201.46             918.71              78.81             318.97
-TPC-DS Q92               1463.35            1612.42             626.89             256.65             238.47
-TPC-DS Q93              20177.40           18137.07           21952.74           19281.39           17681.13
-TPC-DS Q94               2287.83            2072.25            2677.01            1682.66            1409.30
-TPC-DS Q95              15071.98           15504.95           15740.51           16015.02           16564.77
-TPC-DS Q96                118.74             101.77             110.34             113.45             111.59
-TPC-DS Q97              47587.94           38059.75           41848.00           44470.64           39341.23
-TPC-DS Q98               2571.03            2458.00            1003.90            1016.74            1236.83
-TPC-DS Q99               1724.46            1429.16            2850.31            1422.36            1417.27
 
-### Loading [s]
-                   timeGenerate  timeIngesting  timeSchema  timeIndex  timeLoad
-MonetDB-BHT-8-1-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-2-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-3-1           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-3-2           0.0         1435.0         7.0     2616.0    4066.0
-MonetDB-BHT-8-3-3           0.0         1435.0         7.0     2616.0    4066.0
 
-### Geometric Mean of Medians of Timer Run [s]
-                   Geo Times [s]
-DBMS                            
-MonetDB-BHT-8-1-1           8.34
-MonetDB-BHT-8-2-1           5.12
-MonetDB-BHT-8-3-1           4.50
-MonetDB-BHT-8-3-2           3.59
-MonetDB-BHT-8-3-3           3.58
 
-### Power@Size
-                   Power@Size [~Q/h]
-DBMS                                
-MonetDB-BHT-8-1-1           43888.65
-MonetDB-BHT-8-2-1           71758.86
-MonetDB-BHT-8-3-1           81691.72
-MonetDB-BHT-8-3-2          103239.56
-MonetDB-BHT-8-3-3          103178.60
 
-### Throughput@Size
-                                               time [s]  count   SF  Throughput@Size [~GB/h]
-DBMS            SF  num_experiment num_client                                               
-MonetDB-BHT-8-1 100 1              1               6549      1  100                  1209.34
-MonetDB-BHT-8-2 100 1              2               5734      1  100                  1381.23
-MonetDB-BHT-8-3 100 1              3               5888      3  100                  4035.33
+## MonetDB at SF 30
 
-### Workflow
-
-#### Actual
-DBMS MonetDB-BHT-8 - Pods [[1, 1, 3]]
-
-#### Planned
-DBMS MonetDB-BHT-8 - Pods [[1, 1, 3]]
-
-### Execution - SUT
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1    21590.57    24.13        218.26               282.27
-MonetDB-BHT-8-2    20699.48    16.15        184.44               291.25
-MonetDB-BHT-8-3    49373.64    44.21        406.72               481.28
-
-### Execution - Benchmarker
-                 CPU [CPUs]  Max CPU  Max RAM [Gb]  Max RAM Cached [Gb]
-MonetDB-BHT-8-1       48.00     0.06          0.37                 0.38
-MonetDB-BHT-8-2       48.00     0.04          0.61                 0.63
-MonetDB-BHT-8-3       80.71     0.09          1.04                 1.07
-
-### Tests
-TEST passed: Geo Times [s] contains no 0 or NaN
-TEST passed: Power@Size [~Q/h] contains no 0 or NaN
-TEST passed: Throughput@Size [~GB/h] contains no 0 or NaN
-TEST failed: SQL errors
-TEST passed: No SQL warnings
-TEST passed: Execution SUT contains no 0 or NaN in CPU [CPUs]
-TEST passed: Execution Benchmarker contains no 0 or NaN in CPU [CPUs]
-TEST passed: Workflow as planned
-```
-
+An example of MonetDB at SF=30, power and throughput test, is on [Example: Benchmark MonetDB](Example-MonetDB.md#tpc-ds-at-sf-30).

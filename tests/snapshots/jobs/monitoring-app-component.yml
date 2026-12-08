@@ -1,0 +1,91 @@
+calls:
+- create_object_from_file ['<result>/bexhoma-monitoring-<configuration>-<code>.yml'] {}
+printed:
+- '<configuration>: cannot rely on preinstalled monitoring'
+- '<configuration>: starts monitoring with prometheus pod'
+- '<configuration>: need application monitoring for sut'
+- '<configuration>: need application monitoring for component'
+- '<configuration>: found monitoring endpoint (cAdvisor) for monitoring 10.0.0.1 (added to Prometheus) of daemonset'
+- '<configuration>: found monitoring endpoint (cAdvisor) for monitoring 10.0.0.2 (added to Prometheus) of daemonset'
+deployments:
+  bexhoma-monitoring-<configuration>-<code>.yml:
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      labels:
+        app: bexhoma
+        component: monitoring
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        volume: tpch
+      name: bexhoma-monitoring-<configuration>-<code>
+    spec:
+      ports:
+      - name: port-prometheus
+        port: 9090
+        protocol: TCP
+        targetPort: 9090
+      selector:
+        app: bexhoma
+        component: monitoring
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        volume: tpch
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      labels:
+        app: bexhoma
+        component: monitoring
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        volume: tpch
+      name: bexhoma-monitoring-<configuration>-<code>
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: bexhoma
+          component: monitoring
+          configuration: <configuration>
+          dbms: PostgreSQL
+          experiment: '<code>'
+          volume: tpch
+      template:
+        metadata:
+          labels:
+            app: bexhoma
+            component: monitoring
+            configuration: <configuration>
+            dbms: PostgreSQL
+            experiment: '<code>'
+            volume: tpch
+        spec:
+          automountServiceAccountToken: true
+          containers:
+          - env:
+            - name: DBMSBENCHMARKER_CONFIGURATION
+              value: <configuration>
+            - name: BEXHOMA_SERVICE
+              value: bexhoma-sut-<configuration>-<code>
+            - name: BEXHOMA_WORKERS
+              value: "global:\n  scrape_interval: 15s\n\nscrape_configs:\n  - job_name: 'monitor-app'\n    scrape_interval: 30s\n    scrape_timeout: 30s\n    static_configs:\n      - targets:\n          - bexhoma-sut-<configuration>-<code>:9500\n        labels:\n          app: postgresql-app\n  - job_name: 'monitor-app'\n    scrape_interval: 30s\n    scrape_timeout: 30s\n    static_configs:\n      - targets:\n          - bexhoma-sut-<configuration>-<code>:9500\n        labels:\n          app: postgresql-app\n  - job_name: 'monitor-cadvisor-10.0.0.1'\n    scrape_interval: 30s\n    scrape_timeout: 30s\n    static_configs:\n      - targets: ['10.0.0.1:9300']\n  - job_name: 'monitor-cadvisor-10.0.0.2'\n    scrape_interval: 30s\n    scrape_timeout: 30s\n    static_configs:\n      - targets: ['10.0.0.2:9300']"
+            image: bexhoma/monitoring:BEXHOMA_PACKAGE_VERSION
+            imagePullPolicy: Always
+            name: bexhoma-prometheus
+            ports:
+            - containerPort: 9090
+            resources:
+              limits:
+                cpu: 2000m
+                memory: 16Gi
+              requests:
+                cpu: 2000m
+                memory: 16Gi
+            securityContext: null
+          imagePullSecrets:
+          - name: dockerhub
+          tolerations: null

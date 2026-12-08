@@ -1,0 +1,267 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1796537271
+Experiment                    : starts at 2026-12-06 07:07:51.903202 (1798708.0105756)
+Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
+Workload is 'A'.
+Number of rows to insert is 1000000.
+Ordering of inserts is hashed.
+Number of operations is 1000000.
+Batch size is ''.
+Target is based on multiples of '16384'.
+Factors for loading are [4].
+Factors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.
+Status is logged every 10s.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.5.
+Experiment is limited to DBMS ['Dragonfly'].
+Import is handled by 8 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Loading is tested with [64] threads, split into [8] pods.
+Benchmarking is tested with [128] threads, split into [1] pods.
+Benchmarking is run as [1, 2] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+SUT requests 4 CPU and 16Gi RAM.
+Cluster monitoring            : is running
+Dragonfly-1                   : will start now
+Dragonfly-1                   : deployments ['sut']
+Dragonfly-1                   : stateful sets []
+Dragonfly-1                   : pvcs ['sut']
+Dragonfly-1                   : name of SUT pods = bexhoma-sut-dragonfly-1-1796537271
+Dragonfly-1                   : name of SUT service = bexhoma-sut-dragonfly-1-1796537271
+Loop pass                     : took 4.6s (1 kubectl calls 1.9s, 9 API requests 0.8s)
+- waiting 30s -               : done
+Dragonfly-1                   : is not loaded yet
+Dragonfly-1                   : load durability relaxed, scripts []
+Dragonfly-1                   : connect to pod bexhoma-sut-dragonfly-1-1796537271-5b5d68895f-krnm6 to load scripts
+Dragonfly-1                   : start asynch loading scripts of type schema
+Dragonfly-1                   : waits for the Schema scripts (schema=True) before starting the loading jobs
+Dragonfly-1                   : Schema scripts done after 4s
+Dragonfly-1                   : is loading
+Loop pass                     : took 10.5s (3 kubectl calls 5.1s, 39 API requests 4.7s)
+- waiting 30s -               : done
+Dragonfly-1                   : is loading
+Loop pass                     : took 16.9s (7 kubectl calls 12.4s, 49 API requests 2.7s)
+- waiting 30s -               : done
+Dragonfly-1                   : showing loader times (ycsb-loader)
+Dragonfly-1                   : generator times (start/end per pod and container) []
+Dragonfly-1                   : loader times (start/end per pod and container) [(1796537326, 1796537342), (1796537327, 1796537342), (1796537326, 1796537342), (1796537326, 1796537342), (1796537326, 1796537342), (1796537327, 1796537342), (1796537326, 1796537342), (1796537327, 1796537343)]
+Dragonfly-1                   : total times (start/end per pod and container) [(1796537326, 1796537342), (1796537327, 1796537342), (1796537326, 1796537342), (1796537326, 1796537342), (1796537326, 1796537342), (1796537327, 1796537342), (1796537326, 1796537342), (1796537327, 1796537343)]
+Dragonfly-1                   : loader timespan (first to last [s]) = 17
+Dragonfly-1                   : connect to pod bexhoma-sut-dragonfly-1-1796537271-5b5d68895f-krnm6 to load scripts
+Dragonfly-1                   : start asynch loading scripts of type index
+Dragonfly-1                   : is loading
+Loop pass                     : took 15.9s (6 kubectl calls 11.3s, 51 API requests 2.5s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-Dragonfly-1-1796537271 initialized to 1.
+Dragonfly-1                   : benchmarks done 0 of 1. This will be client 1
+dragonfly-1-1-1-1             : start benchmarking (benchmark_run=1)
+Dragonfly-1                   : reset (reset_1_1_1) completed in 12s
+Dragonfly-1                   : benchmarking results in folder D:\data\benchmarks/1796537271
+Dragonfly-1                   : submitted benchmarker job in 11.5s (4 kubectl calls 7.9s, 24 API requests 2.4s)
+Loop pass                     : took 32.4s (8 kubectl calls 25.7s, 50 API requests 4.6s)
+- waiting 30s -               : done
+Dragonfly-1                   : has running benchmarks
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 21 API requests 2.2s)
+- waiting 30s -               : done
+dragonfly-1-1-1-1             : wrote benchmarking_timespans to D:/data/benchmarks/1796537271/dragonfly-1-1-1-1.config
+dragonfly-1-1-1-1             : showing benchmarker times
+dragonfly-1-1-1-1             : benchmarker timespan job from 1796537471 to 1796537541
+dragonfly-1-1-1-1             : benchmarker timespan pods from 1796537474 to 1796537535
+dragonfly-1-1-1-1             : benchmarker timespan (start to end single container [s]) = 61
+dragonfly-1-1-1-1             : benchmarker times (start/end per pod and container) = [(1796537474, 1796537535)]
+dragonfly-1-1-1-1             : found and updated times {'benchmarker': [(1796537474, 1796537535)]}
+Loop pass                     : took 9.6s (3 kubectl calls 6.5s, 25 API requests 1.3s)
+Experiment                    : Reset experiment counter. This is first run of client number 2.
+Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-Dragonfly-1-1796537271 initialized to 2.
+Dragonfly-1                   : benchmarks done 0 of 1. This will be client 2
+dragonfly-1-1-2-1             : start benchmarking (benchmark_run=1)
+Dragonfly-1                   : reset (reset_1_2_1) completed in 12s
+Dragonfly-1                   : benchmarking results in folder D:\data\benchmarks/1796537271
+Dragonfly-1                   : submitted benchmarker job in 7.0s (3 kubectl calls 5.7s, 13 API requests 1.2s)
+Loop pass                     : took 36.9s (7 kubectl calls 24.9s, 39 API requests 10.1s)
+- waiting 30s -               : done
+Dragonfly-1                   : has running benchmarks
+Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 22 API requests 2.3s)
+- waiting 30s -               : done
+dragonfly-1-1-2-1             : wrote benchmarking_timespans to D:/data/benchmarks/1796537271/dragonfly-1-1-2-1.config
+dragonfly-1-1-2-1             : showing benchmarker times
+dragonfly-1-1-2-1             : benchmarker timespan job from 1796537579 to 1796537651
+dragonfly-1-1-2-1             : benchmarker timespan pods from 1796537583 to 1796537615
+dragonfly-1-1-2-1             : benchmarker timespan (start to end single container [s]) = 32
+dragonfly-1-1-2-1             : benchmarker times (start/end per pod and container) = [(1796537584, 1796537615), (1796537583, 1796537614)]
+dragonfly-1-1-2-1             : found and updated times {'benchmarker': [(1796537584, 1796537615), (1796537583, 1796537614)]}
+Loop pass                     : took 9.4s (4 kubectl calls 6.7s, 30 API requests 1.6s)
+Dragonfly-1                   : can be stopped
+Bexhoma                       : no log file /var/log/redis/redis-server.log in bexhoma-sut-dragonfly-1-1796537271-5b5d68895f-krnm6 (dbms): cat: /var/log/redis/redis-server.log: No such file or directory
+command terminated with exit code 1
+Dragonfly-1                   : had 0 restarts at worker bexhoma-sut-dragonfly-1-1796537271-5b5d68895f-krnm6
+Loop pass                     : took 6.0s (2 kubectl calls 3.4s, 32 API requests 1.7s)
+Experiment                    : ends at 2026-12-06 07:14:21.507717 (1799097.6068728) - 389.60s total
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+YCSB SF=1
+* Type: ycsb
+* Duration: 390s 
+* Code: 1796537271
+* YCSB driver runs the experiment.
+* This experiment compares run time and resource consumption of YCSB queries.
+  * Workload is 'A'.
+  * Number of rows to insert is 1000000.
+  * Ordering of inserts is hashed.
+  * Number of operations is 1000000.
+  * Batch size is ''.
+  * Target is based on multiples of '16384'.
+  * Factors for loading are [4].
+  * Factors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.
+  * Status is logged every 10s.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['Dragonfly'].
+  * Import is handled by 8 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Loading is tested with [64] threads, split into [8] pods.
+  * Benchmarking is tested with [128] threads, split into [1] pods.
+  * Benchmarking is run as [1, 2] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 4 CPU and 16Gi RAM.
+
+### Connections
+* dragonfly-1-1-1-1 uses docker image docker.dragonflydb.io/dragonflydb/dragonfly:v2.0.2
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:933343
+  * datadisk:1086
+  * volume_size:1.8T
+  * volume_used:912G
+  * cpu_list:0-223
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796537271
+* dragonfly-1-1-2-1 uses docker image docker.dragonflydb.io/dragonflydb/dragonfly:v2.0.2
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:933428
+  * datadisk:1086
+  * volume_size:1.8T
+  * volume_used:912G
+  * cpu_list:0-223
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796537271
+
+### Ingestion
+* Dragonfly-1: 8 of 8 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-dragonfly-1-1796537271-5b5d68895f-krnm6: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS Dragonfly-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS Dragonfly-1 - Experiment 1 Client 2: ycsb (2 pods)
+
+#### Planned
+
+* DBMS Dragonfly-1 - Experiment 1 Client 1: ycsb (1 pods)
+* DBMS Dragonfly-1 - Experiment 1 Client 2: ycsb (2 pods)
+
+### Loading
+
+#### Per Connection
+
+| connection          |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
+|:--------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
+| dragonfly-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8160.33 |                15318.00 |            125000.00 |                              1081.00 | 1.00 |              235.02 |
+| dragonfly-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8159.80 |                15319.00 |            125000.00 |                              1101.00 | 1.00 |              235.00 |
+| dragonfly-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8159.27 |                15320.00 |            125000.00 |                              1068.00 | 1.00 |              234.99 |
+| dragonfly-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8160.33 |                15318.00 |            125000.00 |                              1043.00 | 1.00 |              235.02 |
+| dragonfly-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8155.54 |                15327.00 |            125000.00 |                              1097.00 | 1.00 |              234.88 |
+| dragonfly-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8156.61 |                15325.00 |            125000.00 |                              1119.00 | 1.00 |              234.91 |
+| dragonfly-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8158.74 |                15321.00 |            125000.00 |                              1126.00 | 1.00 |              234.97 |
+| dragonfly-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8157.67 |                15323.00 |            125000.00 |                              1038.00 | 1.00 |              234.94 |
+
+#### Per Run
+
+| DBMS          |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
+|:--------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
+| Dragonfly-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |              234.88 |                        65268.30 |                15327.00 |           1000000.00 |                              1084.12 |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| dragonfly-1-1-1-1-1 | dragonfly-1-1-1 | dragonfly-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    16384 |        0 |                        16344.14 |                61184.00 |             499570 |                            1020.00 |               500430 |                               991.00 |
+| dragonfly-1-1-2-1-1 | dragonfly-1-1-2 | dragonfly-1-1-2-1 |                1 |        2 |               1 |       1 |       128 |    16384 |        0 |                        16302.58 |                30670.00 |             250439 |                            1964.00 |               249561 |                              1623.00 |
+| dragonfly-1-1-2-1-2 | dragonfly-1-1-2 | dragonfly-1-1-2-1 |                1 |        2 |               1 |       2 |       128 |    16384 |        0 |                        16300.98 |                30673.00 |             250034 |                            1554.00 |               249966 |                              1281.00 |
+
+#### Per Phase
+
+| DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
+|:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
+| dragonfly-1-1-1 | dragonfly-1-1-1 |                1 |        1 |               1 |           1 |       128 |    16384 |        0 |                        16344.14 |                61184.00 |             499570 |                            1020.00 |               500430 |                               991.00 |
+| dragonfly-1-1-2 | dragonfly-1-1-2 |                1 |        2 |               1 |           2 |       256 |    32768 |        0 |                        32603.56 |                30673.00 |             500473 |                            1964.00 |               499527 |                              1623.00 |
+
+#### Reset
+
+| phase           | job               |   experiment_run |   client |   benchmark_run |   time_reset | reset_failed   |
+|:----------------|:------------------|-----------------:|---------:|----------------:|-------------:|:---------------|
+| dragonfly-1-1-1 | dragonfly-1-1-1-1 |                1 |        1 |               1 |        12.00 |                |
+| dragonfly-1-1-2 | dragonfly-1-1-2-1 |                1 |        2 |               1 |        12.00 |                |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Loading Phase: all rows inserted
+* TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+* TEST passed: Reset scripts ran without errors
+
+Test successful!

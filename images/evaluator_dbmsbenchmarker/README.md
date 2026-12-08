@@ -1,5 +1,81 @@
-# Image of the Evaluator Container
+# Evaluator for DBMSBenchmarker experiments
 
-This image contains
-* Dashboard of [DBMSBenchmarker](https://github.com/Beuth-Erdelt/DBMS-Benchmarker) at port 8050
-* A Jupyter Notebook Server at port 8888 (password = admin)
+The image is based on [DBMSBenchmarker](https://github.com/Beuth-Erdelt/DBMS-Benchmarker).
+
+This folder contains the Dockerfile template for an evaluator that serves the
+DBMSBenchmarker results dashboard and a Jupyter Notebook server for post-experiment
+analysis.
+
+## Directory layout
+
+```
+images/evaluator_dbmsbenchmarker/
+├── Dockerfile_template    — image template; {version} replaced by create_Dockerfiles.py
+├── create_Dockerfiles.py  — generates the versioned Dockerfile from Dockerfile_template
+├── notebooks/             — evaluation notebooks copied into the image at build time
+└── README.md              — this file
+```
+
+`Dockerfile_template` is the canonical source. Do not edit generated `Dockerfile` files
+directly. It contains the placeholder `{version}` which `create_Dockerfiles.py` replaces
+with the target DBMSBenchmarker Git tag (e.g. `v0.19.1`). The placeholder appears in the
+pip install steps and both `git clone` steps. DBMSBenchmarker is installed with its extra
+`dashboard` (Dash and Plotly), which it needs for the dashboard since 0.19.0.
+
+## Services
+
+* **Dashboard** — DBMSBenchmarker result dashboard at port `8050` (reads from `/results`).
+* **Jupyter Notebook** — interactive evaluation environment at port `8888`; password: `admin`.
+
+### Execution flow
+
+The image runs a single command at startup:
+
+```
+python ./dashboard.py -r /results --host 0.0.0.0
+```
+
+This starts the DBMSBenchmarker dashboard server on port `8050`, reading all experiment
+results from the `/results` volume mount. `--host 0.0.0.0` makes it reachable from outside
+the container; since DBMSBenchmarker 0.19.0 it listens on 127.0.0.1 otherwise. The Jupyter Notebook server must be started
+separately (e.g. via `docker exec` or a sidecar pod command).
+
+## Environment variables
+
+This image has no configurable runtime environment variables. The result folder is
+hard-coded to `/results`; mount the experiment results volume at that path.
+
+## Notebooks
+
+Evaluation notebooks are copied from `./notebooks/` at build time into
+`/usr/src/app/DBMS-Benchmarker/notebooks/` inside the image.
+
+## Double git clone structure
+
+The image clones the DBMSBenchmarker repository twice:
+
+1. `/usr/src/app/DBMS-Benchmarker/` — outer clone; `WORKDIR` is set here; `dashboard.py`
+   runs from here.
+2. `/usr/src/app/DBMS-Benchmarker/DBMS-Benchmarker/` — inner clone; the `CMD` `ls`
+   lines at startup confirm both paths exist.
+
+This is intentional: the dashboard references raw source files from the inner clone.
+
+## Key design decisions
+
+| Decision | Reason |
+|---|---|
+| Base image `python:3.12.8` instead of `3.14.2` | `python:3.14.2` is incompatible with Flask: `pkgutil` has no `get_loader` attribute |
+| Python virtualenv at `/opt/venv` | Isolates the DBMSBenchmarker + Jupyter environment from the system Python; avoids conflicts with future system-level packages |
+| Repository cloned twice | First clone provides the working directory and installed package; second clone (`DBMS-Benchmarker/DBMS-Benchmarker/`) exposes raw source files at a predictable path that the dashboard and notebooks reference |
+| Notebooks copied at build time | Evaluation notebooks are version-controlled alongside the image; they do not require a runtime volume mount |
+
+## Style conventions
+
+- **Dockerfile_template**: section headers for every operation; `{version}` placeholder
+  clearly commented; base-image choice explained inline.
+- **This README**: describes the services, port numbers, and any non-obvious structural
+  decisions (double clone, virtualenv, base image constraint).
+
+See [DBMSBenchmarker docs](https://github.com/Beuth-Erdelt/DBMS-Benchmarker) for
+details on the dashboard and notebook API.

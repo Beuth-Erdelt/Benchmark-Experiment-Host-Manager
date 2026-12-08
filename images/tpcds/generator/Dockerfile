@@ -1,40 +1,89 @@
+######################################################################################
+# Dockerfile for Bexhoma - Generator TPC-DS
+######################################################################################
+#
+# This Dockerfile builds an image for a Bexhoma generator for TPC-DS data.
+#
+# Base Image: eclipse-temurin:11
+#
+# Author: Patrick K. Erdelt
+# Email: patrick.erdelt@bht-berlin.de
+# Date: 2025-05-18
+# Version: 1.0
+# Description: This container generates TPC-DS .dat files (pipe-delimited) using the
+# pre-compiled dsdgen binary. In multi-pod mode each pod generates its share
+# (dsdgen -parallel <N> -child <i>). customer.dat is converted from ISO-8859-1 to
+# UTF-8 when TRANSFORM_RAW_DATA=1. The child index is obtained from a Redis queue.
+# redis-cli is built from source.
+######################################################################################
 FROM eclipse-temurin:11
 
-# FROM alpine:3.16.2
-#RUN apk add --no-cache bash
-#RUN apk add --no-cache redis
-#COPY ./tpc-ds-tool.zip /tmp/
-#RUN curl -fsSL https://download.docker.com/linux/debian/gpg | apt-key add -
-RUN apt-get update
-RUN apt-get install -y make
-RUN apt-get install -y gcc
-#RUN apt-get install -y build-essential
+######################################################################################
+# Install Redis client for message queue interaction
+######################################################################################
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    redis-tools \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN cd /tmp; wget http://download.redis.io/redis-stable.tar.gz; tar xvzf redis-stable.tar.gz; cd redis-stable; make; cp src/redis-cli /usr/local/bin/; chmod 755 /usr/local/bin/redis-cli
-
+######################################################################################
+# Copy TPC-DS generator files
+######################################################################################
 COPY ./tpc_eula.txt ./tpc_eula.txt
+
+# Licences of the software of others in this image, see NOTICE. TPC EULA
+# clause 9: every copy carries the complete EULA and the legend below.
+COPY ./tpc_eula.txt /licenses/tpc_eula.txt
+COPY ./NOTICE /licenses/NOTICE
+LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later AND LicenseRef-TPC-EULA" \
+      org.opencontainers.image.description="THE TPC SOFTWARE IS AVAILABLE WITHOUT CHARGE FROM TPC."
 COPY ./tpcds.idx /tmp/tpcds.idx
 COPY ./dsdgen /tmp/dsdgen
-RUN ["chmod", "+x", "/tmp/dsdgen"]
+RUN chmod +x /tmp/dsdgen
 
 COPY ./generator.sh /tmp/generator.sh
-RUN ["chmod", "+x", "/tmp/generator.sh"]
+RUN chmod +x /tmp/generator.sh
 
+######################################################################################
+# Environment variables — runtime configuration
+######################################################################################
+# Scaling and parallelism
 ENV SF=1
-ENV NUM_PODS=4
-ENV CHILD=1
-ENV RNGSEED=123
-ENV CONNECTION=monetdb
-ENV EXPERIMENT=12345
+ENV BEXHOMA_NUM_PODS=4
+ENV BEXHOMA_CHILD=1
+ENV BEXHOMA_RNGSEED=123
+
+# Data storage
 ENV STORE_RAW_DATA=0
 ENV STORE_RAW_DATA_RECREATE=0
 ENV TRANSFORM_RAW_DATA=1
-ENV BEXHOMA_SYNCH_GENERATE 0
 
+# Target DBMS connection (declared for compatibility; not used during generation)
+ENV BEXHOMA_URL=jdbc:mysql://localhost:3306/ycsb
+ENV BEXHOMA_HOST=www.example.com
+ENV BEXHOMA_PORT=3306
+ENV BEXHOMA_JAR=mysql-connector-j-8.0.31.jar
+ENV BEXHOMA_DRIVER=com.mysql.cj.jdbc.Driver
+ENV BEXHOMA_USER=root
+ENV BEXHOMA_PASSWORD=root
+ENV BEXHOMA_DATABASE=demo
+
+# Bexhoma experiment identity
+ENV BEXHOMA_CONNECTION=mysql
+ENV BEXHOMA_EXPERIMENT=12345
+ENV BEXHOMA_EXPERIMENT_RUN=1
+ENV BEXHOMA_CONFIGURATION=""
+ENV BEXHOMA_CLIENT=1
+
+# Pod synchronisation
+ENV BEXHOMA_SYNCH_GENERATE=0
+
+######################################################################################
+# Working directory and data folder
+######################################################################################
 WORKDIR /tmp
 RUN mkdir -p /tmp/tpcds
 
+######################################################################################
+# Entrypoint
+######################################################################################
 CMD ["/bin/bash", "-c", "/tmp/generator.sh"]
-
-#CMD ["/bin/bash", "-c", "/tmp/dsdgen -dir /tmp/ -scale $SF -parallel $NUM_PODS -child $CHILD -verbose -RNGSEED $RNGSEED; while true; do sleep 2; done"]
-#CMD ["/bin/bash", "-c", "while true; do sleep 2; done"]

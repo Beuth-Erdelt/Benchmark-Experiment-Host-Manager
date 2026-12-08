@@ -1,0 +1,164 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  ports:
+  - name: port-dbms
+    port: 9091
+    protocol: TCP
+    targetPort: 50000
+  selector:
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    volume: tpch
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    SF: '1'
+    app: bexhoma
+    component: sut
+    configuration: <configuration>
+    dbms: PostgreSQL
+    experiment: '<code>'
+    experiment_design: parallel-loading
+    experiment_run: '1'
+    num_experiment_runs_planned: '1'
+    num_rounds_planned: '1'
+    pool: bexhoma-pool-<configuration>-<code>
+    sut: bexhoma-sut-<configuration>-<code>
+    usecase: tpc-h
+    volume: tpch
+  name: bexhoma-sut-<configuration>-<code>
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      SF: '1'
+      app: bexhoma
+      component: sut
+      configuration: <configuration>
+      dbms: PostgreSQL
+      experiment: '<code>'
+      experiment_design: parallel-loading
+      experiment_run: '1'
+      num_experiment_runs_planned: '1'
+      num_rounds_planned: '1'
+      pool: bexhoma-pool-<configuration>-<code>
+      sut: bexhoma-sut-<configuration>-<code>
+      usecase: tpc-h
+      volume: tpch
+  template:
+    metadata:
+      labels:
+        SF: '1'
+        app: bexhoma
+        component: sut
+        configuration: <configuration>
+        dbms: PostgreSQL
+        experiment: '<code>'
+        experiment_design: parallel-loading
+        experiment_run: '1'
+        num_experiment_runs_planned: '1'
+        num_rounds_planned: '1'
+        pool: bexhoma-pool-<configuration>-<code>
+        sut: bexhoma-sut-<configuration>-<code>
+        usecase: tpc-h
+        volume: tpch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - bash
+        - -c
+        - "cat > /tmp/bexhoma-run.sh <<'SH'\n#!/bin/bash\n# usage: bexhoma-run.sh <database> <script>\nDB=\"${1:-BEXHOMA}\"\nSCRIPT=\"$2\"\nF=\"/tmp/bexhoma-script-$$.sql\"\ncp \"$SCRIPT\" \"$F\" && chmod 644 \"$F\" || { echo \"ERROR: cannot read $SCRIPT\" >&2; exit 1; }\nsu - db2inst1 -c \"db2 connect to $DB || exit 8; db2 -tvsf $F; rc=\\$?; db2 connect reset > /dev/null; db2 terminate > /dev/null; exit \\$rc\"\nrc=$?\nrm -f \"$F\"\n# CLP exit code: bit 1 no rows, bit 2 warning, bit 4 SQL error, bit 8 system error\nif [ $((rc & 12)) -ne 0 ]; then\n  echo \"ERROR: Db2 CLP exit code $rc in $SCRIPT\" >&2\n  exit 1\nfi\nexit 0\nSH\nchmod 755 /tmp/bexhoma-run.sh\nmkdir -p /var/custom\ncat > /var/custom/01-bexhoma.sh <<'SH'\n#!/bin/bash\necho \"bexhoma: switching off the AI optimizer (Technology Preview Code), sizing the log\"\nsu - db2inst1 -c \"db2 update db cfg for $DBNAME using AI_OPTIMIZER OFF AUTO_AI_OPTIMIZER OFF AUTO_AI_MAINT OFF\ndb2 update db cfg for $DBNAME using LOGFILSIZ 16384 LOGPRIMARY 16 LOGSECOND 48\ndb2 force application all\nsleep 2\ndb2 deactivate db $DBNAME\ndb2 activate db $DBNAME\"\nsu - db2inst1 -c \"db2 get db cfg for $DBNAME\" | grep -E 'AI_|LOGFILSIZ|LOGPRIMARY|LOGSECOND' | tee /tmp/bexhoma-dbcfg.txt\nif grep -q '(AI_OPTIMIZER) = OFF' /tmp/bexhoma-dbcfg.txt && ! grep -qE 'AI_[A-Z_]*\\) = ON' /tmp/bexhoma-dbcfg.txt; then\n  touch /tmp/bexhoma-ready\nelse\n  echo \"bexhoma: startup script failed, the AI optimizer is not off (the pod does not become ready)\"\nfi\nSH\nchmod 755 /var/custom/01-bexhoma.sh\nexec /var/db2_setup/lib/setup_db2_instance.sh\n"
+        env:
+        - name: LICENSE
+          value: accept
+        - name: DB2INSTANCE
+          value: db2inst1
+        - name: DB2INST1_PASSWORD
+          value: BexhomaBenchmark2026
+        - name: DBNAME
+          value: bexhoma
+        - name: BLU
+          value: 'false'
+        - name: ENABLE_ORACLE_COMPATIBILITY
+          value: 'false'
+        - name: SAMPLEDB
+          value: 'false'
+        - name: REPODB
+          value: 'false'
+        - name: TEXT_SEARCH
+          value: 'false'
+        - name: PERSISTENT_HOME
+          value: 'true'
+        - name: HADR_ENABLED
+          value: 'false'
+        - name: ARCHIVE_LOGS
+          value: 'false'
+        - name: AUTOCONFIG
+          value: 'false'
+        - name: UPDATEAVAIL
+          value: 'NO'
+        - name: BEXHOMA_WORKER_LIST
+          value: ''
+        - name: BEXHOMA_WORKER_LIST_SPACE
+          value: ''
+        - name: BEXHOMA_WORKER_NAME
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_WORKER_SERVICE
+          value: bx-w-<configuration>-<code>
+        - name: BEXHOMA_SUT_NAME
+          value: bexhoma-sut-<configuration>-<code>
+        image: icr.io/db2_community/db2:12.1.5.0
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - bash
+              - -c
+              - su - db2inst1 -c 'db2 force application all; db2 deactivate db bexhoma; db2stop force'
+        name: dbms
+        ports:
+        - containerPort: 50000
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - test -f /tmp/bexhoma-ready && su - db2inst1 -c 'db2 connect to bexhoma > /dev/null && db2 terminate > /dev/null'
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 30
+        resources:
+          limits: {}
+          requests:
+            cpu: '4'
+            memory: 16Gi
+        securityContext:
+          capabilities:
+            add:
+            - IPC_OWNER
+        volumeMounts: []
+      imagePullSecrets:
+      - name: dockerhub
+      nodeSelector: {}
+      terminationGracePeriodSeconds: 180
+      tolerations: null
+      volumes: []

@@ -1,0 +1,121 @@
+calls:
+- 'get_deployments [] {''app'': ''bexhoma'', ''component'': ''sut'', ''experiment'': ''<code>'', ''configuration'': ''<configuration>''}'
+- create_object_from_file ['<result>/bexhoma-sut-<configuration>-<code>-1.yml'] {}
+configuration:
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+        data_path: /var/lib/postgresql/data
+        init_containers: []
+        name: bexhoma-sut-<configuration>-<code>
+        name_service: bexhoma-sut-<configuration>-<code>
+        pods: []
+    job: {}
+    statefulset: {}
+  dockerimage: postgres:16.1
+  loading_active: true
+  loading_inherited: false
+  monitor_loading: true
+  resources:
+    limits:
+      cpu: '0'
+      memory: '0'
+    nodeSelector:
+      cpu: ''
+      gpu: ''
+    requests:
+      cpu: '4'
+      gpu: 0
+      memory: 16Gi
+  service: bexhoma-sut-<configuration>-<code>
+  storage_reused: false
+  sut_startup_args:
+  - -c
+  - max_worker_processes=64
+  - -c
+  - max_parallel_workers=64
+  - -c
+  - max_parallel_workers_per_gather=64
+  - -c
+  - max_parallel_maintenance_workers=64
+  - -c
+  - max_wal_size=32GB
+  - -c
+  - shared_buffers=64GB
+  - -c
+  - max_connections=2048
+  - -c
+  - autovacuum_max_workers=10
+  - -c
+  - autovacuum_vacuum_cost_limit=3000
+  - -c
+  - vacuum_cost_limit=1000
+  - -c
+  - checkpoint_completion_target=0.9
+  - -c
+  - cpu_tuple_cost=0.03
+  - -c
+  - effective_cache_size=64GB
+  - -c
+  - maintenance_work_mem=2GB
+  - -c
+  - wal_buffers=1GB
+  - -c
+  - work_mem=32GB
+  - -c
+  - temp_buffers=4GB
+  - -c
+  - autovacuum_work_mem=-1
+  - -c
+  - max_stack_depth=7MB
+  - -c
+  - max_files_per_process=4000
+  - -c
+  - effective_io_concurrency=32
+  - -c
+  - wal_level=minimal
+  - -c
+  - max_wal_senders=0
+  - -c
+  - checkpoint_timeout=1h
+  - -c
+  - checkpoint_warning=0
+  - -c
+  - autovacuum=off
+  - -c
+  - max_locks_per_transaction=64
+  - -c
+  - max_pred_locks_per_transaction=64
+  - -c
+  - default_statistics_target=1000
+  - -c
+  - random_page_cost=60
+  tls_secret: ''
+  volume_labels: <unset>
+  volume_per_tenant: false
+  worker_startup_args: []
+printed:
+- '<configuration>: deployments [''sut'']'
+- '<configuration>: stateful sets []'
+- '<configuration>: pvcs [''sut'']'
+- '<configuration>: name of SUT pods = bexhoma-sut-<configuration>-<code>'
+- '<configuration>: name of SUT service = bexhoma-sut-<configuration>-<code>'
+resources_total:
+  components:
+    sut:
+      cpu: 4.0
+      memory_gib: 16.0
+      replicas: 1
+  cpu: 4.0
+  memory_gib: 16.0
+  pods: 1
+returned:
+- true
+sut_parameters:
+  BEXHOMA_SUT_NAME: bexhoma-sut-<configuration>-<code>
+  BEXHOMA_WORKER_LIST: ''
+  BEXHOMA_WORKER_LIST_SPACE: ''
+  BEXHOMA_WORKER_NAME: bx-w-<configuration>-<code>
+  BEXHOMA_WORKER_SERVICE: bx-w-<configuration>-<code>

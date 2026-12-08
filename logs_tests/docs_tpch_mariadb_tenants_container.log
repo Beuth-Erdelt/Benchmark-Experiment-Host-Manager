@@ -1,0 +1,497 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1796575133
+Experiment                    : starts at 2026-12-06 17:38:53.747674 (1836569.0415668)
+Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+TPC-H (SF=1) data is loaded and benchmark is executed.
+Query ordering is Q1 - Q22.
+All instances use the same query parameters.
+Timeout per query is 1800.
+Import sets indexes, constraints, statistics recomputation after loading.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.5.
+Experiment is limited to DBMS ['MariaDB'].
+Import is handled by 1 processes (pods).
+Loading is fixed to cl-worker38.
+Benchmarking is fixed to cl-worker38.
+SUT is fixed to cl-worker36.
+Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+Loading is tested with [1] threads, split into [1] pods.
+Benchmarking is tested with [1] threads, split into [1] pods.
+Benchmarking is run as [1, 1] times the number of benchmarking pods.
+Number of tenants is 2, one container per tenant.
+Experiment is run once.
+Loading is not checked for idleness: that needs monitoring (-m or -mc).
+SUT requests 4 CPU and 16Gi RAM.
+Cluster monitoring            : is running
+MariaDB-1                     : will start now
+MariaDB-1                     : deployments ['sut']
+MariaDB-1                     : stateful sets []
+MariaDB-1                     : pvcs ['sut']
+MariaDB-1                     : found labels on pvc = []
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796575133
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796575133
+MariaDB-1                     : name of SUT PVC name = bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : storage bexhoma-storage-ma-0-2-nvme-tpch-1 should be removed
+- waiting 10s -               : done
+MariaDB-1                     : storage bexhoma-storage-ma-0-2-nvme-tpch-1 is gone
+MariaDB-2                     : will start now
+MariaDB-2                     : deployments ['sut']
+MariaDB-2                     : stateful sets []
+MariaDB-2                     : pvcs ['sut']
+MariaDB-2                     : found labels on pvc = []
+MariaDB-2                     : name of SUT pods = bexhoma-sut-mariadb-2-1796575133
+MariaDB-2                     : name of SUT service = bexhoma-sut-mariadb-2-1796575133
+MariaDB-2                     : name of SUT PVC name = bexhoma-storage-ma-1-2-nvme-tpch-1
+MariaDB-2                     : storage bexhoma-storage-ma-1-2-nvme-tpch-1 should be removed
+- waiting 10s -               : done
+MariaDB-2                     : storage bexhoma-storage-ma-1-2-nvme-tpch-1 is gone
+Loop pass                     : took 25.4s (2 kubectl calls 2.7s, 20 API requests 1.7s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+MariaDB-2                     : waits for health check to succeed
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 28 API requests 1.3s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+MariaDB-2                     : waits for health check to succeed
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 28 API requests 1.6s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+MariaDB-2                     : waits for health check to succeed
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 28 API requests 1.5s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+MariaDB-2                     : waits for health check to succeed
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 28 API requests 1.4s)
+- waiting 30s -               : done
+MariaDB-1                     : is not loaded yet
+MariaDB-1                     : will start loading but not before 2026-12-06 16:42:59 (that is in 60 secs)
+MariaDB-2                     : is not loaded yet
+MariaDB-2                     : will start loading but not before 2026-12-06 16:43:00 (that is in 60 secs)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 28 API requests 1.6s)
+- waiting 30s -               : done
+MariaDB-1                     : is not loaded yet
+MariaDB-1                     : will start loading but not before 2026-12-06 16:42:59
+MariaDB-2                     : is not loaded yet
+MariaDB-2                     : will start loading but not before 2026-12-06 16:43:00
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 22 API requests 1.3s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MariaDB-1                     : is not loaded yet
+MariaDB-1                     : is loading
+MariaDB-2                     : is not loaded yet
+#### Starting to load
+MariaDB-1                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 to load scripts
+MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-0-2-nvme-tpch-1']
+MariaDB-1                     : will be labeling bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : start asynch loading scripts of type schema
+MariaDB-1                     : runs scripts ['durability-relaxed.sh', 'initschema-tpch.sql']
+MariaDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
+MariaDB-1                     : Schema scripts done after 6s
+MariaDB-2                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
+MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s to load scripts
+MariaDB-2                     : list of pvcs ['bexhoma-storage-ma-1-2-nvme-tpch-1']
+MariaDB-2                     : will be labeling bexhoma-storage-ma-1-2-nvme-tpch-1
+MariaDB-2                     : start asynch loading scripts of type schema
+MariaDB-2                     : runs scripts ['durability-relaxed.sh', 'initschema-tpch.sql']
+MariaDB-2                     : waits for the Schema scripts (schema=True) before starting the loading jobs
+MariaDB-2                     : Schema scripts done after 8s
+MariaDB-2                     : is loading
+Loop pass                     : took 54.7s (24 kubectl calls 32.0s, 76 API requests 6.2s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 38 API requests 1.9s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+MariaDB-2                     : is loading
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 38 API requests 1.9s)
+- waiting 30s -               : done
+MariaDB-1                     : showing loader times (tpch-loader)
+MariaDB-1                     : generator times (start/end per pod and container) [(1796575433, 1796575440)]
+MariaDB-1                     : loader times (start/end per pod and container) [(1796575443, 1796575501)]
+MariaDB-1                     : total times (start/end per pod and container) [(1796575433, 1796575440), (1796575443, 1796575501)]
+MariaDB-1                     : generator timespan (first to last [s]) = 7
+MariaDB-1                     : loader timespan (first to last [s]) = 58
+MariaDB-1                     : total timespan (first to last [s]) = 68
+MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-0-2-nvme-tpch-1']
+MariaDB-1                     : will be labeling bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : is loading
+MariaDB-2                     : showing loader times (tpch-loader)
+MariaDB-2                     : generator times (start/end per pod and container) [(1796575439, 1796575439)]
+MariaDB-2                     : loader times (start/end per pod and container) [(1796575443, 1796575501)]
+MariaDB-2                     : total times (start/end per pod and container) [(1796575439, 1796575439), (1796575443, 1796575501)]
+MariaDB-2                     : generator timespan (first to last [s]) = 0
+MariaDB-2                     : loader timespan (first to last [s]) = 58
+MariaDB-2                     : total timespan (first to last [s]) = 62
+MariaDB-2                     : list of pvcs ['bexhoma-storage-ma-1-2-nvme-tpch-1']
+MariaDB-2                     : will be labeling bexhoma-storage-ma-1-2-nvme-tpch-1
+#### Starting to index
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 to load scripts
+MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-0-2-nvme-tpch-1']
+MariaDB-1                     : will be labeling bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : start asynch loading scripts of type index
+MariaDB-1                     : runs scripts ['initindexes-tpch.sql', 'initconstraints-tpch.sql', 'initstatistics-tpch.sql', 'restoredurability-relaxed.sh', 'checkschema-tpch.sql']
+MariaDB-2                     : connect to pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s to load scripts
+MariaDB-2                     : list of pvcs ['bexhoma-storage-ma-1-2-nvme-tpch-1']
+MariaDB-2                     : will be labeling bexhoma-storage-ma-1-2-nvme-tpch-1
+MariaDB-2                     : start asynch loading scripts of type index
+MariaDB-2                     : runs scripts ['initindexes-tpch.sql', 'initconstraints-tpch.sql', 'initstatistics-tpch.sql', 'restoredurability-relaxed.sh', 'checkschema-tpch.sql']
+MariaDB-2                     : is loading
+Loop pass                     : took 47.5s (36 kubectl calls 45.6s, 60 API requests 3.1s)
+- waiting 30s -               : done
+MariaDB-1                     : list of pvcs ['bexhoma-storage-ma-0-2-nvme-tpch-1']
+MariaDB-1                     : will be labeling bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-2                     : list of pvcs ['bexhoma-storage-ma-1-2-nvme-tpch-1']
+MariaDB-2                     : will be labeling bexhoma-storage-ma-1-2-nvme-tpch-1
+#### Starting round 1 of repetition 1
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796575133 initialized to 1.
+Experiment                    : Benchmarker experiment counter bexhoma-benchmarker-podcount-exp-1796575133 initialized to 2.
+MariaDB-1                     : benchmarks done 0 of 1. This will be client 1
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-2-1796575133 initialized to 1.
+MariaDB-2                     : benchmarks done 0 of 1. This will be client 1
+mariadb-1-1-1-1               : start benchmarking (benchmark_run=1)
+mariadb-2-1-1-1               : start benchmarking (benchmark_run=1)
+MariaDB-2                     : get size via pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s and write to pvc bexhoma-storage-ma-1-2-nvme-tpch-1
+MariaDB-2                     : benchmarking results in folder D:\data\benchmarks/1796575133
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 and write to pvc bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796575133
+MariaDB-2                     : submitted benchmarker job in 9.5s (4 kubectl calls 5.5s, 26 API requests 2.9s)
+MariaDB-1                     : submitted benchmarker job in 11.6s (3 kubectl calls 3.9s, 25 API requests 4.0s)
+Experiment                    : submitted 2 benchmark rounds in 11.7s (2 at once; 7 kubectl calls 9.4s, 53 API requests 7.0s)
+Loop pass                     : took 15.9s (9 kubectl calls 11.5s, 97 API requests 10.3s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 38 API requests 2.3s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 34 API requests 1.8s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 34 API requests 1.8s)
+- waiting 30s -               : done
+mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796575133/mariadb-1-1-1-1.config
+mariadb-1-1-1-1               : showing benchmarker times
+mariadb-1-1-1-1               : benchmarker timespan job from 1796575624 to 1796575758
+mariadb-1-1-1-1               : benchmarker timespan pods from 1796575631 to 1796575723
+mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 92
+mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796575631, 1796575723)]
+mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796575631, 1796575723)]}
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 and write to pvc bexhoma-storage-ma-0-2-nvme-tpch-1
+mariadb-2-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796575133/mariadb-2-1-1-1.config
+mariadb-2-1-1-1               : showing benchmarker times
+mariadb-2-1-1-1               : benchmarker timespan job from 1796575622 to 1796575758
+mariadb-2-1-1-1               : benchmarker timespan pods from 1796575632 to 1796575726
+mariadb-2-1-1-1               : benchmarker timespan (start to end single container [s]) = 94
+mariadb-2-1-1-1               : benchmarker times (start/end per pod and container) = [(1796575632, 1796575726)]
+mariadb-2-1-1-1               : found and updated times {'benchmarker': [(1796575632, 1796575726)]}
+MariaDB-2                     : get size via pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s and write to pvc bexhoma-storage-ma-1-2-nvme-tpch-1
+Experiment                    : ended 2 benchmarker jobs in 3.5s (2 at once; 2 kubectl calls 2.9s, 26 API requests 3.8s)
+Loop pass                     : took 13.5s (4 kubectl calls 9.7s, 50 API requests 5.2s)
+#### Starting round 2 of repetition 1
+Experiment                    : Reset experiment counter. This is first run of client number 2.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MariaDB-1-1796575133 initialized to 1.
+Experiment                    : Benchmarker experiment counter bexhoma-benchmarker-podcount-exp-1796575133 initialized to 2.
+MariaDB-1                     : benchmarks done 0 of 1. This will be client 2
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MariaDB-2-1796575133 initialized to 1.
+MariaDB-2                     : benchmarks done 0 of 1. This will be client 2
+mariadb-1-1-2-1               : start benchmarking (benchmark_run=1)
+mariadb-2-1-2-1               : start benchmarking (benchmark_run=1)
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 and write to pvc bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796575133
+MariaDB-2                     : get size via pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s and write to pvc bexhoma-storage-ma-1-2-nvme-tpch-1
+MariaDB-2                     : benchmarking results in folder D:\data\benchmarks/1796575133
+MariaDB-1                     : submitted benchmarker job in 8.1s (3 kubectl calls 4.8s, 14 API requests 1.3s)
+MariaDB-2                     : submitted benchmarker job in 11.9s (3 kubectl calls 5.6s, 14 API requests 1.4s)
+Experiment                    : submitted 2 benchmark rounds in 11.9s (2 at once; 6 kubectl calls 10.4s, 30 API requests 2.7s)
+Loop pass                     : took 15.0s (6 kubectl calls 10.4s, 68 API requests 5.9s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 38 API requests 2.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 34 API requests 1.7s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+MariaDB-2                     : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 34 API requests 1.7s)
+- waiting 30s -               : done
+mariadb-1-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796575133/mariadb-1-1-2-1.config
+mariadb-1-1-2-1               : showing benchmarker times
+mariadb-1-1-2-1               : benchmarker timespan job from 1796575776 to 1796575913
+mariadb-1-1-2-1               : benchmarker timespan pods from 1796575784 to 1796575874
+mariadb-1-1-2-1               : benchmarker timespan (start to end single container [s]) = 90
+mariadb-1-1-2-1               : benchmarker times (start/end per pod and container) = [(1796575784, 1796575874)]
+mariadb-1-1-2-1               : found and updated times {'benchmarker': [(1796575784, 1796575874)]}
+mariadb-2-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796575133/mariadb-2-1-2-1.config
+mariadb-2-1-2-1               : showing benchmarker times
+mariadb-2-1-2-1               : benchmarker timespan job from 1796575780 to 1796575914
+mariadb-2-1-2-1               : benchmarker timespan pods from 1796575784 to 1796575875
+mariadb-2-1-2-1               : benchmarker timespan (start to end single container [s]) = 91
+mariadb-2-1-2-1               : benchmarker times (start/end per pod and container) = [(1796575784, 1796575875)]
+mariadb-2-1-2-1               : found and updated times {'benchmarker': [(1796575784, 1796575875)]}
+MariaDB-1                     : get size via pod bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54 and write to pvc bexhoma-storage-ma-0-2-nvme-tpch-1
+MariaDB-2                     : get size via pod bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s and write to pvc bexhoma-storage-ma-1-2-nvme-tpch-1
+Experiment                    : ended 2 benchmarker jobs in 3.2s (2 at once; 2 kubectl calls 3.1s, 26 API requests 3.1s)
+Loop pass                     : took 7.5s (4 kubectl calls 6.0s, 50 API requests 4.5s)
+MariaDB-1                     : can be stopped
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54
+MariaDB-2                     : can be stopped
+MariaDB-2                     : had 0 restarts at worker bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s
+Loop pass                     : took 6.8s (2 kubectl calls 2.7s, 62 API requests 2.8s)
+Experiment                    : ends at 2026-12-06 17:52:05.028602 (1837360.3025852) - 791.26s total
+Experiment                    : join results...done!
+Experiment                    : build evaluation cube...done!
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+TPC-H Queries SF=1
+* Type: tpch
+* Duration: 792s 
+* Code: 1796575133
+* This includes the reading queries of TPC-H.
+* This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
+  * TPC-H (SF=1) data is loaded and benchmark is executed.
+  * Query ordering is Q1 - Q22.
+  * All instances use the same query parameters.
+  * Timeout per query is 1800.
+  * Import sets indexes, constraints, statistics recomputation after loading.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * Experiment is limited to DBMS ['MariaDB'].
+  * Import is handled by 1 processes (pods).
+  * Loading is fixed to cl-worker38.
+  * Benchmarking is fixed to cl-worker38.
+  * SUT is fixed to cl-worker36.
+  * Database is persisted to disk of type nvme and size 50Gi. Persistent storage is removed at experiment start.
+  * Loading is tested with [1] threads, split into [1] pods.
+  * Benchmarking is tested with [1] threads, split into [1] pods.
+  * Benchmarking is run as [1, 1] times the number of benchmarking pods.
+  * Number of tenants is 2, one container per tenant.
+  * Experiment is run once.
+  * Loading is not checked for idleness: that needs monitoring (-m or -mc).
+  * SUT requests 4 CPU and 16Gi RAM.
+
+### Connections
+* mariadb-1-1-1-1-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:960901
+  * datadisk:1993
+  * volume_size:49G
+  * volume_used:2.0G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796575133
+    * TENANT_BY:container
+    * TENANT_NUM:2
+* mariadb-1-1-2-1-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:932233
+  * datadisk:1993
+  * volume_size:49G
+  * volume_used:2.0G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796575133
+    * TENANT_BY:container
+    * TENANT_NUM:2
+* mariadb-2-1-1-1-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:960901
+  * datadisk:1993
+  * volume_size:49G
+  * volume_used:2.0G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796575133
+    * TENANT_BY:container
+    * TENANT_NUM:2
+    * TENANT:1
+* mariadb-2-1-2-1-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:932233
+  * datadisk:1993
+  * volume_size:49G
+  * volume_used:2.0G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
+  * requests_cpu:4
+  * requests_memory:16Gi
+  * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796575133
+    * TENANT_BY:container
+    * TENANT_NUM:2
+    * TENANT:1
+
+### Ingestion
+* MariaDB-1: 8 of 8 units ok
+* MariaDB-2: 8 of 8 units ok
+
+### SUT Container Restarts
+* bexhoma-sut-mariadb-1-1796575133-587c576467-mmk54: 0
+* bexhoma-sut-mariadb-2-1796575133-ccd7644f4-d4m9s: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS MariaDB-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS MariaDB-1 - Experiment 1 Client 2: tpch (1 pods)
+* DBMS MariaDB-2 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS MariaDB-2 - Experiment 1 Client 2: tpch (1 pods)
+
+#### Planned
+
+* DBMS MariaDB-1 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS MariaDB-1 - Experiment 1 Client 2: tpch (1 pods)
+* DBMS MariaDB-2 - Experiment 1 Client 1: tpch (1 pods)
+* DBMS MariaDB-2 - Experiment 1 Client 2: tpch (1 pods)
+
+### Loading
+
+#### Per Run
+
+|                          |   experiment_run | type_tenants   | vol_tenants   |   num_tenants |   tenant_id |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads |   Throughput [SF/h] | loading_inherited   |
+|:-------------------------|-----------------:|:---------------|:--------------|--------------:|------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|--------------------:|:--------------------|
+| 1796575133-MariaDB-1-1-0 |                1 | container      | False         |             2 |           0 |    1 |      101.00 |           4.00 |            7.00 |         58.00 |           29.00 |              1 |         0 |               35.64 | False               |
+| 1796575133-MariaDB-2-1-1 |                1 | container      | False         |             2 |           1 |    1 |       97.00 |           6.00 |            0.00 |         58.00 |           29.00 |              1 |         0 |               37.11 | False               |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         92 |            0.85 |             4227.21 |            860.87 |           0 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         90 |            0.88 |             4113.46 |            880.00 |           0 |
+| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         94 |            0.92 |             3920.55 |            842.55 |           1 |
+| mariadb-2-1-2-1-1 | mariadb-2-1-2 | mariadb-2-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         91 |            0.88 |             4071.06 |            870.33 |           1 |
+
+#### Per Phase
+
+| DBMS            | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
+|:----------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
+| mariadb-1-1-1_0 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         92 |            0.85 |             4227.21 |            860.87 |           0 |
+| mariadb-1-1-2_0 | mariadb-1-1-2 |                1 |        2 |               1 |           1 | 1.00 |               22 |                  22 |         90 |            0.88 |             4113.46 |            880.00 |           0 |
+| mariadb-2-1-1_1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         94 |            0.92 |             3920.55 |            842.55 |           1 |
+| mariadb-2-1-2_1 | mariadb-2-1-2 |                1 |        2 |               1 |           1 | 1.00 |               22 |                  22 |         91 |            0.88 |             4071.06 |            870.33 |           1 |
+
+#### Query Completion per Phase
+
+| phase         |   pods | Pricing Summary Report (TPC-H Q1)   | Minimum Cost Supplier Query (TPC-H Q2)   | Shipping Priority (TPC-H Q3)   | Order Priority Checking Query (TPC-H Q4)   | Local Supplier Volume (TPC-H Q5)   | Forecasting Revenue Change (TPC-H Q6)   | Volume Shipping Query (TPC-H Q7)   | National Market Share (TPC-H Q8)   | Product Type Profit Measure (TPC-H Q9)   | Returned Item Reporting Query (TPC-H Q10)   | Important Stock Identification (TPC-H Q11)   | Shipping Modes and Order Priority (TPC-H Q12)   | Customer Distribution (TPC-H Q13)   | Promotion Effect Query (TPC-H Q14)   | Top Supplier Query (TPC-H Q15)   | Parts/Supplier Relationship (TPC-H Q16)   | Small-Quantity-Order Revenue (TPC-H Q17)   | Large Volume Customer (TPC-H Q18)   | Discounted Revenue (TPC-H Q19)   | Potential Part Promotion (TPC-H Q20)   | Suppliers Who Kept Orders Waiting Query (TPC-H Q21)   | Global Sales Opportunity Query (TPC-H Q22)   | complete   |
+|:--------------|-------:|:------------------------------------|:-----------------------------------------|:-------------------------------|:-------------------------------------------|:-----------------------------------|:----------------------------------------|:-----------------------------------|:-----------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|:------------------------------------------------|:------------------------------------|:-------------------------------------|:---------------------------------|:------------------------------------------|:-------------------------------------------|:------------------------------------|:---------------------------------|:---------------------------------------|:------------------------------------------------------|:---------------------------------------------|:-----------|
+| mariadb-1-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| mariadb-1-1-2 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| mariadb-2-1-1 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+| mariadb-2-1-2 |      1 | 1/1                                 | 1/1                                      | 1/1                            | 1/1                                        | 1/1                                | 1/1                                     | 1/1                                | 1/1                                | 1/1                                      | 1/1                                         | 1/1                                          | 1/1                                             | 1/1                                 | 1/1                                  | 1/1                              | 1/1                                       | 1/1                                        | 1/1                                 | 1/1                              | 1/1                                    | 1/1                                                   | 1/1                                          | yes        |
+
+Pods that completed each query, out of the pods the phase ran (`completed/pods`). Counted per phase, so a failure in one phase does not change another phase's row. `complete` = every pod completed every active query.
+
+### Latency of Timer Execution [ms]
+| Queries                                             |   mariadb-1-1-1-1-1 |   mariadb-1-1-2-1-1 |   mariadb-2-1-1-1-1 |   mariadb-2-1-2-1-1 |
+|:----------------------------------------------------|--------------------:|--------------------:|--------------------:|--------------------:|
+| Pricing Summary Report (TPC-H Q1)                   |             6800.55 |             5642.41 |             6717.47 |             6086.04 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              324.84 |              475.49 |              341.98 |              460.66 |
+| Shipping Priority (TPC-H Q3)                        |             1292.27 |             1230.31 |             1436.79 |             1896.96 |
+| Order Priority Checking Query (TPC-H Q4)            |              320.31 |              397.69 |              295.61 |              320.99 |
+| Local Supplier Volume (TPC-H Q5)                    |              860.58 |              777.68 |              804.18 |              913.38 |
+| Forecasting Revenue Change (TPC-H Q6)               |              824.98 |              916.54 |              824.09 |              789.95 |
+| Volume Shipping Query (TPC-H Q7)                    |             1241.16 |              883.35 |             1235.51 |             1025.80 |
+| National Market Share (TPC-H Q8)                    |             1752.19 |             1800.04 |             1535.88 |             1664.74 |
+| Product Type Profit Measure (TPC-H Q9)              |             1546.88 |             1530.61 |             2150.36 |             1708.87 |
+| Returned Item Reporting Query (TPC-H Q10)           |              686.14 |              681.85 |              694.48 |              733.61 |
+| Important Stock Identification (TPC-H Q11)          |              111.91 |              129.79 |              110.11 |              108.01 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             3040.50 |             2691.75 |             2645.06 |             2563.28 |
+| Customer Distribution (TPC-H Q13)                   |             2505.93 |             2526.91 |             2495.92 |             2389.93 |
+| Promotion Effect Query (TPC-H Q14)                  |             8198.48 |             9094.19 |             9504.11 |             9117.95 |
+| Top Supplier Query (TPC-H Q15)                      |             1938.66 |             1768.86 |             1694.61 |             1734.30 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              177.00 |              155.55 |              187.86 |              156.97 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               44.70 |               54.35 |               50.72 |               44.57 |
+| Large Volume Customer (TPC-H Q18)                   |             2659.43 |             2477.99 |             2712.54 |             2435.98 |
+| Discounted Revenue (TPC-H Q19)                      |               73.38 |              107.98 |              129.14 |              108.20 |
+| Potential Part Promotion (TPC-H Q20)                |              197.05 |              243.43 |              441.20 |              242.75 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            49851.71 |            47351.38 |            50303.17 |            47698.55 |
+| Global Sales Opportunity Query (TPC-H Q22)          |               94.81 |               92.57 |               96.35 |              113.49 |
+
+### Errors (failed queries)
+
+No errors
+
+### Warnings (result mismatch)
+
+No warnings
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Geo Times [s] contains no 0 or NaN
+* TEST passed: Power@Size [~Q/h] contains no 0 or NaN
+* TEST passed: Throughput@Size contains no 0 or NaN
+* TEST passed: No SQL errors
+* TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
+* TEST passed: All active queries counted in the totals
+* TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
+* TEST passed: Workflow as planned
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

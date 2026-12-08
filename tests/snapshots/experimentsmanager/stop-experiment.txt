@@ -1,0 +1,11 @@
+print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
+    
+Kubernetes('cluster.config',){'context': None}
+experiment('42', {})
+experiment.stop_sut(){}
+experiment.stop_monitoring(){}
+experiment.stop_loading(){}
+experiment.stop_benchmarker(){}
+cluster.exec.kubectl_checked('delete all -l experiment=42',){'missing_ok': True}
+cluster.delete_secrets('experiment=42,component=tls',){}
+--- exit None

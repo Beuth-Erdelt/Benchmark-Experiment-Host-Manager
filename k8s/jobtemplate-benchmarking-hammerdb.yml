@@ -14,14 +14,13 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
       - name: dockerhub
-      #- name: private-registry-auth
       nodeSelector: 
       tolerations:
-      - key: "nvidia.com/gpu"
-        effect: "NoSchedule"
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
       containers:
       - name: dbmsbenchmarker
-        image: bexhoma/benchmarker_hammerdb:4.5
+        image: bexhoma/benchmarker_hammerdb:BEXHOMA_PACKAGE_VERSION
         imagePullPolicy: Always
         env:
         - {name: DBMSBENCHMARKER_CLIENT, value: '1'}
@@ -29,7 +28,7 @@ spec:
         - {name: DBMSBENCHMARKER_SLEEP, value: '60'}
         - {name: DBMSBENCHMARKER_CONNECTION, value: 'MySQL-1'}
         - {name: DBMSBENCHMARKER_ALIAS, value: 'DBMS-A'}
-        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-timescaledb-aws-1658676533'}
+        - {name: BEXHOMA_HOST, value: 'bexhoma-sut-timescaledb-1234567890'}
         - {name: BEXHOMA_PORT, value: '9091'}
         - {name: BEXHOMA_CONNECTION, value: 'monetdb'}
         - {name: BEXHOMA_EXPERIMENT, value: '1234'}
@@ -43,17 +42,25 @@ spec:
         - {name: HAMMERDB_ITERATIONS, value: '10000000'}
         - {name: HAMMERDB_TYPE, value: 'postgresql'}
         resources:
+          # measured peaks are far below; without a request the cluster default reserves 16Gi
+          requests: {memory: 4Gi}
+          limits: {memory: 16Gi}
           #limits: {cpu: 4000m}
           #, memory: 16Gi}
           #requests: {cpu: 4000m}
           #, memory: 16Gi}
-        securityContext:
-          privileged: true
+        #securityContext:
+        #  privileged: true
+        # HammerDB writes results to stdout; no results PVC needed
         volumeMounts:
-        #- name: bexhoma-results
-        #  mountPath: /results
+        # CA of the SUT's TLS Secret (MySQL 9); bexhoma removes it when the SUT has none
+        - name: bexhoma-tls
+          mountPath: /etc/mysql/certs
+          readOnly: true
       restartPolicy: Never
       volumes:
-      #- name: bexhoma-results
-      #  persistentVolumeClaim:
-      #    claimName: bexhoma-results
+      - name: bexhoma-tls
+        secret:
+          secretName: bexhoma-tls
+          items:
+          - {key: ca.pem, path: ca-cert.pem}

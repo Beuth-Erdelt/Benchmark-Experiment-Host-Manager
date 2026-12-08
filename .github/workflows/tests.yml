@@ -1,0 +1,91 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [master, dev]
+  # the publish workflow runs the tests before it uploads
+  workflow_call:
+jobs:
+  # Style rules of docs/CONTRIBUTING.md, configured in pyproject.toml [tool.ruff].
+  # Pinned, so a ruff release cannot fail a pull request.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.6 mypy==2.4.1
+      - run: ruff check --output-format=github bexhoma agent experiment.py
+      # Type checks of the modules listed in [tool.mypy] files of pyproject.toml (#1057)
+      - run: mypy
+
+  # Every Python from the oldest that pyproject.toml allows (requires-python) to
+  # the newest; 3.12 is the one of the images and the cluster runner, and coverage
+  # is measured on 3.12 only. Keep the classifiers in pyproject.toml in step.
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # diff-cover compares against the base branch
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt pytest "coverage[toml]>=7.10" -e ".[agent]"
+      - if: matrix.python != '3.12'
+        run: python -m pytest tests -q
+      - if: matrix.python == '3.12'
+        run: python -m coverage run -m pytest tests -q
+      # Coverage of bexhoma and agent, including the collector validations that
+      # run as subprocesses; fails below the floor set in pyproject.toml.
+      - name: Coverage
+        if: matrix.python == '3.12'
+        run: |
+          set -o pipefail
+          python -m coverage combine -q
+          python -m coverage report | tee coverage.txt
+          tail -1 coverage.txt | awk '{print "Coverage: " $NF}' >> "$GITHUB_STEP_SUMMARY"
+      # The floor above only stops the total from falling; a pull request into
+      # dev must also cover at least 80% of the lines it adds or changes
+      # (blocking since #957, S7 of dev/plan-software-quality.md).
+      - name: Diff coverage
+        if: matrix.python == '3.12' && github.event_name == 'pull_request' && github.base_ref == 'dev'
+        run: |
+          pip install diff-cover==11.0.4
+          python -m coverage xml -q
+          status=0
+          diff-cover coverage.xml --compare-branch=origin/dev --fail-under=80 > diff-cover.txt || status=$?
+          cat diff-cover.txt
+          { echo '```'; cat diff-cover.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  # On a pull request into master (the release PR): would the merge publish?
+  # Same rule as the publish workflow, without the tag. Informational only, the
+  # job never fails the workflow.
+  release-gate:
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Minor release X.Y.0 needs the reference experiments
+        run: |
+          VERSION=$(python -c "exec(open('bexhoma/__version__.py').read()); print(__version__)")
+          if [[ "$VERSION" == *.0 ]]; then
+            status=0
+            python scripts/demo-runs.py --release-gate "$VERSION" > gate.txt || status=$?
+            cat gate.txt
+            { echo '```'; cat gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
+          echo "patch release $VERSION: the reference experiments are not required" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,38 @@
+{
+ "bexhoma/benchmarks/ssb/cli.py": {
+  "duckdb": 1
+ },
+ "bexhoma/benchmarks/tpch/builder.py": {
+  "duckdb": 2
+ },
+ "bexhoma/benchmarks/tpch/catalog.py": {
+  "postgres": 1
+ },
+ "bexhoma/benchmarks/tpch/cli.py": {
+  "duckdb": 1
+ },
+ "bexhoma/experiments/base.py": {
+  "PostgreSQL": 1,
+  "mysql": 1,
+  "postgres": 2
+ },
+ "bexhoma/report_writer.py": {
+  "PostgreSQL": 7
+ },
+ "bexhoma/scripts/cli.py": {
+  "PgDuckDB": 1
+ },
+ "bexhoma/spec.py": {
+  "mysql": 1
+ },
+ "bexhoma/spec_argv.py": {
+  "postgres": 3
+ },
+ "example.py": {
+  "PostgreSQL": 1
+ },
+ "test_parallel_tpch_ycsb.py": {
+  "PostgreSQL": 6,
+  "duckdb": 1
+ }
+}

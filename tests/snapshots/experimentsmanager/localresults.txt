@@ -1,0 +1,13 @@
+print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
+    
+Kubernetes('cluster.config',){'context': None}
+print: +-------+------+--------+
+| index | time |   info |
++-------+------+--------+
+|   a   |  1   |     A. |
+|       |      |  first |
++-------+------+--------+
+|   b   |  2   |     B. |
+|       |      | second |
++-------+------+--------+
+--- exit None

@@ -1,423 +1,578 @@
 """
-    This script contains some code snippets for testing the detached mode in Kubernetes
+CLI tool for managing bexhoma experiments in Kubernetes detached mode.
 
-    Copyright (C) 2021  Patrick Erdelt
+Provides utilities for monitoring and controlling experiment runs that
+are detached from the local process, communicating with Kubernetes pods
+to query status and collect results.
 
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as
-    published by the Free Software Foundation, either version 3 of the
-    License, or (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+Authors: Patrick K. Erdelt
+Copyright (C) 2021 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
 """
-from bexhoma import *
-from dbmsbenchmarker import *
+from bexhoma import clusters, evaluators, experiments
+from bexhoma.benchmarks import registry
+from bexhoma.scripts.cli import EXPERIMENT_MODES
+from dbmsbenchmarker import benchmarker, inspector
 import logging
 import urllib3
-import logging
 import argparse
+import sys
 import pandas as pd
 from tabulate import tabulate
 from datetime import datetime
+from types import SimpleNamespace
 from prettytable import PrettyTable, ALL
 import ast
 
 urllib3.disable_warnings()
 logging.basicConfig(level=logging.ERROR)
 
+#: ``status`` of a Kubernetes Job condition that marks it as completed.
+_JOB_COMPLETE_CONDITION_TYPE = 'Complete'
 
-def manage():
+
+def _labels(obj) -> dict:
+    """Return a Kubernetes object's metadata labels, or an empty dict if unset."""
+    return obj.metadata.labels or {}
+
+
+def _filter_by_labels(items: list, component: str = '', experiment: str = '', configuration: str = '') -> list:
+    """Filter already bulk-fetched Kubernetes objects by label, without any further API calls."""
+    filtered = []
+    for item in items:
+        labels = _labels(item)
+        if component and labels.get('component') != component:
+            continue
+        if experiment and labels.get('experiment') != experiment:
+            continue
+        if configuration and labels.get('configuration') != configuration:
+            continue
+        filtered.append(item)
+    return filtered
+
+
+def _statefulset_pvcs(pvcs: list) -> list:
+    """PVCs created from a StatefulSet volumeClaimTemplate (worker, pd, tikv, ...), named bxw-{worker_name}-{i}."""
+    return [pvc for pvc in pvcs if pvc.metadata.name.startswith('bxw-')]
+
+
+def _worker_volumes(pvcs: list) -> dict:
+    """Rows of the 'Volumes of Workers' table, keyed by PVC name, whatever the PVC's component label."""
+    volumes = {}
+    for pvc in _statefulset_pvcs(pvcs):
+        pvc_labels = _labels(pvc)
+        name = pvc.metadata.name
+        volumes[name] = {}
+        volumes[name]['component'] = pvc_labels.get('component', "")
+        volumes[name]['configuration'] = pvc_labels.get('configuration', "")
+        volumes[name]['experiment'] = pvc_labels.get('experiment', "")
+        volumes[name]['dbms'] = pvc_labels.get('dbms', "")
+        volumes[name]['storage_class_name'] = pvc.spec.storage_class_name
+        volumes[name]['storage'] = pvc.spec.resources.requests['storage']
+        volumes[name]['status'] = pvc.status.phase
+        volumes[name]['size'] = pvc_labels.get('volume_size', "")
+        volumes[name]['used'] = pvc_labels.get('volume_used', "")
+    return volumes
+
+
+def _pod_status_counts(pods: list) -> dict:
+    """Count already bulk-fetched Pod objects by their status phase."""
+    counts = {}
+    for pod in pods:
+        phase = pod.status.phase
+        counts[phase] = counts.get(phase, 0) + 1
+    return counts
+
+
+def _job_is_complete(job) -> bool:
+    """Return whether a bulk-fetched Job's completions target has been reached (mirrors ``ClusterJobs.get_job_status``)."""
+    status = job.status
+    spec = job.spec
+    if status.succeeded is not None and spec.completions is not None and spec.completions <= status.succeeded:
+        return True
+    if status.succeeded is not None and status.succeeded > 0 and status.conditions:
+        return status.conditions[0].type == _JOB_COMPLETE_CONDITION_TYPE
+    return False
+
+
+def _derive_phase(labels: dict, loading_active: bool, benchmarking_active: bool, current_client: str) -> str:
+    """Derive a human-readable experiment phase from SUT pod labels and live pod activity.
+
+    Mirrors the index > data > schema precedence ``LoadingCoordinator.check()``
+    (``configurations/loading.py``) uses to decide whether loading has finished.
+
+    :param labels: SUT pod labels (empty dict if no SUT pod is running).
+    :type labels: dict
+    :param loading_active: Whether any 'loading' component pods are currently running.
+    :type loading_active: bool
+    :param benchmarking_active: Whether any 'benchmarker' component pods are currently running.
+    :type benchmarking_active: bool
+    :param current_client: ``client`` label of a currently running benchmarker pod, if any.
+    :type current_client: str
+    :return: Human-readable phase, e.g. ``"Loading (data)"`` or ``"Benchmarking (run 2/3)"``.
+    :rtype: str
+    """
+    if not labels:
+        return 'Not started'
+    if labels.get('loaded') != 'True':
+        if 'index' in labels:
+            return 'Loading (index)'
+        if 'data' in labels:
+            return 'Loading (data)'
+        if 'schema' in labels:
+            return 'Loading (schema)'
+        return 'Loading' if loading_active else 'Starting'
+    num_runs_planned = labels.get('num_experiment_runs_planned', '')
+    num_rounds_planned = labels.get('num_rounds_planned', '')
+    experiment_run = labels.get('experiment_run', labels.get('experimentRun', ''))
+    if benchmarking_active:
+        run_progress = f'{experiment_run}/{num_runs_planned}' if num_runs_planned else experiment_run
+        round_progress = (
+            f', round {current_client}/{num_rounds_planned}'
+            if num_rounds_planned and current_client else '')
+        return f'Benchmarking (run {run_progress}{round_progress})'
+    if num_runs_planned and experiment_run == num_runs_planned:
+        return 'Done'
+    return 'Loaded'
+
+
+#: Configuration file of the cluster, in the working directory.
+CLUSTER_CONFIG = 'cluster.config'
+
+
+def _parse_args() -> argparse.Namespace:
+    """Print the description and parse the command line of :func:`manage`."""
     description = """This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
     """
     print(description)
-    # argparse
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard', choices=['stop','status','dashboard','localdashboard','localresults','jupyter','master','data','summary'])
+    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard', choices=EXPERIMENT_MODES)
+    parser.add_argument('action', help='for mode dashboard/messagequeue: start or shut down the component; omit to port-forward the dashboard', nargs='?', choices=['start', 'shutdown'], default=None)
     parser.add_argument('-db', '--debug', help='dump debug informations', action='store_true')
+    parser.add_argument('-fe', '--force-evaluate', help='force a re-evaluation of the results', action='store_true')
+    parser.add_argument('-rp', '--report', help='write a tiered Markdown summary report (report/index.md + detail files) to the result folder', action='store_true')
     parser.add_argument('-e', '--experiment', help='code of experiment', default=None)
     parser.add_argument('-c', '--connection', help='name of DBMS', default=None)
     parser.add_argument('-v', '--verbose', help='gives more details about Kubernetes objects', action='store_true')
     parser.add_argument('-cx', '--context', help='context of Kubernetes (for a multi cluster environment), default is current context', default=None)
-    clusterconfig = 'cluster.config'
-    # evaluate args
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def _set_debug_logging() -> None:
+    """Log everything of bexhoma and of the loader threads (``-db``)."""
+    logging.basicConfig(level=logging.DEBUG)
+    logger_bexhoma = logging.getLogger('bexhoma')
+    logger_bexhoma.setLevel(logging.DEBUG)
+    logger_loader = logging.getLogger('load_data_asynch')
+    logger_loader.setLevel(logging.DEBUG)
+
+
+def _cluster(args, **kwargs):
+    """The cluster of ``cluster.config``, in the context of ``-cx``."""
+    return clusters.Kubernetes(CLUSTER_CONFIG, context=args.context, **kwargs)
+
+
+def _stop(args) -> None:
+    """Stop all components, of one connection (``-c``) or of one experiment (``-e``)."""
+    cluster = _cluster(args)
+    if args.experiment is None:
+        connection = args.connection if args.connection is not None else ''
+        cluster.components.stop_sut(configuration=connection)
+        cluster.components.stop_monitoring(configuration=connection)
+        cluster.components.stop_loading()
+        cluster.components.stop_benchmarker(configuration=connection)
+        return
+    experiment = experiments.ExperimentBase(cluster=cluster, code=args.experiment)
+    experiment.stop_sut()
+    experiment.stop_monitoring()
+    experiment.stop_loading()
+    experiment.stop_benchmarker()
+    cluster.exec.kubectl_checked('delete all -l experiment='+args.experiment, missing_ok=True)
+    # "all" does not include Secrets (TLS material of the SUTs)
+    cluster.delete_secrets('experiment='+args.experiment+',component=tls')
+
+
+def _experiment_of_result(cluster, code: str, workload_properties: dict):
+    """Rebuild the experiment of a result folder from its ``queries.config``.
+
+    :param cluster: The cluster.
+    :param code: Code of the experiment.
+    :param workload_properties: Content of ``queries.config``.
+    :return: An experiment of the class registered for the workload type.
+    """
+    # Reconstructing an experiment object from just its code must not
+    # silently fall back to the experiment class's default SF:
+    # that default is written into
+    # dbmsbenchmarker's process-global parameter.defaultParameters and
+    # can leak into a re-evaluated queries.config on -fe, corrupting
+    # Power@Size/Throughput/Throughput[SF/h] for an experiment that
+    # never actually used that scale factor.
+    sf_kwargs = {}
+    if 'SF' in workload_properties.get('defaultParameters', {}):
+        sf_kwargs['SF'] = workload_properties['defaultParameters']['SF']
+    # the benchmark registered for the workload type names the experiment class;
+    # a type no benchmark claims (or one without a class of its own) uses the base class
+    descriptor = registry.descriptor_for_type(workload_properties['type'])
+    if descriptor is not None and descriptor.experiment is not None:
+        experiment = descriptor.experiment(cluster=cluster, code=code, **sf_kwargs)
+    else:
+        experiment = experiments.ExperimentBase(cluster=cluster, code=code)
+    # Reconstructing from just type/SF leaves experiment.workload at its
+    # __init__ defaults (e.g. monitoring_components={}). evaluate_results()
+    # uses self.workload['monitoring_components'] to decide which extra
+    # component types to re-transform on the dashboard pod (the 4 hardcoded
+    # ones there don't include 'benchmarking', the SUT-during-benchmarking
+    # component) - without restoring the persisted dict first, -fe silently
+    # skips re-transforming it and show_summary_monitoring() then has nothing
+    # to iterate for that phase, even though the raw per-connection metric
+    # files are still on disk.
+    experiment.workload.update(workload_properties)
+    experiment.num_tenants = workload_properties.get('num_tenants', 0)
+    experiment.tenant_per = workload_properties.get('tenant_per', '')
+    experiment.multi_tenant_volume = workload_properties.get('multi_tenant_volume', False)
+    return experiment
+
+
+def _summary(args) -> None:
+    """Show the summary of an experiment (``-e``), re-evaluated with ``-fe``; exit 1 if a test failed."""
+    if args.experiment is None:
+        return
+    # -fe re-evaluates by executing a command inside the running dashboard pod,
+    # which needs a live cluster connection; a plain summary only reads local files.
+    cluster = _cluster(args, connect=args.force_evaluate)
+    resultfolder = cluster.config['benchmarker']['resultfolder']
+    code = args.experiment
+    with open(resultfolder+"/"+code+"/queries.config", 'r') as inp:
+        workload_properties = ast.literal_eval(inp.read())
+        experiment = _experiment_of_result(cluster, code, workload_properties)
+        if args.force_evaluate:
+            experiment.evaluate_results()
+            # workflow_planned is only persisted to queries.config here, not by
+            # evaluate_results() itself; without it show_summary() raises KeyError
+            # if the original run crashed before reaching this point.
+            experiment.store_workflow_results()
+        experiment.show_summary(write_report=args.report)
+        # exit 1 when a test of the summary failed, like a run
+        sys.exit(experiment.tests_outcome())
+
+
+def _dashboard(args) -> None:
+    """Start or shut down the dashboard, or forward its ports."""
+    cluster = _cluster(args)
+    if args.action == 'start':
+        cluster.components.start_dashboard()
+    elif args.action == 'shutdown':
+        cluster.components.stop_dashboard()
+    else:
+        cluster.components.forward_dashboard_ports()
+
+
+def _messagequeue(args) -> None:
+    """Start or shut down the message queue."""
+    cluster = _cluster(args)
+    if args.action == 'shutdown':
+        cluster.components.stop_messagequeue()
+    else:
+        cluster.components.start_messagequeue()
+
+
+def _localdashboard(args) -> None:
+    """Run the dashboard of DBMS-Benchmarker locally on the result folder."""
+    cluster = _cluster(args)
+    resultfolder = cluster.config['benchmarker']['resultfolder']
+    sys.argv += ['-r', resultfolder]
+    sys.argv.remove('localdashboard')
+    from dbmsbenchmarker.scripts import dashboardcli
+    dashboardcli.startup()
+
+
+def _localresults(args) -> None:
+    """Print the experiments of the local result folder."""
+    cluster = _cluster(args)
+    # path of folder containing experiment results
+    resultfolder = cluster.resultfolder
+    # create evaluation object for result folder
+    evaluate = inspector.inspector(resultfolder)
+    # dataframe of experiments
+    df = evaluate.get_experiments_preview().sort_values('time')
+    df = df.reset_index()
+    df['info'] = df['info'].str.replace('. ', '.\n')
+    pt = PrettyTable()
+    pt.field_names = df.columns
+    pt.align['info'] = 'r'  # 'r' for right alignment
+    pt.hrules = ALL
+    for _, row in df.iterrows():
+        pt.add_row(row)
+    print(pt)
+
+
+def _data(args) -> None:
+    """Print the size of the data directory, as the dashboard pod sees it."""
+    from bexhoma.cluster.components import DATA_VOLUME_PATH
+    cluster = _cluster(args)
+    dashboard_name = cluster.components.get_dashboard_pod_name()
+    if len(dashboard_name) > 0:
+        stdin, stdout, stderr = cluster.exec.execute_command_in_pod(f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard')
+        print(stdout)
+
+
+def _jupyter(args) -> None:
+    """Start a Jupyter notebook server on the evaluation notebooks."""
+    import subprocess
+    cmd = ["jupyter", "notebook", "--notebook-dir", "images/evaluator_dbmsbenchmarker/notebooks", "--NotebookApp.ip", "0.0.0.0", "--no-browser", "--NotebookApp.allow_origin", "*"]
+    subprocess.Popen(cmd)
+
+
+def _master(args) -> None:
+    """Forward the port of a SUT."""
+    cluster = _cluster(args)
+    cluster.components.forward_sut_port(experiment=args.experiment, configuration=args.connection)
+
+
+def _print_cluster_components(cluster, all_pods: list, all_pvcs: list) -> None:
+    """Print the state of the dashboard, Prometheus, message queue, agent model server, data and result directory."""
+    dashboard_pods = _filter_by_labels(all_pods, component='dashboard')
+    if dashboard_pods:
+        print(f"Dashboard: {dashboard_pods[0].status.phase}")
+        # get cluster monitoring Prometheus
+        if cluster.components.is_monitoring_healthy():
+            print("Cluster Prometheus: {}".format("Running"))
+        else:
+            print("Cluster Prometheus: {}".format("Not running"))
+    else:
+        print("Dashboard: {}".format("Not running"))
+        print("Cluster Prometheus: {}".format("Unknown"))
+    messagequeue_pods = _filter_by_labels(all_pods, component='messagequeue')
+    if messagequeue_pods:
+        print(f"Message Queue: {messagequeue_pods[0].status.phase}")
+    else:
+        print("Message Queue: Not running")
+    # the self-hosted LLM the agent harness talks to
+    model_server_pods = [
+        pod for pod in _filter_by_labels(all_pods, component='agent')
+        if _labels(pod).get('role') == 'model-server'
+    ]
+    if model_server_pods:
+        print(f"Agent Model Server: {model_server_pods[0].status.phase}")
+    else:
+        print("Agent Model Server: Not running")
+    if _filter_by_labels(all_pvcs, component='data-source'):
+        print("Data Directory: {}".format("Running"))
+    else:
+        print("Data Directory: {}".format("Missing"))
+    if _filter_by_labels(all_pvcs, component='results'):
+        print("Result Directory: {}".format("Running"))
+    else:
+        print("Result Directory: {}".format("Missing"))
+
+
+def _storage_volumes(pvcs: list) -> dict:
+    """Rows of the 'Volumes' table: the volumes of the SUTs, keyed by PVC name."""
+    volumes = {}
+    for pvc in _filter_by_labels(pvcs, component='storage'):
+        pvc_labels = _labels(pvc)
+        name = pvc.metadata.name
+        volumes[name] = {}
+        volumes[name]['configuration'] = pvc_labels['configuration']
+        volumes[name]['experiment'] = pvc_labels['experiment']
+        volumes[name]['loaded [s]'] = pvc_labels['loaded']
+        volumes[name]['timeLoading [s]'] = pvc_labels.get('time_loading', "")
+        volumes[name]['dbms'] = pvc_labels['dbms']
+        volumes[name]['storage_class_name'] = pvc.spec.storage_class_name
+        volumes[name]['storage'] = pvc.spec.resources.requests['storage']
+        volumes[name]['status'] = pvc.status.phase
+        volumes[name]['size'] = pvc_labels.get('volume_size', "")
+        volumes[name]['used'] = pvc_labels.get('volume_used', "")
+    return volumes
+
+
+def _print_volume_table(volumes: dict, title: str) -> None:
+    """Print a table of volumes, if there are any."""
+    if len(volumes) > 0:
+        df = pd.DataFrame(volumes).T
+        df = df.reindex(index=evaluators.natural_sort(df.index))
+        h = [title] + list(df.columns)
+        print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
+
+
+def _names(objects: list, component: str, experiment: str, configuration: str) -> list:
+    """Names of the objects of a component of a configuration."""
+    return [o.metadata.name for o in _filter_by_labels(objects, component=component, experiment=experiment, configuration=configuration)]
+
+
+def _component_pods(component: str, title: str, experiment: str, configuration: str, experiment_pods: list,
+                    listed) -> list:
+    """The pods of a component of a configuration; with ``-v`` (``listed``) also its controllers and services.
+
+    :param component: ``component`` label.
+    :param title: Name of the component in the printed lines, e.g. ``'Worker'``.
+    :param listed: The bulk-fetched Deployments, StatefulSets and Services, or None without ``-v``.
+    """
+    if listed is not None:
+        if component == 'sut':
+            print("Deployments", _names(listed.deployments, component, experiment, configuration))
+        else:
+            print("Stateful Sets", _names(listed.stateful_sets, component, experiment, configuration))
+        print(f"{title} Services", _names(listed.services, component, experiment, configuration))
+    pods = _filter_by_labels(experiment_pods, component=component, configuration=configuration)
+    if listed is not None:
+        print(f"{title} Pods", [pod.metadata.name for pod in pods])
+    return pods
+
+
+def _sut_cells(row: dict, pods: list, pod_labels: dict) -> dict:
+    """Fill the SUT cells of a configuration's row (pod state, loading time, use case).
+
+    :return: The labels of the (last) SUT pod, empty if there is none.
+    """
+    sut_labels = {}
+    for pod in pods:
+        status = pod.status.phase
+        labels = pod_labels[pod.metadata.name]
+        sut_labels = labels
+        run_label = labels.get('experiment_run', labels.get('experimentRun'))
+        experiment_run_display = f'{run_label}. ' if run_label else ''
+        row['sut'] = "{pod} ({experiment_run}{status})".format(pod='', experiment_run=experiment_run_display, status=status)
+        if 'loaded' in labels:
+            if labels['loaded'] == 'True':
+                row['loaded [s]'] = labels['time_loading']
+            elif 'time_loading_start' in labels:
+                dt_object = datetime.fromtimestamp(int(labels['time_loading_start']))
+                t = dt_object.strftime('%Y-%m-%d %H:%M:%S')
+                row['loaded [s]'] = 'Started at '+t
+        row['use case'] = labels.get('usecase', "")
+    return sut_labels
+
+
+def _benchmarker_cell(pods: list, pod_labels: dict) -> str:
+    """The benchmarker cell of a configuration's row: number of pods per client and state."""
+    num_pods = {}
+    for pod in pods:
+        labels = pod_labels[pod.metadata.name]
+        client_display = '{}. '.format(labels['client']) if 'client' in labels else ''
+        status_extended = "{pod} ({client}{status})".format(pod='', client=client_display, status=pod.status.phase)
+        num_pods[status_extended] = 1 if status_extended not in num_pods else num_pods[status_extended]+1
+    return "".join(f"{number}x{status}" for status, number in num_pods.items())
+
+
+def _configuration_row(experiment: str, configuration: str, experiment_pods: list, pod_labels: dict,
+                       listed, all_jobs) -> dict:
+    """The row of a configuration in the status table of its experiment.
+
+    :param listed: The bulk-fetched Deployments, StatefulSets and Services, or None without ``-v``.
+    :param all_jobs: The bulk-fetched Jobs, or None without ``-v``.
+    """
+    row = {'sut': '', 'loaded [s]': ''}
+    pods = _component_pods('sut', 'SUT', experiment, configuration, experiment_pods, listed)
+    sut_labels = _sut_cells(row, pods, pod_labels)
+    pods = _component_pods('worker', 'Worker', experiment, configuration, experiment_pods, listed)
+    row['worker'] = "".join(f"({number} {status})" for status, number in _pod_status_counts(pods).items())
+    pods = _component_pods('pool', 'Pooling', experiment, configuration, experiment_pods, listed)
+    row['pool'] = "".join(f"{number} ({status})" for status, number in _pod_status_counts(pods).items())
+    pods = _component_pods('loading', 'Loading', experiment, configuration, experiment_pods, listed)
+    loading_active = len(pods) > 0
+    row['loading'] = "".join(f"({number} {status})" for status, number in _pod_status_counts(pods).items())
+    pods = _component_pods('monitoring', 'Monitoring', experiment, configuration, experiment_pods, listed)
+    row['monitoring'] = "".join("{pod} ({status})".format(pod='', status=pod.status.phase) for pod in pods)
+    if all_jobs is not None:
+        # status per job
+        for job in _filter_by_labels(all_jobs, component='benchmarker', experiment=experiment, configuration=configuration):
+            print(job.metadata.name, _job_is_complete(job))
+    pods = _filter_by_labels(experiment_pods, component='benchmarker', configuration=configuration)
+    if listed is not None:
+        print("Benchmarker Pods", [pod.metadata.name for pod in pods])
+    benchmarking_active = len(pods) > 0
+    current_client = pod_labels[pods[0].metadata.name].get('client', '') if pods else ''
+    row['benchmarker'] = _benchmarker_cell(pods, pod_labels)
+    row['phase'] = _derive_phase(sut_labels, loading_active, benchmarking_active, current_client)
+    return row
+
+
+def _print_experiment_status(experiment: str, all_pods: list, listed, all_jobs, verbose: bool) -> None:
+    """Print the status table of one experiment: a row per configuration."""
+    if verbose:
+        print(experiment)
+    apps = {}
+    experiment_pods = _filter_by_labels(all_pods, experiment=experiment)
+    pod_labels = {pod.metadata.name: _labels(pod) for pod in experiment_pods}
+    configurations = {
+        labels['configuration'] for labels in pod_labels.values() if 'configuration' in labels
+    }
+    for configuration in configurations:
+        logging.debug(configuration)
+        apps[configuration] = _configuration_row(experiment, configuration, experiment_pods, pod_labels,
+                                                 listed, all_jobs)
+    df = pd.DataFrame(apps)
+    df = df.T
+    df.sort_index(inplace=True)
+    df.index.name = experiment
+    h = [df.index.name] + list(df.columns)
+    if verbose:
+        # this shows all columns even if empty
+        df = df.reindex(index=evaluators.natural_sort(df.index))
+        print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
+    else:
+        # this shows only columns with not all empty
+        df_empty = df.eq('')
+        df_short = df.drop(df_empty.columns[df_empty.all()].tolist(), axis=1)
+        h_short = [df_short.index.name] + list(df_short.columns)
+        print(tabulate(df_short, headers=h_short, tablefmt="grid", floatfmt=".2f", showindex="always"))
+
+
+def _status(args) -> None:
+    """Print the state of the cluster's components, the volumes and every experiment."""
+    cluster = _cluster(args)
+    app = cluster.appname
+    # single bulk fetch per resource kind: every Pod and PVC is read once
+    # here and then filtered/grouped in memory below, instead of issuing
+    # one Kubernetes API call per pod/pvc/component/configuration
+    all_pods = cluster.api.list_pods_full(app=app)
+    all_pvcs = cluster.api.list_pvcs_full(app=app)
+    listed = None
+    all_jobs = None
+    if args.verbose:
+        listed = SimpleNamespace(
+            deployments=cluster.api.list_deployments_full(app=app),
+            stateful_sets=cluster.api.list_stateful_sets_full(app=app),
+            services=cluster.api.list_services_full(app=app))
+        all_jobs = cluster.api.list_jobs_full(app=app)
+    _print_cluster_components(cluster, all_pods, all_pvcs)
+    _print_volume_table(_storage_volumes(all_pvcs), 'Volumes')
+    # every StatefulSet volumeClaimTemplate PVC, whatever its component label (worker, pd, tikv, ...)
+    _print_volume_table(_worker_volumes(all_pvcs), 'Volumes of Workers')
+    experiment_set = {
+        _labels(pod)['experiment'] for pod in all_pods if 'experiment' in _labels(pod)
+    }
+    for experiment in experiment_set:
+        _print_experiment_status(experiment, all_pods, listed, all_jobs, args.verbose)
+
+
+#: Mode of :func:`manage` -> what it does.
+MODES = {
+    'stop': _stop,
+    'summary': _summary,
+    'dashboard': _dashboard,
+    'messagequeue': _messagequeue,
+    'localdashboard': _localdashboard,
+    'localresults': _localresults,
+    'data': _data,
+    'jupyter': _jupyter,
+    'master': _master,
+    'status': _status,
+}
+
+
+def manage() -> None:
+    """Run the experiments manager (``bexperiments``) with the command line in ``sys.argv``."""
+    args = _parse_args()
     if args.debug:
-        logging.basicConfig(level=logging.DEBUG)
-    #logging.basicConfig(level=logging.DEBUG)
-    if args.debug:
-        logger_bexhoma = logging.getLogger('bexhoma')
-        logger_bexhoma.setLevel(logging.DEBUG)
-        logger_loader = logging.getLogger('load_data_asynch')
-        logger_loader.setLevel(logging.DEBUG)
-    connection = args.connection
-    if args.mode == 'stop':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        if args.experiment is None:
-            experiment = experiments.default(cluster=cluster, code=cluster.code)
-            if connection is None:
-                connection = ''
-            cluster.stop_sut(configuration=connection)
-            cluster.stop_monitoring(configuration=connection)
-            cluster.stop_maintaining()
-            cluster.stop_loading()
-            cluster.stop_benchmarker(configuration=connection)
-        else:
-            experiment = experiments.default(cluster=cluster, code=args.experiment)
-            experiment.stop_sut()
-            experiment.stop_monitoring()
-            experiment.stop_maintaining()
-            experiment.stop_loading()
-            experiment.stop_benchmarker()
-    elif args.mode == 'summary':
-        if not args.experiment is None:
-            cluster = clusters.kubernetes(clusterconfig, context=args.context)
-            resultfolder = cluster.config['benchmarker']['resultfolder']
-            code = args.experiment
-            with open(resultfolder+"/"+code+"/queries.config",'r') as inp:
-                workload_properties = ast.literal_eval(inp.read())
-                match workload_properties['type']:
-                    case 'ycsb':
-                        experiment = experiments.ycsb(cluster=cluster, code=code)
-                    case 'tpcc':
-                        experiment = experiments.tpcc(cluster=cluster, code=code)
-                    case 'tpch':
-                        experiment = experiments.tpch(cluster=cluster, code=code)
-                    case 'benchbase':
-                        experiment = experiments.benchbase(cluster=cluster, code=code)
-                    case _:
-                        experiment = experiments.default(cluster=cluster, code=code)
-                # regenerate results - only for debugging
-                #experiment.evaluate_results()
-                #experiment.store_workflow_results()
-                experiment.show_summary()
-    elif args.mode == 'dashboard':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        cluster.connect_dashboard()
-    elif args.mode == 'localdashboard':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        import sys
-        resultfolder = cluster.config['benchmarker']['resultfolder']
-        sys.argv += ['-r',resultfolder]
-        sys.argv.remove('localdashboard')
-        from dbmsbenchmarker.scripts import dashboardcli
-        dashboardcli.startup()
-    elif args.mode == 'localresults':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        # path of folder containing experiment results
-        resultfolder = cluster.resultfolder
-        # create evaluation object for result folder
-        evaluate = inspector.inspector(resultfolder)
-        # dataframe of experiments
-        df = evaluate.get_experiments_preview().sort_values('time')
-        df = df.reset_index()
-        df['info'] = df['info'].str.replace('. ', '.\n')
-        # Create a PrettyTable object
-        pt = PrettyTable()
-        pt.field_names = df.columns
-        pt.align['info'] = 'r'  # 'r' for right alignment
-        pt.hrules=ALL
-        # Add rows to the PrettyTable
-        for _, row in df.iterrows():
-            pt.add_row(row)
-        # Display the PrettyTable
-        print(pt)
-    elif args.mode == 'data':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        dashboard_name = cluster.get_dashboard_pod_name()
-        if len(dashboard_name) > 0:
-            cmd = {}
-            cmd['get_data_dir'] = 'du -h /data/'
-            stdin, stdout, stderr = cluster.execute_command_in_pod(cmd['get_data_dir'], pod=dashboard_name, container='dashboard')
-            print(stdout)
-    elif args.mode == 'jupyter':
-        import subprocess
-        cmd = ["jupyter","notebook","--notebook-dir","images/evaluator_dbmsbenchmarker/notebooks","--NotebookApp.ip","0.0.0.0","--no-browser","--NotebookApp.allow_origin","*"]
-        subprocess.Popen(cmd)
-    elif args.mode == 'master':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        cluster.connect_master(experiment=args.experiment, configuration=connection)
-    elif args.mode == 'status':
-        cluster = clusters.kubernetes(clusterconfig, context=args.context)
-        app = cluster.appname
-        # check dashboard
-        dashboard_name = cluster.get_dashboard_pod_name()
-        if len(dashboard_name) > 0:
-            status = cluster.get_pod_status(dashboard_name)
-            print("Dashboard: {}".format(status))
-            # get cluster monitoring Prometheus
-            monitoring_running = cluster.test_if_monitoring_healthy()
-            if monitoring_running:
-                print("Cluster Prometheus: {}".format("Running"))
-            else:
-                print("Cluster Prometheus: {}".format("Not running"))
-        else:
-            print("Dashboard: {}".format("Not running"))
-            print("Cluster Prometheus: {}".format("Unknown"))
-        # check message queue
-        messagequeue_name = cluster.get_pods(component='messagequeue')
-        if len(messagequeue_name) > 0:
-            status = cluster.get_pod_status(messagequeue_name[0])
-            print("Message Queue: {}".format(status))
-        else:
-            print("Message Queue: Not running")
-        # get data directory
-        pvcs = cluster.get_pvc(app=app, component='data-source', experiment='', configuration='')
-        if len(pvcs) > 0:
-            print("Data directory: {}".format("Running"))
-        else:
-            print("Data directory: {}".format("Missing"))
-        # get result directory
-        pvcs = cluster.get_pvc(app=app, component='results', experiment='', configuration='')
-        if len(pvcs) > 0:
-            print("Result directory: {}".format("Running"))
-        else:
-            print("Result directory: {}".format("Missing"))
-        # get all storage volumes
-        pvcs = cluster.get_pvc(app=app, component='storage', experiment='', configuration='')
-        #print("PVCs", pvcs)
-        volumes = {}
-        for pvc in pvcs:
-            volumes[pvc] = {}
-            pvcs_labels = cluster.get_pvc_labels(app=app, component='storage', experiment='', configuration='', pvc=pvc)
-            #print("PVCsLabels", pvcs_labels)
-            pvc_labels = pvcs_labels[0]
-            volumes[pvc]['configuration'] = pvc_labels['configuration']
-            volumes[pvc]['experiment'] = pvc_labels['experiment']
-            volumes[pvc]['loaded [s]'] = pvc_labels['loaded']
-            if 'timeLoading' in pvc_labels:
-                volumes[pvc]['timeLoading [s]'] = pvc_labels['timeLoading']
-            else:
-                volumes[pvc]['timeLoading [s]'] = ""
-            volumes[pvc]['dbms'] = pvc_labels['dbms']
-            #volumes[pvc]['labels'] = pvcs_label
-            pvcs_specs = cluster.get_pvc_specs(app=app, component='storage', experiment='', configuration='', pvc=pvc)
-            pvc_specs = pvcs_specs[0]
-            #print("PVCsSpecs", pvcs_specs)
-            #volumes[pvc]['specs'] = pvc_specs
-            volumes[pvc]['storage_class_name'] = pvc_specs.storage_class_name
-            volumes[pvc]['storage'] = pvc_specs.resources.requests['storage']
-            pvcs_status = cluster.get_pvc_status(app=app, component='storage', experiment='', configuration='', pvc=pvc)
-            #print("PVCsStatus", pvcs_status)
-            volumes[pvc]['status'] = pvcs_status[0].phase
-            if 'volume_size' in pvc_labels:
-                volumes[pvc]['size'] = pvc_labels['volume_size']
-            else:
-                volumes[pvc]['size'] = ""
-            if 'volume_used' in pvc_labels:
-                volumes[pvc]['used'] = pvc_labels['volume_used']
-            else:
-                volumes[pvc]['used'] = ""
-        #print(volumes)
-        if len(volumes) > 0:
-            df = pd.DataFrame(volumes).T
-            #print(df)
-            df = df.reindex(index=evaluators.natural_sort(df.index))
-            h = ['Volumes'] + list(df.columns)
-            print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
-        # get all worker volumes
-        pvcs = cluster.get_pvc(app=app, component='worker', experiment='', configuration='')
-        #print("PVCs", pvcs)
-        volumes = {}
-        for pvc in pvcs:
-            volumes[pvc] = {}
-            pvcs_labels = cluster.get_pvc_labels(app=app, component='worker', experiment='', configuration='', pvc=pvc)
-            #print("PVCsLabels", pvcs_labels)
-            pvc_labels = pvcs_labels[0]
-            volumes[pvc]['configuration'] = pvc_labels['configuration']
-            volumes[pvc]['experiment'] = pvc_labels['experiment']
-            #volumes[pvc]['loaded [s]'] = pvc_labels['loaded']
-            #if 'timeLoading' in pvc_labels:
-            #    volumes[pvc]['timeLoading [s]'] = pvc_labels['timeLoading']
-            #else:
-            #    volumes[pvc]['timeLoading [s]'] = ""
-            volumes[pvc]['dbms'] = pvc_labels['dbms']
-            #volumes[pvc]['labels'] = pvcs_label
-            pvcs_specs = cluster.get_pvc_specs(app=app, component='worker', experiment='', configuration='', pvc=pvc)
-            pvc_specs = pvcs_specs[0]
-            #print("PVCsSpecs", pvcs_specs)
-            #volumes[pvc]['specs'] = pvc_specs
-            volumes[pvc]['storage_class_name'] = pvc_specs.storage_class_name
-            volumes[pvc]['storage'] = pvc_specs.resources.requests['storage']
-            pvcs_status = cluster.get_pvc_status(app=app, component='worker', experiment='', configuration='', pvc=pvc)
-            #print("PVCsStatus", pvcs_status)
-            volumes[pvc]['status'] = pvcs_status[0].phase
-        #print(volumes)
-        if len(volumes) > 0:
-            df = pd.DataFrame(volumes).T
-            #print(df)
-            h = ['Volumes of Workers'] + list(df.columns)
-            print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
-        # get all pods
-        pod_labels = cluster.get_pods_labels(app=app)
-        #print("Pod Labels", pod_labels)
-        experiment_set = set()
-        for pod, labels in pod_labels.items():
-            if 'experiment' in labels:
-                experiment_set.add(labels['experiment'])
-        #print(experiment_set)
-        for experiment in experiment_set:
-            if args.verbose:
-                print(experiment)
-            apps = {}
-            pod_labels = cluster.get_pods_labels(app=app, experiment=experiment)
-            configurations = set()
-            for pod, labels in pod_labels.items():
-                if 'configuration' in labels:
-                    configurations.add(labels['configuration'])
-            for configuration in configurations:
-                logging.debug(configuration)
-                apps[configuration] = {}
-                component = 'sut'
-                apps[configuration][component] = ''
-                apps[configuration]['loaded [s]'] = ''
-                if args.verbose:
-                    deployments = cluster.get_deployments(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("Deployments", deployments)
-                    services = cluster.get_services(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("SUT Services", services)
-                pods = cluster.get_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                    print("SUT Pods", pods)
-                for pod in pods:
-                    status = cluster.get_pod_status(pod)
-                    #print(status)
-                    if pod in pod_labels and 'experimentRun' in pod_labels[pod]:
-                        experimentRun = '{}. '.format(pod_labels[pod]['experimentRun'])
-                    else:
-                        experimentRun = ''
-                    apps[configuration][component] = "{pod} ({experimentRun}{status})".format(pod='', experimentRun=experimentRun, status=status)
-                    if pod in pod_labels and 'loaded' in pod_labels[pod]:
-                        if pod_labels[pod]['loaded'] == 'True':
-                            #apps[configuration]['loaded'] += "True"
-                            apps[configuration]['loaded [s]'] = pod_labels[pod]['timeLoading']#+' [s]'
-                        elif 'timeLoadingStart' in pod_labels[pod]:
-                            #apps[configuration]['loaded'] = 'Started at '+pod_labels[pod]['timeLoadingStart']
-                            dt_object = datetime.fromtimestamp(int(pod_labels[pod]['timeLoadingStart']))
-                            t = dt_object.strftime('%Y-%m-%d %H:%M:%S')
-                            apps[configuration]['loaded [s]'] = 'Started at '+t
-                        #if 'timeLoadingStart' in pod_labels[pod]:
-                        #    apps[configuration]['loaded'] += ' '+pod_labels[pod]['timeLoadingStart']
-                        #if 'timeLoadingEnd' in pod_labels[pod]:
-                        #    apps[configuration]['loaded'] += '-'+pod_labels[pod]['timeLoadingEnd']
-                        #if 'timeLoading' in pod_labels[pod]:
-                        #    apps[configuration]['loaded'] += '='+pod_labels[pod]['timeLoading']+'s'
-                    if pod in pod_labels and 'usecase' in pod_labels[pod]:
-                        apps[configuration]['use case'] = pod_labels[pod]['usecase']
-                    else:
-                        apps[configuration]['use case'] = ""
-                ############
-                component = 'worker'
-                apps[configuration][component] = ''
-                if args.verbose:
-                    stateful_sets = cluster.get_stateful_sets(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("Stateful Sets", stateful_sets)
-                    services = cluster.get_services(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("Worker Services", services)
-                pods = cluster.get_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                    print("Worker Pods", pods)
-                for pod in pods:
-                    status = cluster.get_pod_status(pod)
-                    #print(status)
-                    apps[configuration][component] += "{pod} ({status})".format(pod='', status=status)
-                ############
-                component = 'maintaining'
-                apps[configuration][component] = ''
-                if args.verbose:
-                        stateful_sets = cluster.get_stateful_sets(app=app, component=component, experiment=experiment, configuration=configuration)
-                        print("Stateful Sets", stateful_sets)
-                        services = cluster.get_services(app=app, component=component, experiment=experiment, configuration=configuration)
-                        print("Maintaining Services", services)
-                pods = cluster.get_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                        print("Maintaining Pods", pods)
-                num_pods = {}
-                for pod in pods:
-                        status = cluster.get_pod_status(pod)
-                        #print(status)
-                        #apps[configuration][component] += "{pod} ({status})".format(pod='', status=status)
-                        num_pods[status] = 1 if not status in num_pods else num_pods[status]+1
-                #print(num_pods)
-                for status in num_pods.keys():
-                        apps[configuration][component] += "({num} {status})".format(num=num_pods[status], status=status)
-                ############
-                component = 'loading'
-                apps[configuration][component] = ''
-                if args.verbose:
-                        stateful_sets = cluster.get_stateful_sets(app=app, component=component, experiment=experiment, configuration=configuration)
-                        print("Stateful Sets", stateful_sets)
-                        services = cluster.get_services(app=app, component=component, experiment=experiment, configuration=configuration)
-                        print("Loading Services", services)
-                pods = cluster.get_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                        print("Loading Pods", pods)
-                num_pods = {}
-                for pod in pods:
-                        status = cluster.get_pod_status(pod)
-                        #print(status)
-                        #apps[configuration][component] += "{pod} ({status})".format(pod='', status=status)
-                        num_pods[status] = 1 if not status in num_pods else num_pods[status]+1
-                #print(num_pods)
-                for status in num_pods.keys():
-                        apps[configuration][component] += "({num} {status})".format(num=num_pods[status], status=status)
-                ############
-                component = 'monitoring'
-                apps[configuration][component] = ''
-                if args.verbose:
-                    stateful_sets = cluster.get_stateful_sets(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("Stateful Sets", stateful_sets)
-                    services = cluster.get_services(app=app, component=component, experiment=experiment, configuration=configuration)
-                    print("Monitoring Services", services)
-                pods = cluster.get_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                    print("Monitoring Pods", pods)
-                for pod in pods:
-                    status = cluster.get_pod_status(pod)
-                    #print(status)
-                    apps[configuration][component] += "{pod} ({status})".format(pod='', status=status)
-                ############
-                component = 'benchmarker'
-                apps[configuration][component] = ''
-                if args.verbose:
-                    jobs = cluster.get_jobs(app=app, component=component, experiment=experiment, configuration=configuration)
-                    # status per job
-                    for job in jobs:
-                        success = cluster.get_job_status(job)
-                        print(job, success)
-                # all pods to these jobs
-                pods = cluster.get_job_pods(app=app, component=component, experiment=experiment, configuration=configuration)
-                if args.verbose:
-                    print("Benchmarker Pods", pods)
-                for pod in pods:
-                    status = cluster.get_pod_status(pod)
-                    #print(status)
-                    if pod in pod_labels and 'client' in pod_labels[pod]:
-                        experimentRun = '{}. '.format(pod_labels[pod]['client'])
-                    else:
-                        experimentRun = ''
-                    apps[configuration][component] += "{pod} ({experimentRun}{status})".format(pod='', experimentRun=experimentRun, status=status)
-            #print(apps)
-            df = pd.DataFrame(apps)
-            df = df.T
-            df.sort_index(inplace=True)
-            df.index.name = experiment
-            #print(df)
-            h = [df.index.name] + list(df.columns)
-            if args.verbose:
-                # this shows all columns even if empty
-                df = df.reindex(index=evaluators.natural_sort(df.index))
-                print(tabulate(df, headers=h, tablefmt="grid", floatfmt=".2f", showindex="always"))
-            else:
-                df_empty = df.eq('')
-                df_short = df.drop(df_empty.columns[df_empty.all()].tolist(), axis=1)
-                h_short = [df_short.index.name] + list(df_short.columns)
-                # this shows only columns with not all empty
-                df = df.reindex(index=evaluators.natural_sort(df.index))
-                print(tabulate(df_short, headers=h_short, tablefmt="grid", floatfmt=".2f", showindex="always"))
+        _set_debug_logging()
+    MODES[args.mode](args)
     benchmarker.logger.setLevel(logging.ERROR)
+
+
+# `python -m bexhoma.scripts.experimentsmanager ...` runs the same as `bexperiments ...`;
+# without this the module was only imported and nothing happened
+if __name__ == '__main__':
+    manage()

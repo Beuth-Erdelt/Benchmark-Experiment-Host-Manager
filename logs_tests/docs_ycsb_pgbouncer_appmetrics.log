@@ -1,0 +1,501 @@
+Data Directory                : is running
+Result Directory              : is running
+Dashboard                     : is running
+Message Queue                 : is running
+Experiment                    : has code 1796528303
+Experiment                    : starts at 2026-12-06 04:38:26.328401 (1789742.6249933)
+Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
+Workload is 'C'.
+Number of rows to insert is 16000000.
+Ordering of inserts is hashed.
+Number of operations is 16000000.
+Batch size is ''.
+Target is based on multiples of '16384'.
+Factors for loading are [11].
+Factors for benchmarking are [11].
+Status is logged every 10s.
+Load durability is relaxed (-xld; restored after the load).
+Experiment uses bexhoma version 0.13.5.
+System metrics are monitored by a cluster-wide installation for the SUT.
+Application metrics are monitored by sidecar containers.
+Experiment is limited to DBMS ['PGBouncer'].
+Import is handled by 16 processes (pods).
+SUT is fixed to cl-worker36.
+Database uses ephemeral storage of size 80Gi.
+Loading is tested with [64] threads, split into [16] pods.
+Benchmarking is tested with [128] threads, split into [16] pods.
+Pooling is done with [4] pods having [128] inbound and [64] outbound connections in total.
+Benchmarking is run as [1] times the number of benchmarking pods.
+Experiment is run once.
+Maximum DBMS across the whole cluster is 10.
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
+Cluster monitoring            : is running
+PGBouncer-1                   : will start now
+PGBouncer-1                   : deployments ['pool', 'sut']
+PGBouncer-1                   : stateful sets []
+PGBouncer-1                   : pvcs ['sut']
+PGBouncer-1                   : name of SUT pods = bexhoma-sut-pgbouncer-1-1796528303
+PGBouncer-1                   : name of SUT service = bexhoma-sut-pgbouncer-1-1796528303
+Loop pass                     : took 4.4s (1 kubectl calls 1.9s, 9 API requests 0.8s)
+- waiting 30s -               : done
+PGBouncer-1                   : waits for monitoring
+PGBouncer-1                   : starts monitoring with prometheus pod
+PGBouncer-1                   : need application monitoring for sut
+PGBouncer-1                   : need application monitoring for pool
+Loop pass                     : took 2.6s (1 kubectl calls 1.7s, 13 API requests 0.8s)
+- waiting 30s -               : done
+PGBouncer-1                   : found 4 / 4 running pool pods
+PGBouncer-1                   : is not loaded yet
+PGBouncer-1                   : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
+PGBouncer-1                   : connect to pod bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4 to load scripts
+PGBouncer-1                   : start asynch loading scripts of type schema
+PGBouncer-1                   : waits for the Schema scripts (schema=True) before starting the loading jobs
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods_labels, new access token
+- waiting 2s -                : done
+PGBouncer-1                   : Schema scripts done after 17s
+PGBouncer-1                   : is loading
+Loop pass                     : took 38.1s (10 kubectl calls 18.1s, 52 API requests 4.0s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 55 API requests 2.1s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 51 API requests 2.2s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 54 API requests 2.3s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 51 API requests 2.2s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 7.7s (3 kubectl calls 5.0s, 60 API requests 2.5s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 19.8s (9 kubectl calls 15.2s, 66 API requests 2.8s)
+- waiting 30s -               : done
+PGBouncer-1                   : showing loader times (ycsb-loader)
+PGBouncer-1                   : generator times (start/end per pod and container) []
+PGBouncer-1                   : loader times (start/end per pod and container) [(1796528442, 1796528562), (1796528442, 1796528555), (1796528443, 1796528619), (1796528442, 1796528613), (1796528443, 1796528615), (1796528442, 1796528615), (1796528442, 1796528571), (1796528442, 1796528619), (1796528442, 1796528604), (1796528443, 1796528620), (1796528443, 1796528615), (1796528442, 1796528614), (1796528442, 1796528601), (1796528442, 1796528612), (1796528442, 1796528613), (1796528442, 1796528613)]
+PGBouncer-1                   : total times (start/end per pod and container) [(1796528442, 1796528562), (1796528442, 1796528555), (1796528443, 1796528619), (1796528442, 1796528613), (1796528443, 1796528615), (1796528442, 1796528615), (1796528442, 1796528571), (1796528442, 1796528619), (1796528442, 1796528604), (1796528443, 1796528620), (1796528443, 1796528615), (1796528442, 1796528614), (1796528442, 1796528601), (1796528442, 1796528612), (1796528442, 1796528613), (1796528442, 1796528613)]
+PGBouncer-1                   : loader timespan (first to last [s]) = 178
+PGBouncer-1                   : connect to pod bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4 to load scripts
+PGBouncer-1                   : start asynch loading scripts of type index
+PGBouncer-1                   : is loading
+Loop pass                     : took 28.3s (11 kubectl calls 22.0s, 87 API requests 4.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 11.7s (0 kubectl calls 0.0s, 16 API requests 1.2s)
+- waiting 30s -               : done
+PGBouncer-1                   : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.3s)
+bexhoma : ERROR:root:invalid literal for int() with base 10: ''
+In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-appmetrics.ps1:417 Zeichen:1
++ bexhoma ycsb `
++ ~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:root:inva...ith base 10: '':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+ERROR:root:invalid literal for int() with base 10: ''
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PGBouncer-1-1796528303 initialized to 16.
+PGBouncer-1                   : benchmarks done 0 of 1. This will be client 1
+pgbouncer-1-1-1-1             : start benchmarking (benchmark_run=1)
+PGBouncer-1                   : distributed system - get host info for worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-54l8x
+PGBouncer-1                   : distributed system - get host info for worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-9xsns
+PGBouncer-1                   : distributed system - get host info for worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-cpn9g
+PGBouncer-1                   : distributed system - get host info for worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-n498j
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment pool
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment sut
+PGBouncer-1                   : need application metrics for sut
+PGBouncer-1                   : load application metrics of type postgresql
+PGBouncer-1                   : need application metrics for pool
+PGBouncer-1                   : load application metrics of type pgbouncer
+PGBouncer-1                   : benchmarking results in folder D:\data\benchmarks/1796528303
+PGBouncer-1                   : submitted benchmarker job in 105.0s (56 kubectl calls 93.7s, 85 API requests 9.4s)
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment pool
+pgbouncer-1-1-1-1             : collecting loading metrics of pool at connection pgbouncer-1-1-1-1
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment sut
+pgbouncer-1-1-1-1             : collecting loading metrics of SUT at connection pgbouncer-1-1-1-1
+pgbouncer-1-1-1-1             : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="pgbouncer-exporter"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="pgbouncer-exporter"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+pgbouncer-1-1-1-1             : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+pgbouncer-1-1-1-1             : WARNING metric missing for poolloading: CPU Throttling Rate [s/s]
+pgbouncer-1-1-1-1             : WARNING metric missing for poolloading: CPU Throttled Time [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for loading: CPU Throttling Rate [s/s]
+pgbouncer-1-1-1-1             : WARNING metric missing for loading: CPU Throttled Time [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for loading: Active Backends Waiting on Locks [sessions]
+pgbouncer-1-1-1-1             : WARNING metric missing for loading: Max Transaction Duration (Lock Wait) [s]
+Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 11.7s, 0 API requests 0.0s)
+Loop pass                     : took 118.7s (60 kubectl calls 105.4s, 127 API requests 12.7s)
+- waiting 30s -               : done
+PGBouncer-1                   : has running benchmarks
+Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 36 API requests 2.8s)
+- waiting 30s -               : done
+PGBouncer-1                   : has running benchmarks
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 34 API requests 1.6s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+PGBouncer-1                   : has running benchmarks
+Loop pass                     : took 12.2s (0 kubectl calls 0.0s, 35 API requests 1.8s)
+- waiting 30s -               : done
+PGBouncer-1                   : has running benchmarks
+Loop pass                     : took 3.3s (1 kubectl calls 1.7s, 36 API requests 1.6s)
+- waiting 30s -               : done
+pgbouncer-1-1-1-1             : wrote benchmarking_timespans to D:/data/benchmarks/1796528303/pgbouncer-1-1-1-1.config
+pgbouncer-1-1-1-1             : showing benchmarker times
+pgbouncer-1-1-1-1             : benchmarker timespan job from 1796528902 to 1796529119
+pgbouncer-1-1-1-1             : benchmarker timespan pods from 1796528913 to 1796529059
+pgbouncer-1-1-1-1             : benchmarker timespan (start to end single container [s]) = 146
+pgbouncer-1-1-1-1             : benchmarker times (start/end per pod and container) = [(1796528913, 1796529056), (1796528913, 1796529056), (1796528913, 1796529056), (1796528913, 1796529056), (1796528914, 1796529056), (1796528914, 1796529057), (1796528914, 1796529055), (1796528914, 1796529053), (1796528914, 1796529056), (1796528913, 1796529057), (1796528913, 1796529056), (1796528914, 1796529056), (1796528914, 1796529042), (1796528914, 1796529056), (1796528913, 1796529054), (1796528914, 1796529059)]
+pgbouncer-1-1-1-1             : found and updated times {'benchmarker': [(1796528913, 1796529056), (1796528913, 1796529056), (1796528913, 1796529056), (1796528913, 1796529056), (1796528914, 1796529056), (1796528914, 1796529057), (1796528914, 1796529055), (1796528914, 1796529053), (1796528914, 1796529056), (1796528913, 1796529057), (1796528913, 1796529056), (1796528914, 1796529056), (1796528914, 1796529042), (1796528914, 1796529056), (1796528913, 1796529054), (1796528914, 1796529059)]}
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment pool
+pgbouncer-1-1-1-1             : collecting execution metrics of pool at connection pgbouncer-1-1-1-1
+pgbouncer-1-1-1-1             : needs monitoring (common metrics) for deployment sut
+pgbouncer-1-1-1-1             : collecting execution metrics of SUT at connection pgbouncer-1-1-1-1
+pgbouncer-1-1-1-1             : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="pgbouncer-exporter"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="pgbouncer-exporter"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+pgbouncer-1-1-1-1             : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-pool-pgbouncer-1-1796528303|bexhoma-sut-pgbouncer-1-1796528303)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+pgbouncer-1-1-1-1             : WARNING metric missing for poolbenchmarking: CPU Throttling Rate [s/s]
+pgbouncer-1-1-1-1             : WARNING metric missing for poolbenchmarking: CPU Throttled Time [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: CPU Throttled Time [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Active Backends Waiting on I/O [sessions]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Active Backends Waiting on WAL [sessions]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Active Backends Waiting on Locks [sessions]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Max Transaction Duration (I/O Wait) [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Max Transaction Duration (WAL Wait) [s]
+pgbouncer-1-1-1-1             : WARNING metric missing for benchmarking: Max Transaction Duration (Lock Wait) [s]
+Experiment                    : fetched 2 metric sets in 8s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 12.0s, 0 API requests 0.0s)
+Loop pass                     : took 46.6s (21 kubectl calls 43.1s, 97 API requests 4.0s)
+PGBouncer-1                   : can be stopped
+PGBouncer-1                   : had 0 restarts at worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-54l8x
+PGBouncer-1                   : had 0 restarts at worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-9xsns
+PGBouncer-1                   : had 0 restarts at worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-cpn9g
+PGBouncer-1                   : had 0 restarts at worker bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-n498j
+Bexhoma                       : no log file /usr/local/data/logfile in bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4 (dbms): cat: /usr/local/data/logfile: No such file or directory
+command terminated with exit code 1
+PGBouncer-1                   : had 0 restarts at worker bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4
+Loop pass                     : took 18.8s (6 kubectl calls 12.6s, 60 API requests 2.8s)
+Experiment                    : ends at 2026-12-06 04:52:31.317892 (1790587.5957364) - 844.97s total
+Experiment                    : transforming metrics for loading
+Experiment                    : transforming metrics for loading completed
+Experiment                    : transforming metrics for benchmarking
+Experiment                    : transforming metrics for benchmarking completed
+Experiment                    : transforming metrics for loader
+Experiment                    : transforming metrics for loader completed
+Experiment                    : transforming metrics for benchmarker
+Experiment                    : transforming metrics for benchmarker completed
+Experiment                    : transforming metrics for poolloading
+Experiment                    : transforming metrics for poolloading completed
+Experiment                    : transforming metrics for loading
+Experiment                    : transforming metrics for loading completed
+Experiment                    : transforming metrics for poolbenchmarking
+Experiment                    : transforming metrics for poolbenchmarking completed
+Experiment                    : transforming metrics for benchmarking
+Experiment                    : transforming metrics for benchmarking completed
+Experiment                    : downloading partial results
+Experiment                    : uploading full results
+Experiment                    : uploading workload file
+
+## Show Summary
+
+### Workload
+YCSB SF=16
+* Type: ycsb
+* Duration: 845s 
+* Code: 1796528303
+* YCSB driver runs the experiment.
+* This experiment compares run time and resource consumption of YCSB queries.
+  * Workload is 'C'.
+  * Number of rows to insert is 16000000.
+  * Ordering of inserts is hashed.
+  * Number of operations is 16000000.
+  * Batch size is ''.
+  * Target is based on multiples of '16384'.
+  * Factors for loading are [11].
+  * Factors for benchmarking are [11].
+  * Status is logged every 10s.
+  * Load durability is relaxed (-xld; restored after the load).
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
+  * Application metrics are monitored by sidecar containers.
+  * Experiment is limited to DBMS ['PGBouncer'].
+  * Import is handled by 16 processes (pods).
+  * SUT is fixed to cl-worker36.
+  * Database uses ephemeral storage of size 80Gi.
+  * Loading is tested with [64] threads, split into [16] pods.
+  * Benchmarking is tested with [128] threads, split into [16] pods.
+  * Pooling is done with [4] pods having [128] inbound and [64] outbound connections in total.
+  * Benchmarking is run as [1] times the number of benchmarking pods.
+  * Experiment is run once.
+  * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
+  * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
+
+### Connections
+* pgbouncer-1-1-1-1 uses docker image postgres:18.6
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1000102
+  * datadisk:38201
+  * volume_size:1.8T
+  * volume_used:977G
+  * cpu_list:0-223
+  * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * pool 0
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker22
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 1
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker39
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 2
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker27
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 3
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker29
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * load_durability: relaxed
+  * eval_parameters
+    * code:1796528303
+
+### Ingestion
+* PGBouncer-1: 16 of 16 units ok
+
+### SUT Container Restarts
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-54l8x: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-9xsns: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-cpn9g: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-n498j: 0
+* bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4: 0
+
+### Workflow
+
+#### Actual
+
+* DBMS PGBouncer-1 - Experiment 1 Client 1: ycsb (16 pods)
+
+#### Planned
+
+* DBMS PGBouncer-1 - Experiment 1 Client 1: ycsb (16 pods)
+
+### Loading
+
+#### Per Connection
+
+| connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |    SF |   Throughput [SF/h] |
+|:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|------:|--------------------:|
+| pgbouncer-1-1-0-1-1  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5687.64 |               175820.00 |           1000000.00 |                              2121.00 | 16.00 |              327.61 |
+| pgbouncer-1-1-0-1-2  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6299.37 |               158746.00 |           1000000.00 |                              1870.00 | 16.00 |              362.84 |
+| pgbouncer-1-1-0-1-3  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         7787.56 |               128410.00 |           1000000.00 |                              1944.00 | 16.00 |              448.56 |
+| pgbouncer-1-1-0-1-4  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5627.24 |               177707.00 |           1000000.00 |                              2151.00 | 16.00 |              324.13 |
+| pgbouncer-1-1-0-1-5  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5863.31 |               170552.00 |           1000000.00 |                              2173.00 | 16.00 |              337.73 |
+| pgbouncer-1-1-0-1-6  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         8341.81 |               119878.00 |           1000000.00 |                              1822.00 | 16.00 |              480.49 |
+| pgbouncer-1-1-0-1-7  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5808.42 |               172164.00 |           1000000.00 |                              2087.00 | 16.00 |              334.56 |
+| pgbouncer-1-1-0-1-8  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5793.04 |               172621.00 |           1000000.00 |                              2163.00 | 16.00 |              333.68 |
+| pgbouncer-1-1-0-1-9  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5847.30 |               171019.00 |           1000000.00 |                              1945.00 | 16.00 |              336.80 |
+| pgbouncer-1-1-0-1-10 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5814.39 |               171987.00 |           1000000.00 |                              1967.00 | 16.00 |              334.91 |
+| pgbouncer-1-1-0-1-11 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         8881.39 |               112595.00 |           1000000.00 |                              1833.00 | 16.00 |              511.57 |
+| pgbouncer-1-1-0-1-12 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5656.46 |               176789.00 |           1000000.00 |                              2133.00 | 16.00 |              325.81 |
+| pgbouncer-1-1-0-1-13 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5854.05 |               170822.00 |           1000000.00 |                              2053.00 | 16.00 |              337.19 |
+| pgbouncer-1-1-0-1-14 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5849.18 |               170964.00 |           1000000.00 |                              2173.00 | 16.00 |              336.91 |
+| pgbouncer-1-1-0-1-15 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5899.22 |               169514.00 |           1000000.00 |                              2047.00 | 16.00 |              339.79 |
+| pgbouncer-1-1-0-1-16 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6162.49 |               162272.00 |           1000000.00 |                              2017.00 | 16.00 |              354.96 |
+
+#### Per Run
+
+| DBMS          |   experiment_run |   threads |    target |   pod_count |   errors |    SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
+|:--------------|-----------------:|----------:|----------:|------------:|---------:|------:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
+| PGBouncer-1-1 |             1.00 |     64.00 | 180224.00 |       16.00 |     0.00 | 16.00 |              324.13 |                       101172.87 |               177707.00 |          16000000.00 |                              2031.19 |
+
+### Benchmarking
+
+#### Per Connection
+
+| connection           | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
+|:---------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
+| pgbouncer-1-1-1-1-1  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |    11264 |        0 |                         7068.49 |               141473.00 |            1000000 |                            1441.00 |
+| pgbouncer-1-1-1-1-2  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |    11264 |        0 |                         7028.00 |               142288.00 |            1000000 |                            1400.00 |
+| pgbouncer-1-1-1-1-3  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |    11264 |        0 |                         7064.79 |               141547.00 |            1000000 |                            1409.00 |
+| pgbouncer-1-1-1-1-4  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |    11264 |        0 |                         7006.82 |               142718.00 |            1000000 |                            1476.00 |
+| pgbouncer-1-1-1-1-5  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |    11264 |        0 |                         6967.04 |               143533.00 |            1000000 |                            1451.00 |
+| pgbouncer-1-1-1-1-6  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |    11264 |        0 |                         7071.79 |               141407.00 |            1000000 |                            1428.00 |
+| pgbouncer-1-1-1-1-7  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |    11264 |        0 |                         7108.89 |               140669.00 |            1000000 |                            1382.00 |
+| pgbouncer-1-1-1-1-8  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |    11264 |        0 |                         7096.28 |               140919.00 |            1000000 |                            1378.00 |
+| pgbouncer-1-1-1-1-9  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       9 |         8 |    11264 |        0 |                         6903.50 |               144854.00 |            1000000 |                            1538.00 |
+| pgbouncer-1-1-1-1-10 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      10 |         8 |    11264 |        0 |                         7033.83 |               142170.00 |            1000000 |                            1453.00 |
+| pgbouncer-1-1-1-1-11 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      11 |         8 |    11264 |        0 |                         7179.37 |               139288.00 |            1000000 |                            1421.00 |
+| pgbouncer-1-1-1-1-12 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      12 |         8 |    11264 |        0 |                         7041.76 |               142010.00 |            1000000 |                            1444.00 |
+| pgbouncer-1-1-1-1-13 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      13 |         8 |    11264 |        0 |                         7028.79 |               142272.00 |            1000000 |                            1477.00 |
+| pgbouncer-1-1-1-1-14 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      14 |         8 |    11264 |        0 |                         7796.24 |               128267.00 |            1000000 |                            1327.00 |
+| pgbouncer-1-1-1-1-15 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      15 |         8 |    11264 |        0 |                         6992.13 |               143018.00 |            1000000 |                            1453.00 |
+| pgbouncer-1-1-1-1-16 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      16 |         8 |    11264 |        0 |                         7008.15 |               142691.00 |            1000000 |                            1390.00 |
+
+#### Per Phase
+
+| DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
+|:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
+| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |          16 |       128 |   180224 |        0 |                       113395.86 |               144854.00 |           16000000 |                            1538.00 |
+
+### Monitoring
+
+### Loading phase: component pool
+
+| DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:------------------|-------------:|----------:|---------------:|----------------------:|
+| pgbouncer-1-1-1-1 |         1.20 |      0.01 |           0.08 |                  0.08 |
+
+### Loading phase: SUT deployment
+
+| DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:------------------|-------------:|----------:|---------------:|----------------------:|
+| pgbouncer-1-1-1-1 |      1176.07 |      9.24 |          23.99 |                 42.26 |
+
+### Benchmarking phase: component pool
+
+| DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:------------------|-------------:|----------:|---------------:|----------------------:|
+| pgbouncer-1-1-1-1 |         0.40 |      0.01 |           0.09 |                  0.09 |
+
+### Benchmarking phase: SUT deployment
+
+| DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:------------------|-------------:|----------:|---------------:|----------------------:|
+| pgbouncer-1-1-1-1 |       891.49 |      7.61 |          26.75 |                 45.02 |
+
+### Missing Monitoring Metrics
+* CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on I/O [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on WAL [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on Locks [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (WAL Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (Lock Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Active Backends Waiting on Locks [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (Lock Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
+* CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
+* CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
+
+### Application Metrics
+
+#### Loading phase: component pool
+
+| DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
+|:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
+| pgbouncer-1-1-1-1 |                                 57380.41 |                             0.33 |                                  0.00 |                                     168.00 |                                                       45.83 |
+
+#### Loading phase: SUT deployment
+
+| DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
+|:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
+| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
+
+#### Benchmarking phase: component pool
+
+| DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
+|:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
+| pgbouncer-1-1-1-1 |                                 56666.55 |                             0.14 |                                  0.00 |                                      94.00 |                                                       50.00 |
+
+#### Benchmarking phase: SUT deployment
+
+| DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
+|:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
+| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
+
+### Tests
+* TEST passed: Loading measured in this experiment
+* TEST passed: Data parameters as requested
+* TEST passed: Init scripts without errors
+* TEST passed: Loader pods without errors
+* TEST passed: Loading completed without failures
+* TEST passed: No SUT container restarts
+* TEST skipped: SUT data survived container restarts (no restarts)
+* TEST passed: SUT pods not replaced
+* TEST passed: Host information complete
+* TEST passed: Loading phase: component pool contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: component pool contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
+* TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (170 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
+* TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Loading Phase: all rows inserted
+* TEST passed: Execution Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
+* TEST passed: Workflow as planned
+* TEST passed: Execution Phase: contains no FAILED column
+* TEST passed: Execution Phase: every pod ran its configured operations
+* TEST passed: Results of all benchmarker pods
+* TEST passed: Benchmarker pods without errors
+
+Test successful!

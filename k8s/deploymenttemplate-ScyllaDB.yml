@@ -1,0 +1,162 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: shared
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-service
+spec:
+  ports:
+  - {port: 9091, protocol: TCP, name: port-dbms, targetPort: 9042}
+  - {port: 9180, protocol: TCP, name: port-monitoring-application, targetPort: 9180}
+  selector: {app: bexhoma, component: sut, configuration: default, experiment: default}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  name: bexhoma-deployment-scylladb
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+  template:
+    metadata:
+      labels: {app: bexhoma, component: sut, configuration: default, experiment: default}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - {name: dockerhub}
+      nodeSelector:
+      tolerations:
+      #- key: "nvidia.com/gpu"
+      #  effect: "NoSchedule"
+      terminationGracePeriodSeconds: 180
+      # scylla (not root) has to create its work directory in the root of the volume
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+      # the ScyllaDB image has no tar, which kubectl cp needs (scripts in, results out):
+      # a static busybox as tar, on the PATH of the dbms container
+      - name: include-client
+        image: busybox:1.37-musl
+        command: ["sh", "-c", "cp /bin/busybox /cli/busybox && ln -sf busybox /cli/tar"]
+        volumeMounts:
+        - {mountPath: /cli, name: cli}
+      containers:
+      - name: dbms
+        image: scylladb/scylla:2026.4.0
+        # Seastar sizes shards and memory from the node, not from the limits of the
+        # container: --smp and --memory come from the limits (at least 1 GiB per shard,
+        # the minimum of ScyllaDB). Developer mode without iotune: iotune cannot measure a
+        # disk on software RAID, and production mode refuses to start without its result
+        # ("Bad I/O Scheduler configuration"). Linux AIO requests are a
+        # setting of the node (fs.aio-max-nr), shared by all pods there; each shard
+        # needs 1026 for storage and reserves 10000 for networking by default. A ScyllaDB
+        # takes at most half of the node's requests, so a second one fits next to it
+        # (e.g. the pod of the previous configuration, still draining).
+        # ScyllaDB requires its work directory to belong to its user, the root of a new
+        # volume belongs to root: the work directory is a folder in the volume.
+        command:
+          - "/bin/bash"
+          - "-c"
+          - |
+            grep -q '^workdir:' /etc/scylla/scylla.yaml || echo "workdir: /var/lib/scylla/scylla" >> /etc/scylla/scylla.yaml
+            MEMORY_MIB=$(( MEMORY_LIMIT_MIB * 8 / 10 ))
+            SMP="${SCYLLA_SMP:-$CPU_LIMIT}"
+            SMP_MEMORY=$(( MEMORY_MIB / 1100 ))
+            if [ "$SMP" -gt "$SMP_MEMORY" ]; then SMP=$SMP_MEMORY; fi
+            # licence of 2026.x: at most 50 vCPUs for all nodes together, shared by the workers
+            NODES="${BEXHOMA_WORKERS:-1}"
+            if [ "$NODES" -lt 1 ]; then NODES=1; fi
+            SMP_LICENCE=$(( ${SCYLLA_VCPU_BUDGET:-50} / NODES ))
+            if [ "$SMP" -gt "$SMP_LICENCE" ]; then SMP=$SMP_LICENCE; fi
+            if [ "$SMP" -lt 1 ]; then echo "ERROR: ${MEMORY_MIB} MiB are not enough for one shard" >&2; exit 1; fi
+            AIO_MAX=$(cat /proc/sys/fs/aio-max-nr)
+            AIO_FREE=$(( AIO_MAX - $(cat /proc/sys/fs/aio-nr) ))
+            AIO_SHARE=$(( AIO_MAX / 2 ))
+            if [ "$AIO_FREE" -lt "$AIO_SHARE" ]; then AIO_SHARE=$AIO_FREE; fi
+            NET_BLOCKS=$(( AIO_SHARE * 9 / 10 / SMP - 1100 ))
+            if [ "$NET_BLOCKS" -gt 10000 ]; then NET_BLOCKS=10000; fi
+            if [ "$NET_BLOCKS" -lt 100 ]; then echo "ERROR: only $AIO_FREE AIO requests free on the node for $SMP shards" >&2; exit 1; fi
+            echo "smp=$SMP memory=${MEMORY_MIB}M aio_free=$AIO_FREE max_networking_io_control_blocks=$NET_BLOCKS"
+            exec /docker-entrypoint.py \
+              --developer-mode 1 \
+              --io-setup 0 \
+              --smp "$SMP" \
+              --memory "${MEMORY_MIB}M" \
+              --cluster-name bexhoma \
+              --max-networking-io-control-blocks "$NET_BLOCKS" \
+              --prometheus-address 0.0.0.0
+        env:
+          - name: PATH
+            value: /opt/scylladb/python3/bin:/usr/bin:/usr/sbin:/cli
+          - name: CPU_LIMIT
+            valueFrom:
+              resourceFieldRef:
+                containerName: dbms
+                resource: limits.cpu
+                divisor: "1"
+          - name: MEMORY_LIMIT_MIB
+            valueFrom:
+              resourceFieldRef:
+                containerName: dbms
+                resource: limits.memory
+                divisor: "1Mi"
+        ports:
+          - containerPort: 9042
+            name: server
+          - containerPort: 9180
+            name: metrics
+        # the CQL port opens after commit log replay
+        startupProbe:
+          tcpSocket:
+            port: 9042
+          periodSeconds: 5
+          failureThreshold: 720
+        readinessProbe:
+          tcpSocket:
+            port: 9042
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 9042
+          periodSeconds: 10
+          failureThreshold: 6
+        lifecycle:
+          preStop:
+            exec:
+              command: ["nodetool", "drain"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+        resources:
+          # licence of 2026.x: at most 50 vCPUs for all ScyllaDB nodes together (docs/Example-ScyllaDB.md)
+          limits: {cpu: 16000m, memory: 128Gi}
+          requests: {cpu: 1000m, memory: 1Gi}
+        volumeMounts:
+        #- {mountPath: /bexhoma-data, name: benchmark-data-volume}
+        - {mountPath: /var/lib/scylla, name: benchmark-storage-volume}
+        - {mountPath: /cli, name: cli}
+      volumes:
+      - name: cli
+        emptyDir: {}
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}
+      - name: benchmark-storage-volume
+        persistentVolumeClaim: {claimName: bexhoma-storage}
+      - name: dshm
+        emptyDir:
+          medium: Memory

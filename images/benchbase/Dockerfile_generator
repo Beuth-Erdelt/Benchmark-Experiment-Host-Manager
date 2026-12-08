@@ -1,38 +1,113 @@
+######################################################################################
+# Dockerfile for Bexhoma - Generator Benchbase
+######################################################################################
+#
+# This Dockerfile builds an image for a Bexhoma generator that loads data into a
+# DBMS using Benchbase.
+#
+# Base Image: benchbase.azurecr.io/benchbase
+#
+# Author: Patrick K. Erdelt
+# Email: patrick.erdelt@bht-berlin.de
+# Date: 2025-05-18
+# Version: 1.0
+# Description: Runs the Benchbase load phase against a target DBMS.
+#   Optionally creates the schema before loading depending on BENCHBASE_CREATE_SCHEMA.
+#   Configuration is supplied via environment variables substituted into a bundled
+#   XML config template at startup.
+#   A Redis message queue is consulted for pod-assignment details.
+#   redis-tools is installed for queue interaction.
+######################################################################################
 FROM benchbase.azurecr.io/benchbase
 
 USER root
 WORKDIR /benchbase
 VOLUME /benchbase/results
 
+######################################################################################
+# Bundle Benchbase XML config templates for all supported profiles
+######################################################################################
 COPY ./config /tmp/config/
 RUN chown -R containeruser:containergroup /tmp/config/
 
+######################################################################################
+# Environment variables — runtime configuration
+######################################################################################
+# Scaling and parallelism
 ENV SF=1
-ENV NUM_PODS=4
-ENV CHILD=1
-ENV RNGSEED=123
-ENV CONNECTION=mysql
-ENV EXPERIMENT=12345
-ENV BEXHOMA_URL jdbc:mysql://localhost:3306/ycsb
+ENV BEXHOMA_NUM_PODS=4
+ENV BEXHOMA_CHILD=1
+ENV BEXHOMA_RNGSEED=123
+
+# Target DBMS connection (substituted into the XML config template via sed)
 ENV BEXHOMA_HOST="www.example.com"
-ENV BEXHOMA_PORT 3306
-ENV BEXHOMA_JAR mysql-connector-j-8.0.31.jar
-ENV BEXHOMA_DRIVER com.mysql.cj.jdbc.Driver
+ENV BEXHOMA_PORT=3306
+ENV BEXHOMA_USER=root
+ENV BEXHOMA_PASSWORD=root
+ENV BEXHOMA_DATABASE=demo
+ENV BEXHOMA_SCHEMA=""
+ENV BEXHOMA_URL=jdbc:mysql://localhost:3306/ycsb
+ENV BEXHOMA_JAR=mysql-connector-j-8.0.31.jar
+ENV BEXHOMA_DRIVER=com.mysql.cj.jdbc.Driver
+
+# Bexhoma experiment identity
+ENV BEXHOMA_DBMS=""
+ENV BEXHOMA_CONFIGURATION=""
 ENV BEXHOMA_CONNECTION="mysql"
 ENV BEXHOMA_EXPERIMENT="12345"
-ENV BEXHOMA_USER root
-ENV BEXHOMA_PASSWORD root
-ENV BEXHOMA_DATABASE demo
-ENV DBMSBENCHMARKER_START 0
-ENV DBMSBENCHMARKER_NOW 0
-ENV BENCHBASE_BENCH tpcc
-ENV BENCHBASE_PROFILE postgres
-ENV BENCHBASE_TARGET 100
-ENV BENCHBASE_TIME 60
-ENV BENCHBASE_TERMINALS 1
-ENV BENCHBASE_BATCHSIZE 128
-ENV BENCHBASE_ISOLATION "TRANSACTION_SERIALIZABLE"
+ENV BEXHOMA_EXPERIMENT_RUN=1
+ENV BEXHOMA_CLIENT=1
 
+# Multi-tenancy: controls per-pod schema/database derivation and cross-container sync
+ENV BEXHOMA_TENANT_BY=""
+ENV BEXHOMA_TENANT_NUM=""
+ENV BEXHOMA_NUM_PODS_TOTAL=""
+
+# Pod synchronisation
+ENV BEXHOMA_TIME_START=0
+ENV BEXHOMA_TIME_NOW=0
+
+# Benchbase workload parameters (substituted into the XML config template via sed)
+ENV BENCHBASE_BENCH=tpcc
+ENV BENCHBASE_PROFILE=postgres
+ENV BENCHBASE_TARGET=100
+ENV BENCHBASE_TIME=60
+ENV BENCHBASE_WARMUP=0
+ENV BENCHBASE_TERMINALS=1
+# loaderThreads of the loader; 0 = BenchBase default, one thread per processor
+ENV BENCHBASE_LOADER_THREADS=0
+ENV BENCHBASE_BATCHSIZE=128
+ENV BENCHBASE_ISOLATION="TRANSACTION_SERIALIZABLE"
+ENV BENCHBASE_STATUS_INTERVAL=""
+ENV BENCHBASE_NEWCONNPERTXN=false
+ENV BENCHBASE_CREATE_SCHEMA=true
+ENV BENCHBASE_YCSB_WORKLOAD=a
+ENV BENCHBASE_YCSB_WEIGHTS=100,0,0,0,0,0
+
+######################################################################################
+# Install Redis client for message queue interaction
+######################################################################################
+RUN apt-get update && apt-get install -y --no-install-recommends redis-tools && rm -rf /var/lib/apt/lists/*
+
+######################################################################################
+# Profile db2: Benchbase supports Db2 (database type DB2, DDL and dialect of tpcc),
+# but the image has no profile with the Db2 driver. The profile is the postgres one
+# without its driver; the Db2 driver (IBM license, not part of the image) is
+# downloaded into profiles/db2/lib at the start (BEXHOMA_JAR_URL).
+# Every profile is started with benchbase.jar and all jars of its lib folder on the
+# class path instead of "java -jar": the class path in the manifest of every profile
+# is exactly lib/*, so nothing changes for the other profiles, and the downloaded
+# driver is found.
+######################################################################################
+RUN cp -a /benchbase/profiles/postgres /benchbase/profiles/db2 \
+    && rm -f /benchbase/profiles/db2/lib/postgresql-*.jar \
+    && chown -R containeruser:containergroup /benchbase/profiles/db2 \
+    && sed -i 's#^exec java -jar benchbase.jar \$\*$#exec java -cp "benchbase.jar:lib/*" com.oltpbenchmark.DBWorkload $*#' /benchbase/entrypoint.sh \
+    && grep -q '^exec java -cp "benchbase.jar:lib/\*" com.oltpbenchmark.DBWorkload \$\*$' /benchbase/entrypoint.sh
+
+######################################################################################
+# Copy entrypoint script
+######################################################################################
 COPY ./generator.sh /benchbase/generator.sh
 RUN ["chmod", "+x", "/benchbase/generator.sh"]
 RUN chown -R containeruser:containergroup /benchbase/generator.sh

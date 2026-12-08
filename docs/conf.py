@@ -23,10 +23,13 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.autosummary',
     'sphinx.ext.intersphinx',
-    'sphinx_mdinclude',
-    #'myst_parser',
+    #'sphinx_mdinclude',
+    'myst_parser',
     #'m2r2',
 ]
+
+# Anchors for headings up to level 4, as GitHub creates them, so that links like Page.md#heading resolve
+myst_heading_anchors = 4
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3/', None),
@@ -40,7 +43,13 @@ templates_path = ['_templates']
 
 #html_theme = 'bizstyle'
 html_theme = 'sphinx_rtd_theme'
+html_theme_options = {
+    'style_nav_header_background': '#FFFFFF',
+}
 html_static_path = ['_static']
+html_css_files = ['custom.css']
+html_logo = 'logo/bexhoma-logo-1-icon.svg'
+html_favicon = 'logo/favicon.ico'
 
 # -- Options for EPUB output
 epub_show_urls = 'footnote'
@@ -53,3 +62,13 @@ import os
 import sys
 #sys.path.insert(0, os.path.abspath('.'))
 sys.path.insert(0, os.path.abspath('../'))
+
+# Mock heavy optional dependencies so autodoc can import all subpackages
+# without requiring scipy, seaborn, IPython, etc. in the build environment.
+autodoc_mock_imports = [
+    "scipy",
+    "seaborn",
+    "IPython",
+    "dbmsbenchmarker",
+    "kubernetes",
+]

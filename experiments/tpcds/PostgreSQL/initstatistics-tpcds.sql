@@ -1,5 +1,11 @@
--- Analyzing all TPC-DS tables
+-- Benchmark-Experiment-Host-Manager | experiments/tpcds/PostgreSQL
+-- Authors: Patrick K. Erdelt
+-- Copyright (C) 2020 Patrick K. Erdelt
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- See LICENSE for details.
+-- Purpose: Collect planner statistics for all TPC-DS tables.
 
+-- Analyzing all TPC-DS tables
 ANALYZE VERBOSE public.call_center;
 ANALYZE VERBOSE public.catalog_page;
 ANALYZE VERBOSE public.catalog_returns;
