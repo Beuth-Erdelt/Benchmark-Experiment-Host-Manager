@@ -124,25 +124,25 @@ class SummaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             e = experiment(folder)
             connections = [{'name': 'DBMS-1-1', 'configuration': 'DBMS-1'}]
-            e._show_loader_pod_checks(connections)
+            e._loader_pod_sections(connections)
             self.assertEqual(e._test_results, [])
             with open(os.path.join(folder, 'bexhoma-loading-dbms-1-42-1-1-1-abcde.describe.log'), 'w') as file:
                 file.write(POD_OK)
-            e._show_loader_pod_checks(connections)
+            e._loader_pod_sections(connections)
             self.assertEqual(e._test_results[-1], (True, 'Loader pods without errors'))
             with open(os.path.join(folder, 'bexhoma-loading-dbms-1-42-1-1-1-abcde.describe.log'), 'w') as file:
                 file.write(POD_FAILED)
-            e._show_loader_pod_checks(connections)
+            e._loader_pod_sections(connections)
             self.assertFalse(e._test_results[-1][0])
             self.assertIn('Loader pods without errors (failed: DBMS-1: 1)', e._test_results[-1][1])
 
     def test_loading_failed_test(self) -> None:
         e = experiment()
-        e._show_loading_failures([{'name': 'DBMS-1-1'}])
+        e._loading_failure_sections([{'name': 'DBMS-1-1'}])
         self.assertEqual(e._test_results, [])
-        e._show_loading_failures([{'name': 'DBMS-1-1', 'configuration': 'DBMS-1', 'loading_failed': []}])
+        e._loading_failure_sections([{'name': 'DBMS-1-1', 'configuration': 'DBMS-1', 'loading_failed': []}])
         self.assertEqual(e._test_results[-1], (True, 'Loading completed without failures'))
-        e._show_loading_failures([
+        e._loading_failure_sections([
             {'name': 'DBMS-1-1', 'configuration': 'DBMS-1', 'loading_failed': ['SUT restarted 1 time during loading']},
             {'name': 'DBMS-1-2', 'configuration': 'DBMS-1', 'loading_failed': ['SUT restarted 1 time during loading']}])
         self.assertEqual(e._test_results[-1], (

@@ -563,7 +563,8 @@ and `docs/AgentReport.md`):
 def show_summary(self, experiment, write_report: bool = False):
     experiment._test_results = []
     self._prepare_evaluator(experiment)                                  # hook
-    connections_sorted, monitoring_applications = experiment.show_summary_header()
+    header_sections, connections_sorted, monitoring_applications = experiment.build_summary_header()
+    render_stdout(header_sections)
     workflow_section = None
     if experiment.benchmarking_is_active():
         # ### Workflow
@@ -579,8 +580,8 @@ def show_summary(self, experiment, write_report: bool = False):
     extra_sections, extra_context = self._show_extra_sections(experiment, df_aggregated_reduced)  # hook
     document = [s for s in (workflow_section, loading_section, execution_section) if s is not None] + extra_sections
     render_stdout(document)
-    experiment.show_summary_monitoring()
-    # ### Application Metrics
+    monitoring_sections = experiment.build_summary_monitoring() + [build_application_metrics_section(monitoring_applications)]
+    render_stdout(monitoring_sections)
     self.evaluator.record_tests(
         experiment, df_loading, df_aggregated_reduced,
         workflow_actual, workflow_planned, **extra_context
@@ -588,7 +589,7 @@ def show_summary(self, experiment, write_report: bool = False):
     if write_report:
         report_writer.write_markdown_report(experiment, self, workflow_section, loading_section,
                                              execution_section, extra_sections, connections_sorted,
-                                             monitoring_applications, extra_context, df_connections)
+                                             monitoring_sections, extra_context, df_connections)
     experiment._print_test_summary()
 ```
 
@@ -596,14 +597,14 @@ def show_summary(self, experiment, write_report: bool = False):
 |---|---|
 | `experiment._test_results = []` | resets test assertions |
 | `self._prepare_evaluator(experiment)` | hook |
-| `experiment.show_summary_header()` | `## Show Summary`, workload metadata, connection list, SUT restart counts — still prints directly, not converted to a `Section` |
+| `experiment.build_summary_header()` | `## Show Summary`, workload metadata, connection list, loading checks, SUT restarts, replaced pods — returns `Section`s, rendered right away |
 | `build_workflow_section(...)` | not a hook (never overridable) — builds the `Workflow` section (Actual vs. Planned) |
 | `self._show_loading_sections(...)` | hook — returns the `Loading` section (or `None`) |
 | `self._build_execution_section(...)` | not a hook — builds the `Execution` section (Per Connection, Per Phase, Reset) |
 | `self._show_extra_sections(...)` | hook — returns extra sections (secondary-benchmark sections, latency, errors, warnings, ...) |
 | `render_stdout(document)` | prints the whole `Workflow`/`Loading`/`Execution`/extra-sections tree, reproducing the pre-refactor `print()` sequence exactly |
-| `experiment.show_summary_monitoring()` | SUT CPU/RAM monitoring tables, records skip/pass/fail tests — still prints directly |
-| `### Application Metrics` | from `show_summary_header()`'s `monitoring_applications` — still prints directly |
+| `experiment.build_summary_monitoring()` | SUT CPU/RAM monitoring tables (key `monitoring:<component>`), missing metrics; records skip/pass/fail tests — returns `Section`s |
+| `build_application_metrics_section(...)` | `### Application Metrics` from `build_summary_header()`'s `monitoring_applications` (key `application-metrics`); the report reuses these monitoring sections instead of building its own |
 | `self.evaluator.record_tests(...)` | records metric-column/workflow pass/fail tests (see §9c2) |
 | `report_writer.write_markdown_report(...)` | only when `write_report=True` — writes `report/*.md` (§9h) |
 | `experiment._print_test_summary()` | `### Tests` pass/fail table; adds to `_tests_printed` / `_tests_failed`, which are never reset |

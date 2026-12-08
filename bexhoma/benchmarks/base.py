@@ -14,7 +14,12 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-__all__ = ["Benchmark", "Section", "render_stdout"]
+__all__ = ["APPLICATION_METRICS_KEY", "Benchmark", "MONITORING_KEY_PREFIX", "Section", "render_stdout", "text_section"]
+
+#: :attr:`Section.key` of the CPU/RAM table of a monitoring component is this prefix plus the component.
+MONITORING_KEY_PREFIX = "monitoring:"
+#: :attr:`Section.key` of the ``Application Metrics`` section.
+APPLICATION_METRICS_KEY = "application-metrics"
 
 
 @dataclass
@@ -49,6 +54,10 @@ class Section:
         ``dataframe``'s index holds connection names, which should be
         rewritten into links to ``connections.md`` before rendering. Ignored
         by :func:`render_stdout`.
+    :param key: Stable name of the section for a consumer that needs one
+        particular section of a list, independent of its heading (e.g.
+        ``monitoring:<component>`` for the CPU/RAM table of a monitoring
+        component, which the report reuses). Ignored by :func:`render_stdout`.
     """
     heading: str
     level: int = 3
@@ -60,6 +69,21 @@ class Section:
     lines: list[str] | None = None
     children: list["Section"] = field(default_factory=list)
     link_connections: bool = False
+    key: str | None = None
+
+
+def text_section(heading: str, lines: list[str], level: int = 3) -> Section:
+    """
+    A section of text lines right below its heading, as the summary prints
+    a heading followed by bullet points.
+
+    :param heading: Section title, without the leading ``#`` characters.
+    :param lines: Lines printed after the heading, one ``print()`` each.
+    :param level: Markdown heading depth.
+    :return: The section.
+    :rtype: Section
+    """
+    return Section(heading=heading, level=level, blank_after_heading=False, lines=lines)
 
 
 def _render_section_stdout(section: Section) -> None:
@@ -137,6 +161,26 @@ def build_workflow_section(workflow_actual: dict, workflow_planned: dict) -> Sec
     if workflow_planned:
         children.append(Section(heading="Planned", level=4, lines=_format_workflow_lines(workflow_planned)))
     return Section(heading="Workflow", level=3, blank_after_heading=False, children=children)
+
+
+def build_application_metrics_section(monitoring_applications: dict) -> Section | None:
+    """
+    Build the ``### Application Metrics`` section: one table per monitoring
+    component with the curated application metrics of
+    :meth:`~bexhoma.experiments.base.ExperimentBase.build_summary_header`.
+
+    :param monitoring_applications: Component title to DataFrame, one row per connection.
+    :return: The section, or ``None`` when there are no application metrics.
+    :rtype: Section | None
+    """
+    if len(monitoring_applications) == 0:
+        return None
+    children = []
+    for title, metrics in monitoring_applications.items():
+        metrics.index.names = ["DBMS"]
+        children.append(Section(heading=title, level=4, dataframe=metrics, link_connections=True))
+    return Section(heading="Application Metrics", level=3, blank_after_heading=False, children=children,
+                   key=APPLICATION_METRICS_KEY)
 
 
 def _key_metrics_section_from_columns(df_aggregated_reduced: pd.DataFrame, columns: list[str]) -> "Section | None":
@@ -432,15 +476,15 @@ class Benchmark(ABC):
         Print a Markdown-formatted summary of the experiment, and optionally
         write it to a tiered Markdown report in the result folder.
 
-        Template method: the shared header and monitoring sections are printed
-        directly by ``experiment.show_summary_header()``/
-        ``experiment.show_summary_monitoring()``; workflow, loading, benchmarking,
-        and extra sections are built as a :class:`Section` tree (loading via
-        :meth:`_show_loading_sections`, extra sections via
-        :meth:`_show_extra_sections`) and printed via :func:`render_stdout` so
-        that the same tree can also be handed to
-        :func:`bexhoma.report_writer.write_markdown_report` unchanged. Test
-        assertions are delegated to :meth:`evaluator.record_tests`.
+        Template method: every part is built as a :class:`Section` tree and
+        printed via :func:`render_stdout`, so that the same trees can also be
+        handed to :func:`bexhoma.report_writer.write_markdown_report`
+        unchanged. The shared header and monitoring sections come from
+        ``experiment.build_summary_header()``/``experiment.build_summary_monitoring()``;
+        workflow, loading, benchmarking and extra sections from this benchmark
+        (loading via :meth:`_show_loading_sections`, extra sections via
+        :meth:`_show_extra_sections`). Test assertions are delegated to
+        :meth:`evaluator.record_tests`.
 
         :param experiment: The owning experiment object.
         :param write_report: When ``True``, also write a tiered Markdown report
@@ -450,7 +494,8 @@ class Benchmark(ABC):
         runtime = getattr(getattr(experiment, 'results', None), 'runtime_test_results', None)
         experiment._test_results = runtime() if runtime else list(experiment._runtime_test_results)
         self._prepare_evaluator(experiment)
-        connections_sorted, monitoring_applications = experiment.show_summary_header()
+        header_sections, connections_sorted, monitoring_applications = experiment.build_summary_header()
+        render_stdout(header_sections)
         workflow_section: Section | None = None
         workflow_actual: dict = {}
         workflow_planned: dict = {}
@@ -474,13 +519,11 @@ class Benchmark(ABC):
             if section is not None
         ] + extra_sections
         render_stdout(document)
-        experiment.show_summary_monitoring()
-        if len(monitoring_applications) > 0:
-            print("\n### Application Metrics")
-            for title, metrics in monitoring_applications.items():
-                print("\n#### " + title + "\n")
-                metrics.index.names = ["DBMS"]
-                print(metrics.to_markdown(index=True, floatfmt=".2f"))
+        monitoring_sections = experiment.build_summary_monitoring()
+        application_metrics_section = build_application_metrics_section(monitoring_applications)
+        if application_metrics_section is not None:
+            monitoring_sections = monitoring_sections + [application_metrics_section]
+        render_stdout(monitoring_sections)
         self.evaluator.record_tests(
             experiment, df_loading, df_aggregated_reduced,
             workflow_actual, workflow_planned, **extra_context
@@ -488,8 +531,8 @@ class Benchmark(ABC):
         if experiment.benchmarking_is_active():
             if hasattr(self.evaluator, 'record_results_complete_test'):
                 self.evaluator.record_results_complete_test(experiment, df_connections)
-            if hasattr(experiment, '_show_benchmarker_pod_checks') and connections_sorted:
-                experiment._show_benchmarker_pod_checks(connections_sorted)
+            if hasattr(experiment, '_benchmarker_pod_sections') and connections_sorted:
+                render_stdout(experiment._benchmarker_pod_sections(connections_sorted))
         self._record_reset_test(experiment, df_connections)
         if write_report:
             print("{:30s}: cleaning up per-connection artefacts".format("Experiment"))
@@ -509,7 +552,7 @@ class Benchmark(ABC):
                 explain_section=explain_section,
                 key_metrics_section=key_metrics_section,
                 connections_sorted=connections_sorted,
-                monitoring_applications=monitoring_applications,
+                monitoring_sections=monitoring_sections,
                 extra_context=extra_context,
                 df_connections=df_connections,
             )

@@ -22,6 +22,7 @@ from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.loading import script_failed
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.benchmarks.base import render_stdout
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.loading_checks import check_benchmarker_pods
 from bexhoma.experiments.main_loop import MainLoop
@@ -233,11 +234,11 @@ class BenchmarkerPodsTest(unittest.TestCase):
             self.assertEqual(len(checks['PgDuckDB-1'].failures), 1)
             self.assertIn('exit 137', checks['PgDuckDB-1'].failures[0])
             e = experiment(folder)
-            e._show_benchmarker_pod_checks([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
+            e._benchmarker_pod_sections([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
             self.assertFalse(e._test_results[0][0])
             # a loader check does not read benchmarker pods
             e = experiment(folder)
-            e._show_loader_pod_checks([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
+            e._loader_pod_sections([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
             self.assertEqual(e._test_results, [])
 
 
@@ -456,7 +457,7 @@ class SutPodsTest(unittest.TestCase):
             e = experiment()
             e.cluster = mock.Mock(config={'benchmarker': {'resultfolder': folder}})
             with mock.patch('builtins.print') as printed:
-                e.show_summary_header()
+                render_stdout(e.build_summary_header()[0])
         lines = [str(call.args[0]) for call in printed.call_args_list if call.args]
         self.assertIn('  * volume_size:100G', lines)
         self.assertIn('    * node:n2', lines)

@@ -79,7 +79,7 @@ from bexhoma import sut_restarts
 from bexhoma import test_status
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 from bexhoma.__version__ import __version__ as _BEXHOMA_VERSION
-from bexhoma.benchmarks.base import Section
+from bexhoma.benchmarks.base import APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section
 
 __all__ = ["write_markdown_report"]
 
@@ -519,7 +519,7 @@ def _count_sut_restarts(result_dir: Path) -> tuple[int, dict[str, str]]:
     runs; pods from different configurations never share a name, so this
     still aggregates correctly across configurations.
 
-    Same source files ``show_summary_header()`` already reads (and tests via
+    Same source files ``build_summary_header()`` already reads (and tests via
     ``_record_test(total_restarts == 0, "No SUT container restarts")``); this
     is an independent, read-only re-parse for report purposes, not a second
     source of truth.
@@ -550,7 +550,7 @@ def _get_metric_definitions(connections_sorted: list[dict]) -> dict[str, dict]:
     (no second read of ``connections.config``).
 
     :param connections_sorted: Connection dicts as read by
-        ``experiment.show_summary_header()``.
+        ``experiment.build_summary_header()``.
     :return: Map of metric key to its ``title``/``active``/``type``/``metric`` fields.
     :rtype: dict[str, dict]
     """
@@ -581,16 +581,16 @@ def _metric_is_active(metric: dict) -> bool:
 
 
 def _build_monitoring_sections(
-    experiment, evaluator, connections_sorted: list[dict], monitoring_applications: dict,
+    experiment, evaluator, connections_sorted: list[dict], summary_monitoring_sections: list[Section],
     missing: list[missing_metrics.MissingMetric] | None = None,
 ) -> list[Section]:
     """
-    Build ``monitoring.md``'s content: the curated CPU/RAM tables (same data
-    ``show_summary_monitoring()`` already prints), the curated Application
-    Metrics tables, and a Full Metric Catalog appendix covering every
-    configured metric — not just the four hardcoded hardware ones or the
-    first five application metrics ``show_summary()`` caps at. See the module
-    docstring's "Scope extension" rationale.
+    Build ``monitoring.md``'s content: the curated CPU/RAM tables and the
+    curated Application Metrics tables (the sections the summary printed), and
+    a Full Metric Catalog appendix covering every configured metric — not just
+    the four hardcoded hardware ones or the first five application metrics
+    ``show_summary()`` caps at. See the module docstring's "Scope extension"
+    rationale.
 
     The Full Metric Catalog's ``component`` values are internal routing keys
     (e.g. ``benchmarking`` for "Benchmarking phase: SUT deployment", ``loader`` for
@@ -602,9 +602,10 @@ def _build_monitoring_sections(
 
     :param experiment: The owning experiment object.
     :param evaluator: The primary benchmark's evaluator.
-    :param connections_sorted: Connection dicts as read by ``show_summary_header()``.
-    :param monitoring_applications: Curated application-metric DataFrames,
-        keyed by title, as returned by ``show_summary_header()``.
+    :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
+    :param summary_monitoring_sections: The monitoring sections of the summary:
+        the CPU/RAM table of a component has the key ``monitoring:<component>``,
+        the application metrics the key ``application-metrics``.
     :param missing: Output of :func:`missing_metrics.collect_missing_metrics`;
         listed first, since their missing values (zeros in results before
         DBMSBenchmarker 0.18.0) appear in the tables below.
@@ -637,20 +638,13 @@ def _build_monitoring_sections(
                    "it (see files.md)."],
         ))
     monitoring_components = experiment.workload.get('monitoring_components', {})
-    for component, title in monitoring_components.items():
-        df_monitoring, short = experiment.show_summary_monitoring_table(evaluator, component)
-        if len(df_monitoring) > 0:
-            df = pd.concat(df_monitoring, axis=1).round(2)
-            df = df.reindex(index=evaluators.natural_sort(df.index))
-            # phases too short to measure their CPU show n/a, as in show_summary()
-            df = experiment.mark_not_measurable(df, short)
-            df.index.names = ["DBMS"]
-            sections.append(Section(heading=title, level=3, dataframe=df, link_connections=True))
-    if monitoring_applications:
-        for title, metrics in monitoring_applications.items():
-            metrics = metrics.copy()
-            metrics.index.names = ["DBMS"]
-            sections.append(Section(heading=f"Application Metrics: {title}", level=3, dataframe=metrics, link_connections=True))
+    sections += [section for section in summary_monitoring_sections
+                 if section.key and section.key.startswith(MONITORING_KEY_PREFIX)]
+    for section in summary_monitoring_sections:
+        if section.key == APPLICATION_METRICS_KEY:
+            sections += [Section(heading=f"Application Metrics: {table.heading}", level=3,
+                                 dataframe=table.dataframe, link_connections=True)
+                         for table in section.children]
 
     metric_defs = _get_metric_definitions(connections_sorted)
     ceph_section = _build_ceph_storage_section(
@@ -723,7 +717,7 @@ def _inactive_connections(connections_sorted: list[dict], metric_key: str) -> di
     metric for a ``ramdisk`` configuration in a storage-class sweep. Such a
     configuration has no values, and the report says so instead of dropping it.
 
-    :param connections_sorted: Connection dicts as read by ``show_summary_header()``.
+    :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
     :param metric_key: Key of the metric in ``monitoring.metrics``.
     :return: Map of connection name to the reason (the ``storage_monitoring``
         reason, else the metric's ``inactive_reason``, else ``switched off``).
@@ -778,7 +772,7 @@ def _build_ceph_storage_section(
     check reads it.
 
     :param evaluator: The primary benchmark's evaluator.
-    :param connections_sorted: Connection dicts as read by ``show_summary_header()``.
+    :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
     :param metric_defs: Output of :func:`_get_metric_definitions`.
     :param monitoring_components: Component key to title.
     :return: The section, or ``None`` when no Ceph storage metric was collected.
@@ -834,7 +828,8 @@ def _build_monitoring_summary_lines(monitoring_sections: list[Section]) -> list[
     :func:`_build_monitoring_sections` already built for ``monitoring.md``.
     A section counts as a curated hardware table (as opposed to an
     Application Metrics table or the Full Metric Catalog appendix) when its
-    dataframe carries both a ``Max CPU`` and a ``Max RAM [Gb]`` column.
+    key starts with ``monitoring:`` and its dataframe carries both a
+    ``Max CPU`` and a ``Max RAM [Gb]`` column.
 
     :param monitoring_sections: The sections built by
         :func:`_build_monitoring_sections`.
@@ -846,7 +841,8 @@ def _build_monitoring_summary_lines(monitoring_sections: list[Section]) -> list[
     peaks = [
         (section.heading, section.dataframe['Max CPU'].max(), section.dataframe['Max RAM [Gb]'].max())
         for section in monitoring_sections
-        if section.dataframe is not None and not section.dataframe.empty
+        if section.key and section.key.startswith(MONITORING_KEY_PREFIX)
+        and section.dataframe is not None and not section.dataframe.empty
         and 'Max CPU' in section.dataframe.columns and 'Max RAM [Gb]' in section.dataframe.columns
     ]
     if not peaks:
@@ -867,7 +863,7 @@ def _build_monitoring_summary_lines(monitoring_sections: list[Section]) -> list[
 def _build_workload_identity_lines(workload: dict, code: str) -> list[str]:
     """
     Build the ``### Workload`` block for ``index.md`` from the same data
-    ``show_summary_header()`` already reads (minus its per-connection loop,
+    ``build_summary_header()`` already reads (minus its per-connection loop,
     which ``connections.md`` covers instead).
 
     :param workload: The experiment's workload dict (``queries.config``).
@@ -1121,7 +1117,7 @@ def write_markdown_report(
     explain_section: Section | None,
     key_metrics_section: Section | None,
     connections_sorted: list[dict],
-    monitoring_applications: dict,
+    monitoring_sections: list[Section],
     extra_context: dict,
     df_connections: pd.DataFrame,
 ) -> None:
@@ -1134,7 +1130,8 @@ def write_markdown_report(
     trees and data that were just rendered to stdout — nothing here re-fetches
     evaluator data that the caller already has, except the Full Metric
     Catalog appendix (see :func:`_build_monitoring_sections`), which is
-    genuinely new data ``show_summary()`` never computes at all.
+    genuinely new data ``show_summary()`` never computes at all. The
+    summary's sections were built before the result folder was cleaned up.
 
     :param experiment: The owning experiment object.
     :param benchmark: The primary benchmark (``self`` from ``show_summary()``);
@@ -1160,9 +1157,9 @@ def write_markdown_report(
         tests via ``record_tests()``. Report-only: rendered into ``index.md``,
         never printed to stdout. ``None`` when this benchmark type defines no
         headline metric, or benchmarking was not active.
-    :param connections_sorted: Connection dicts as read by ``show_summary_header()``.
-    :param monitoring_applications: Curated application-metric DataFrames
-        from ``show_summary_header()``.
+    :param connections_sorted: Connection dicts as read by ``build_summary_header()``.
+    :param monitoring_sections: The monitoring sections of the summary, from
+        ``build_summary_monitoring()`` and the ``Application Metrics`` section.
     :param extra_context: Extra context dict from ``_show_extra_sections()``
         (carries ``num_errors``/``num_warnings`` for DBMSBenchmarker-family
         benchmarks).
@@ -1215,15 +1212,15 @@ def write_markdown_report(
         missing = missing_metrics.collect_missing_metrics(
             result_dir, experiment.workload.get('optional_monitoring_components', []),
             scrape_interval=experiment.scrape_interval())
-    monitoring_sections = _build_monitoring_sections(
-        experiment, benchmark.evaluator, connections_sorted, monitoring_applications, missing,
+    report_monitoring_sections = _build_monitoring_sections(
+        experiment, benchmark.evaluator, connections_sorted, monitoring_sections, missing,
     )
-    monitoring_summary_lines = _build_monitoring_summary_lines(monitoring_sections)
-    if monitoring_sections:
+    monitoring_summary_lines = _build_monitoring_summary_lines(report_monitoring_sections)
+    if report_monitoring_sections:
         _write_tier2_file(
             report_dir, "monitoring.md", "monitoring",
             "SUT CPU/RAM/application monitoring, and the full catalog of every collected metric.",
-            monitoring_sections, connections_index,
+            report_monitoring_sections, connections_index,
             _provenance_lines(groups, ("monitoring", "metrics-fetch", "metrics-expected")),
         )
         written_sections.append({"title": "Monitoring", "file": "monitoring.md", "description": "CPU/RAM/application metrics, Ceph storage when the SUT's volume is on Ceph, plus the full metric catalog (all configured Prometheus metrics, not just the curated few)."})

@@ -224,7 +224,7 @@ def _experiment_of_result(cluster, code: str, workload_properties: dict):
     # component types to re-transform on the dashboard pod (the 4 hardcoded
     # ones there don't include 'benchmarking', the SUT-during-benchmarking
     # component) - without restoring the persisted dict first, -fe silently
-    # skips re-transforming it and show_summary_monitoring() then has nothing
+    # skips re-transforming it and build_summary_monitoring() then has nothing
     # to iterate for that phase, even though the raw per-connection metric
     # files are still on disk.
     experiment.workload.update(workload_properties)
