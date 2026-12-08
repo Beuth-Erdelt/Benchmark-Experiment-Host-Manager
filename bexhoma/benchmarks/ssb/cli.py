@@ -13,6 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.ssb.benchmark import SCHEMA_VARIANTS, QUERY_VARIANTS, DIMENSION_VARIANTS, resolve_dimension_folder
@@ -29,6 +30,7 @@ logging.basicConfig(level=logging.ERROR)
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('ssb')
     description = """Run the Star Schema Benchmark (SSB) queries against a DBMS in Kubernetes.
     Data is generated on a shared distributed filesystem and loaded in parallel.
     Star schema or flat table, queries with the constants of the specification or random parameters.

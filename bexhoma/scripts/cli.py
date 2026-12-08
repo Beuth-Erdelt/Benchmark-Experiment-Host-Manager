@@ -14,7 +14,8 @@ whether the package is installed in editable or regular mode.
 If the first argument is one of ``EXPERIMENT_MODES`` (``stop``, ``status``,
 ``summary``, ...), the call is dispatched in-process to
 :func:`bexhoma.scripts.experimentsmanager.manage` instead, e.g.
-``bexhoma summary -e 12345678``.  The import of ``experimentsmanager``
+``bexhoma summary -e 12345678``, or ``bexhoma run -e 12345678``, which runs
+that experiment again from the call recorded in its result folder.  The import of ``experimentsmanager``
 (and its heavier ``dbmsbenchmarker`` dependency) is deferred to that branch
 so that plain script dispatch (``bexhoma <benchmark> run``) does not require it.
 
@@ -41,7 +42,7 @@ from pathlib import Path
 #: Modes handled by :func:`bexhoma.scripts.experimentsmanager.manage`;
 #: defined here (rather than imported from there) so that checking
 #: membership does not force-import that module's heavy dependencies.
-EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboard', 'localresults', 'jupyter', 'master', 'data', 'summary']
+EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboard', 'localresults', 'jupyter', 'master', 'data', 'summary', 'run']
 
 #: ``bexhoma agent <name>`` -> the module run as ``python -m <module>`` and the
 #: arguments prepended before the caller's own. ``design``/``interpret``/
@@ -130,6 +131,7 @@ def main():
         print("Usage: bexhoma <script> [args...]")
         print("Example: bexhoma tpch run -m -cx my-context")
         print("Example: bexhoma summary -e 12345678")
+        print("Example: bexhoma run -e 12345678")
         print("Example: bexhoma environment create -cx my-context")
         print("Example: bexhoma agent design --task \"...\"")
         sys.exit(0)

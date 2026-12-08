@@ -14,7 +14,6 @@ See LICENSE for details.
 import logging
 import urllib3
 from os import makedirs, path
-import time
 from timeit import default_timer
 import os
 from datetime import datetime
@@ -43,6 +42,7 @@ from bexhoma import sut_restarts
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
+from bexhoma.experiments import call
 from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES)
@@ -203,17 +203,7 @@ class ExperimentBase():
         """
         self.cluster = cluster                                          # cluster object
         if code is None:
-            # Reserve a fresh code by creating its result folder: makedirs without exist_ok
-            # is atomic, so two experiments started in the same second never share a code
-            # (and with it SUT deployments, job names and the result folder).
-            candidate = round(time.time())
-            while True:
-                try:
-                    makedirs(self.cluster.resultfolder+"/"+str(candidate))
-                    break
-                except FileExistsError:
-                    candidate += 1
-            self.code = str(candidate)                                  # code of experiment
+            self.code = call.reserve_code(self.cluster.resultfolder)   # code of experiment
         else:
             self.code = str(code)                                       # code of experiment
         self.path = self.cluster.resultfolder+"/"+self.code             # path to result folder (read from cluster.config)
@@ -525,6 +515,8 @@ class ExperimentBase():
         :param parameter: Comma separated list of values
         """
         args = self._take_testbed_args(parameter)
+        # the call of the entry script, for `bexhoma summary` and `bexhoma run -e`
+        call.record_call(self.path, parameter)
         mode = str(parameter['mode'])
         self.set_monitoring_metric_overrides(
             getattr(args, 'monitoring_metrics', None) or {},

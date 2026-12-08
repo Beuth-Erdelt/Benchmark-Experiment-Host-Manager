@@ -10,6 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor, threads_per_pod_error
 from bexhoma.experiments.system_builder import (build_configuration, entry_parameters, pooling_variants,
@@ -130,6 +131,7 @@ def _add_rounds(config, benchmarking_parameters: dict, tenant_benchmarking: dict
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('benchbase')
     description = """Run Benchbase benchmarks (TPC-C, YCSB, Twitter, CH-Benchmark) against a DBMS in Kubernetes.
     Controls loading concurrency, benchmarking throughput targets, optional connection pooling, and resource allocation.
     """

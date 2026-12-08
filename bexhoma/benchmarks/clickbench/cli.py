@@ -17,6 +17,7 @@ import argparse
 
 import urllib3
 
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser
 from bexhoma.benchmarks.clickbench.benchmark import QUERY_VARIANTS, DATASET_ROWS, NUM_RUNS
@@ -37,6 +38,7 @@ UNUSED = {
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('clickbench')
     description = """Run the ClickBench queries against a DBMS in Kubernetes.
     The hits data set is downloaded once to a shared distributed filesystem and loaded.
     The 43 queries run in one stream, each three times (run 1 and the hot run of upstream ClickBench).

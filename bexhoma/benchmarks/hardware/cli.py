@@ -25,6 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters, configurations
 from bexhoma.cli_args import make_base_parser, threads_per_pod_error
 import itertools
@@ -226,6 +227,7 @@ def _add_configurations(experiment, axes: dict, list_clients: list) -> None:
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('hardware')
     parser = _make_parser()
     args = parser.parse_args()
     # sockperf runs one client per pod and ignores the thread count

@@ -13,7 +13,9 @@ See LICENSE for details.
 from bexhoma import clusters, evaluators, experiments
 from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
-from bexhoma.scripts.cli import EXPERIMENT_MODES
+from bexhoma.experiments import call as run_call
+from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
+from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
 import logging
 import urllib3
@@ -148,7 +150,7 @@ def _parse_args() -> argparse.Namespace:
     """
     print(description)
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard', choices=EXPERIMENT_MODES)
+    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard, summarize or run again (run -e)', choices=EXPERIMENT_MODES)
     parser.add_argument('action', help='for mode dashboard/messagequeue: start or shut down the component; omit to port-forward the dashboard', nargs='?', choices=['start', 'shutdown'], default=None)
     parser.add_argument('-db', '--debug', help='dump debug informations', action='store_true')
     parser.add_argument('-fe', '--force-evaluate', help='force a re-evaluation of the results', action='store_true')
@@ -233,6 +235,8 @@ def _experiment_of_result(cluster, code: str, workload_properties: dict):
     experiment.num_tenants = workload_properties.get('num_tenants', 0)
     experiment.tenant_per = workload_properties.get('tenant_per', '')
     experiment.multi_tenant_volume = workload_properties.get('multi_tenant_volume', False)
+    # options the folder records only in the call of the run, e.g. whether -m was given
+    run_call.restore_options(experiment, run_call.read_calls(cluster.resultfolder+"/"+code))
     return experiment
 
 
@@ -257,6 +261,20 @@ def _summary(args) -> None:
         experiment.show_summary(write_report=args.report, exports=args.export)
         # exit 1 when a test of the summary failed, like a run
         sys.exit(experiment.tests_outcome())
+
+
+def _run(args) -> None:
+    """Run the experiment ``-e`` again, from the call recorded in its result folder; exit with its exit code."""
+    if args.experiment is None:
+        print("bexhoma run: name the experiment to run again with -e <code>")
+        sys.exit(1)
+    cluster = _cluster(args, connect=False)
+    try:
+        returncode = rerun(cluster.resultfolder, args.experiment, _find_script, context=args.context)
+    except RerunError as error:
+        print(f"bexhoma run: {error}")
+        sys.exit(1)
+    sys.exit(returncode)
 
 
 def _dashboard(args) -> None:
@@ -554,6 +572,7 @@ def _status(args) -> None:
 MODES = {
     'stop': _stop,
     'summary': _summary,
+    'run': _run,
     'dashboard': _dashboard,
     'messagequeue': _messagequeue,
     'localdashboard': _localdashboard,

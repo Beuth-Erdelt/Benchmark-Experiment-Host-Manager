@@ -87,19 +87,21 @@ __all__ = ["ReportExporter", "write_markdown_report"]
 #: Bump whenever the frontmatter fields, tiers, or file layout change --
 #: also tracks contracts/contract_result.yml, which documents this same
 #: output shape as data an agent can read without this module's source.
-SCHEMA_VERSION = "1.15.0"
+SCHEMA_VERSION = "1.16.0"
 
 #: Top-level .yml/.yaml files that are *inputs* the run was built from (the
 #: experiment.yml/.yaml actually run, plus provenance copies of the catalog
 #: contract and any pointer files), not rendered Kubernetes manifests -- see
 #: experiment.py::_copy_catalog_provenance and
-#: the ``_copy_provenance_files`` of a benchmark's experiment builder. Their group in
+#: the ``_copy_provenance_files`` of a benchmark's experiment builder, and the
+#: call of the run (``bexhoma-call.json``, :mod:`bexhoma.experiments.call`). Their group in
 #: :data:`_FILE_KINDS` precedes the manifest group, so the manifests' broad
 #: ``*.yml`` pattern never mislabels them.
 _INPUT_PROVENANCE_FILENAMES = frozenset({
     "experiment.yml", "experiment.yaml",
     "contract_catalog.yml", "contract_result.yml",
     "catalog.yaml", "environment.yml",
+    "bexhoma-call.json",
 })
 
 #: Result-folder files ``files.md`` never links. ``agent_summary.yml`` is the
@@ -114,7 +116,9 @@ _UNLINKED_FILENAMES = frozenset({"agent_summary.yml"})
 #: the filesystem), which is why the specific groups precede the broad ones.
 _FILE_KINDS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     ("inputs", "Experiment Inputs", tuple(sorted(_INPUT_PROVENANCE_FILENAMES)),
-     "The experiment.yml/.yaml this run was actually built from, plus provenance "
+     "The call of the entry script (bexhoma-call.json: arguments as given, parsed "
+     "options, Bexhoma version; `bexhoma run -e <code>` runs it again), the "
+     "experiment.yml/.yaml this run was actually built from, plus provenance "
      "copies of the contract(s)/catalog/environment file(s) that governed it - "
      "not a Kubernetes manifest; see docs/AgentResultContract.md and "
      "dev/Design-Catalog-Contract.md for what each one means."),

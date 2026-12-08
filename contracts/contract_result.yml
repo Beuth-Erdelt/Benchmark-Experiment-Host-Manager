@@ -7,7 +7,7 @@
 # not comments. Design rationale and provenance (not needed to read this
 # file): contracts/contract_result_comments.md
 
-result_contract_version: "1.15.0"  # == bexhoma.export.report.SCHEMA_VERSION
+result_contract_version: "1.16.0"  # == bexhoma.export.report.SCHEMA_VERSION
 
 entry_point:
   with_report: "report/index.md"
@@ -65,6 +65,7 @@ tiers:
 
 provenance:
   agent_inputs:
+    "bexhoma-call.json": "every call of an entry script that ran into this folder, oldest first: entry script, arguments as given, parsed options, mode, Bexhoma version, start time, rerun_of (the code a rerun repeats); `bexhoma run -e <code>` runs them again as a new experiment"
     "experiment.yml": "immutable copy of the exact validated specification submitted"
     "contract_catalog.yml": "input contract used to validate and resolve the specification"
     "contract_result.yml": "output contract in force when the experiment was submitted"
@@ -78,7 +79,7 @@ provenance:
     "*.yml": "rendered K8s Job/Deployment/Service manifests actually submitted; every image: field is a concrete tag, BEXHOMA_PACKAGE_VERSION already substituted"
     "*.yaml": "same as *.yml"
     "*.describe.log": "kubectl describe pod: scheduling/image-pull/restart/OOMKill and node-readiness events (a NodeNotReady on the SUT's node withdraws its service endpoint, so new connections are refused while the process itself keeps running)"
-    "experiment.yml, experiment.yaml, contract_catalog.yml, contract_result.yml, catalog.yaml, environment.yml (whichever exist)": "the input(s) this run was actually built from, not a K8s manifest — a YAML-driven run (experiment.py) copies the experiment.yml/.yaml it was given, plus (catalog-driven only) the contract_catalog.yml/contract_result.yml pair that governed it, or (self-specified only) any catalog:/environment: pointer files the spec named; a hand-typed `python tpch.py ...` invocation writes none of these — see answer_contract.hypothesis below for what that means for an agent"
+    "experiment.yml, experiment.yaml, contract_catalog.yml, contract_result.yml, catalog.yaml, environment.yml (whichever exist)": "the input(s) this run was actually built from, not a K8s manifest — a YAML-driven run (experiment.py) copies the experiment.yml/.yaml it was given, plus (catalog-driven only) the contract_catalog.yml/contract_result.yml pair that governed it, or (self-specified only) any catalog:/environment: pointer files the spec named; a hand-typed `python tpch.py ...` invocation writes none of these, only bexhoma-call.json — see answer_contract.hypothesis below for what that means for an agent"
   loading:
     "*-loading-*.sql.log": "rendered SQL script SOURCE, despite the .log suffix"
     "*-loading-*.sh.log": "rendered bash script SOURCE, despite the .log suffix"
