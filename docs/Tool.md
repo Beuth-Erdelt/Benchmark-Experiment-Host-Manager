@@ -129,6 +129,18 @@ running.
 `bexhoma summary -e 12345678` prints the results summary of an experiment. Add `-fe` to
 force re-evaluation of stored results before printing.
 
+`-ex` writes the summary in more formats, comma-separated, after the per-connection files of
+the result folder are cleaned up (this cannot be undone):
+
+- `report`: the Markdown report for agents (`report/index.md` and detail files), also `-rp`;
+- `rocrate`: `ro-crate-metadata.json`, RO-Crate 1.1 metadata of the folder following the
+  Process Run Crate profile 0.5: every file with size, format and SHA-256; the run with
+  Bexhoma and its version, `bexhoma-call.json` and the YAML copies as its input, the other
+  files as its result, start and end, a status from the tests, and the container images of
+  the manifests. The result data is under CC BY 4.0. With `-ex report,rocrate` the crate
+  lists the report too. The folder still names namespace, nodes and IPs of the cluster, so
+  the crate is not ready for publication as it is.
+
 Options that the result folder records only in the call of the run (`bexhoma-call.json`,
 see [run](#run)) are taken from there: a run without `-m` or `-mc` shows no monitoring in
 `bexhoma summary` either. A result folder without that file is summarized as if monitoring

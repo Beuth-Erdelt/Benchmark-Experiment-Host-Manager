@@ -1,6 +1,6 @@
 # Plan: summary and export of results
 
-Status: **E1, E2, E3 and E4a done** (2026-12-08), E4–E5 open. Tracked in #1041.
+Status: **E1–E4 done** (2026-12-08), E5 open. Tracked in #1041.
 Related: #1015 step 3 (`SummaryReporter` of `ExperimentBase`; this plan is that step for the summary),
 #976 (open formats for the result folder), [plan-publish-bundle](plan-publish-bundle.md) (redacted
 export for publication), [plan-quality-audit](plan-quality-audit.md) section 3, step 14.
@@ -135,7 +135,7 @@ Limits:
 | E2 | `Summary` and `build_summary()`; tests recorded from the `Summary`; one summary per experiment for both multi-benchmark paths | refactoring; the tests and the exit code stay the same |
 | E3 | `Exporter`, `TextExporter`, `ReportExporter` (move of `report_writer.py`), `clean_result_folder()`, `summarize()`; `-ex`; `-rp` per D5 | report byte-identical for the same run |
 | E4a | The result folder records the call of the run (`bexhoma-call.json`, `experiments/call.py`); `bexhoma summary` restores `-m`/`-mc`/`-ma` from it; `bexhoma run -e <code>` runs the experiment again from it (`scripts/rerun.py`) | done; tested offline (unit tests, `bexhoma summary` on copies of local folders), not yet in a cluster run |
-| E4 | `RoCrateExporter`, with `bexhoma-call.json` as the input of the run | test: the file is valid (D3) and lists exactly the files of the folder with correct hashes |
+| E4 | `RoCrateExporter`, with `bexhoma-call.json` as the input of the run | done: RO-Crate 1.1 + Process Run Crate 0.5, CC BY 4.0, container images of the manifests as `containerImage`; `tests/test_rocrate.py` (files and hashes; ro-crate-py and roc-validator in CI, required checks pass); `agent`/`author`/`publisher` (recommended) left out, the folder names no person or organisation |
 | E5 | Docs: `docs/AgentReport.md`, a section about `-ex` and the crate; `docs/FAIR4RS.md` (I1, R1) | |
 
 E1 and E2 are #1015 step 3 for the summary; do them as part of it, not twice. E4 can come before #976,
