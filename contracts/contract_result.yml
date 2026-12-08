@@ -65,7 +65,6 @@ tiers:
 
 provenance:
   agent_inputs:
-    "ro-crate-metadata.json": "only with -ex rocrate: RO-Crate 1.1 / Process Run Crate 0.5 metadata of the cleaned folder (report included): one File per file with size, format and sha256; a CreateAction with Bexhoma and its version as instrument, bexhoma-call.json and the YAML copies as object, the other files as result, start/end, status from the tests (FailedActionStatus if one failed), the container images of the manifests; CC BY 4.0. Not linked from report/files.md"
     "bexhoma-call.json": "every call of an entry script that ran into this folder, oldest first: entry script, arguments as given, parsed options, mode, Bexhoma version, start time, rerun_of (the code a rerun repeats); `bexhoma run -e <code>` runs them again as a new experiment"
     "experiment.yml": "immutable copy of the exact validated specification submitted"
     "contract_catalog.yml": "input contract used to validate and resolve the specification"
