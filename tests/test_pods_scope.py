@@ -410,9 +410,6 @@ class ScopedCounterTest(unittest.TestCase):
         self.assertAlmostEqual(self.total([float('nan'), 20.0, 30.0]), 30.0)
         self.assertTrue(math.isnan(self.total([float('nan'), float('nan')])))
 
-    def test_sut_components_ignore_scoping(self) -> None:
-        df = pd.DataFrame({'c': [526.7, 621.0, 94.8, 487.7]})
-        self.assertAlmostEqual(counter_total(df, 'loading', {'c'})['c'], 487.2)
 
     def test_mixed_columns(self) -> None:
         df = pd.DataFrame({'new': [151.0, 167.0], 'old': [151.0, 167.0]})

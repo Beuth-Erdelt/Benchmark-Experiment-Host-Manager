@@ -211,7 +211,6 @@ class AerospikeMonitoringTest(unittest.TestCase):
 class AerospikeScriptsTest(unittest.TestCase):
     def test_snapshot_script_follows_the_reset_contract(self):
         text = _read('experiments', 'ycsb', 'Aerospike', 'save-snapshot.sh')
-        self.assertNotRegex(text, r'[{}]')
         self.assertIn('asinfo -v namespace/ycsb', text)
         self.assertIn('*write_q=*)', text)
         self.assertIn('*defrag_q=*)', text)

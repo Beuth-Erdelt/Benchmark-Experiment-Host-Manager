@@ -309,8 +309,8 @@ harness lets the model do with them.
 - The harness appends its own qualifications to the answer: withheld summed
   throughput, and an incomplete record.
 - It writes `agent_summary.yml` into the result folder: code, parent,
-  hypothesis, verdict, technical validity, unresolved question, and any
-  qualification.
+  hypothesis, verdict, technical validity, unresolved question, any
+  qualification, and the harness version.
 
 ### What a run writes
 
@@ -330,6 +330,29 @@ harness lets the model do with them.
 
 A benchmark the lifecycle gave up on stays `running`, since its process may
 still use the cluster.
+
+### Which harness drove it
+
+The prompts, the tool descriptions and the refusal messages are what the model
+reads, so they are part of what a run measures. Each phase records the harness
+in the `harness` field of the trajectory's `meta` record, and
+`agent_summary.yml` carries `harness_version`:
+
+- `version`: `HARNESS_VERSION` in `agent/harness/revision.py`, the label to
+  compare runs by. Major: a tool, contract or phase changes. Minor: anything
+  the model reads changes. Patch: nothing the model sees changes.
+- `text_sha256`: a digest of the text the harness can show the model. A test
+  fails when it changes and `HARNESS_VERSION` does not.
+- `sources_sha256`: a digest of the harness modules and the bexhoma validation
+  modules, uncommitted edits included.
+- `bexhoma_version`.
+
+Nothing is read from git, so the record is complete in an installed package or
+an image as well.
+
+Every refusal carries a stable `kind` beside its message, e.g.
+`changed_since_validate` or `below_minimum`; the wording may change between
+versions, the kinds do not.
 
 ### Replay on another cluster
 
