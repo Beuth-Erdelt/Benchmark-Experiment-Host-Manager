@@ -32,7 +32,7 @@ from collections.abc import Callable
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, tools
+from agent.harness import model_client, prompts, revision, tools
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -52,6 +52,8 @@ _TRAJECTORY_SUBDIR = "agent"
 _DEFAULT_BASE_URL = "http://localhost:8000/v1"
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
 _AGENT_SUMMARY_VERSION = "1.0.0"
+#: Summary fields that say who wrote a verdict; a later prompt never sees them.
+_SUMMARY_PROVENANCE = frozenset({"model", "harness_version"})
 #: Numbered variants tried when an investigation's timestamp name is taken.
 _INVESTIGATION_NAME_LIMIT = 99
 
@@ -163,48 +165,6 @@ def _present_method_sections(method: Path | None) -> tuple[str, ...]:
     return tuple(
         section for section in prompts.INTERPRET_METHOD_SECTIONS if section in present
     )
-
-
-def _harness_revision() -> dict[str, Any]:
-    """Identify the harness that drove this phase.
-
-    A trajectory already records which model designed it, but the validator and
-    prompts a model faced change too, so comparing two runs is only sound when
-    the harness is comparable as well. The commit alone would not settle it,
-    because phases are routinely run with uncommitted work in the tree, so the
-    harness sources are fingerprinted directly and the commit is recorded beside
-    them as the readable label. The commit is read from the checkout's own files
-    rather than by running git, which keeps this usable in an installed copy and
-    free of side effects.
-
-    :return: ``{"commit": ..., "sources_sha256": ...}``, with a ``None`` commit
-        outside a git checkout.
-    :rtype: dict[str, Any]
-    """
-    package = Path(__file__).resolve().parent
-    digest = hashlib.sha256()
-    for source in sorted(package.glob("*.py")):
-        digest.update(source.read_bytes())
-    return {"commit": _checked_out_commit(package.parents[1]),
-            "sources_sha256": digest.hexdigest()}
-
-
-def _checked_out_commit(root: Path) -> str | None:
-    """Return the commit a checkout has at HEAD, or ``None`` when it is not one.
-
-    :param root: Repository root to read ``.git`` from.
-    :return: Full commit hash, or ``None``.
-    :rtype: str | None
-    """
-    head = root / ".git" / "HEAD"
-    try:
-        reference = head.read_text(encoding="utf-8").strip()
-        if not reference.startswith("ref:"):
-            return reference or None
-        return (root / ".git" / reference.split(" ", 1)[1]).read_text(
-            encoding="utf-8").strip() or None
-    except OSError:
-        return None
 
 
 class Trajectory:
@@ -540,13 +500,19 @@ def _converse(
 
         for call in reply.tool_calls:
             if call.decode_error is not None:
-                result: dict[str, Any] = {"error": f"could not decode arguments: {call.decode_error}"}
+                result: dict[str, Any] = {
+                    "kind": "undecodable_arguments",
+                    "error": f"could not decode arguments: {call.decode_error}",
+                }
             elif finished:
-                result = {"error": "the phase is already complete; no further tools were run"}
+                result = {"kind": "phase_complete",
+                          "error": "the phase is already complete; no further tools were run"}
             elif call.name == limited_tool and remaining <= 0:
-                result = {"error": f"{limited_tool} budget of {limit} call(s) is exhausted"}
+                result = {"kind": "budget_exhausted",
+                          "error": f"{limited_tool} budget of {limit} call(s) is exhausted"}
             elif call.name not in offered_tool_names:
-                result = {"error": f"tool {call.name!r} is not offered in this phase"}
+                result = {"kind": "tool_not_offered",
+                          "error": f"tool {call.name!r} is not offered in this phase"}
             else:
                 result = (tool_handler or workspace.call)(call.name, call.arguments)
                 if call.name == limited_tool:
@@ -728,9 +694,11 @@ def _write_agent_summary(
     # overruling the verdict.
     if restriction:
         summary["measurement_restriction"] = restriction
-    # Which weights wrote the verdict travels with the result folder.
+    # Which weights wrote the verdict, and which harness drove them, travel
+    # with the result folder.
     if provenance:
         summary["model"] = provenance
+    summary["harness_version"] = revision.HARNESS_VERSION
     target = result_directory / _AGENT_SUMMARY_NAME
     temporary = result_directory / f".{_AGENT_SUMMARY_NAME}.tmp"
     temporary.write_text(
@@ -792,9 +760,10 @@ def _load_ancestor_summaries(
             or not isinstance(summary.get("verdict"), dict)
         ):
             break
-        # The model of an earlier verdict is provenance for readers, not
-        # evidence for the next design, so the prompt does not see it.
-        summaries.append({key: value for key, value in summary.items() if key != "model"})
+        # The model and harness of an earlier verdict are provenance for
+        # readers, not evidence for the next design, so the prompt does not see them.
+        summaries.append({key: value for key, value in summary.items()
+                          if key not in _SUMMARY_PROVENANCE})
         experiment_code = summary.get("follow_up_of")
     summaries.reverse()
     return summaries
@@ -840,7 +809,7 @@ def run_baseline(
     trajectory.record("meta", phase="baseline", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,
@@ -924,7 +893,7 @@ def run_design(
     trajectory.record("meta", phase="design", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,
@@ -947,6 +916,7 @@ def run_design(
             return gate.read_file(arguments)
         if name == "write_file" and (missing := gate.missing()):
             return {
+                "kind": "contracts_unread",
                 "error": "read every contract you were pointed at before authoring",
                 "missing": missing,
             }
@@ -1274,6 +1244,7 @@ class _InterpretationGate:
             for path in self._read_paths
         )
         return {
+            "kind": "unread_evidence",
             "error": error,
             "unread": unread,
             "read": read,
@@ -1285,6 +1256,7 @@ class _InterpretationGate:
         source = self._resolve(str(arguments.get("path", "")))
         if source != self.benchmarking:
             return {
+                "kind": "wrong_benchmarking_page",
                 "error": "assess the benchmarking.md page beside the report index",
                 "expected": str(self.benchmarking),
             }
@@ -1310,7 +1282,7 @@ class _InterpretationGate:
         # A benchmarker whose report carries neither per-phase nor per-query
         # comparison tables leaves nothing to assess. Treating that as an unmet
         # precondition would make its record unreachable, so it counts as assessed.
-        if result.get("error") == tools.NO_COMPARISON_TABLES:
+        if result.get("kind") == "no_comparison_tables":
             self.comparison_quality = dict(_QUALITY_NOT_APPLICABLE)
             self.result_claims = dict(_EMPTY_RESULT_CLAIMS)
             self._read_paths.add(source)
@@ -1337,6 +1309,7 @@ class _InterpretationGate:
         # model hunting for a mistake it did not make, so name the real problem.
         if not arguments:
             return {
+                "kind": "no_arguments",
                 "error": (
                     "record_interpretation arrived with no arguments; send the "
                     "whole record as one object in a single call"
@@ -1350,7 +1323,8 @@ class _InterpretationGate:
         if not self._validity_read:
             missing_reads.append(f"{self.report} — whole file or Tests section")
         if missing_reads:
-            return {"error": "read the report, validity checks, and result contract first",
+            return {"kind": "inputs_unread",
+                    "error": "read the report, validity checks, and result contract first",
                     "missing": missing_reads}
         unread_chapters = [
             section for section in self.required_method_sections
@@ -1358,17 +1332,20 @@ class _InterpretationGate:
         ]
         if unread_chapters:
             return {
+                "kind": "handbook_unread",
                 "error": "read the required handbook chapters before recording a verdict",
                 "missing": [f"{self.method} — {section}" for section in unread_chapters],
             }
         if self.failed_checks is None:
-            return {"error": "report frontmatter has no valid overall_status.failed count"}
+            return {"kind": "report_status_missing",
+                    "error": "report frontmatter has no valid overall_status.failed count"}
 
         # The assessment still has to have been run -- the verdict is meant to be
         # formed against it -- but the model is no longer asked to retype what it
         # said. The harness holds those values and files them with the record.
         if self.benchmarking.is_file() and self.comparison_quality is None:
             return {
+                "kind": "quality_not_assessed",
                 "error": "run assess_comparison_quality on benchmarking.md first",
                 "missing": [str(self.benchmarking)],
             }
@@ -1382,6 +1359,7 @@ class _InterpretationGate:
             or not hypothesis_verdict["conclusion"].strip()
         ):
             return {
+                "kind": "invalid_verdict",
                 "error": (
                     "hypothesis_verdict needs a status that is one of "
                     f"{', '.join(sorted(verdict_statuses))}, and a non-empty "
@@ -1391,7 +1369,8 @@ class _InterpretationGate:
         verdict_paths = hypothesis_verdict.get("evidence_paths")
         unread_verdict = self._unread(verdict_paths)
         if unread_verdict is None:
-            return {"error": "hypothesis_verdict needs non-empty evidence_paths"}
+            return {"kind": "invalid_verdict",
+                    "error": "hypothesis_verdict needs non-empty evidence_paths"}
         if unread_verdict:
             return self._unread_error(
                 "hypothesis_verdict cites unread evidence", unread_verdict)
@@ -1401,6 +1380,7 @@ class _InterpretationGate:
         ]
         if outside_result:
             return {
+                "kind": "evidence_outside_result",
                 "error": "hypothesis_verdict evidence must be inside this result folder",
                 "outside": outside_result,
             }
@@ -1411,7 +1391,8 @@ class _InterpretationGate:
         """Check the optional disputes of computed claims."""
         disputes = arguments.get("disputes", [])
         if not isinstance(disputes, list):
-            return {"error": "disputes must be a list of {claim, reason} objects"}
+            return {"kind": "invalid_disputes",
+                    "error": "disputes must be a list of {claim, reason} objects"}
         for dispute in disputes:
             if (
                 not isinstance(dispute, dict)
@@ -1421,6 +1402,7 @@ class _InterpretationGate:
                 or not dispute["reason"].strip()
             ):
                 return {
+                    "kind": "invalid_disputes",
                     "error": "every dispute needs a non-empty claim and reason",
                 }
         return None
@@ -1429,23 +1411,26 @@ class _InterpretationGate:
         """Check the model's account of what the failed validity checks affect."""
         validity = arguments.get("validity")
         if not isinstance(validity, dict):
-            return {"error": "validity must be an object"}
+            return {"kind": "invalid_validity", "error": "validity must be an object"}
         # How many checks failed, which phases they scope and whether they touch
         # the performance metrics are all read off the report by the harness; the
         # scope sentence is the model's own account of what that means here.
         if not isinstance(validity.get("scope"), str):
-            return {"error": "validity.scope must be text"}
+            return {"kind": "invalid_validity", "error": "validity.scope must be text"}
         if self.failed_checks > 0 and not validity["scope"].strip():
-            return {"error": "failed validity checks require a scope explanation"}
+            return {"kind": "invalid_validity",
+                    "error": "failed validity checks require a scope explanation"}
         unread_validity = self._unread(validity.get("evidence_paths"))
         if unread_validity is None:
-            return {"error": "validity.evidence_paths must be a non-empty path list"}
+            return {"kind": "invalid_validity",
+                    "error": "validity.evidence_paths must be a non-empty path list"}
         if unread_validity:
             return self._unread_error("validity cites unread evidence", unread_validity)
         if self.report not in {
             self._cited(path) for path in validity["evidence_paths"]
         }:
-            return {"error": "validity evidence must cite the report index"}
+            return {"kind": "invalid_validity",
+                    "error": "validity evidence must cite the report index"}
         # Claims built from complete phases only leave the failed phases out of
         # every mean; a record that carries them must say which phases those are.
         characterization = (self.comparison_quality or {}).get("result_characterization", {})
@@ -1458,6 +1443,7 @@ class _InterpretationGate:
             ]
             if unnamed:
                 return {
+                    "kind": "incomplete_phase_unnamed",
                     "error": (
                         "the assessed claims cover complete phases only; name every "
                         "incomplete phase in validity.scope, exactly as written"
@@ -1470,18 +1456,19 @@ class _InterpretationGate:
         """Check the assessment of each explicit question in the request."""
         questions = arguments.get("questions")
         if not isinstance(questions, list) or not questions:
-            return {"error": "questions must be a non-empty list"}
+            return {"kind": "invalid_questions", "error": "questions must be a non-empty list"}
         statuses = {"settled", "partial", "unresolved"}
         validity_states = {"supported", "limited", "invalid"}
         text_fields = {"question", "status", "conclusion", "evidence", "missing"}
         for index, question in enumerate(questions):
             if not isinstance(question, dict):
-                return {"error": f"questions[{index}] must be an object"}
+                return {"kind": "invalid_questions",
+                        "error": f"questions[{index}] must be an object"}
             # A refusal that only said "valid states" left the model guessing
             # which field was wrong, so each names the field and its words.
             for field, allowed in (("status", statuses), ("validity", validity_states)):
                 if not _is_one_of(question.get(field), allowed):
-                    return {"error": (
+                    return {"kind": "invalid_questions", "error": (
                         f"questions[{index}].{field} must be one word: "
                         f"{', '.join(sorted(allowed))}"
                     )}
@@ -1489,19 +1476,24 @@ class _InterpretationGate:
                 field for field in text_fields if not isinstance(question.get(field), str)
             )
             if not_text:
-                return {"error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
+                return {"kind": "invalid_questions",
+                        "error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
             unread_evidence = self._unread(question.get("evidence_paths"))
             if unread_evidence is None:
-                return {"error": "every question needs non-empty evidence_paths"}
+                return {"kind": "invalid_questions",
+                        "error": "every question needs non-empty evidence_paths"}
             if unread_evidence:
                 return self._unread_error("question cites unread evidence", unread_evidence)
             if question["status"] == "settled" and question["missing"].strip():
-                return {"error": "a settled question cannot list missing evidence; "
+                return {"kind": "invalid_questions",
+                        "error": "a settled question cannot list missing evidence; "
                         "use partial or unresolved"}
             if question["status"] == "settled" and question["validity"] != "supported":
-                return {"error": "a settled question requires supported evidence"}
+                return {"kind": "invalid_questions",
+                        "error": "a settled question requires supported evidence"}
             if question["status"] != "settled" and not question["missing"].strip():
-                return {"error": "a partial or unresolved question must name missing evidence"}
+                return {"kind": "invalid_questions",
+                        "error": "a partial or unresolved question must name missing evidence"}
         return None
 
     @staticmethod
@@ -1509,12 +1501,13 @@ class _InterpretationGate:
         """Check the finish-or-follow-up decision for internal consistency."""
         follow_up = arguments.get("follow_up")
         if not isinstance(follow_up, dict):
-            return {"error": "follow_up must be an object"}
+            return {"kind": "invalid_follow_up", "error": "follow_up must be an object"}
         action = follow_up.get("action")
         if not _is_one_of(action, {"finish", "followup"}):
-            return {"error": "follow_up.action must be finish or followup"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.action must be finish or followup"}
         if not isinstance(follow_up.get("rationale"), str) or not follow_up["rationale"]:
-            return {"error": "follow_up needs a rationale"}
+            return {"kind": "invalid_follow_up", "error": "follow_up needs a rationale"}
         target_queries = follow_up.get("target_queries")
         if (
             not isinstance(target_queries, list)
@@ -1523,16 +1516,20 @@ class _InterpretationGate:
                 for query in target_queries
             )
         ):
-            return {"error": "follow_up.target_queries must be a list of query numbers"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.target_queries must be a list of query numbers"}
         if not isinstance(follow_up.get("full_workload_required"), bool):
-            return {"error": "follow_up.full_workload_required must be true or false"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.full_workload_required must be true or false"}
         if not isinstance(follow_up.get("cost_rationale"), str):
-            return {"error": "follow_up.cost_rationale must be text"}
+            return {"kind": "invalid_follow_up", "error": "follow_up.cost_rationale must be text"}
         independent_repeat = follow_up.get("independent_repeat", False)
         if not isinstance(independent_repeat, bool):
-            return {"error": "follow_up.independent_repeat must be true or false"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.independent_repeat must be true or false"}
         if independent_repeat and (action != "followup" or target_queries):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "an independent repeat reruns its parent unchanged, so it needs "
                     "action=followup and an empty target_queries list"
@@ -1544,6 +1541,7 @@ class _InterpretationGate:
             or not follow_up.get("cost_rationale")
         ):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "a followup needs an unresolved question, experiment goal, "
                     "and cost rationale"
@@ -1551,6 +1549,7 @@ class _InterpretationGate:
             }
         if action == "followup" and target_queries and follow_up["full_workload_required"]:
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "a focused target_queries list and full_workload_required=true "
                     "are mutually exclusive"
@@ -1563,6 +1562,7 @@ class _InterpretationGate:
             or follow_up["full_workload_required"]
         ):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
                     "target_queries empty, with full_workload_required=false"
@@ -1816,12 +1816,12 @@ def _author_followup(
     except yaml.YAMLError:
         parent_experiment = None
 
-    def methodology_error(message: str, path: str) -> dict[str, Any]:
+    def methodology_error(message: str, path: str, kind: str) -> dict[str, Any]:
         """Reject a follow-up before shared validation can approve it."""
         workspace.invalidate_validation(path)
         return {
             "valid": False,
-            "errors": [{"stage": "methodology", "message": message}],
+            "errors": [{"stage": "methodology", "kind": kind, "message": message}],
             "environment_checked": False,
             "estimate": {"runs": None, "duration_min": None},
         }
@@ -1830,23 +1830,27 @@ def _author_followup(
         if name == "read_file":
             return gate.read_file(arguments)
         if name == "write_file" and (missing := gate.missing()):
-            return {"error": "read every contract you were pointed at before authoring",
+            return {"kind": "contracts_unread",
+                    "error": "read every contract you were pointed at before authoring",
                     "missing": missing}
         if name == "validate":
             try:
                 draft = workspace.peek_text(arguments.get("path", ""))
-            except (tools.ToolError, OSError) as error:
-                return {"error": str(error)}
+            except tools.ToolError as error:
+                return {"kind": error.kind, "error": str(error)}
+            except OSError as error:
+                return {"kind": "io_error", "error": str(error)}
             try:
                 experiment = yaml.safe_load(draft)
             except yaml.YAMLError:
                 experiment = None
             if not isinstance(experiment, dict):
-                return methodology_error("the follow-up must be a YAML object", arguments["path"])
+                return methodology_error("the follow-up must be a YAML object",
+                                         arguments["path"], "followup_not_object")
             if experiment.get("follow_up_of") != experiment_code:
                 return methodology_error(
                     f"follow_up_of must equal the parent experiment code {experiment_code!r}",
-                    arguments["path"],
+                    arguments["path"], "wrong_parent",
                 )
             if isinstance(parent_experiment, dict):
                 ignored = {"title", "hypothesis", "discriminates", "follow_up_of"}
@@ -1862,13 +1866,13 @@ def _author_followup(
                         "the approved follow-up is an independent repeat, so it must "
                         "keep every execution setting of its parent; change only its "
                         "title, hypothesis, discriminates or follow_up_of",
-                        arguments["path"],
+                        arguments["path"], "repeat_changes_settings",
                     )
                 if not repeat and followup_execution == parent_execution:
                     return methodology_error(
                         "the follow-up repeats its parent's execution settings; "
                         "change at least one controlled treatment",
-                        arguments["path"],
+                        arguments["path"], "repeats_parent",
                     )
             if decision.get("target_queries"):
                 try:
@@ -1886,7 +1890,7 @@ def _author_followup(
                     return methodology_error(
                         "the approved cost-aware follow-up requires "
                         f"workload.params.active_queries={expected}, got {active_queries!r}",
-                        arguments["path"],
+                        arguments["path"], "wrong_target_queries",
                     )
         return workspace.call(name, arguments)
 
@@ -1948,7 +1952,7 @@ def run_interpret(
     trajectory.record("meta", phase="interpret", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,

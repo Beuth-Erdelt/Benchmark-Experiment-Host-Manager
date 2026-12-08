@@ -99,21 +99,27 @@ _SPLIT_WORK_WORKLOAD = "ycsb"
 _DEFAULT_BENCHMARKING_PODS = 1
 
 
-def _error(message: str, stage: str = CATALOG_STAGE) -> dict[str, str]:
-    """Build one verdict error entry."""
-    return {"stage": stage, "message": message}
+def _error(kind: str, message: str, stage: str = CATALOG_STAGE) -> dict[str, str]:
+    """Build one verdict error entry.
+
+    :param kind: Stable name of the refusal, so a reader can tell refusals
+        apart without depending on the wording of ``message``.
+    :param message: What is wrong and how to fix it, for the model.
+    :param stage: The check that refused it.
+    """
+    return {"stage": stage, "kind": kind, "message": message}
 
 
 def _check_int(value: Any, definition: dict[str, Any], path: str) -> dict[str, str] | None:
     """Check one value is an integer within the ``min``/``max`` its definition declares."""
     # bool is a subclass of int in Python, so it has to be excluded explicitly.
     if isinstance(value, bool) or not isinstance(value, int):
-        return _error(f"{path} must be an integer, not {type(value).__name__}")
+        return _error("wrong_type", f"{path} must be an integer, not {type(value).__name__}")
     minimum, maximum = definition.get("min"), definition.get("max")
     if minimum is not None and value < minimum:
-        return _error(f"{path}={value} is below the declared minimum of {minimum}")
+        return _error("below_minimum", f"{path}={value} is below the declared minimum of {minimum}")
     if maximum is not None and value > maximum:
-        return _error(f"{path}={value} is above the declared maximum of {maximum}")
+        return _error("above_maximum", f"{path}={value} is above the declared maximum of {maximum}")
     return None
 
 
@@ -134,50 +140,56 @@ def _check_value(value: Any, definition: Any, path: str) -> dict[str, str] | Non
         return None
     declared = definition.get("type")
     if declared is not None and declared not in _KNOWN_TYPES:
-        return _error(f"{path}: the catalog declares unrecognised type {declared!r}")
+        return _error("unrecognised_type",
+                      f"{path}: the catalog declares unrecognised type {declared!r}")
     if declared == "int":
         return _check_int(value, definition, path)
     if declared == "str" and not isinstance(value, str):
-        return _error(f"{path} must be a string, not {type(value).__name__}")
+        return _error("wrong_type", f"{path} must be a string, not {type(value).__name__}")
     if declared == "bool" and not isinstance(value, bool):
-        return _error(f"{path} must be a boolean, not {type(value).__name__}")
+        return _error("wrong_type", f"{path} must be a boolean, not {type(value).__name__}")
     if declared == "object" and not isinstance(value, dict):
-        return _error(f"{path} must be an object, not {type(value).__name__}")
+        return _error("wrong_type", f"{path} must be an object, not {type(value).__name__}")
     if declared == "list" and not isinstance(value, list):
-        return _error(f"{path} must be a list, not {type(value).__name__}")
+        return _error("wrong_type", f"{path} must be a list, not {type(value).__name__}")
     if declared == "enum" and value not in definition.get("values", []):
-        return _error(f"{path}={value!r} is not one of {definition.get('values', [])}")
+        return _error("not_allowed_value",
+                      f"{path}={value!r} is not one of {definition.get('values', [])}")
     if declared in ("list[int]", "list[str]"):
         if not isinstance(value, list):
             item_name = "integers" if declared == "list[int]" else "strings"
-            return _error(f"{path} must be a list of {item_name}, not {type(value).__name__}")
+            return _error("wrong_type",
+                          f"{path} must be a list of {item_name}, not {type(value).__name__}")
         if not value:
-            return _error(f"{path} must not be empty")
+            return _error("empty_list", f"{path} must not be empty")
         for index, item in enumerate(value):
             item_path = f"{path}[{index}]"
             if declared == "list[int]":
                 if error := _check_int(item, definition, item_path):
                     return error
             elif not isinstance(item, str):
-                return _error(f"{item_path} must be a string, not {type(item).__name__}")
+                return _error("wrong_type",
+                              f"{item_path} must be a string, not {type(item).__name__}")
     if declared == "list[float]":
         if not isinstance(value, list):
-            return _error(f"{path} must be a list of numbers, not {type(value).__name__}")
+            return _error("wrong_type",
+                          f"{path} must be a list of numbers, not {type(value).__name__}")
         if not value:
-            return _error(f"{path} must not be empty")
+            return _error("empty_list", f"{path} must not be empty")
         for index, item in enumerate(value):
             # bool is a subclass of int, so an accidental true/false must not pass.
             if isinstance(item, bool) or not isinstance(item, (int, float)):
-                return _error(
+                return _error("wrong_type", 
                     f"{path}[{index}] must be a number, not {type(item).__name__}")
     if declared == "object or list[object]":
         cells = value if isinstance(value, list) else [value]
         if not cells or any(not isinstance(cell, dict) for cell in cells):
-            return _error(f"{path} must be an object or a non-empty list of objects")
+            return _error("wrong_type", f"{path} must be an object or a non-empty list of objects")
     if declared == "str or null or list[str or null]":
         cells = value if isinstance(value, list) else [value]
         if not cells or any(cell is not None and not isinstance(cell, str) for cell in cells):
-            return _error(f"{path} must be a string, null, or a non-empty list of them")
+            return _error("wrong_type",
+                          f"{path} must be a string, null, or a non-empty list of them")
     return None
 
 
@@ -249,7 +261,7 @@ def _check_fields(
         to point a misplaced field at the block it belongs in.
     """
     if not isinstance(value, dict):
-        return _error(f"{path} must be an object")
+        return _error("wrong_type", f"{path} must be an object")
     unknown = set(value) - set(allowed)
     if unknown:
         name = sorted(unknown)[0]
@@ -260,10 +272,10 @@ def _check_fields(
         # on, the way an unavailable storage class names the classes that exist.
         if elsewhere := _defined_elsewhere(name, path, locations):
             message += f"; the contract defines '{name}' under {elsewhere}"
-        return _error(message)
+        return _error("unknown_field", message)
     for name, definition in allowed.items():
         if isinstance(definition, dict) and definition.get("required") and not value.get(name):
-            return _error(f"{path} is missing required field '{name}'")
+            return _error("missing_field", f"{path} is missing required field '{name}'")
     for name, item in value.items():
         # YAML's null says "no value" just as plainly as leaving the key out,
         # and the catalog documents null as meaning unset for the fields whose
@@ -287,10 +299,11 @@ def _check_requests_fit_limits(resources: dict[str, Any]) -> dict[str, str] | No
                 continue
             try:
                 if parse(request) > parse(limit):
-                    return _error(f"resources.{resource}[{index}].request={request!r} "
+                    return _error("request_exceeds_limit",
+                                  f"resources.{resource}[{index}].request={request!r} "
                                   f"exceeds its own limit={limit!r}")
             except (spec.SpecError, TypeError, ValueError) as error:
-                return _error(str(error))
+                return _error("invalid_quantity", str(error))
     return None
 
 
@@ -402,7 +415,7 @@ def _check_systems_shape(
     """Check each system entry, and refuse treatments Bexhoma would merge."""
     systems = experiment.get("systems", [])
     if not isinstance(systems, list):
-        return {"stage": CATALOG_STAGE, "message": "systems must be a list"}
+        return _error("wrong_type", "systems must be a list")
     item_fields = schema["systems"]["item_fields"]
     for index, system in enumerate(systems):
         if error := _check_fields(system, item_fields, f"systems[{index}]",
@@ -410,7 +423,7 @@ def _check_systems_shape(
             return error
     names = [system["name"] for system in systems]
     if repeated := sorted({name for name in names if names.count(name) > 1}):
-        return _error(
+        return _error("repeated_system", 
             "systems repeats system name(s) "
             f"{repeated}, but the Bexhoma TPC-H runtime collapses same-named "
             "entries into one configuration; run one treatment in this experiment "
@@ -448,11 +461,11 @@ def _check_declared_factors(
     """Require ``discriminates`` to name exactly the factors the experiment varies."""
     declared = experiment.get("discriminates", [])
     if not isinstance(declared, list):
-        return {"stage": CATALOG_STAGE, "message": "discriminates must be a list"}
+        return _error("wrong_type", "discriminates must be a list")
     allowed = set(schema["discriminates"].get("values", []))
     if allowed and (unknown := set(declared) - allowed):
-        return {"stage": CATALOG_STAGE,
-                "message": f"discriminates contains unknown factor '{sorted(unknown)[0]}'"}
+        return _error("unknown_factor",
+                      f"discriminates contains unknown factor '{sorted(unknown)[0]}'")
 
     resources = experiment.get("resources", {})
     expansion = _expansion(experiment)
@@ -484,7 +497,7 @@ def _check_declared_factors(
                         "supports, a second entry in rounds to vary concurrency, "
                         "a list of cpu, memory or storage_class cells, or a list "
                         "of values in systems[].ddl")
-        return {"stage": METHODOLOGY_STAGE, "message": message}
+        return _error("factors_mismatch", message, METHODOLOGY_STAGE)
     return None
 
 
@@ -586,7 +599,7 @@ def _check_factor_attribution(experiment: dict[str, Any]) -> dict[str, str] | No
         for index, configuration in enumerate(configurations)
     )
     return {
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "factors_confounded",
         "message": (
             "M2.1: no effect can be attributed to "
             f"{' or '.join(unattributable)}. resources.cpu, resources.memory and "
@@ -623,7 +636,7 @@ def _check_fresh_storage(experiment: dict[str, Any]) -> dict[str, str] | None:
     if storage.get("remove_existing") is not False:
         return None
     return {
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "reused_storage",
         "message": (
             "storage_class is declared as a factor, but resources.storage."
             "remove_existing is false: a reused volume skips loading and inherits "
@@ -648,7 +661,7 @@ def _check_contract_shape(
     :rtype: list[dict[str, str]]
     """
     if not isinstance(catalog, dict):
-        return [{"stage": CATALOG_STAGE, "message": "catalog must be an object"}]
+        return [_error("catalog_invalid", "catalog must be an object")]
     schema = catalog.get("experiment_schema", {}).get("fields", {})
     locations = _schema_locations(catalog, experiment)
     # Every section check below indexes into the document, so a top level that
@@ -778,7 +791,7 @@ def _check_falsifiable_claim(experiment: dict[str, Any]) -> dict[str, str] | Non
     if not any(stem in text for stem in _ADEQUACY_STEMS):
         return None
     return {
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "unfalsifiable_hypothesis",
         "message": (
             "M1.1: the hypothesis states adequacy rather than an outcome a "
             "measurement could contradict, so every possible run confirms it. "
@@ -812,7 +825,7 @@ def _check_fixed_envelope(experiment: dict[str, Any]) -> dict[str, str] | None:
             if request is None or limit is None or str(request) == str(limit):
                 continue
             return {
-                "stage": METHODOLOGY_STAGE,
+                "stage": METHODOLOGY_STAGE, "kind": "elastic_envelope",
                 "message": (
                     f"M2.3: resources.{name} guarantees {request} but permits "
                     f"{limit}, so each arm receives whatever the node happens to "
@@ -870,7 +883,7 @@ def _check_repetitions(
         return None
 
     return {
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "too_few_repetitions",
         "message": (
             f"M5.1: workload.repetitions={repetitions} but this experiment "
             f"compares several configurations, and {source}: with fewer "
@@ -949,7 +962,7 @@ def _check_placement_free_capacity(
     )
     if not blind:
         return None
-    return _error(
+    return _error("pin_without_free_capacity", 
         f"{', '.join(blind)} pins work to a named node, but environment.yml "
         "records no free capacity for it, only its total size. Whether the "
         "node has room right now is therefore unknown, and a pin that does "
@@ -1014,7 +1027,7 @@ def _check_component_placement(
         if per_stream < 1:
             raise ValueError("per_concurrent_stream must be at least 1")
     except (KeyError, spec.SpecError, TypeError, ValueError) as error:
-        return _error(
+        return _error("invalid_component_resources", 
             "workloads."
             f"{workload.get('name')}.component_resources.benchmarker is "
             f"invalid: {error}"
@@ -1042,7 +1055,7 @@ def _check_component_placement(
         available_parsed = parser(available)
         required = requirements[resource]
         if required > available_parsed:
-            return _error(
+            return _error("pins_exceed_node", 
                 f"placement pins {descriptions} to node '{benchmarker_node}'; "
                 f"their declared peak {resource} limits require "
                 f"{formatter(required)}, exceeding allocatable "
@@ -1081,7 +1094,7 @@ def _storage_placement_warnings(experiment: dict[str, Any]) -> list[dict[str, st
     if isinstance(placement, dict) and placement.get("sut"):
         return []
     return [{
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "storage_placement",
         "message": (
             "storage_class is declared as a factor, but placement.sut is unset, "
             "so the configurations may run on different nodes and differ in more "
@@ -1108,7 +1121,7 @@ def _split_work_warnings(
     if not isinstance(pods, int) or not rounds or pods * max(rounds) <= 1:
         return []
     return [{
-        "stage": METHODOLOGY_STAGE,
+        "stage": METHODOLOGY_STAGE, "kind": "split_work",
         "message": (
             f"a round reaches {pods * max(rounds)} benchmarker pods and "
             "workload.params.max_execution_time is unset, so each pod receives a "
@@ -1190,7 +1203,7 @@ def _check_storage_class(
         return None
     requested = unusable[0]
     return {
-        "stage": ENVIRONMENT_STAGE,
+        "stage": ENVIRONMENT_STAGE, "kind": "storage_class_unusable",
         "message": (
             f"resources.storage_class {requested!r} is not usable on this cluster; "
             f"usable: {', '.join(available) or 'none'}. Omit the field (or use a "
@@ -1223,7 +1236,8 @@ def validate_spec(
         experiment = spec.load_experiment(experiment_path)
         catalog = spec.load_catalog(catalog_path)
     except (OSError, yaml.YAMLError) as error:
-        return _verdict([{"stage": PARSE_STAGE, "message": str(error)}], False)
+        return _verdict([{"stage": PARSE_STAGE, "kind": "unreadable_input",
+                          "message": str(error)}], False)
 
     # The shape walk indexes into the catalog's own structure, so a catalog that
     # has been restructured raises rather than returning a verdict. Report that
@@ -1231,7 +1245,7 @@ def validate_spec(
     try:
         shape_errors = _check_contract_shape(catalog, experiment)
     except (KeyError, TypeError) as error:
-        return _verdict([{"stage": CATALOG_STAGE,
+        return _verdict([{"stage": CATALOG_STAGE, "kind": "catalog_incomplete",
                           "message": f"the catalog is missing the structure validation needs: {error}"}],
                         False)
     if shape_errors:
@@ -1241,7 +1255,7 @@ def validate_spec(
         spec.build_argv(catalog, experiment)
     except (spec.SpecError, IndexError, KeyError, TypeError, ValueError) as error:
         return _verdict(
-            [{"stage": CATALOG_STAGE, "message": str(error)}], False,
+            [{"stage": CATALOG_STAGE, "kind": "catalog_rejected", "message": str(error)}], False,
             experiment, catalog,
         )
 
@@ -1269,7 +1283,7 @@ def validate_spec(
         environment = spec.load_environment(environment_path)
     except (OSError, yaml.YAMLError) as error:
         return _verdict(
-            [{"stage": PARSE_STAGE, "message": str(error)}], False,
+            [{"stage": PARSE_STAGE, "kind": "unreadable_input", "message": str(error)}], False,
             experiment, catalog,
         )
 
@@ -1282,9 +1296,11 @@ def validate_spec(
         try:
             spec.check_environment_current(environment, spec.load_cluster_config(cluster_config_path))
         except (OSError, SyntaxError, ValueError) as error:
-            environment_errors.append({"stage": PARSE_STAGE, "message": f"cluster.config: {error}"})
+            environment_errors.append({"stage": PARSE_STAGE, "kind": "cluster_config_unreadable",
+                                       "message": f"cluster.config: {error}"})
         except spec.SpecError as error:
-            environment_errors.append({"stage": ENVIRONMENT_STAGE, "message": str(error)})
+            environment_errors.append({"stage": ENVIRONMENT_STAGE, "kind": "environment_stale",
+                                       "message": str(error)})
     if storage_error := _check_storage_class(environment, experiment):
         environment_errors.append(storage_error)
     else:
@@ -1292,7 +1308,7 @@ def validate_spec(
             spec.validate_environment(environment, experiment)
         except spec.SpecError as error:
             environment_errors.append(
-                {"stage": ENVIRONMENT_STAGE, "message": str(error)})
+                {"stage": ENVIRONMENT_STAGE, "kind": "environment_rejected", "message": str(error)})
     # Disabled: environment.yml currently never records a node's free
     # capacity, so this would refuse every pin.
     #if blind_pin_error := _check_placement_free_capacity(environment, experiment):

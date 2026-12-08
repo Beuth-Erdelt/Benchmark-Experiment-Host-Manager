@@ -804,6 +804,29 @@ records which one it used, in the `meta` record of the trajectory
   provider may serve other weights under this name._ Only the host of a public
   endpoint is named; local and cluster endpoints are not.
 
+### Which harness drove it
+
+The prompts, the tool descriptions and the refusal messages are what the model
+reads, so they are part of what a run measures. Each phase records the harness
+in the `harness` field of the trajectory's `meta` record, and
+`agent_summary.yml` carries `harness_version`:
+
+- `version`: `HARNESS_VERSION` in `agent/harness/revision.py`, the label to
+  compare runs by. Major: a tool, contract or phase changes. Minor: anything
+  the model reads changes. Patch: nothing the model sees changes.
+- `text_sha256`: a digest of the text the harness can show the model. A test
+  fails when it changes and `HARNESS_VERSION` does not.
+- `sources_sha256`: a digest of the harness modules and the bexhoma validation
+  modules, uncommitted edits included.
+- `bexhoma_version`.
+
+Nothing is read from git, so the record is complete in an installed package or
+an image as well.
+
+Every refusal carries a stable `kind` beside its message, e.g.
+`changed_since_validate` or `below_minimum`; the wording may change between
+versions, the kinds do not.
+
 Each submitted result folder archives the exact experiment, input catalog,
 result contract, and environment descriptor used for validation.
 After successful interpretation, it also contains `agent_summary.yml`: the

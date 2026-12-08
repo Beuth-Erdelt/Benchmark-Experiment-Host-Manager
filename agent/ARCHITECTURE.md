@@ -130,7 +130,8 @@ consultation measurable in the trajectory.
 | CLI setup | `agent/harness/agent.py::main` | Creates one investigation at design; later phases reopen it and append to its trajectory |
 | Model exchange | `model_client.py::ChatModel` | Calls an OpenAI-compatible endpoint; parses tool calls; logs but does not replay reasoning |
 | Design instructions | `prompts.py::design_messages` | Requires contract reads, one attributable design, validation, and submission |
-| Tool boundary | `tools.py::Workspace` | Canonical read/write scopes; complete-file writes; structured tool errors |
+| Tool boundary | `tools.py::Workspace` | Canonical read/write scopes; complete-file writes; structured tool errors, each with a stable `kind` beside its message |
+| Harness identity | `revision.py` | `HARNESS_VERSION`, a digest of the model-visible text and of the sources, and the bexhoma version, recorded in every phase's `meta` event and in `agent_summary.yml`; no git needed |
 | Agent validation | `validation.py::validate_spec` | Shape, catalog, environment, and methodology checks; expanded run count and conservative declared-timeout budget |
 | Shared resolution | `bexhoma/spec.py` | Existing profile, override, quantity, environment, and command resolution |
 | Submission | `tools.py::submit`, `submit.py` | Full catalog-and-environment fingerprint check, immutable provenance snapshot, code allocation, result-root lock, agent-side catalog launch adapter, and result-folder archive |

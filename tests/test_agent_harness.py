@@ -18,9 +18,8 @@ from unittest import mock
 
 import yaml
 
-from agent.harness import _runlock, agent as agent_module, prompts, submit as submit_adapter
+from agent.harness import _runlock, agent as agent_module, prompts, revision, submit as submit_adapter
 from agent.harness.agent import (
-    _harness_revision,
     Trajectory,
     _carry_forward,
     _fallback_summary,
@@ -440,7 +439,8 @@ class WorkspaceTest(unittest.TestCase):
         for guess in ("/agent/handbook/handbook.md", "handbook.md",
                       "../handbook/handbook.md", "/state/results/1/agent/handbook/handbook.md"):
             message = refusal(guess)
-            self.assertIn("not reachable from the selected report", message)
+            self.assertEqual(workspace.call("read_file", {"path": guess})["kind"],
+                             "not_reachable")
             self.assertIn("readable as 'agent/handbook/handbook.md'", message)
         self.assertNotIn("handbook", refusal("results/old/report/secret.md"))
         self.assertIn("text", workspace.read_file("agent/handbook/handbook.md"))
@@ -476,7 +476,7 @@ class WorkspaceTest(unittest.TestCase):
         self.assertFalse(verdict["valid"])
         message = verdict["errors"][0]["message"]
         self.assertIn("M2.3", message)
-        self.assertIn("request and limit", message)
+        self.assertEqual(verdict["errors"][0]["kind"], "elastic_envelope")
 
     def test_a_workload_with_no_declared_minimum_still_needs_repetition(self) -> None:
         """M5.1 binds every comparison, not only the workloads the catalog covers."""
@@ -543,8 +543,7 @@ class WorkspaceTest(unittest.TestCase):
         verdict = self.workspace.validate(self.path)
 
         self.assertFalse(verdict["valid"])
-        self.assertIn("must be a list of numbers",
-                      verdict["errors"][0]["message"])
+        self.assertEqual(verdict["errors"][0]["kind"], "wrong_type")
 
     def test_an_unavailable_storage_class_names_the_usable_ones(self) -> None:
         """A closed list the author cannot see has to be quoted back to them."""
@@ -577,12 +576,14 @@ class WorkspaceTest(unittest.TestCase):
         verdict = self.workspace.validate(self.path)
 
         self.assertFalse(verdict["valid"])
-        self.assertIn("'cephxfs' is not usable", verdict["errors"][0]["message"])
+        self.assertEqual(verdict["errors"][0]["kind"], "storage_class_unusable")
+        self.assertIn("'cephxfs'", verdict["errors"][0]["message"])
 
     def test_submit_requires_unchanged_validated_bytes(self) -> None:
         self._validate()
         self.workspace.write_file(self.path, _SPEC + "# changed\n")
-        self.assertIn("changed since validate", self.workspace.call("submit", {"path": self.path})["error"])
+        self.assertEqual(self.workspace.call("submit", {"path": self.path})["kind"],
+                         "changed_since_validate")
 
     def test_interpretation_reads_only_files_reachable_from_one_report(self) -> None:
         """A selected report must not expose unlinked or sibling-result files."""
@@ -598,18 +599,19 @@ class WorkspaceTest(unittest.TestCase):
 
         self.assertIn("text", self.workspace.read_file(_REPORT_PATH))
         self.assertEqual(self.workspace.read_file(str(linked))["text"], "linked evidence\n")
-        self.assertIn("not reachable", self.workspace.call(
+        self.assertEqual(self.workspace.call(
             "read_file", {"path": str(unlinked)}
-        )["error"])
-        self.assertIn("not reachable", self.workspace.call(
+        )["kind"], "not_reachable")
+        self.assertEqual(self.workspace.call(
             "read_file", {"path": str(sibling)}
-        )["error"])
+        )["kind"], "not_reachable")
 
     def test_submit_is_bound_to_the_validated_contract(self) -> None:
         self._validate()
         catalog = self.root / "contracts" / "contract_catalog.yml"
         catalog.write_text(catalog.read_text() + "\n# changed\n")
-        self.assertIn("validation inputs changed", self.workspace.call("submit", {"path": self.path})["error"])
+        self.assertEqual(self.workspace.call("submit", {"path": self.path})["kind"],
+                         "changed_since_validate")
 
     def test_an_oversized_file_is_cut_and_says_so(self) -> None:
         # bexhoma's report pages run to hundreds of thousands of tokens, so a
@@ -631,7 +633,7 @@ class WorkspaceTest(unittest.TestCase):
         text = "# Front\n" + "x" * 30_000 + "\n### Errors\nimportant evidence\n### Provenance\nlinks\n"
         path = self.root / "results" / "report.md"
         path.write_text(text)
-        self.assertIn("request a section", self.workspace.read_file(str(path))["error"])
+        self.assertEqual(self.workspace.read_file(str(path))["kind"], "file_too_large")
         result = self.workspace.read_file(str(path), "### Errors")
         self.assertEqual(result["text"], "### Errors\nimportant evidence\n")
 
@@ -653,7 +655,8 @@ class WorkspaceTest(unittest.TestCase):
     def test_read_offset_requires_a_section_and_valid_range(self) -> None:
         path = self.root / "results" / "report.md"
         path.write_text("### Evidence\nshort\n")
-        self.assertIn("together with", self.workspace.read_file(str(path), offset=1)["error"])
+        self.assertEqual(self.workspace.read_file(str(path), offset=1)["kind"],
+                         "offset_without_section")
         self.assertIn(
             "past the selected section",
             self.workspace.read_file(str(path), "### Evidence", 10_000)["error"],
@@ -1358,7 +1361,7 @@ resources:
             self.assertIn("text", self.workspace.read_file(path))
         last = self.workspace.read_file(paths[whole_reads])
         self.assertEqual(last["returned_characters"], remainder)
-        self.assertIn("budget is exhausted", self.workspace.read_file(paths[-1])["error"])
+        self.assertEqual(self.workspace.read_file(paths[-1])["kind"], "read_budget_exhausted")
 
     def test_a_fresh_model_context_resets_only_the_read_allowance(self) -> None:
         allowance = tools_module._READ_CONTEXT_CHARACTER_LIMIT
@@ -1376,7 +1379,7 @@ resources:
     def test_yaml_does_not_accept_markdown_sections(self) -> None:
         self.workspace.write_file(self.path, "# Comment\nvalue: true\n")
         result = self.workspace.read_file(self.path, "# Comment")
-        self.assertIn("only supported for Markdown", result["error"])
+        self.assertEqual(result["kind"], "section_not_markdown")
 
     def test_authoritative_files_are_whole_or_error(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
@@ -1390,7 +1393,7 @@ resources:
 
         catalog.write_text("x" * 57_000)
         result = self.workspace.read_file("contracts/contract_catalog.yml")
-        self.assertIn("whole-file limit", result["error"])
+        self.assertEqual(result["kind"], "authoritative_file_too_large")
         self.assertNotIn("text", result)
 
     def test_large_authoritative_markdown_allows_section_reads(self) -> None:
@@ -1438,7 +1441,7 @@ resources:
 
         self.workspace.set_read_budget(10)
         result = self.workspace.read_file("contracts/contract_catalog.yml")
-        self.assertIn("does not fit", result["error"])
+        self.assertEqual(result["kind"], "read_budget_too_small")
 
     def _other_run(self) -> Workspace:
         """Return a second workspace sharing this one's inbox, as a parallel run would."""
@@ -1486,7 +1489,8 @@ resources:
         self.workspace.write_file(self.path, _SPEC + "invented: true\n")
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
-        self.assertIn("unknown field", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "unknown_field")
+        self.assertIn("'invented'", result["errors"][0]["message"])
 
     def test_catalog_engine_description_is_not_an_experiment_option(self) -> None:
         self.workspace.write_file(self.path, _SPEC)
@@ -1498,7 +1502,8 @@ resources:
         self.workspace.write_file(self.path, with_engine)
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
-        self.assertIn("unknown field 'engine'", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "unknown_field")
+        self.assertIn("'engine'", result["errors"][0]["message"])
 
     def test_resource_sweep_must_be_declared_as_a_factor(self) -> None:
         sweep = _SPEC.replace(
@@ -1539,7 +1544,8 @@ resources:
         self.assertFalse(result["valid"])
         message = result["errors"][0]["message"]
         self.assertEqual(result["errors"][0]["stage"], validation.METHODOLOGY_STAGE)
-        self.assertIn("no effect can be attributed to cpu or memory", message)
+        self.assertEqual(result["errors"][0]["kind"], "factors_confounded")
+        self.assertIn("cpu or memory", message)
         # The resolved machines are shown, because an author who believes the
         # two lists cross has no other way to see that they pair.
         self.assertIn("cpu=2, memory=4Gi", message)
@@ -1637,7 +1643,8 @@ resources:
 
         self.assertFalse(result["valid"])
         message = result["errors"][0]["message"]
-        self.assertIn("no effect can be attributed to memory or storage_class", message)
+        self.assertEqual(result["errors"][0]["kind"], "factors_confounded")
+        self.assertIn("memory or storage_class", message)
         self.assertIn("storage_class=cephcsi", message)
 
     def test_a_storage_factor_refuses_reused_volumes(self) -> None:
@@ -1647,7 +1654,7 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertFalse(result["valid"])
-        self.assertIn("remove_existing is false", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "reused_storage")
 
     def test_an_unpinned_storage_sweep_is_warned_about(self) -> None:
         self._storage_environment()
@@ -1659,7 +1666,7 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertTrue(result["valid"], result["errors"])
-        self.assertIn("placement.sut is unset", result["warnings"][0]["message"])
+        self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
 
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
@@ -1668,7 +1675,8 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertFalse(result["valid"])
-        self.assertIn("'cephxfs' is not usable", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "storage_class_unusable")
+        self.assertIn("'cephxfs'", result["errors"][0]["message"])
 
     def test_characterization_ranks_storage_backends(self) -> None:
         """Backends have no order, so they are ranked like systems, never fitted to a curve."""
@@ -1749,7 +1757,7 @@ resources:
         self.workspace.write_file(self.path, yaml.safe_dump(experiment))
         invalid = self.workspace.validate(self.path)
         self.assertFalse(invalid["valid"])
-        self.assertIn("minimum of 1", invalid["errors"][0]["message"])
+        self.assertEqual(invalid["errors"][0]["kind"], "below_minimum")
 
     def test_benchmarker_peak_limits_must_fit_its_pinned_node(self) -> None:
         """Concurrent benchmarker Pods must not hide an unsafe memory peak."""
@@ -1810,7 +1818,7 @@ resources:
         self.assertFalse(blind["valid"])
         self.assertEqual(blind["errors"][0]["stage"], "environment")
         self.assertIn("placement.sut='database-node'", blind["errors"][0]["message"])
-        self.assertIn("no free capacity", blind["errors"][0]["message"])
+        self.assertEqual(blind["errors"][0]["kind"], "pin_without_free_capacity")
 
         # The same design without the pin is the way out the error points to.
         del experiment["placement"]
@@ -1884,7 +1892,7 @@ resources:
 
         self.assertTrue(verdict["valid"])
         self.assertFalse(verdict["environment_checked"])
-        self.assertIn("full catalog and environment validation", result["error"])
+        self.assertEqual(result["kind"], "not_validated")
 
     def test_inbox_and_status_may_live_outside_the_repository_root(self) -> None:
         """The harness points both at the result folder; nothing should need root."""
@@ -1938,39 +1946,42 @@ resources:
 
         self.assertFalse(result["valid"])
         self.assertEqual(result["errors"][0]["stage"], "methodology")
-        self.assertIn("use a follow-up experiment", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "repeated_system")
 
     def _rejection(self, spec_text: str) -> str:
+        return self._refusal(spec_text)["message"]
+
+    def _refusal(self, spec_text: str) -> dict[str, str]:
         self.workspace.write_file(self.path, spec_text)
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"], spec_text)
-        return result["errors"][0]["message"]
+        return result["errors"][0]
 
     def test_values_are_checked_against_declared_bounds(self) -> None:
         for original, broken, expected in (
-            ("scaling_factor: 1", "scaling_factor: 0", "below the declared minimum"),
-            ("active_queries: [5]", "active_queries: [99]", "above the declared maximum"),
-            ("active_queries: [5]", "active_queries: []", "must not be empty"),
-            ("rounds: [1, 2]", "rounds: [0, 2]", "below the declared minimum"),
-            ("repetitions: 3", "repetitions: 0", "below the declared minimum"),
-            ("scaling_factor: 1", "scaling_factor: two", "must be an integer"),
-            ("active_queries: [5]", "active_queries: 5", "must be a list of integers"),
-            ("cpu: {request: 4, limit: 4}", "cpu: {request: 9, limit: 4}", "exceeds its own limit"),
+            ("scaling_factor: 1", "scaling_factor: 0", "below_minimum"),
+            ("active_queries: [5]", "active_queries: [99]", "above_maximum"),
+            ("active_queries: [5]", "active_queries: []", "empty_list"),
+            ("rounds: [1, 2]", "rounds: [0, 2]", "below_minimum"),
+            ("repetitions: 3", "repetitions: 0", "below_minimum"),
+            ("scaling_factor: 1", "scaling_factor: two", "wrong_type"),
+            ("active_queries: [5]", "active_queries: 5", "wrong_type"),
+            ("cpu: {request: 4, limit: 4}", "cpu: {request: 9, limit: 4}", "request_exceeds_limit"),
         ):
             with self.subTest(broken):
-                self.assertIn(expected, self._rejection(_SPEC.replace(original, broken)))
+                self.assertEqual(self._refusal(_SPEC.replace(original, broken))["kind"], expected)
 
     def test_declared_primitive_types_and_enums_are_checked(self) -> None:
         for original, broken, expected in (
-            ("mode: run", "mode: nonsense", "is not one of"),
-            ("title: comparison", "title: 42", "must be a string"),
+            ("mode: run", "mode: nonsense", "not_allowed_value"),
+            ("title: comparison", "title: 42", "wrong_type"),
             ("discriminates: [system, concurrency]",
-             "discriminates: [system, 2]", "must be a string"),
+             "discriminates: [system, 2]", "wrong_type"),
             ("active_queries: [5]", "active_queries: [5], measure_datatransfer: not-a-bool",
-             "must be a boolean"),
+             "wrong_type"),
         ):
             with self.subTest(broken):
-                self.assertIn(expected, self._rejection(_SPEC.replace(original, broken)))
+                self.assertEqual(self._refusal(_SPEC.replace(original, broken))["kind"], expected)
 
     def test_observe_is_accepted(self) -> None:
         self._with_metric_environment()
@@ -2024,18 +2035,20 @@ resources:
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
         self.assertIsNone(result["estimate"]["runs"])
-        self.assertIn("workload must be an object", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "wrong_type")
+        self.assertIn("workload", result["errors"][0]["message"])
 
     def test_updated_catalog_bounds_are_applied_without_code_changes(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         changed = yaml.safe_load(catalog.read_text())
         changed["workloads"]["tpch"]["params"]["scaling_factor"]["min"] = 2
         catalog.write_text(yaml.safe_dump(changed))
-        self.assertIn("declared minimum of 2", self._rejection(_SPEC))
+        refusal = self._refusal(_SPEC)
+        self.assertEqual(refusal["kind"], "below_minimum")
+        self.assertIn("2", refusal["message"])
 
     def test_workload_bounds_apply_to_the_loading_block(self) -> None:
-        self.assertIn("below the declared minimum",
-                      self._rejection(_SPEC + "loading:\n  pods: 0\n"))
+        self.assertEqual(self._refusal(_SPEC + "loading:\n  pods: 0\n")["kind"], "below_minimum")
 
     def test_ycsb_benchmarking_pods_and_threads_are_accepted(self) -> None:
         """The pod-count `rounds` sweep and the thread-count knob can be set together."""
@@ -2097,22 +2110,22 @@ resources:
         self.assertIn("verify_result", str(verdict.get("errors")))
 
     def test_workload_bounds_apply_to_the_benchmarking_block(self) -> None:
-        self.assertIn("below the declared minimum",
-                      self._rejection(_YCSB_SPEC + "benchmarking:\n  threads: 0\n"))
+        self.assertEqual(self._refusal(_YCSB_SPEC + "benchmarking:\n  threads: 0\n")["kind"],
+                         "below_minimum")
 
     def test_a_restructured_catalog_yields_a_verdict_not_a_crash(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         broken = yaml.safe_load(catalog.read_text())
         broken["experiment_schema"]["fields"]["workload"].pop("fields")
         catalog.write_text(yaml.safe_dump(broken))
-        self.assertIn("catalog is missing the structure", self._rejection(_SPEC))
+        self.assertEqual(self._refusal(_SPEC)["kind"], "catalog_incomplete")
 
     def test_a_mistyped_contract_type_is_reported_not_ignored(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         broken = yaml.safe_load(catalog.read_text())
         broken["experiment_schema"]["fields"]["title"]["type"] = "string"
         catalog.write_text(yaml.safe_dump(broken))
-        self.assertIn("unrecognised type", self._rejection(_SPEC))
+        self.assertEqual(self._refusal(_SPEC)["kind"], "unrecognised_type")
 
     def test_a_passing_validation_is_archived_even_without_a_submit(self) -> None:
         """A --dry-run design must leave the specification behind, not just its name."""
@@ -2306,7 +2319,7 @@ resources:
 
         result = self.workspace.call("submit", {"path": self.path})
 
-        self.assertIn("still running", result["error"])
+        self.assertEqual(result["kind"], "experiment_running")
 
     def test_submit_claims_a_run_lock_whose_experiments_all_finished(self) -> None:
         """A lock file outlives the container that wrote it, and a restarted
@@ -2355,7 +2368,7 @@ resources:
         finally:
             other.join()
 
-        self.assertIn("still running", result["error"])
+        self.assertEqual(result["kind"], "experiment_running")
         popen.assert_not_called()
         self.assertEqual(lock_path.read_text(encoding="ascii"), str(os.getpid()))
         self.assertEqual(
@@ -2519,6 +2532,7 @@ resources:
         )
         self.assertEqual(summary["model"]["model"], "fake")
         self.assertFalse(summary["model"]["pinned"])
+        self.assertEqual(summary["harness_version"], revision.HARNESS_VERSION)
         self.assertEqual(outcome["agent_summary_path"], str(summary_path))
 
     def test_followup_author_receives_only_compact_ancestor_summaries(self) -> None:
@@ -2528,6 +2542,7 @@ resources:
         parent_summary = {
             "agent_summary_version": "1.0.0",
             "model": {"model": "ancestor-model", "pinned": False},
+            "harness_version": "0.9.7",
             "experiment_code": "123",
             "follow_up_of": None,
             "hypothesis": "CPU is the limiting factor.",
@@ -2593,6 +2608,7 @@ resources:
         self.assertIn("CPU is the limiting factor", author_prompt)
         self.assertIn("Additional CPU did not improve throughput", author_prompt)
         self.assertNotIn("ancestor-model", author_prompt)
+        self.assertNotIn("0.9.7", author_prompt)
         self.assertEqual(outcome["ancestor_summaries_loaded"], 1)
 
     def test_interpretation_dry_run_validates_without_submit(self) -> None:
@@ -2791,8 +2807,8 @@ resources:
                 json.loads, (self.run / "trajectory.jsonl").read_text().splitlines()
             ) if event.get("tool") == "validate"
         ]
-        self.assertIn("follow_up_of must equal", validations[0]["errors"][0]["message"])
-        self.assertIn("repeats its parent", validations[1]["errors"][0]["message"])
+        self.assertEqual(validations[0]["errors"][0]["kind"], "wrong_parent")
+        self.assertEqual(validations[1]["errors"][0]["kind"], "repeats_parent")
         self.assertTrue(validations[2]["valid"])
 
     def test_an_approved_independent_repeat_keeps_its_parents_settings(self) -> None:
@@ -2861,11 +2877,11 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejected_records), 1)
-        self.assertIn("independent repeat", rejected_records[0]["result"]["error"])
+        self.assertEqual(rejected_records[0]["result"]["kind"], "invalid_follow_up")
         validations = [
             event["result"] for event in events if event.get("tool") == "validate"
         ]
-        self.assertIn("independent repeat", validations[0]["errors"][0]["message"])
+        self.assertEqual(validations[0]["errors"][0]["kind"], "repeat_changes_settings")
         self.assertTrue(validations[1]["valid"])
 
     def test_design_dry_run_withholds_submit_without_disarming_later_runs(self) -> None:
@@ -3002,7 +3018,7 @@ resources:
             for event in (self.run / "trajectory.jsonl").read_text().splitlines()
             if json.loads(event).get("tool") == "submit"
         )["result"]
-        self.assertIn("not offered", submit_result["error"])
+        self.assertEqual(submit_result["kind"], "tool_not_offered")
 
     def test_initial_design_reads_the_catalog_before_writing(self) -> None:
         """Initial authoring must enforce the same contract boundary as a follow-up."""
@@ -3040,7 +3056,7 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejected), 1)
-        self.assertIn("every contract", rejected[0]["result"]["error"])
+        self.assertEqual(rejected[0]["result"]["kind"], "contracts_unread")
 
     def test_a_design_that_passes_on_its_last_attempt_can_still_be_submitted(self) -> None:
         """The budget bounds re-checking, not handing over a specification that passed."""
@@ -3545,12 +3561,12 @@ resources:
             for line in (self.run / "trajectory.jsonl").read_text().splitlines()
         ]
         refusals = [
-            event["result"]["error"] for event in events
+            event["result"]["kind"] for event in events
             if event.get("tool") == "record_interpretation"
             and "error" in event.get("result", {})
         ]
         self.assertTrue(refusals)
-        self.assertIn("no arguments", refusals[0])
+        self.assertEqual(refusals[0], "no_arguments")
 
     def test_a_disputed_claim_is_filed_beside_the_measured_one(self) -> None:
         """Disagreement belongs on the record, not in a refusal loop."""
@@ -4094,7 +4110,7 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejections), 1)
-        self.assertIn("handbook", rejections[0]["error"])
+        self.assertEqual(rejections[0]["kind"], "handbook_unread")
         self.assertEqual(len(rejections[0]["missing"]),
                          len(prompts.INTERPRET_METHOD_SECTIONS))
 
@@ -5196,19 +5212,63 @@ class ValidateCliTest(unittest.TestCase):
 class HarnessRevisionTest(unittest.TestCase):
     def test_a_trajectory_identifies_the_harness_that_drove_it(self) -> None:
         """Comparing two runs is only sound when the harness is comparable too."""
-        revision = _harness_revision()
+        record = revision.harness_revision()
 
-        self.assertEqual(len(revision["sources_sha256"]), 64)
-        self.assertEqual(len(revision["commit"] or ""), 40)
+        self.assertEqual(record["version"], revision.HARNESS_VERSION)
+        self.assertRegex(record["version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(len(record["text_sha256"]), 64)
+        self.assertEqual(len(record["sources_sha256"]), 64)
+        self.assertTrue(record["bexhoma_version"])
+        # Nothing is read from git: bexhoma also runs from a package or an image.
+        self.assertNotIn("commit", record)
+
+    def test_model_visible_text_matches_the_recorded_version(self) -> None:
+        """Text the model reads changed: bump HARNESS_VERSION, then TEXT_FINGERPRINT."""
+        self.assertEqual(
+            revision.text_fingerprint(), revision.TEXT_FINGERPRINT,
+            "the harness text the model can read has changed. Bump "
+            "HARNESS_VERSION in agent/harness/revision.py (minor if the model "
+            "sees the change, patch if not) and set TEXT_FINGERPRINT to "
+            f"{revision.text_fingerprint()}",
+        )
+
+    def test_comments_and_docstrings_leave_the_text_fingerprint_alone(self) -> None:
+        """Only text that can reach the model counts, not notes for readers."""
+        plain = 'def f():\n    return {"error": "refused"}\n'
+        annotated = (
+            '"""Module notes."""\n# a comment\ndef f():\n'
+            '    """Why it refuses."""\n    return {"error": "refused"}\n'
+        )
+
+        self.assertEqual(revision._text_literals(plain), revision._text_literals(annotated))
+        self.assertNotEqual(
+            revision._text_literals(plain),
+            revision._text_literals(plain.replace("refused", "declined")),
+        )
+
+    def test_f_string_text_counts_and_its_placeholders_do_not(self) -> None:
+        literals = revision._text_literals('x = f"budget of {limit} is exhausted"\n')
+
+        self.assertIn("budget of ", literals)
+        self.assertIn(" is exhausted", literals)
 
     def test_editing_the_harness_changes_the_recorded_fingerprint(self) -> None:
-        """An uncommitted edit is exactly what a commit alone would miss."""
-        before = _harness_revision()["sources_sha256"]
+        """An uncommitted edit is exactly what a version alone would miss."""
+        before = revision.sources_sha256()
         extra = Path(agent_module.__file__).resolve().parent / "_fingerprint_probe.py"
         extra.write_text("# temporary\n", encoding="utf-8")
         self.addCleanup(extra.unlink)
 
-        self.assertNotEqual(_harness_revision()["sources_sha256"], before)
+        self.assertNotEqual(revision.sources_sha256(), before)
+
+    def test_line_endings_do_not_change_the_source_digest(self) -> None:
+        """A Windows checkout and a Linux image of the same code digest alike."""
+        with tempfile.TemporaryDirectory() as directory:
+            lf, crlf = Path(directory, "lf.py"), Path(directory, "crlf.py")
+            lf.write_bytes(b"x = 1\ny = 2\n")
+            crlf.write_bytes(b"x = 1\r\ny = 2\r\n")
+
+            self.assertEqual(revision._normalised(lf), revision._normalised(crlf))
 
 
 def _http_response(status: int) -> httpx.Response:
