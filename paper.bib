@@ -1,431 +1,396 @@
-@InProceedings{10.1007/978-3-030-84924-5_6,
-author="Erdelt, Patrick K.",
-editor="Nambiar, Raghunath
-and Poess, Meikel",
-title="A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based DBMS Performance Benchmarking",
-booktitle="Performance Evaluation and Benchmarking",
-year="2021",
-publisher="Springer International Publishing",
-address="Cham",
-pages="75--92",
-abstract="Performance benchmarking of Database Management Systems (DBMS) is an important yet complicated process. We motivate and present two supporting Python packages which help to avoid common pitfalls and in particular improve reproducibility and transparency in heterogeneous systems with hardware accelerators. The first addresses operational aspects by providing dynamic testbeds using Docker images, especially for cloud-based systems. The second helps planning and recurrently running experiments in a predefined setup via JDBC/SQL, and analyzing results with automated reports and an interactive dashboard. The purpose of this is to thoroughly evaluate aspects of performances of DBMS based on real-life measurements, runtime and hardware metrics, depending on various parameters including the hardware, and with high repeatability. We present a series of TPC-H inspired example benchmarks in a Kubernetes cluster for demonstration, and some lessons learned.",
-isbn="978-3-030-84924-5",
-url = {https://link.springer.com/chapter/10.1007/978-3-030-84924-5_6},
-doi = {10.1007/978-3-030-84924-5_6}
+% ---------------------------------------------------------------------------
+% Bexhoma and related work by the author
+% ---------------------------------------------------------------------------
+
+@inproceedings{Erdelt2021Framework,
+  author    = {Erdelt, Patrick K.},
+  editor    = {Nambiar, Raghunath and Poess, Meikel},
+  title     = {A Framework for Supporting Repetition and Evaluation in the Process of Cloud-Based {DBMS} Performance Benchmarking},
+  booktitle = {{Performance Evaluation and Benchmarking (TPC Technology Conference, TPCTC 2020)}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12752},
+  year      = {2021},
+  publisher = {Springer International Publishing},
+  address   = {Cham},
+  pages     = {75--92},
+  doi       = {10.1007/978-3-030-84924-5_6}
 }
 
-
-@InProceedings{10.1007/978-3-030-94437-7_6,
-author="Erdelt, Patrick K.",
-editor="Nambiar, Raghunath
-and Poess, Meikel",
-title="Orchestrating DBMS Benchmarking in the Cloud with Kubernetes",
-booktitle="Performance Evaluation and Benchmarking",
-year="2022",
-publisher="Springer International Publishing",
-address="Cham",
-pages="81--97",
-abstract="Containerization has become a common practise in software provisioning. Kubernetes (K8s) is useful in deploying containers in clusters, in managing their lifecycle, in scheduling and resource allocation. The benchmarking process requires the interaction of various components. We propose a way to organize benchmarking in the Cloud by looking at typical components in the process and ask if they could be managed by K8s as containerized Microservices. We aim at scalability for the process, parallelized execution and minimized traffic I/O from and into the Cloud. This supports planning a series of experiments to investigate a high-dimensional parameter space and avoiding complex installations. This also provides a way for Cross-Cloud comparison.",
-isbn="978-3-030-94437-7",
-url = {https://link.springer.com/chapter/10.1007/978-3-030-94437-7_6},
-doi = {10.1007/978-3-030-94437-7_6}
+@inproceedings{Erdelt2022Orchestrating,
+  author    = {Erdelt, Patrick K.},
+  editor    = {Nambiar, Raghunath and Poess, Meikel},
+  title     = {Orchestrating {DBMS} Benchmarking in the Cloud with {Kubernetes}},
+  booktitle = {{Performance Evaluation and Benchmarking (TPC Technology Conference, TPCTC 2021)}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13169},
+  year      = {2022},
+  publisher = {Springer International Publishing},
+  address   = {Cham},
+  pages     = {81--97},
+  doi       = {10.1007/978-3-030-94437-7_6}
 }
 
-@InProceedings{10.1007/978-3-319-67162-8_12,
-author="Seybold, Daniel
-and Domaschka, J{\"o}rg",
-title="Is Distributed Database Evaluation Cloud-Ready?",
-booktitle="New Trends in Databases and Information Systems",
-year="2017",
-publisher="Springer International Publishing",
-address="Cham",
-pages="100--108",
-abstract="The database landscape has significantly evolved over the last decade as cloud computing enables to run distributed databases on virtually unlimited cloud resources. Hence, the already non-trivial task of selecting and deploying a distributed database system becomes more challenging. Database evaluation frameworks aim at easing this task by guiding the database selection and deployment decision. The evaluation of databases has evolved as well by moving the evaluation focus from performance to distribution aspects such as scalability and elasticity. This paper presents a cloud-centric analysis of distributed database evaluation frameworks based on evaluation tiers and framework requirements. It analysis eight well adopted evaluation frameworks. The results point out that the evaluation tiers performance, scalability, elasticity and consistency are well supported, in contrast to resource selection and availability. Further, the analysed frameworks do not support cloud-centric requirements but support classic evaluation requirements.",
-isbn="978-3-319-67162-8",
-url = {https://link.springer.com/chapter/10.1007/978-3-319-67162-8_12},
-doi = {10.1007/978-3-319-67162-8_12}
+@inproceedings{Erdelt2024CloudNative,
+  author    = {Erdelt, Patrick K.},
+  editor    = {Nambiar, Raghunath and Poess, Meikel},
+  title     = {A Cloud-Native Adoption of Classical {DBMS} Performance Benchmarks and Tools},
+  booktitle = {{Performance Evaluation and Benchmarking (TPC Technology Conference, TPCTC 2023)}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {14247},
+  year      = {2024},
+  publisher = {Springer Nature Switzerland},
+  address   = {Cham},
+  pages     = {124--142},
+  doi       = {10.1007/978-3-031-68031-1_9}
 }
 
-@InProceedings{10.1007/978-3-030-12079-5_4,
-author="Brent, Lexi
-and Fekete, Alan",
-editor="Chang, Lijun
-and Gan, Junhao
-and Cao, Xin",
-title="A Versatile Framework for Painless Benchmarking of Database Management Systems",
-booktitle="Databases Theory and Applications",
-year="2019",
-publisher="Springer International Publishing",
-address="Cham",
-pages="45--56",
-abstract="Benchmarking is a crucial aspect of evaluating database management systems. Researchers, developers, and users utilise industry-standard benchmarks to assist with their research, development, or purchase decisions, respectively. Despite this ubiquity, benchmarking is usually a difficult process involving laborious tasks such as writing and debugging custom testbed scripts, or extracting and transforming output into useful formats. To date, there are only a limited number of comprehensive benchmarking frameworks designed to tackle these usability and efficiency challenges directly.",
-isbn="978-3-030-12079-5",
-url={https://link.springer.com/chapter/10.1007/978-3-030-12079-5_4},
-doi = {10.1007/978-3-030-12079-5_4}
+@inproceedings{Erdelt2026MultiTenant,
+  author    = {Erdelt, Patrick K. and Rabl, Tilmann},
+  title     = {Benchmarking Multi-Tenant Architectures in {PostgreSQL}},
+  booktitle = {Proceedings of the 29th International Conference on Extending Database Technology (EDBT 2026)},
+  publisher = {OpenProceedings.org},
+  year      = {2026},
+  doi       = {10.48786/edbt.2026.46},
+  url       = {https://openproceedings.org/2026/conf/edbt/paper-172.pdf}
 }
+
+@article{Erdelt2022DBMSBenchmarker,
+  author    = {Erdelt, Patrick K. and Jestel, Jascha},
+  title     = {{DBMS-Benchmarker}: Benchmark and Evaluate {DBMS} in {Python}},
+  journal   = {Journal of Open Source Software},
+  year      = {2022},
+  volume    = {7},
+  number    = {79},
+  pages     = {4628},
+  publisher = {The Open Journal},
+  doi       = {10.21105/joss.04628}
+}
+
+% ---------------------------------------------------------------------------
+% Benchmarking methodology
+% ---------------------------------------------------------------------------
 
 @inproceedings{Raasveldt2018FBC32099503209955,
- author = {Raasveldt, Mark and Holanda, Pedro and Gubner, Tim and M\"{u}hleisen, Hannes},
- title = {Fair Benchmarking Considered Difficult: Common Pitfalls In Database Performance Testing},
- booktitle = {Proceedings of the Workshop on Testing Database Systems},
- series = {DBTest'18},
- year = {2018},
- isbn = {978-1-4503-5826-2},
- location = {Houston, TX, USA},
- pages = {2:1--2:6},
- articleno = {2},
- numpages = {6},
- url = {http://doi.acm.org/10.1145/3209950.3209955},
- acmid = {3209955},
- publisher = {ACM},
- address = {New York, NY, USA},
- keywords = {Benchmarking, Performance Evaluation},
- doi = {10.1145/3209950.3209955}
+  author    = {Raasveldt, Mark and Holanda, Pedro and Gubner, Tim and M{\"u}hleisen, Hannes},
+  title     = {Fair Benchmarking Considered Difficult: Common Pitfalls in Database Performance Testing},
+  booktitle = {{Proceedings of the Workshop on Testing Database Systems (DBTest 2018)}},
+  year      = {2018},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {2:1--2:6},
+  doi       = {10.1145/3209950.3209955}
 }
 
 @inproceedings{DBLPconfsigmodKerstenKZ18,
-  author    = {Martin L. Kersten and
-               Panagiotis Koutsourakis and
-               Ying Zhang},
-  editor    = {Alexander B{\"{o}}hm and
-               Tilmann Rabl},
+  author    = {Kersten, Martin L. and Koutsourakis, Panagiotis and Zhang, Ying},
+  editor    = {B{\"o}hm, Alexander and Rabl, Tilmann},
   title     = {Finding the Pitfalls in Query Performance},
-  booktitle = {Proceedings of the 7th {I}nternational {W}orkshop on {T}esting {D}atabase
-               {S}ystems, DBTest@SIGMOD 2018,},
-  pages     = {3:1--3:6},
-  publisher = {{ACM}},
+  booktitle = {{Proceedings of the Workshop on Testing Database Systems (DBTest 2018)}},
   year      = {2018},
-  url       = {https://doi.org/10.1145/3209950.3209951},
-  timestamp = {Mon, 12 Aug 2019 13:49:51 +0200},
-  biburl    = {https://dblp.org/rec/conf/sigmod/KerstenKZ18.bib},
-  bibsource = {dblp computer science bibliography, https://dblp.org},
-  doi       = {10.1145/3209950.3209951},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {3:1--3:6},
+  doi       = {10.1145/3209950.3209951}
+}
+
+@book{KounevLK20,
+  author    = {Kounev, Samuel and Lange, Klaus-Dieter and von Kistowski, J{\'o}akim},
+  title     = {Systems Benchmarking: For Scientists and Engineers},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2020},
+  isbn      = {978-3-030-41704-8},
+  doi       = {10.1007/978-3-030-41705-5}
+}
+
+@inproceedings{He2019Statistics,
+  author    = {He, Sen and Manns, Glenna and Saunders, John and Wang, Wei and Pollock, Lori and Soffa, Mary Lou},
+  title     = {A Statistics-Based Performance Testing Methodology for Cloud Applications},
+  booktitle = {Proceedings of the 27th ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE 2019)},
+  year      = {2019},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {188--199},
+  doi       = {10.1145/3338906.3338912}
+}
+
+% ---------------------------------------------------------------------------
+% Benchmark frameworks and workloads
+% ---------------------------------------------------------------------------
+
+@inproceedings{Seybold2017CloudReady,
+  author    = {Seybold, Daniel and Domaschka, J{\"o}rg},
+  title     = {Is Distributed Database Evaluation Cloud-Ready?},
+  booktitle = {New Trends in Databases and Information Systems (ADBIS 2017)},
+  series    = {Communications in Computer and Information Science},
+  volume    = {767},
+  year      = {2017},
+  publisher = {Springer International Publishing},
+  address   = {Cham},
+  pages     = {100--108},
+  doi       = {10.1007/978-3-319-67162-8_12}
+}
+
+@inproceedings{Seybold2019Mowgli,
+  author    = {Seybold, Daniel and Keppler, Moritz and Gr{\"u}ndler, Daniel and Domaschka, J{\"o}rg},
+  title     = {Mowgli: Finding Your Way in the {DBMS} Jungle},
+  booktitle = {Proceedings of the 2019 ACM/SPEC International Conference on Performance Engineering (ICPE 2019)},
+  year      = {2019},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {321--332},
+  doi       = {10.1145/3297663.3310303}
+}
+
+@inproceedings{Brent2019Versatile,
+  author    = {Brent, Lexi and Fekete, Alan},
+  editor    = {Chang, Lijun and Gan, Junhao and Cao, Xin},
+  title     = {A Versatile Framework for Painless Benchmarking of Database Management Systems},
+  booktitle = {{Databases Theory and Applications (ADC 2019)}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11393},
+  year      = {2019},
+  publisher = {Springer International Publishing},
+  address   = {Cham},
+  pages     = {45--56},
+  doi       = {10.1007/978-3-030-12079-5_4}
+}
+
+@inproceedings{Cooper2010YCSB,
+  author    = {Cooper, Brian F. and Silberstein, Adam and Tam, Erwin and Ramakrishnan, Raghu and Sears, Russell},
+  title     = {Benchmarking Cloud Serving Systems with {YCSB}},
+  booktitle = {Proceedings of the 1st ACM Symposium on Cloud Computing (SoCC 2010)},
+  year      = {2010},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {143--154},
+  doi       = {10.1145/1807128.1807152}
+}
+
+@article{Difallah2013OLTPBench,
+  author    = {Difallah, Djellel Eddine and Pavlo, Andrew and Curino, Carlo and Cudr{\'e}-Mauroux, Philippe},
+  title     = {{OLTP-Bench}: An Extensible Testbed for Benchmarking Relational Databases},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {7},
+  number    = {4},
+  year      = {2013},
+  pages     = {277--288},
+  doi       = {10.14778/2732240.2732246}
+}
+
+@inproceedings{Poess2002TPCDS,
+  author    = {Poess, Meikel and Smith, Bryan and Kollar, Lubor and Larson, Paul},
+  title     = {{TPC-DS}, Taking Decision Support Benchmarking to the Next Level},
+  booktitle = {Proceedings of the 2002 ACM SIGMOD International Conference on Management of Data},
+  year      = {2002},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {582--587},
+  doi       = {10.1145/564691.564759}
+}
+
+@inproceedings{ONeil2009SSB,
+  author    = {O'Neil, Patrick and O'Neil, Elizabeth and Chen, Xuedong and Revilak, Stephen},
+  editor    = {Nambiar, Raghunath and Poess, Meikel},
+  title     = {The Star Schema Benchmark and Augmented Fact Table Indexing},
+  booktitle = {{Performance Evaluation and Benchmarking (TPC Technology Conference, TPCTC 2009)}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {5895},
+  year      = {2009},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  pages     = {237--252},
+  doi       = {10.1007/978-3-642-10424-4_17}
+}
+
+@misc{TPCH,
+  author       = {{Transaction Processing Performance Council}},
+  title        = {{TPC Benchmark H} (Decision Support) Standard Specification},
+  year         = {2022},
+  note         = {Revision 3.0.1},
+  url          = {https://www.tpc.org/tpch/}
+}
+
+@misc{HammerDB,
+  author       = {{HammerDB}},
+  title        = {{HammerDB}: Open Source Database Load Testing and Benchmarking Tool},
+  year         = {2026},
+  url          = {https://www.hammerdb.com},
+  note         = {Accessed 18 November 2026}
+}
+
+% ---------------------------------------------------------------------------
+% Infrastructure and libraries
+% ---------------------------------------------------------------------------
+
+@article{Burns2016Borg,
+  author    = {Burns, Brendan and Grant, Brian and Oppenheimer, David and Brewer, Eric and Wilkes, John},
+  title     = {{Borg}, {Omega}, and {Kubernetes}},
+  journal   = {Queue},
+  volume    = {14},
+  number    = {1},
+  year      = {2016},
+  pages     = {70--93},
+  publisher = {Association for Computing Machinery},
+  doi       = {10.1145/2898442.2898444}
+}
+
+@misc{Rabenstein2015Prometheus,
+  author       = {Rabenstein, Bj{\"o}rn and Volz, Julius},
+  title        = {Prometheus: A Next-Generation Monitoring System},
+  howpublished = {Talk at SREcon15 Europe, USENIX Association, Dublin},
+  year         = {2015},
+  month        = may,
+  url          = {https://www.usenix.org/conference/srecon15europe/program/presentation/rabenstein}
 }
 
 @software{reback2020pandas,
-    author       = {{The pandas development team}},
-    title        = {pandas-dev/pandas: Pandas},
-    month        = feb,
-    year         = 2020,
-    publisher    = {Zenodo},
-    version      = {latest},
-    doi          = {10.5281/zenodo.3509134},
-    url          = {https://doi.org/10.5281/zenodo.3509134}
-}
-
-@InProceedings{mckinney-proc-scipy-2010,
-  author    = { Wes {M}c{K}inney },
-  title     = { {D}ata {S}tructures for {S}tatistical {C}omputing in {P}ython },
-  booktitle = { {P}roceedings of the 9th {P}ython in {S}cience {C}onference },
-  pages     = { 56 - 61 },
-  year      = { 2010 },
-  editor    = { {S}t\'efan van der {W}alt and {J}arrod {M}illman },
-  doi       = { 10.25080/Majora-92bf1922-00a }
-}
-
-@conference {208870,
-author = {Bjorn Rabenstein and Julius Volz},
-title = {Prometheus: A Next-Generation Monitoring System (Talk)},
-year = {2015},
-address = {Dublin},
-publisher = {{USENIX} Association},
-month = may,
-}
-
-@conference{Kluyver2016jupyter,
-Title = {Jupyter Notebooks -- a publishing format for reproducible computational workflows},
-Author = {Thomas Kluyver and Benjamin Ragan-Kelley and Fernando P{\'e}rez and Brian Granger and Matthias Bussonnier and Jonathan Frederic and Kyle Kelley and Jessica Hamrick and Jason Grout and Sylvain Corlay and Paul Ivanov and Dami{\'a}n Avila and Safia Abdalla and Carol Willing},
-Booktitle = {Positioning and Power in Academic Publishing: Players, Agents and Agendas},
-Editor = {F. Loizides and B. Schmidt},
-Organization = {IOS Press},
-Pages = {87 - 90},
-Year = {2016},
-doi = {10.3233/978-1-61499-649-1-87}
-}
-
-@Article{Hunter:2007,
-  Author    = {Hunter, J. D.},
-  Title     = {Matplotlib: A 2D graphics environment},
-  Journal   = {Computing in Science \& Engineering},
-  Volume    = {9},
-  Number    = {3},
-  Pages     = {90--95},
-  abstract  = {Matplotlib is a 2D graphics package used for Python for
-  application development, interactive scripting, and publication-quality
-  image generation across user interfaces and operating systems.},
-  publisher = {IEEE COMPUTER SOC},
-  doi       = {10.1109/MCSE.2007.55},
-  year      = 2007
-}
-
-@ARTICLE{2020SciPy-NMeth,
-  author  = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and
-            Haberland, Matt and Reddy, Tyler and Cournapeau, David and
-            Burovski, Evgeni and Peterson, Pearu and Weckesser, Warren and
-            Bright, Jonathan and {van der Walt}, St{\'e}fan J. and
-            Brett, Matthew and Wilson, Joshua and Millman, K. Jarrod and
-            Mayorov, Nikolay and Nelson, Andrew R. J. and Jones, Eric and
-            Kern, Robert and Larson, Eric and Carey, C J and
-            Polat, {\.I}lhan and Feng, Yu and Moore, Eric W. and
-            {VanderPlas}, Jake and Laxalde, Denis and Perktold, Josef and
-            Cimrman, Robert and Henriksen, Ian and Quintero, E. A. and
-            Harris, Charles R. and Archibald, Anne M. and
-            Ribeiro, Ant{\^o}nio H. and Pedregosa, Fabian and
-            {van Mulbregt}, Paul and {SciPy 1.0 Contributors}},
-  title   = {{{SciPy} 1.0: Fundamental Algorithms for Scientific
-            Computing in Python}},
-  journal = {Nature Methods},
-  year    = {2020},
-  volume  = {17},
-  pages   = {261--272},
-  adsurl  = {https://rdcu.be/b08Wh},
-  doi     = {10.1038/s41592-019-0686-2},
-}
-
-
-@book{KounevLK20,
-  author    = {Samuel Kounev and
-               Klaus{-}Dieter Lange and
-               J{\'{o}}akim von Kistowski},
-  title     = {Systems Benchmarking - For Scientists and Engineers},
-  publisher = {Springer},
+  author    = {{The pandas development team}},
+  title     = {pandas-dev/pandas: Pandas},
   year      = {2020},
-  url       = {https://doi.org/10.1007/978-3-030-41705-5},
-  doi       = {10.1007/978-3-030-41705-5},
-  isbn      = {978-3-030-41704-8},
-  timestamp = {Tue, 08 Sep 2020 01:00:00 +0200},
-  biburl    = {https://dblp.org/rec/books/sp/KounevLK20.bib},
-  bibsource = {dblp computer science bibliography, https://dblp.org}
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.3509134},
+  url       = {https://doi.org/10.5281/zenodo.3509134}
 }
 
-@book{series/utcs/IgualS17,
-  added-at = {2018-11-02T00:00:00.000+0100},
-  author = {Igual, Laura and Seguí, Santi},
-  biburl = {https://www.bibsonomy.org/bibtex/2df957256a471cf3626c5a280424a2b9a/dblp},
-  ee = {https://doi.org/10.1007/978-3-319-50017-1},
-  doi = {10.1007/978-3-319-50017-1},
-  interhash = {1f6d348e064db5ee3a118549b35cbb04},
-  intrahash = {df957256a471cf3626c5a280424a2b9a},
-  isbn = {978-3-319-50017-1},
-  keywords = {dblp},
-  pages = {1-215},
-  publisher = {Springer},
-  series = {Undergraduate Topics in Computer Science},
-  timestamp = {2018-11-03T12:45:44.000+0100},
-  title = {Introduction to Data Science - A {P}ython Approach to Concepts, Techniques and Applications},
-  year = 2017
+@inproceedings{mckinney-proc-scipy-2010,
+  author    = {McKinney, Wes},
+  editor    = {van der Walt, St{\'e}fan and Millman, Jarrod},
+  title     = {Data Structures for Statistical Computing in {Python}},
+  booktitle = {{Proceedings of the 9th Python in Science Conference}},
+  year      = {2010},
+  pages     = {56--61},
+  doi       = {10.25080/Majora-92bf1922-00a}
 }
 
-@article{Waskom2021,
-    doi = {10.21105/joss.03021},
-    url = {https://doi.org/10.21105/joss.03021},
-    year = {2021},
-    publisher = {The Open Journal},
-    volume = {6},
-    number = {60},
-    pages = {3021},
-    author = {Michael L. Waskom},
-    title = {seaborn: statistical data visualization},
-    journal = {Journal of Open Source Software}
- }
-
- @misc{TIOBE,
-  author = {TIOBE},
-  title = {{TIOBE Index - TIOBE}},
-  journal = {TIOBE},
-  year = {2022},
-  month = jun,
-  note = {[Online; accessed 31. Jul. 2022]},
-  url = {https://www.tiobe.com/tiobe-index}
+@inproceedings{Kluyver2016jupyter,
+  author    = {Kluyver, Thomas and Ragan-Kelley, Benjamin and P{\'e}rez, Fernando and Granger, Brian and Bussonnier, Matthias and Frederic, Jonathan and Kelley, Kyle and Hamrick, Jessica and Grout, Jason and Corlay, Sylvain and Ivanov, Paul and Avila, Dami{\'a}n and Abdalla, Safia and Willing, Carol},
+  editor    = {Loizides, Fernando and Schmidt, Birgit},
+  title     = {Jupyter Notebooks -- a Publishing Format for Reproducible Computational Workflows},
+  booktitle = {Positioning and Power in Academic Publishing: Players, Agents and Agendas},
+  publisher = {IOS Press},
+  year      = {2016},
+  pages     = {87--90},
+  doi       = {10.3233/978-1-61499-649-1-87}
 }
 
-@misc{PYPL,
-  author = {PYPL},
-  title = {{PYPL PopularitY of Programming Language index}},
-  year = {2022},
-  month = jul,
-  note = {[Online; accessed 31. Jul. 2022]},
-  url = {https://pypl.github.io/PYPL.html}
+% ---------------------------------------------------------------------------
+% Automation of benchmarking and reproducibility (recent work)
+% ---------------------------------------------------------------------------
+
+@inproceedings{Seybold2019Kaa,
+  author    = {Seybold, Daniel and Volpert, Simon and Wesner, Stefan and Bauer, Andr{\'e} and Herbst, Nikolas and Domaschka, J{\"o}rg},
+  title     = {{Kaa}: Evaluating Elasticity of Cloud-Hosted {DBMS}},
+  booktitle = {{2019 IEEE International Conference on Cloud Computing Technology and Science (CloudCom)}},
+  year      = {2019},
+  publisher = {IEEE},
+  pages     = {54--61},
+  doi       = {10.1109/CloudCom.2019.00020}
 }
 
-@inproceedings{10114533389063338912,
-author = {He, Sen and Manns, Glenna and Saunders, John and Wang, Wei and Pollock, Lori and Soffa, Mary Lou},
-title = {A Statistics-Based Performance Testing Methodology for Cloud Applications},
-year = {2019},
-isbn = {9781450355728},
-publisher = {Association for Computing Machinery},
-address = {New York, NY, USA},
-url = {https://doi.org/10.1145/3338906.3338912},
-booktitle = {Proceedings of the 2019 27th ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering},
-pages = {188--199},
-numpages = {12},
-keywords = {cloud computing, resource contention, performance testing, non- parametric statistics},
-location = {Tallinn, Estonia},
-series = {ESEC/FSE 2019},
-doi = {10.1145/3338906.3338912},
+@inproceedings{Ingo2020MongoDB,
+  author    = {Ingo, Henrik and Daly, David},
+  title     = {Automated System Performance Testing at {MongoDB}},
+  booktitle = {{Proceedings of the Workshop on Testing Database Systems (DBTest 2020)}},
+  year      = {2020},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {1--6},
+  doi       = {10.1145/3395032.3395323}
 }
 
-
-@misc{DBDBIO,
-  author = {{Carnegie Mellon Database Group}},
-  title = {{Database of Databases}},
-  journal = {Database of Databases},
-  year = {2022},
-  month = aug,
-  note = {[Online; accessed 1. Aug. 2022]},
-  url = {https://dbdb.io}
+@inproceedings{Daly2021Virtuous,
+  author    = {Daly, David},
+  title     = {Creating a Virtuous Cycle in Performance Testing at {MongoDB}},
+  booktitle = {{Proceedings of the 2021 ACM/SPEC International Conference on Performance Engineering (ICPE 2021)}},
+  year      = {2021},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  pages     = {33--41},
+  doi       = {10.1145/3427921.3450234}
 }
 
-@misc{DBEngines,
-  author = {{solid IT GmbH}},
-  title = {{DB-Engines Ranking}},
-  journal = {DB-Engines},
-  year = {2022},
-  month = aug,
-  note = {[Online; accessed 1. Aug. 2022]},
-  url = {https://db-engines.com/en/ranking}
+@inproceedings{Grambow2019Continuous,
+  author    = {Grambow, Martin and Lehmann, Fabian and Bermbach, David},
+  title     = {Continuous Benchmarking: Using System Benchmarking in Build Pipelines},
+  booktitle = {{2019 IEEE International Conference on Cloud Engineering (IC2E)}},
+  year      = {2019},
+  publisher = {IEEE},
+  pages     = {241--246},
+  doi       = {10.1109/IC2E.2019.00039}
 }
 
-
-@article{Erdelt2022DBMSBenchmarker, nodoi = {10.21105/joss.04628}, url = {https://doi.org/10.21105/joss.04628}, year = {2022}, publisher = {The Open Journal}, volume = {7}, number = {79}, pages = {4628}, author = {Patrick K. Erdelt and Jascha Jestel}, title = {DBMS-Benchmarker: Benchmark and Evaluate DBMS in Python}, journal = {Journal of Open Source Software} }
-
-@InProceedings{10.1007/978-3-031-68031-1_9,
-author="Erdelt, Patrick K.",
-editor="Nambiar, Raghunath
-and Poess, Meikel",
-title="A Cloud-Native Adoption of Classical DBMS Performance Benchmarks and Tools",
-booktitle="Performance Evaluation and Benchmarking",
-year="2024",
-publisher="Springer Nature Switzerland",
-address="Cham",
-pages="124--142",
-abstract="Classical DBMS benchmarks cover a variety of use cases, for example: microbatch in-line insertion and highly concurrent row-level access (YCSB), batch offline loading into a data warehouse and concurrently running complex analytical queries (TPC-H) and business transactions (TPC-C). These use cases are still relevant in the cloud era, where we build data pipelines of microservices. In this paper we adopt the above benchmarks and four popular tools to the cloud-native pattern. On the one hand, this helps in assessing the performance of data pipelines that have a DBMS at their core. On the other hand, it makes benchmarking a scalable, elastic and observable process that can be automated. In a series of experiments, we (1) inspect Kubernetes jobs and benchmarking tools and whether they are suitable for combination, (2) monitor resource consumption of all components, i.e., also the drivers, (3) inspect scaling behaviour and look for peak performance points. We show that tools and workloads respond differently to scale-out and that the cloud-native pattern is fruitful for benchmarking.",
-isbn="978-3-031-68031-1",
-doi = {10.1007/978-3-031-68031-1_9},
+@article{Henning2022Theodolite,
+  author    = {Henning, S{\"o}ren and Hasselbring, Wilhelm},
+  title     = {A Configurable Method for Benchmarking Scalability of Cloud-Native Applications},
+  journal   = {Empirical Software Engineering},
+  volume    = {27},
+  number    = {6},
+  pages     = {143},
+  year      = {2022},
+  doi       = {10.1007/s10664-022-10162-1}
 }
 
-@InProceedings{10.1007/978-3-319-67162-8_12,
-author="Seybold, Daniel
-and Domaschka, J{\"o}rg",
-editor="Kirikova, M{\={a}}r{\={\i}}te
-and N{\o}rv{\aa}g, Kjetil
-and Papadopoulos, George A.
-and Gamper, Johann
-and Wrembel, Robert
-and Darmont, J{\'e}r{\^o}me
-and Rizzi, Stefano",
-title="Is Distributed Database Evaluation Cloud-Ready?",
-booktitle="New Trends in Databases and Information Systems",
-year="2017",
-publisher="Springer International Publishing",
-address="Cham",
-pages="100--108",
-abstract="The database landscape has significantly evolved over the last decade as cloud computing enables to run distributed databases on virtually unlimited cloud resources. Hence, the already non-trivial task of selecting and deploying a distributed database system becomes more challenging. Database evaluation frameworks aim at easing this task by guiding the database selection and deployment decision. The evaluation of databases has evolved as well by moving the evaluation focus from performance to distribution aspects such as scalability and elasticity. This paper presents a cloud-centric analysis of distributed database evaluation frameworks based on evaluation tiers and framework requirements. It analysis eight well adopted evaluation frameworks. The results point out that the evaluation tiers performance, scalability, elasticity and consistency are well supported, in contrast to resource selection and availability. Further, the analysed frameworks do not support cloud-centric requirements but support classic evaluation requirements.",
-isbn="978-3-319-67162-8"
+@inproceedings{VanKenhove2023CloudNativeBench,
+  author    = {Van Kenhove, Michiel and Sebrechts, Merlijn and De Turck, Filip and Volckaert, Bruno},
+  title     = {{Cloud-Native-Bench}: An Extensible Benchmarking Framework to Streamline Cloud Performance Tests},
+  booktitle = {{2023 IEEE 12th International Conference on Cloud Networking (CloudNet)}},
+  year      = {2023},
+  publisher = {IEEE},
+  pages     = {86--93},
+  doi       = {10.1109/CloudNet59005.2023.10490079}
 }
 
-@InProceedings{10.1007/978-3-030-12079-5_4,
-author="Brent, Lexi
-and Fekete, Alan",
-editor="Chang, Lijun
-and Gan, Junhao
-and Cao, Xin",
-title="A Versatile Framework for Painless Benchmarking of Database Management Systems",
-booktitle="Databases Theory and Applications",
-year="2019",
-publisher="Springer International Publishing",
-address="Cham",
-pages="45--56",
-abstract="Benchmarking is a crucial aspect of evaluating database management systems. Researchers, developers, and users utilise industry-standard benchmarks to assist with their research, development, or purchase decisions, respectively. Despite this ubiquity, benchmarking is usually a difficult process involving laborious tasks such as writing and debugging custom testbed scripts, or extracting and transforming output into useful formats. To date, there are only a limited number of comprehensive benchmarking frameworks designed to tackle these usability and efficiency challenges directly.",
-isbn="978-3-030-12079-5"
+@article{Papadopoulos2021Principles,
+  author    = {Papadopoulos, Alessandro Vittorio and Versluis, Laurens and Bauer, Andr{\'e} and Herbst, Nikolas and von Kistowski, J{\'o}akim and Ali-Eldin, Ahmed and Abad, Cristina L. and Amaral, Jos{\'e} Nelson and T{\r u}ma, Petr and Iosup, Alexandru},
+  title     = {Methodological Principles for Reproducible Performance Evaluation in Cloud Computing},
+  journal   = {IEEE Transactions on Software Engineering},
+  volume    = {47},
+  number    = {8},
+  pages     = {1528--1543},
+  year      = {2021},
+  doi       = {10.1109/TSE.2019.2927908}
 }
 
-@InProceedings{10.1007/978-3-319-15350-6_6,
-author="Bermbach, David
-and Kuhlenkamp, J{\"o}rn
-and Dey, Akon
-and Sakr, Sherif
-and Nambiar, Raghunath",
-editor="Nambiar, Raghunath
-and Poess, Meikel",
-title="Towards an Extensible Middleware for Database Benchmarking",
-booktitle="Performance Characterization and Benchmarking.  Traditional to Big Data",
-year="2015",
-publisher="Springer International Publishing",
-address="Cham",
-pages="82--96",
-abstract="Today's database benchmarks are designed to evaluate a particular type of database. Furthermore, popular benchmarks, like those from TPC, come without a ready-to-use implementation requiring database benchmark users to implement the benchmarking tool from scratch. The result of this is that there is no single framework that can be used to compare arbitrary database systems. The primary reason for this, among others, being the complexity of designing and implementing distributed benchmarking tools.",
-isbn="978-3-319-15350-6"
+@inproceedings{Uta2020BigData,
+  author    = {Uta, Alexandru and Custura, Alexandru and Duplyakin, Dmitry and Jimenez, Ivo and Rellermeyer, Jan and Maltzahn, Carlos and Ricci, Robert and Iosup, Alexandru},
+  title     = {Is Big Data Performance Reproducible in Modern Cloud Networks?},
+  booktitle = {{17th USENIX Symposium on Networked Systems Design and Implementation (NSDI 2020)}},
+  year      = {2020},
+  publisher = {USENIX Association},
+  pages     = {513--527},
+  isbn      = {978-1-939133-13-7},
+  url       = {https://www.usenix.org/conference/nsdi20/presentation/uta}
 }
 
-@article{HENNING2021100209,
-title = {Theodolite: Scalability Benchmarking of Distributed Stream Processing Engines in Microservice Architectures},
-journal = {Big Data Research},
-volume = {25},
-pages = {100209},
-year = {2021},
-issn = {2214-5796},
-doi = {https://doi.org/10.1016/j.bdr.2021.100209},
-nourl = {https://www.sciencedirect.com/science/article/pii/S2214579621000265},
-author = {Sören Henning and Wilhelm Hasselbring},
-keywords = {Stream processing, Microservices, Benchmarking, Scalability},
-abstract = {Distributed stream processing engines are designed with a focus on scalability to process big data volumes in a continuous manner. We present the Theodolite method for benchmarking the scalability of distributed stream processing engines. Core of this method is the definition of use cases that microservices implementing stream processing have to fulfill. For each use case, our method identifies relevant workload dimensions that might affect the scalability of a use case. We propose to design one benchmark per use case and relevant workload dimension. We present a general benchmarking framework, which can be applied to execute the individual benchmarks for a given use case and workload dimension. Our framework executes an implementation of the use case's dataflow architecture for different workloads of the given dimension and various numbers of processing instances. This way, it identifies how resources demand evolves with increasing workloads. Within the scope of this paper, we present 4 identified use cases, derived from processing Industrial Internet of Things data, and 7 corresponding workload dimensions. We provide implementations of 4 benchmarks with Kafka Streams and Apache Flink as well as an implementation of our benchmarking framework to execute scalability benchmarks in cloud environments. We use both for evaluating the Theodolite method and for benchmarking Kafka Streams' and Flink's scalability for different deployment options.}
+@article{Taipalus2024Comparisons,
+  author    = {Taipalus, Toni},
+  title     = {Database Management System Performance Comparisons: A Systematic Literature Review},
+  journal   = {Journal of Systems and Software},
+  volume    = {208},
+  pages     = {111872},
+  year      = {2024},
+  doi       = {10.1016/j.jss.2023.111872}
 }
 
-@inproceedings{10.1145/3297663.3310303,
-author = {Seybold, Daniel and Keppler, Moritz and Gr\"{u}ndler, Daniel and Domaschka, J\"{o}rg},
-title = {Mowgli: Finding Your Way in the DBMS Jungle},
-year = {2019},
-isbn = {9781450362399},
-publisher = {Association for Computing Machinery},
-address = {New York, NY, USA},
-url = {https://doi.org/10.1145/3297663.3310303},
-doi = {10.1145/3297663.3310303},
-abstract = {Big Data and IoT applications require highly-scalable database management system (DBMS), preferably operated in the cloud to ensure scalability also on the resource level. As the number of existing distributed DBMS is extensive, the selection and operation of a distributed DBMS in the cloud is a challenging task. While DBMS benchmarking is a supportive approach, existing frameworks do not cope with the runtime constraints of distributed DBMS and the volatility of cloud environments. Hence, DBMS evaluation frameworks need to consider DBMS runtime and cloud resource constraints to enable portable and reproducible results. In this paper we present Mowgli, a novel evaluation framework that enables the evaluation of non-functional DBMS features in correlation with DBMS runtime and cloud resource constraints. Mowgli fully automates the execution of cloud and DBMS agnostic evaluation scenarios, including DBMS cluster adaptations. The evaluation of Mowgli is based on two IoT-driven scenarios, comprising the DBMSs Apache Cassandra and Couchbase, nine DBMS runtime configurations, two cloud providers with two different storage backends. Mowgli automates the execution of the resulting 102 evaluation scenarios, verifying its support for portable and reproducible DBMS evaluations. The results provide extensive insights into the DBMS scalability and the impact of different cloud resources. The significance of the results is validated by the correlation with existing DBMS evaluation results.},
-booktitle = {Proceedings of the 2019 ACM/SPEC International Conference on Performance Engineering},
-pages = {321–332},
-numpages = {12},
-keywords = {scalability, nosql, distributed database, cloud, benchmarking},
-location = {Mumbai, India},
-series = {ICPE '19}
+@article{Fischer2024Reproducible,
+  author    = {Fischer, Tim and Hirn, Denis and Kul, G{\"o}khan},
+  title     = {A Reproducible Tutorial on Reproducibility in Database Systems Research},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {17},
+  number    = {12},
+  pages     = {4221--4224},
+  year      = {2024},
+  doi       = {10.14778/3685800.3685840}
 }
 
-@misc{nikolaidis2021frisbeeautomatedtestingcloudnative,
-      title={Frisbee: automated testing of Cloud-native applications in Kubernetes}, 
-      author={Fotis Nikolaidis and Antony Chazapis and Manolis Marazakis and Angelos Bilas},
-      year={2021},
-      eprint={2109.10727},
-      archivePrefix={arXiv},
-      primaryClass={cs.DC},
-      url={https://arxiv.org/abs/2109.10727}, 
+@article{vanRenen2023CAB,
+  author    = {{van Renen}, Alexander and Leis, Viktor},
+  title     = {Cloud Analytics Benchmark},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {16},
+  number    = {6},
+  pages     = {1413--1425},
+  year      = {2023},
+  doi       = {10.14778/3583140.3583156}
 }
-
-@InProceedings{10.1007/978-3-030-77385-4_40,
-author="Kostopoulos, Charalampos
-and Mouchakis, Giannis
-and Troumpoukis, Antonis
-and Prokopaki-Kostopoulou, Nefeli
-and Charalambidis, Angelos
-and Konstantopoulos, Stasinos",
-editor="Verborgh, Ruben
-and Hose, Katja
-and Paulheim, Heiko
-and Champin, Pierre-Antoine
-and Maleshkova, Maria
-and Corcho, Oscar
-and Ristoski, Petar
-and Alam, Mehwish",
-title="KOBE: Cloud-Native Open Benchmarking Engine for Federated Query Processors",
-booktitle="The Semantic Web",
-year="2021",
-publisher="Springer International Publishing",
-address="Cham",
-pages="664--679",
-abstract="In the SPARQL query processing community, as well as in the wider databases community, benchmark reproducibility is based on releasing datasets and query workloads. However, this paradigm breaks down for federated query processors, as these systems do not manage the data they serve to their clients but provide a data-integration abstraction over the actual query processors that are in direct contact with the data. As a consequence, benchmark results can be greatly affected by the performance and characteristics of the underlying data services. This is further aggravated when one considers benchmarking in more realistic conditions, where internet latency and throughput between the federator and the federated data sources is also a key factor. In this paper we present KOBE, a benchmarking system that leverages modern containerization and Cloud computing technologies in order to reproduce collections of data sources. In KOBE, data sources are formally described in more detail than what is conventionally provided, covering not only the data served but also the specific software that serves it and its configuration as well as the characteristics of the network that connects them. KOBE provides a specification formalism and a command-line interface that completely hides from the user the mechanics of provisioning and orchestrating the benchmarking process on Kubernetes-based infrastructures; and of simulating network latency. Finally, KOBE automates the process of collecting and comprehending logs, and extracting and visualizing evaluation metrics from these logs.",
-isbn="978-3-030-77385-4"
-}
-
-
-
-
-

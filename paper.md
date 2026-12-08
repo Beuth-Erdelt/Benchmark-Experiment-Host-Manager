@@ -1,455 +1,315 @@
 ---
-title: 'Bexhoma: Cloud-native Benchmarking of DBMS at Kubernetes'
+title: 'Bexhoma: Cloud-Native Orchestration of Repeatable DBMS Benchmarking Experiments on Kubernetes'
 tags:
   - Python
-  - DBMS
+  - database management systems
+  - benchmarking
+  - performance evaluation
   - Kubernetes
-  - Docker
-  - Cloud-native
-  - Microservices
+  - cloud-native
+  - reproducibility
 authors:
   - name: Patrick K. Erdelt
     orcid: 0000-0002-3359-2386
     corresponding: true
     affiliation: 1
 affiliations:
- - name: Berliner Hochschule für Technik (BHT)
-   index: 1
-date: 05 November 2022
+  - name: Berliner Hochschule für Technik (BHT), Berlin, Germany
+    index: 1
+date: 18 November 2026
 bibliography: paper.bib
-
 ---
 
 # Summary
 
-Bexhoma (Benchmark Experiment Host Manager) is a Python tool that helps with managing benchmark experiments of Database Management Systems (DBMS) in a Kubernetes-based High-Performance-Computing (HPC) cluster environment. It enables users to configure hardware / software setups for easily repeating tests over varying configurations.
+Database management systems (DBMS) store and query the data behind most
+scientific and commercial software. How fast a DBMS answers depends not only
+on the product, but also on hardware, memory, storage, server settings, data
+size, and the number of clients. Measuring these effects fairly is laborious and error-prone
+[@Raasveldt2018FBC32099503209955; @DBLPconfsigmodKerstenKZ18].
 
-The basic workflow is [@10.1007/978-3-030-84924-5_6;@10.1007/978-3-030-94437-7_6]: start a containerized version of the DBMS, install monitoring software, import data, run benchmarks and shut down everything with a single command. A more advanced workflow is: Plan a sequence of such experiments, run plan as a batch and join results for comparison. It is possible to scale-out drivers for generating and loading data and for benchmarking to simulate cloud-native environments. Benchmarks included are YCSB, TPC-H, TPC-DS and TPC-C (HammerDB and Benchbase version).
+Bexhoma (Benchmark Experiment Host Manager) is a Python package that turns
+such a measurement into a single command. It starts a DBMS as a container in
+a Kubernetes cluster [@Burns2016Borg], attaches monitoring, generates and
+loads benchmark data in parallel, runs one or more benchmark drivers, collects
+logs and hardware metrics, checks the result for plausibility, writes a
+report, and removes everything again. One command can also describe a
+series of experiments, e.g., several DBMS, client counts, or repetitions. Bexhoma is the orchestrator described in
+@Erdelt2022Orchestrating and builds on DBMS-Benchmarker [@Erdelt2022DBMSBenchmarker].
 
-![workflow in bexhoma.\label{fig:workflow}](docs/workflow-sketch-simple.png){ width=1440}
+![Workflow of one Bexhoma experiment: deploy the system under test (SUT) and
+monitoring, create the schema, generate and load data in $n$ parallel pods,
+build indexes, run $m$ parallel benchmark pods, and evaluate.\label{fig:workflow}](docs/workflow-sketch-simple.png)
 
-Bexhoma serves as the orchestrator [@10.1007/978-3-030-94437-7_6] for distributed parallel benchmarking experiments in a Kubernetes Cloud. It starts a monitoring container of Prometheus and metrics collector containers of cAdvisor.
-For analytical use cases, the Python package dbmsbenchmarker, [@Erdelt2022DBMSBenchmarker], is used as query executor and evaluator as in [@10.1007/978-3-030-84924-5_6;@10.1007/978-3-030-94437-7_6]. For transactional use cases, HammerDB's TPC-C, Benchbase's TPC-C and YCSB are used as drivers for generating and loading data and for running the workload as in [@10.1007/978-3-031-68031-1_9].
+# Statement of need
 
-Bexhoma has been tested at Amazon Web Services, Google Cloud, Microsoft Azure, IBM Cloud, Oracle Cloud, and at Minikube installations, running with Clickhouse, Exasol, Citus Data (Hyperscale), IBM DB2, MariaDB, MariaDB Columnstore, MemSQL (SingleStore), MonetDB, MySQL, OmniSci (HEAVY.AI), Oracle DB, PostgreSQL, SQL Server, SAP HANA, TimescaleDB, and Vertica.
+Performance evaluation of DBMS is a core method in database research and in
+the engineering of data-intensive systems [@KounevLK20]. In the cloud, the
+components of an experiment (DBMS, data generators, loaders, drivers,
+monitoring) run on machines the experimenter does not own and that change
+over time. Repeating an experiment requires recreating all of them in the
+same configuration, which is rarely documented completely [@He2019Statistics; @Seybold2017CloudReady].
 
-See the [homepage](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager) and the [documentation](https://bexhoma.readthedocs.io/en/latest/) for more details.
+Bexhoma targets researchers and engineers who need to (i) compare DBMS, or
+configurations of one DBMS, under identical, documented conditions; (ii) vary
+parameters such as resources, scale factor, number of client pods, or
+tenancy and observe the effect; (iii) scale out data loading and workload
+drivers to reproduce cloud-native client behaviour [@Erdelt2024CloudNative];
+and (iv) repeat an experiment later or on another cluster. All components run
+as containers in Kubernetes. Every experiment stores its configuration, manifests, image versions,
+host information of all nodes, and raw logs, so that it can be re-evaluated
+or re-run without the original environment.
 
-# Statement of Need
+# State of the field
 
-The first purpose of Bexhoma responds to the need for a framework to support all aspects of a benchmarking experiment.
-In [@10.1007/978-3-319-67162-8_12] the authors present a cloud-centric analysis of eight evaluation frameworks.
-In [@10.1007/978-3-030-12079-5_4] the authors inspect several frameworks and collect requirements for a DBMS benchmarking framework in an interview based method and per interest group.
-In [@10.1007/978-3-319-15350-6_6] the authors list important components for benchmarking, like Benchmark Coordinator, Measurement Manager, Workload Executor. They plead for a benchmarking middleware to support the process, to "*take care of the hassle of distributed benchmarking and managing the measurement infrastructure*". This is supposed to help the benchmark designer to concentrate on the core competences: specifying workload profiles and analyzing obtained measurements. In [@10.1007/978-3-030-84924-5_6] we introduce the package based on the following extracted requirements:
+Workload drivers such as YCSB [@Cooper2010YCSB], OLTP-Bench and its successor
+BenchBase [@Difallah2013OLTPBench], HammerDB [@HammerDB], and the TPC
+specifications for TPC-H [@TPCH] and TPC-DS [@Poess2002TPCDS] together with the Star Schema Benchmark
+[@ONeil2009SSB] define *what* is executed. They do not deploy the DBMS, load
+data at scale, monitor resources, or manage a series of experiments.
+Frameworks that do address the process include Mowgli and Kaa
+[@Seybold2019Mowgli; @Seybold2019Kaa], which automate evaluations of
+distributed DBMS on IaaS virtual machines, and the framework of
+@Brent2019Versatile, which automates single-host benchmarks. Industrial
+pipelines run fixed benchmark suites continuously against one DBMS to detect
+regressions [@Ingo2020MongoDB; @Daly2021Virtuous; @Grambow2019Continuous].
+Kubernetes operators such as Theodolite [@Henning2022Theodolite] and
+Cloud-Native-Bench [@VanKenhove2023CloudNativeBench] automate scalability
+benchmarks of cloud-native applications in general, but do not model the
+schema, loading, and indexing phases of a DBMS.
 
-* Help with time-consuming initial setup and configuration
-* Metadata collection / Track everything
-* Generality / Versatility
-* Extensibility / Abstraction
-* Usability / Configurability
-* Repeatability / Reproducibility
+Reproducibility remains the main concern. Few cloud performance studies follow
+basic methodological principles [@Papadopoulos2021Principles], cloud network
+variability makes results with few repetitions non-reproducible
+[@Uta2020BigData], and DBMS comparisons are usually reported in too little
+detail to be replicated [@Taipalus2024Comparisons]. Packaging experiments as
+containers is the recommended remedy [@Fischer2024Reproducible], and
+cloud-specific dimensions such as multi-tenancy are missing from classical
+benchmarks [@vanRenen2023CAB].
 
-The second purpose of Bexhoma targets the specific situation of cloud-native benchmarking.
+Bexhoma differs in three ways. First, it uses Kubernetes as the execution
+layer, so every component (including drivers and monitoring) is a scheduled,
+resource-limited container on any conforming cluster, from Minikube to
+managed cloud services. Second, it integrates existing, established drivers
+rather than reimplementing workloads, and scales them out as parallel pods
+with synchronized start. Third, it treats a parameter grid, not a single run,
+as the unit of work, and evaluates all runs into one comparable result.
+Contributing these properties to an existing driver was not feasible, because
+they cut across all drivers; Bexhoma therefore wraps them.
 
-## Similar approaches
+# Minimal working example
 
-Theodolite [@HENNING2021100209] for benchmarking stream processing engines.
-Mowgli [@10.1145/3297663.3310303] aims at establishing Benchmarking-as-a-service.
-Frisbee [@nikolaidis2021frisbeeautomatedtestingcloudnative] for declarative end-to-end system testing of containerized application.
-KOBE [@10.1007/978-3-030-77385-4_40] for benchmarking federated query processors.
+Bexhoma is installed from PyPI; its container images are published on Docker
+Hub (<https://hub.docker.com/u/bexhoma>), and the full documentation is at
+<https://bexhoma.readthedocs.io>. It needs `kubectl` configured for a cluster
+with dynamic volume provisioning; all in-cluster components (monitoring,
+message queue, result storage, dashboard) are deployed on first use.
 
-
-## Summary of Solution
-
-Key concepts are
-
-* Virtualization with Docker containers
-* Orchestration with Kubernetes
-* Monitoring with cAdvisor / Prometheus
-
-This is implemented as [@10.1007/978-3-030-84924-5_6;@10.1007/978-3-030-94437-7_6;@10.1007/978-3-031-68031-1_9]
-
-* **SUT (DBMS)**: *deployment*, container `dbms`, container for cAdvisor for sidecar monitoring, *pvc* for persistent storage, *service* for connection, port 9091
-* **Multi-host DBMS**: *statefulset* for worker, *job* for initialization
-* **Monitoring**: *deployment* of Prometheus
-* **Metrics collectors**: either sidecar of single-host DBMS or *daemonset* for all nodes of cluster.
-* **Loader (schema and index creation)**: fire-and-forget thread in the orchestrator
-* **Ingestion**: *job* of pods for data generation and for ingestion of data into the DBMS, synchronized using a Redis queue
-* **Benchmarking**: *job* of pods for running the driver, synchronized using a Redis queue
-
-
-![components of bexhoma.\label{fig:components}](docs/Experiment-Setup-Microservices.png){ width=1440}
-
-
-# Installation
-
-1. Download the repository: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager
-1. Install the package `pip install bexhoma`
-1. Make sure you have a working `kubectl` installed.
-    * (Also make sure to have access to a running Kubernetes cluster - for example [Minikube](https://minikube.sigs.k8s.io/docs/start/))
-    * (Also make sure, you can create PV via PVC and dynamic provisioning)
-1. Adjust [configuration](https://bexhoma.readthedocs.io/en/latest/Config.html)
-    1. Copy `k8s-cluster.config` to `cluster.config`
-    1. Set name of context, namespace and name of cluster in that file
-    2. Make sure the `resultfolder` is set to a folder that exists on your local filesystem
-1. Other components like the shared data and result directories, the message queue and the evaluator are installed automatically when you start an experiment. Before that, you might want to adjust  
-    * Result directory: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-results.yml  
-      * `storageClassName`: must be an available storage class of type `ReadWriteMany` in your cluster
-      * `storage`: size of the directory
-    * Data directory: https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/pvc-bexhoma-data.yml  
-      * `storageClassName`: must be an available storage class of type `ReadWriteMany` in your cluster
-      * `storage`: size of the directory
-
-Bexhoma is now ready to use.
-
-
-# A Basic Example
-
-The [documentation](https://bexhoma.readthedocs.io/en/latest/) contains a lot of examples.
-We here show some basic examples for basic use cases.
-
-## HammerDB's TPC-C at PostgreSQL
-
-```
-python hammerdb.py -ms 1 -tr \
-  -sf 16 \
-  -sd 5 \
-  -dbms PostgreSQL \
-  -nlt 16 \
-  -nbp 1,2 \
-  -nbt 16 \
-  run
+```bash
+pip install bexhoma
+cp k8s-cluster.config cluster.config  # set context, namespace, resultfolder
+bexhoma tpch run -dbms PostgreSQL -sf 1 -nlp 8 -xii -xic -xis -tr
 ```
 
-This
+This starts PostgreSQL, generates and loads TPC-H data of scale factor 1 with
+eight parallel loader pods (`-nlp 8`), creates indexes, constraints, and
+statistics afterwards, runs the 22 TPC-H queries, tests the result (`-tr`),
+prints a summary, and cleans up. An abridged summary is shown below.
 
-* starts a clean instance of PostgreSQL (`-dbms`)
-  * data directory inside a Docker container
-* starts 1 loader pod (per DBMS) that
-  * creates TPC-C schema in the database
-  * imports data for 16 (`-sf`) warehouses into the DBMS
-  * using 16 (`-nlt`) threads
-* runs streams of TPC-C queries (per DBMS)
-    * running for 5 (`-sd`) minutes
-    * each stream having 16 threads to simulate 16 users (`-nbt`)
-    * `-nbp`: first stream 1 pods, second stream 2 pods (8 threads each)
-* with a maximum of 1 DBMS per time (`-ms`)
-* tests if results match workflow (`-tr`)
-* shows a summary
-
-### Experiment Status
-
-You can watch the status while benchmark is running via `bexperiments status`
-
-```
-Dashboard: Running
-Cluster Prometheus: Running
-Message Queue: Running
-Data directory: Running
-Result directory: Running
-+---------------------+--------------+------------+---------------+-------------+
-| 1726578005          | sut          | loaded [s] | use case      | loading     |
-+=====================+==============+============+===============+=============+
-| PostgreSQL-BHT-16-1 | (1. Running) |          1 | hammerdb_tpcc | (1 Running) |
-+---------------------+--------------+------------+---------------+-------------+
-```
-
-The code `1726578005` is the unique identifier of the experiment.
-You can find the number also in the output of `hammerdb.py`.
-
-### Experiment Results
-
-At the end of a benchmark you will see a summary like
-
-```
-## Show Summary
-
-### Workload
-HammerDB Workload SF=16 (warehouses for TPC-C)
-    Type: tpcc
-    Duration: 1205s 
-    Code: 1726578005
-    This includes no queries. HammerDB runs the benchmark
-    This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
-    TPC-C data is generated and loaded using several threads.
-    Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes.
-    Benchmark is limited to DBMS PostgreSQL.
-    Import is handled by 1 processes (pods).
-    Loading is fixed to cl-worker19.
-    Benchmarking is fixed to cl-worker19.
-    SUT is fixed to cl-worker11.
-    Loading is tested with [16] threads, split into [1] pods.
-    Benchmarking is tested with [16] threads, split into [1, 2] pods.
-    Benchmarking is run as [1] times the number of benchmarking pods.
-    Experiment is run once.
-
-### Connections
-PostgreSQL-BHT-16-1-1 uses docker image postgres:16.1
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:252347764
-    datadisk:3377044
-    requests_cpu:4
-    requests_memory:16Gi
-PostgreSQL-BHT-16-1-2 uses docker image postgres:16.1
-    RAM:541008605184
-    CPU:AMD Opteron(tm) Processor 6378
-    Cores:64
-    host:5.15.0-116-generic
-    node:cl-worker11
-    disk:253279924
-    datadisk:4309204
-    requests_cpu:4
-    requests_memory:16Gi
-
-### Execution
-                       experiment_run  vusers  client  pod_count     NOPM      TPM  duration  errors
-PostgreSQL-BHT-16-1-1               1      16       1          1  12247.0  37509.0         5       0
-PostgreSQL-BHT-16-1-2               1      16       2          2  10391.0  31969.5         5       0
-
-Warehouses: 16
-
-### Workflow
-
-#### Actual
-DBMS PostgreSQL-BHT-16-1 - Pods [[1, 2]]
-
-#### Planned
-DBMS PostgreSQL-BHT-16-1 - Pods [[1, 2]]
-
+```text
 ### Loading
-                       time_load  terminals  pods  Imported warehouses [1/h]
-PostgreSQL-BHT-16-1-1       84.0        1.0   1.0                 685.714286
-PostgreSQL-BHT-16-1-2       84.0        1.0   2.0                 685.714286
-
+| DBMS           | time_load | time_generate | time_ingest | loading_pods |
+| PostgreSQL-1-1 |     81.00 |         35.00 |        9.00 |            8 |
+### Benchmarking - Per Phase
+| DBMS             | pod_count | num_of_queries | Geo Times [s] | Power@Size [~Q/h] |
+| postgresql-1-1-1 |         1 |             22 |          0.29 |          13462.62 |
 ### Tests
-TEST passed: NOPM contains no 0 or NaN
-TEST passed: Workflow as planned
+* TEST passed: Loader pods without errors
+* TEST passed: No SUT container restarts
+* TEST passed: No SQL errors
+* TEST passed: Workflow as planned
 ```
 
-We can see that scaled-out drivers (2 pods with 8 threads each) have similar results as a monolithic driver (1 pod with 16 threads) - but are a bit weaker.
+Comma-separated values define an experiment series. The following command
+runs YCSB workload A against PostgreSQL with two target throughputs, each
+first with 64 driver threads in one pod and then with the same 64 threads
+split across eight pods:
 
-To see the summary again you can simply call `bexperiments summary -e 1726578005` with the experiment code.
-
-
-# Configuration
-
-Here we provide more background information on the configuration and files included in bexhoma. In most cases the default settings will be sufficient.
-
-## Cluster-Config
-
-The configuration of the cluster, that is the possible host and experiment settings, is set in a file `cluster.config` and consists of these parts (see also [example](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s-cluster.config) config file):
-
-
-## Basic settings
-
-```
-'benchmarker': {
-    'resultfolder': './',
-    'jarfolder': './jars/'
-},
+```bash
+bexhoma ycsb run -dbms PostgreSQL -sf 1 -xwl a -xtb 16384 \
+  -nlp 1 -nlt 64 -xnlf 4 -nbp 1,8 -nbt 64 -xnbf 2,3 -tr
 ```
 
-* `resultfolder`: Where the benchmarker puts it's result folders. Make sure this is an existing folder bexhoma can write to.
-* `jarfolder`: Where the benchmarker expects the JDBC jar files. You probably should leave this as is.
+`bexhoma status` shows running experiments, and `bexhoma summary -e <code>`
+re-evaluates a finished experiment from its result folder without a cluster.
 
-## Credentials of the Cluster
+# Software design
 
-You will have to adjust the name of the namespace `my_namespace`.
-The rest probably can stay as is.
+Bexhoma separates *what* is benchmarked from *how* it is run
+(\autoref{fig:architecture}). A local orchestrator, the Python process,
+plans the experiment and drives Kubernetes. Everything else runs in the
+cluster: the system under test (SUT) with optional worker pods, a Prometheus
+monitor [@Rabenstein2015Prometheus] with cAdvisor, loader jobs, benchmarker
+jobs, a Redis message queue that synchronizes parallel pods, and an evaluator.
+Results land on a shared volume and are copied to the local result folder.
 
-```
-'credentials': {
-    'k8s': {
-        'appname': 'bexhoma',
-        'context': {
-            'my_context': {
-                'namespace': 'my_namespace',
-                'clustername': 'My Cluster',
-                'service_sut': '{service}.{namespace}.svc.cluster.local',
-                'port': 9091,
-            },
-```
+![Components of a Bexhoma experiment. The orchestrator triggers loading and
+maintenance; benchmarker pods send queries to the SUT; the monitor collects
+metrics of all components; the evaluator reads the stored
+observations.\label{fig:architecture}](docs/experiment-with-orchestrator.png){ width=85% }
 
-* `my_context`: Context (name) of the cluster. Repeat this section for every K8s cluster you want to use. This also allows to use and compare several clouds.
-* `my_namespace`: Namespace in the cluster. Make sure you have access to that namespace.
-* `clustername`: Customize the cluster name for your convenience.
+**Generic core, declarative systems.** The core modules contain no DBMS
+names. Everything a DBMS needs (its Kubernetes manifest, the command to run
+scripts, its JDBC connection, its script folders, and which benchmarks it
+supports) lives in its entry in `cluster.config`. A missing benchmark key
+means the DBMS is not offered for that benchmark.
 
+**Benchmarks as self-registering packages.** Each benchmark is one folder in
+`bexhoma/benchmarks/` with a fixed set of classes. A registry discovers the
+folders at import time; generic code never imports a specific benchmark.
+Contract tests enforce both rules, and check every benchmark for completeness.
 
-## (Hardware) Monitoring
+**Explicit phases and tests.** An experiment moves through labelled phases
+(schema, data, index, reset, benchmark) whose timestamps are stored on pods
+and volumes, so a loaded volume can be reused safely. Each run ends with
+automated plausibility tests, and failed loads stop the experiment instead of
+producing silently wrong numbers; a volume is only marked as loaded after a
+successful load.
 
-Monitoring refers to automatical observation of resource consumption of components.
+## Adding a DBMS
 
-It follows a dict of hardware metrics that should be collected per DBMS.
-This probably can stay as is.
-The attributes are set by bexhoms automatically so that corresponding pods can be identified.
-The host is found using the service of the DBMS.
-Bexhoma basically offers two variants
+A DBMS is added without changing Python code:
 
-* Monitor only the system-under-test (SUT) with `-m`
-* Monitor all components with `-mc`
+1. Write a Kubernetes manifest `k8s/deploymenttemplate-NewDBMS.yml`, starting
+   from the provided skeleton.
+2. Add scripts per benchmark in `experiments/<benchmark>/NewDBMS/`: schema,
+   indexes, checks, and optionally reset and durability scripts and a
+   declaration of DDL parameters.
+3. Provide the client side in `images/`: a loader image for TPC-H, TPC-DS,
+   and SSB (`images/<benchmark>/loader_<dbms>`, with a job template in
+   `k8s/`), and the JDBC driver, YCSB binding, BenchBase profile, or HammerDB
+   client in the driver images where it is not yet included.
+4. Add an entry to the `dockers` section of `cluster.config`:
 
-Moreover bexhoma expects the cluster to be prepared, i.e. a daemonset of cAdvisors (exporters) is running and there is a Prometheus server (collector) we can connect to.
-However bexhoma can optionally install these components if missing.
-
-If there is a Prometheus server running in your cluster, make sure to adjust `service_monitoring`.
-If there is no Prometheus server running in your cluster, make sure to leave the template in `service_monitoring` as is.
-Bexhoma checks at the beginning of an experiment if the URL provided is reachable;
-it uses cURL inside the dashboard pod to test if `query_range?query=sum(node_memory_MemTotal_bytes)&start={start}&end={end}&step=60` has a return status of 200 (where `start` is 5 min ago and `end` is 4 min ago).
-
-If there is no preinstalled Prometheus in the cluster, bexhoma will in case of
-
-* Monitor only the system-under-test (SUT) with `-m`
-  * install a cAdvisor sidecar container per SUT
-  * install a Prometheus server per experiment
-* Monitor all components with `-mc`
-  * install a cAdvisor per node as a daemonset
-  * install a Prometheus server per experiment
-
-Bexhoma will also make sure all components know of eachother.
-
-For example metrics, c.f. [config file](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s-cluster.config).
-
-Note that the metrics make a summation over all matching components (containers, CPU cores etc).
-
-### Installation Templates
-
-cAdvisor runs as a container `cadvisor` and a service with `port-monitoring` 9300
-
-* example per SUT (sidecar container): `k8s/deploymenttemplate-PostgreSQL.yml`
-* example per node (daemonset): `k8s/daemonsettemplate-monitoring.yml`
-
-Prometheus runs as a container with a service with `port-prometheus` 9090
-
-* `k8s/deploymenttemplate-bexhoma-prometheus.yml`
-
-## Data Sources
-
-Data sources and imports can be adressed using a key.
-This probably can stay as is.
-It is organized as follows:
-
-```
-'volumes': {
-    'tpch': {
-        'initscripts': {
-            'Schema': [
-                'initschema-tpch.sql',
-            ],
-            'Schema_dummy': [
-                'initschemadummy-tpch.sql',
-            ],
-            'Index': [
-                'initindexes-tpch.sql',
-            ],
-            'Index_and_Constraints': [
-                'initindexes-tpch.sql',
-                'initconstraints-tpch.sql',
-            ],
-            'Index_and_Constraints_and_Statistics': [
-                'initindexes-tpch.sql',
-                'initconstraints-tpch.sql',
-                'initstatistics-tpch.sql',
-            ],
-            'SF1': [
-                'initschema-tpch.sql',
-                'initdata-tpch-SF1.sql',
-                'initdata-tpch-SF1.sh'
-            ],
-        }
-    }
-},
-```
-
-* `tpch`: Name of the data source (addressed by the corresponding experiments)
-* `initscripts`: Dict of scripts to prepare the database, ingest data, create indexes etc.  
-  It consists of  
-  * a name, for example `Index_and_Constraints`,
-  * a list of script names.  
-  The scripts `.sql` are sent to the command line tool of the DBMS (`loadData` parameter in the DBMS configuration) and the files `.sh` are executed as shell scripts.
-The scripts must be present in a [config folder](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/tree/master/experiments/tpch), say `experiments/tpch/`.
-
-Example: For TPC-H the script `tpch.py` may run (depending on the CLI parameters)
-
-* `Schema` before ingestion - this runs the script `initschema-tpch.sql`
-* `Index_and_Constraints` after ingestion - this runs the script `initindexes-tpch.sql` and `initconstraints-tpch.sql`
-
-The data itself is expected to be stored in a shared disk, that will be mounted into the DBMS container as `/data/`.
-The examples scripts above (like `initdata-tpch-SF1.sql` for example) refer to `/data/tpch/SF1/` for example.
-
-## DBMS
-
-Database systems are described in the `docker` section.
-Please see [DBMS section](https://bexhoma.readthedocs.io/en/latest/DBMS.html) for more informations.
-
-To include a DBMS in a Kubernetes-based experiment you will need
-
-* a Docker Image
-* a JDBC Driver
-* a Kubernetes Deployment Template
-* some configuration
-  * How to load data (DDL command)
-  * DDL scripts
-  * How to connect via JDBC
-
-DBMS can be adressed using a key.
-We have to define some data per key, for example for the key `PostgreSQL` we use:
-
-```
-'PostgreSQL': {
-    'loadData': 'psql -U postgres < {scriptname}',
-    'delay_prepare': 60,
-    'template': {
-        'version': 'v11.4',
-        'alias': 'General-B',
-        'docker_alias': 'GP-B',
-         'JDBC': {
-            'driver': "org.postgresql.Driver",
-            'auth': ["postgres", ""],
-            'url': 'jdbc:postgresql://{serverip}:9091/postgres?reWriteBatchedInserts=true',
-            'jar': 'postgresql-42.5.0.jar'
-        }
+```python
+'NewDBMS': {
+    'loadData': 'newsql -d {database} < {scriptname}',
+    'storage_prefix': 'newdbms',
+    'template': {'alias': 'General-X', 'dialect': 'PostgreSQL',
+                 'JDBC': {'driver': 'org.newdbms.Driver',
+                          'url': 'jdbc:newdbms://{serverip}:9091/{database}',
+                          'auth': ['user', 'password'], 'jar': 'newdbms.jar'}},
+    'benchmarks': {
+        'tpch': {'loading_template': 'jobtemplate-loading-tpch-NewDBMS.yml',
+                 'reset_scripts': ['reset-tpch.sql']},
+        'ycsb': {'loading_parameters': {'BEXHOMA_DBMS_TYPE': 'jdbc'}},
     },
-    'logfile': '/usr/local/data/logfile',
-    'datadir': '/var/lib/postgresql/data/',
-    'priceperhourdollar': 0.0,
 },
 ```
-This has
 
-* a base name for the DBMS
-* a `delay_prepare` in seconds to wait before system is considered ready
-* a placeholder `template` for the [benchmark tool DBMSBenchmarker](https://dbmsbenchmarker.readthedocs.io/en/latest/Options.html#connection-file)  
-  Some of the data in the reference, like `hostsystem`, will be added by bexhoma automatically.
-* assumed to have the JDBC driver jar locally available inside the benchmarking tool
-* a command `loadData` for running the init scripts  
-  Some placeholders in the URL are: `serverip` (set automatically to match the corresponding pod), `dbname`, `DBNAME`, `timout_s`, `timeout_ms` (name of the database in lower and upper case, timeout in seconds and miliseconds)
-* `{serverip}` as a placeholder for the host address
-* `{dbname}` as a placeholder for the db name
-* an optional `priceperhourdollar` (currently ignored)
-* an optional name of a `logfile` that is downloaded after the benchmark
-* name of the `datadir` of the DBMS. It's size is measured using `du` after data loading has been finished.
+`-dbms NewDBMS` is then accepted by `tpch` and `ycsb`. Optional keys cover
+environment variables of SUT and jobs, worker nodes of distributed systems,
+connection poolers, multi-tenancy, and variants that depend on command-line
+options.
 
-### Deployment Manifests
+## Adding a benchmark
 
-Every DBMS that is deployed by bexhoma needs a YAML manifest.
-See for example the [PostgreSQL manifest](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/k8s/deploymenttemplate-PostgreSQL.yml).
+A benchmark is a folder that registers itself through a descriptor:
 
-You may want to pay attention to name of the secret:
-```
-      imagePullSecrets:
-      - {name: dockerhub}
-```
-Another section that might be interesting is
-```
-      tolerations:
+```text
+bexhoma/benchmarks/mybench/
+  __init__.py    DESCRIPTOR: name, result types, classes, entry script
+  benchmark.py   workload description and evaluator factory
+  experiment.py  jobs of loader and benchmarker, asset folder
+  evaluator.py   parses pod logs into pandas DataFrames
+  collector.py   compares several experiments
+  cli.py         command line, built on the shared base parser
 ```
 
+The evaluator maps the tool's own column names to common ones, so that
+summaries, monitoring tables, and cross-experiment comparisons work without
+further code. Container images for the driver go to `images/mybench/`, and
+job templates to `k8s/`.
+
+# Features
+
+**Workloads.** TPC-H (optionally with refresh streams), TPC-DS, and SSB via
+DBMS-Benchmarker; TPC-C via HammerDB and BenchBase, plus further BenchBase
+workloads; YCSB; hardware micro-benchmarks (fio, sysbench, netperf, sockperf)
+without a DBMS.
+
+**Systems.** More than 20 DBMS, including PostgreSQL, MySQL, MariaDB,
+MariaDB ColumnStore, MonetDB, ClickHouse, Citus, CockroachDB, YugabyteDB,
+TiDB, Cassandra, Redis, Valkey, Dragonfly, Garnet, PgDuckDB, PgBouncer, and
+external database services. Tested on AWS, Google Cloud, Azure, IBM Cloud,
+Oracle Cloud, on-premises clusters, and Minikube.
+
+**Configuring the system under test.** Without editing templates or scripts,
+and many as comma-separated sweeps within one experiment:
+
+- server options and `emptyDir` volumes (e.g., tmpfs) of any container via
+  `--set`;
+- DDL parameters filled into the schema scripts (`-xddl`, e.g., fill factor);
+- durability during loading only (`-xld durable|relaxed|unsafe`), restored
+  before benchmarking;
+- indexes, constraints, and statistics after loading (`-xii -xic -xis`);
+- a uniform reset before each round (`-ar`): statistics, checkpoint or flush,
+  activity counters;
+- CPU and RAM requests and limits, GPUs, node placement, storage class and
+  size;
+- workers, replicas, and shards of distributed DBMS; connection-pool sizes;
+- multi-tenancy as schema, database, or container per tenant
+  [@Erdelt2026MultiTenant].
+
+**Experiment control.**
+
+- parameter grids over DBMS, their configuration, scale factor, client pods,
+  and repetitions;
+- parallel data generation and loading; scale-out of drivers to $n$ pods
+  with synchronized start and a constant total number of threads;
+- persistent volumes that skip reloading, labelled with how they were loaded;
+- a cluster-wide limit on concurrent SUTs for shared clusters.
+
+**Observation and evaluation.**
+
+- hardware metrics of SUT, loaders, and drivers via Prometheus, plus
+  application metrics via DBMS exporters;
+- SUT restart and out-of-memory detection with data-survival checks;
+- per-pod, per-phase, and per-experiment tables as pandas DataFrames
+  [@reback2020pandas; @mckinney-proc-scipy-2010], usable in Jupyter
+  [@Kluyver2016jupyter];
+- a tiered Markdown report and machine-readable result contract;
+- an optional, bounded language-model agent that designs experiments from a
+  versioned catalog and interprets the report.
+
+# Research impact statement
+
+Bexhoma has been developed in the open since 2019 and is published on PyPI.
+It was the experimental platform for a series of peer-reviewed studies:
+repeatable cloud-based DBMS benchmarking [@Erdelt2021Framework], the
+orchestration of benchmarking with Kubernetes [@Erdelt2022Orchestrating],
+the cloud-native adoption of classical benchmarks with scaled-out drivers
+[@Erdelt2024CloudNative], and a study of multi-tenant architectures in
+PostgreSQL [@Erdelt2026MultiTenant]. It also served as the cluster environment for evaluating
+DBMS-Benchmarker [@Erdelt2022DBMSBenchmarker]. Each documented example is
+backed by one of 36 test scripts (each in Bash and PowerShell) whose logs are versioned in the
+repository and summarized in a public status badge, so readers can compare
+their own runs with ours.
+
+# AI usage disclosure
+
+<!-- TODO (author): confirm or correct the tools, versions and scope below. -->
+Generative AI coding assistants (Anthropic Claude via Claude Code) assisted in refactoring, writing tests, and drafting documentation
+of the software. A first draft of this paper was produced with
+Claude Opus 5.5 from the repository's README and documentation. The author
+made all design decisions, reviewed and edited all generated code, text, and
+references, verified every reference against its DOI, and validated changes
+with the unit-test suite and the documented cluster runs.
 
 # Acknowledgements
 
+<!-- TODO (author): add funding sources and grant numbers, and contributors. -->
+We thank all contributors to Bexhoma and the developers of the integrated
+open-source benchmark tools.
 
 # References
