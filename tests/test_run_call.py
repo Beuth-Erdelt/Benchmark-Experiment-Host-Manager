@@ -253,6 +253,85 @@ class RerunCommandsTest(unittest.TestCase):
             rerun.rerun_commands(self.source, "77", lambda name: None)
 
 
+class FreshDataTest(unittest.TestCase):
+    """The first call of a rerun creates the data again that the original created."""
+
+    PERSISTENT = {"request_storage_type": "nvme", "recreate_data": False}
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp())
+        self.source = self.root / "42"
+        self.source.mkdir()
+
+    def tearDown(self) -> None:
+        import shutil
+        shutil.rmtree(self.root)
+
+    def _folder(self, reused: list | None = None, generator_logs: tuple = ()) -> None:
+        if reused is not None:
+            (self.source / "connections.config").write_text(repr([{"name": f"c{i}", "storage_reused": r}
+                                                                    for i, r in enumerate(reused)]))
+        for i, text in enumerate(generator_logs):
+            (self.source / f"bexhoma-loading-pg-1-42-1-1-1-p{i}.datagenerator.log").write_text(text)
+
+    def _first(self, options: dict, more_calls: int = 0) -> tuple[list[list[str]], list[str]]:
+        calls = [{"entry": "tpch", "argv": ["load"], "options": options}]
+        calls += [{"entry": "tpch", "argv": ["run", "-e", "42"], "options": options}] * more_calls
+        _write_calls(self.source, *calls)
+        notes: list[str] = []
+        commands = rerun.rerun_commands(self.source, "77", _scripts(self.root), notes=notes)
+        return [c[2:] for c in commands], notes
+
+    def test_own_volume_and_generated_data_are_created_again(self) -> None:
+        self._folder([False, False], ("generated", "Raw folder exists, I do nothing"))
+        commands, notes = self._first(self.PERSISTENT, more_calls=1)
+        # only the first call: the later one continued the experiment
+        self.assertEqual(commands, [["load", "-rsr", "-xrd", "-e", "77"], ["run", "-e", "77"]])
+        self.assertEqual(len(notes), 2)
+
+    def test_reused_volume_and_found_data_stay(self) -> None:
+        self._folder([True], ("Raw folder exists, I do nothing",))
+        commands, notes = self._first(self.PERSISTENT)
+        self.assertEqual((commands, notes), ([["load", "-e", "77"]], []))
+
+    def test_some_reused(self) -> None:
+        self._folder([True, False], ("Raw folder exists, I do nothing",))
+        commands, notes = self._first(self.PERSISTENT)
+        self.assertEqual(commands, [["load", "-e", "77"]])
+        self.assertEqual(len(notes), 1)
+
+    def test_nothing_to_decide_from(self) -> None:
+        commands, notes = self._first(self.PERSISTENT)
+        self.assertEqual(commands, [["load", "-e", "77"]])
+        self.assertEqual(len(notes), 2)
+
+    def test_no_volume_to_remove(self) -> None:
+        self._folder([False])
+        cases = {
+            "ephemeral": {"request_storage_type": None},
+            "removed anyway": {"request_storage_type": "nvme", "request_storage_remove": True},
+            "removed per repetition": {"request_storage_type": "nvme",
+                                       "request_storage_remove_per_repetition": True},
+            "nothing loaded": {"request_storage_type": "nvme", "skip_loading": True},
+        }
+        for name, options in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self._first(options), ([["load", "-e", "77"]], []))
+
+    def test_no_recreate_option_or_already_set(self) -> None:
+        self._folder(None, ("generated",))
+        for options in ({}, {"recreate_data": True}):
+            with self.subTest(options):
+                self.assertEqual(self._first(options), ([["load", "-e", "77"]], []))
+
+    def test_yaml_gets_a_note(self) -> None:
+        (self.source / "experiment.yml").write_text("{}")
+        _write_calls(self.source, {"entry": "experiment", "argv": []})
+        notes: list[str] = []
+        rerun.rerun_commands(self.source, "77", _scripts(self.root), notes=notes)
+        self.assertEqual(len(notes), 1)
+
+
 class RerunTest(unittest.TestCase):
     """:func:`rerun.rerun`: new code, environment, order, stop on failure."""
 
