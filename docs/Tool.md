@@ -7,7 +7,7 @@ It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
 
 ```
 usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
-               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary}
+               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run}
                [{start,shutdown}]
 
 options:
@@ -35,6 +35,7 @@ options:
 | `data` | Print disk usage of the cluster's data directory. |
 | `master -e CODE -c DBMS` | Port-forward a running SUT so it's reachable locally. |
 | `summary -e CODE [-fe]` | Print an experiment's results summary; `-fe` forces re-evaluation first. |
+| `run -e CODE [-cx CONTEXT]` | Run an experiment again, as a new experiment, from the call recorded in its result folder. |
 
 ## stop
 
@@ -127,3 +128,33 @@ running.
 
 `bexhoma summary -e 12345678` prints the results summary of an experiment. Add `-fe` to
 force re-evaluation of stored results before printing.
+
+Options that the result folder records only in the call of the run (`bexhoma-call.json`,
+see [run](#run)) are taken from there: a run without `-m` or `-mc` shows no monitoring in
+`bexhoma summary` either. A result folder without that file is summarized as if monitoring
+had been active.
+
+## run
+
+`bexhoma run -e 12345678` runs experiment `12345678` again. It needs nothing but the
+result folder: every entry script (`bexhoma tpch run ...`, `python ycsb.py ...`,
+`bexhoma experiment experiment.yml`) writes its call to `bexhoma-call.json` there:
+the entry script, the arguments as given, the parsed options, the mode, the Bexhoma
+version and the start time. A call that continues the experiment (`-e 12345678`) adds
+its own entry; `summary` adds none.
+
+The rerun is a new experiment with a code of its own. It repeats the recorded calls in
+their order, each with `-e <new code>` instead of the old code, so `load` followed by
+`run -e` is repeated as both. A call that ends with an exit code other than 0 (e.g. a
+failed test) ends the rerun. The new result folder records `rerun_of: 12345678` in its
+`bexhoma-call.json`.
+
+- A YAML-driven run is repeated from the copies of `experiment.yml` (and
+  `contract_catalog.yml`) or `experiment.yaml` in the result folder.
+- `-cx CONTEXT` runs it in another Kubernetes context instead of the recorded one
+  (not for a YAML-driven run).
+- It uses the `cluster.config` and the Bexhoma of the working directory, which may differ
+  from those of the original run. `bexhoma-call.json` names the Bexhoma version of each
+  call; the images and DBMS versions are in the manifests and `connections.config` of the
+  result folder.
+- A result folder without `bexhoma-call.json` cannot be run again this way.

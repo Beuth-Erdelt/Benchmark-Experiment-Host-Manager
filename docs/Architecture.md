@@ -104,11 +104,12 @@ Python code does not name a DBMS. Everything specific to a DBMS is in its entry 
 
 ## Results
 
-Every experiment has a code (a timestamp) and a result folder `<resultfolder>/<code>/` in the cluster and locally. It contains `queries.config` (the workload and planned workflow), `connections.config` (one entry per connection with its timings), the experiment dicts, pod logs and descriptions, and the metrics. Everything after the run is computed from that folder alone, so it works on a downloaded result folder too:
+Every experiment has a code (a timestamp) and a result folder `<resultfolder>/<code>/` in the cluster and locally. It contains `bexhoma-call.json` (the calls of the entry script that ran into it), `queries.config` (the workload and planned workflow), `connections.config` (one entry per connection with its timings), the experiment dicts, pod logs and descriptions, and the metrics. Everything after the run is computed from that folder alone, so it works on a downloaded result folder too:
 
 - an evaluator (`evaluators/`, `benchmarks/<name>/evaluator.py`) reads one experiment into DataFrames,
 - a collector (`collectors/`, `benchmarks/<name>/collector.py`) compares several experiments,
 - `bexhoma summary` rebuilds the experiment class of the result folder through the registry and prints the summary again,
+- `bexhoma run -e <code>` runs the experiment again from its `bexhoma-call.json` (`experiments/call.py`, `scripts/rerun.py`),
 - `export/report.py` writes the tiered Markdown report in `report/`, whose shape is defined by `contracts/contract_result.yml`, see [Agent Report](AgentReport.md).
 
 ## Catalog and agent

@@ -1,6 +1,6 @@
 # Plan: summary and export of results
 
-Status: **E1, E2 and E3 done** (2026-12-08), E4–E5 open. Tracked in #1041.
+Status: **E1, E2, E3 and E4a done** (2026-12-08), E4–E5 open. Tracked in #1041.
 Related: #1015 step 3 (`SummaryReporter` of `ExperimentBase`; this plan is that step for the summary),
 #976 (open formats for the result folder), [plan-publish-bundle](plan-publish-bundle.md) (redacted
 export for publication), [plan-quality-audit](plan-quality-audit.md) section 3, step 14.
@@ -134,7 +134,8 @@ Limits:
 | E1 | Header, monitoring and application metrics become `Section`s; `report_writer.py` uses the same monitoring sections instead of building its own. stdout byte-identical | refactoring; check against the `logs_tests/*_summary.md` files and a golden test of the stdout |
 | E2 | `Summary` and `build_summary()`; tests recorded from the `Summary`; one summary per experiment for both multi-benchmark paths | refactoring; the tests and the exit code stay the same |
 | E3 | `Exporter`, `TextExporter`, `ReportExporter` (move of `report_writer.py`), `clean_result_folder()`, `summarize()`; `-ex`; `-rp` per D5 | report byte-identical for the same run |
-| E4 | `RoCrateExporter` | test: the file is valid (D3) and lists exactly the files of the folder with correct hashes |
+| E4a | The result folder records the call of the run (`bexhoma-call.json`, `experiments/call.py`); `bexhoma summary` restores `-m`/`-mc`/`-ma` from it; `bexhoma run -e <code>` runs the experiment again from it (`scripts/rerun.py`) | done; tested offline (unit tests, `bexhoma summary` on copies of local folders), not yet in a cluster run |
+| E4 | `RoCrateExporter`, with `bexhoma-call.json` as the input of the run | test: the file is valid (D3) and lists exactly the files of the folder with correct hashes |
 | E5 | Docs: `docs/AgentReport.md`, a section about `-ex` and the crate; `docs/FAIR4RS.md` (I1, R1) | |
 
 E1 and E2 are #1015 step 3 for the summary; do them as part of it, not twice. E4 can come before #976,
