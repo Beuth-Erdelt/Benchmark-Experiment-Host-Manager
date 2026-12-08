@@ -1,0 +1,11 @@
+print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
+    
+Kubernetes('cluster.config',){'context': None, 'connect': False}
+descriptor_for_type('unknown')
+experiment('42', {})
+experiment.num_tenants = 2
+experiment.tenant_per = 'schema'
+experiment.multi_tenant_volume = False
+experiment.show_summary(){'write_report': False, 'exports': ['report']}
+experiment.tests_outcome(){}
+--- exit 0
