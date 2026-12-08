@@ -16,7 +16,7 @@ import pandas as pd
 
 from bexhoma.export.sections import (APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section,
                                      render_stdout, text_section)
-from bexhoma.export.summary import Summary
+from bexhoma.export.summary import BenchmarkPart, Summary
 
 __all__ = ["APPLICATION_METRICS_KEY", "Benchmark", "MONITORING_KEY_PREFIX", "Section", "Summary", "render_stdout",
            "text_section"]
@@ -384,8 +384,8 @@ class Benchmark(ABC):
         workflow, loading, benchmarking and extra sections from this benchmark
         (loading via :meth:`_show_loading_sections`, extra sections via
         :meth:`_show_extra_sections`). The other benchmarks of the experiment
-        add their sections (:meth:`show_summary_section`) before this
-        benchmark's extra sections.
+        add a part each (:meth:`build_summary_part`), whose sections come
+        before this benchmark's extra sections.
 
         Starts the list of tests with the failures of the run; the header and
         the monitoring record their tests while they are built. Reads only the
@@ -412,7 +412,8 @@ class Benchmark(ABC):
             summary.benchmarking, summary.df_aggregated_reduced = self._build_benchmarking_section(
                 summary.df_connections, is_multitenant)
             summary.key_metrics = self._build_key_metrics_section(summary.df_aggregated_reduced)
-            summary.extra = self._secondary_sections(experiment)
+            summary.parts = [benchmark.build_summary_part(experiment) for benchmark in self._other_benchmarks(experiment)]
+            summary.extra = [part.section for part in summary.parts if part.section is not None]
         extra_sections, summary.extra_context, summary.explain = self._show_extra_sections(
             experiment, summary.df_aggregated_reduced)
         summary.extra += extra_sections
@@ -420,22 +421,67 @@ class Benchmark(ABC):
         summary.application_metrics = build_application_metrics_section(monitoring_applications)
         return summary
 
-    def _secondary_sections(self, experiment) -> list[Section]:
+    def _other_benchmarks(self, experiment) -> list:
         """
-        The sections of the other benchmarks of the experiment, in registration order.
+        The other benchmarks of the experiment, in registration order.
 
         :param experiment: The owning experiment object.
-        :return: One section per other benchmark that has one.
-        :rtype: list[Section]
+        :rtype: list[Benchmark]
         """
-        sections = []
-        for benchmark in getattr(experiment, 'benchmarks', []):
-            if benchmark is self or benchmark.benchmark_index == self.benchmark_index:
-                continue
-            section = benchmark.show_summary_section(experiment)
-            if section is not None:
-                sections.append(section)
-        return sections
+        return [benchmark for benchmark in getattr(experiment, 'benchmarks', [])
+                if benchmark is not self and benchmark.benchmark_index != self.benchmark_index]
+
+    def build_summary_part(self, experiment) -> BenchmarkPart:
+        """
+        Build what this benchmark adds to the summary of another (the primary) benchmark.
+
+        Its section (:meth:`show_summary_section`), and the data its own tests
+        (:meth:`record_part_tests`) need, from its own evaluator: the
+        connections of the experiment, and, when the evaluator records tests,
+        loading per run, benchmarking per phase, the workflow and the extra
+        context of :meth:`_show_extra_sections` (whose sections are not shown:
+        the summary shows only :meth:`show_summary_section`). Called only when
+        benchmarking is active.
+
+        :param experiment: The owning experiment object.
+        :return: The part.
+        :rtype: BenchmarkPart
+        """
+        self._prepare_evaluator(experiment)
+        part = BenchmarkPart(benchmark=self, section=self.show_summary_section(experiment))
+        part.df_connections = self.evaluator.get_connections_of_experiment()
+        if not hasattr(self.evaluator, 'record_tests'):
+            return part
+        is_multitenant = experiment.num_tenants > 0
+        part.workflow_actual = self.evaluator.reconstruct_workflow(part.df_connections)
+        part.workflow_planned = experiment.workload.get('workflow_planned', {})
+        _, part.df_loading = self._show_loading_sections(experiment, is_multitenant)
+        if is_multitenant:
+            part.df_aggregated_reduced = self.evaluator.get_summary_benchmark_per_phase_multitenant()
+        else:
+            part.df_aggregated_reduced = self.evaluator.get_summary_benchmark_per_phase()
+        _, part.extra_context, _ = self._show_extra_sections(experiment, part.df_aggregated_reduced)
+        return part
+
+    def record_part_tests(self, experiment, part: BenchmarkPart) -> None:
+        """
+        Record the tests of this benchmark beside the primary one.
+
+        Default: the tests of its evaluator (``evaluator.record_tests()``) and
+        whether the results of all its benchmarker pods are there, as for the
+        primary benchmark. :meth:`record_summary_tests` names them after this
+        benchmark. Override for a benchmark whose evaluator records no tests.
+
+        :param experiment: The owning experiment object.
+        :param part: This benchmark's part, from :meth:`build_summary_part`.
+        """
+        if hasattr(self.evaluator, 'record_tests'):
+            self.evaluator.record_tests(
+                experiment, part.df_loading, part.df_aggregated_reduced,
+                part.workflow_actual, part.workflow_planned, **part.extra_context
+            )
+        if hasattr(self.evaluator, 'record_results_complete_test'):
+            self.evaluator.record_results_complete_test(experiment, part.df_connections)
 
     def record_summary_tests(self, experiment, summary: Summary) -> None:
         """
@@ -444,8 +490,11 @@ class Benchmark(ABC):
         Delegates to :meth:`evaluator.record_tests`, then checks that the
         results of all benchmarker pods are there, that no benchmarker pod
         failed (adds a section to ``summary.checks`` when one did) and that the
-        reset scripts ran without errors. Must run before the result folder is
-        cleaned up.
+        reset scripts ran without errors. Then the tests of every other
+        benchmark of the experiment (:meth:`record_part_tests`), each label
+        starting with the benchmark's name; a test that is the same as one
+        already recorded (e.g. the workflow, which covers all benchmarks) is
+        not repeated. Must run before the result folder is cleaned up.
 
         :param experiment: The owning experiment object.
         :param summary: The summary built by :meth:`build_summary`.
@@ -460,6 +509,13 @@ class Benchmark(ABC):
             if hasattr(experiment, '_benchmarker_pod_sections') and summary.connections_sorted:
                 summary.checks += experiment._benchmarker_pod_sections(summary.connections_sorted)
         self._record_reset_test(experiment, summary.df_connections)
+        for part in summary.parts:
+            recorded = list(experiment._test_results)
+            part.benchmark.record_part_tests(experiment, part)
+            added = experiment._test_results[len(recorded):]
+            experiment._test_results[len(recorded):] = [
+                (passed, f"{part.benchmark.name}: {label}") for passed, label in added
+                if (passed, label) not in recorded]
         summary.tests = list(experiment._test_results)
 
     def show_summary(self, experiment, write_report: bool = False) -> None:

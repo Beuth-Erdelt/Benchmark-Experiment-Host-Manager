@@ -643,24 +643,23 @@ context computed in `_show_extra_sections()` (e.g. SQL error/warning counts) int
 Unlike the three hooks above, `record_tests()` was never print-based — no change
 was needed for the `Section` refactor.
 
-### 9d. Secondary-benchmark sections (`Benchmark._secondary_sections`)
+### 9d. Secondary benchmarks (`Benchmark.build_summary_part`)
 
-`Benchmark.build_summary()` (`benchmarks/base.py`) calls `show_summary_section(experiment)`
-for every registered benchmark that is NOT the primary benchmark, when benchmarking is
-active, and puts the returned sections (skipping `None`) first in `summary.extra`,
-before the primary benchmark's own extra sections:
+`Benchmark.build_summary()` (`benchmarks/base.py`) calls `build_summary_part(experiment)`
+of every registered benchmark that is NOT the primary benchmark, when benchmarking is
+active. A part (`BenchmarkPart`, `bexhoma/export/summary.py`) holds the benchmark's
+section (`show_summary_section()`, skipped when `None`; these come first in
+`summary.extra`, before the primary benchmark's own extra sections) and the data its
+tests need, from its own evaluator.
 
-```python
-for benchmark in experiment.benchmarks:
-    if benchmark is self or benchmark.benchmark_index == self.benchmark_index:
-        continue
-    section = benchmark.show_summary_section(experiment)
-    if section is not None:
-        sections.append(section)
-```
-
-Only the primary benchmark records tests; the tests of the other benchmarks are not
-recorded (yet).
+`record_summary_tests()` then records the tests of every part
+(`record_part_tests()`: by default `evaluator.record_tests()` and the
+results-complete test of the benchmark's own evaluator). Each label starts with the
+benchmark's name (`ycsb: Execution Phase: ...`). A test that is the same as one already
+recorded, same label and same result, is not repeated: the workflow and reset tests
+read the connections of the whole experiment, so the primary benchmark's already cover
+every benchmark. `RefreshStreamBenchmark`, whose evaluator records no tests, overrides
+`record_part_tests()`: every refresh job has a duration.
 
 `show_summary_section(experiment) -> Section | None` is defined on `Benchmark` (default
 in `benchmarks/base.py`: builds this benchmark's own `#### Per Connection`/`#### Per

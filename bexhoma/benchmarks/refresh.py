@@ -12,6 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 from bexhoma import evaluators
+from bexhoma.export.summary import BenchmarkPart
 from .base import Benchmark, Section, render_stdout
 
 __all__ = ["RefreshStreamBenchmark"]
@@ -98,6 +99,47 @@ class RefreshStreamBenchmark(Benchmark):
         if section is not None:
             render_stdout([section])
 
+    def _own_rows(self, df_conn):
+        """
+        The rows of ``df_conn`` that belong to this refresh stream.
+
+        :param df_conn: Output of ``evaluator.get_connections_of_experiment()``.
+        :return: Its rows, empty when the experiment ran no refresh stream.
+        :rtype: pandas.DataFrame
+        """
+        if df_conn.empty or 'benchmark_run' not in df_conn.columns:
+            return df_conn.iloc[0:0]
+        return df_conn[df_conn.apply(
+            lambda row: self.evaluator.is_own_benchmark(
+                row['configuration'], int(row['client']), int(row['benchmark_run'])),
+            axis=1,
+        )]
+
+    def record_part_tests(self, experiment, part: BenchmarkPart) -> None:
+        """
+        Record whether every job of the refresh stream has a duration.
+
+        The duration comes from the timing of the job's pods
+        (``benchmarking_timespans``); a job without one ran no refresh that can
+        be shown. Records nothing when the experiment ran no refresh stream (a
+        summary afterwards adds this benchmark to every experiment that could
+        have one).
+
+        :param experiment: The owning experiment object.
+        :param part: This benchmark's part, with the connections of the experiment.
+        """
+        df_run = self._own_rows(part.df_connections)
+        if df_run.empty:
+            return
+        if 'benchmark_duration' in df_run.columns:
+            missing = sorted(set(df_run[df_run['benchmark_duration'].isna()]['job']))
+        else:
+            missing = sorted(set(df_run['job']))
+        experiment._record_test(
+            not missing,
+            "Every job has a duration" if not missing else
+            "Jobs without a duration: " + ", ".join(missing))
+
     def show_summary_section(self, experiment) -> Section | None:
         """
         Build a timing table for this refresh stream's client rounds.
@@ -138,11 +180,7 @@ class RefreshStreamBenchmark(Benchmark):
             )
             if col in df_conn.columns
         ]
-        df_run = df_conn[df_conn.apply(
-            lambda row: self.evaluator.is_own_benchmark(
-                row['configuration'], int(row['client']), int(row['benchmark_run'])),
-            axis=1,
-        )]
+        df_run = self._own_rows(df_conn)
         df_section = df_run[df_run['benchmark_duration'].notna()][display_cols]
         if df_section.empty:
             return None

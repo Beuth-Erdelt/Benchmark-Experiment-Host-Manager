@@ -21,7 +21,35 @@ import pandas as pd
 
 from bexhoma.export.sections import Section
 
-__all__ = ["Summary"]
+__all__ = ["BenchmarkPart", "Summary"]
+
+
+@dataclass
+class BenchmarkPart:
+    """
+    What a benchmark beside the primary one adds to the summary: its section,
+    and the data its own tests are recorded from.
+
+    :param benchmark: The benchmark.
+    :param section: Its section in the summary, or ``None`` when it has none.
+    :param df_connections: One row per connection and pod of the benchmarking
+        phase, of the whole experiment; empty when benchmarking was not active.
+    :param df_loading: Its loading per run; empty when loading was not active
+        or it cannot be tested.
+    :param df_aggregated_reduced: Its benchmarking per phase; empty when
+        benchmarking was not active or it cannot be tested.
+    :param workflow_actual: Workflow as it ran.
+    :param workflow_planned: Workflow as planned.
+    :param extra_context: Data its tests need besides the frames.
+    """
+    benchmark: Any
+    section: Section | None = None
+    df_connections: pd.DataFrame = field(default_factory=pd.DataFrame)
+    df_loading: pd.DataFrame = field(default_factory=pd.DataFrame)
+    df_aggregated_reduced: pd.DataFrame = field(default_factory=pd.DataFrame)
+    workflow_actual: dict = field(default_factory=dict)
+    workflow_planned: dict = field(default_factory=dict)
+    extra_context: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -31,7 +59,8 @@ class Summary:
     and the data its tests are recorded from.
 
     One per experiment: the primary benchmark builds it, the other benchmarks
-    of the experiment add their sections to :attr:`extra`.
+    of the experiment add a :class:`BenchmarkPart` each (:attr:`parts`), whose
+    sections come first in :attr:`extra`.
 
     :param benchmark: The primary benchmark, which built the summary.
     :param header: ``## Show Summary``: workload, connections, checks of loading and SUT pods.
@@ -44,6 +73,7 @@ class Summary:
     :param application_metrics: ``### Application Metrics`` (key ``application-metrics``), or ``None``.
     :param key_metrics: Headline metrics of the benchmark; shown only in the report.
     :param explain: ``EXPLAIN`` of every query; shown only in the report.
+    :param parts: The other benchmarks of the experiment, in registration order.
     :param checks: Sections added while the tests were recorded (e.g. failed benchmarker pods).
     :param tests: ``(passed, label)`` of every test, once recorded; ``passed`` is
         ``True``, ``False``, ``None`` (skipped) or a warning, see :mod:`bexhoma.test_status`.
@@ -67,6 +97,7 @@ class Summary:
     application_metrics: Section | None = None
     key_metrics: Section | None = None
     explain: Section | None = None
+    parts: list[BenchmarkPart] = field(default_factory=list)
     checks: list[Section] = field(default_factory=list)
     tests: list[tuple] = field(default_factory=list)
     connections_sorted: list[dict] = field(default_factory=list)
