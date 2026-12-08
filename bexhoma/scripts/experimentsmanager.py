@@ -309,10 +309,11 @@ def _localresults(args) -> None:
 
 def _data(args) -> None:
     """Print the size of the data directory, as the dashboard pod sees it."""
+    from bexhoma.cluster.components import DATA_VOLUME_PATH
     cluster = _cluster(args)
     dashboard_name = cluster.components.get_dashboard_pod_name()
     if len(dashboard_name) > 0:
-        stdin, stdout, stderr = cluster.exec.execute_command_in_pod('du -h /data/', pod=dashboard_name, container='dashboard')
+        stdin, stdout, stderr = cluster.exec.execute_command_in_pod(f'du -h {DATA_VOLUME_PATH}/', pod=dashboard_name, container='dashboard')
         print(stdout)
 
 

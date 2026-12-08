@@ -109,7 +109,7 @@ print: Experiment                    : exceeded maximum timeout of 3 minutes (3.
 _record_runtime_failure('Experiment ended by --experiment-timeout after 3 minutes')
 remove_experiment()
 --- end
-pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=False benchmark_list=[] sut=running
+pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=False sut=running
 experiment: client=0 workload={} monitor_cluster_exists=True waits=6
 --- file bexhoma-experiment-dict-pg-1-42.json
 {

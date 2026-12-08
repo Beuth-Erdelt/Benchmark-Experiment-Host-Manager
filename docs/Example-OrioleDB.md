@@ -625,7 +625,7 @@ YCSB SF=1
 ## Comparison with PostgreSQL
 
 OrioleDB and [PostgreSQL](Example-PostgreSQL.md) run the same PostgreSQL version with the same settings, except for the storage engine and its cache (`orioledb.main_buffers=16GB` instead of `shared_buffers=16GB`).
-This run benchmarks both with YCSB workload A, one after the other on the same node (`-ms 1`), with a target that neither reaches (`-xnbf 8`, 131072 operations per second).
+This run benchmarks both with YCSB workload A, one after the other on the same node (`-mse 1`), with a target that neither reaches (`-xnbf 8`, 131072 operations per second).
 
 ```bash
 bexhoma ycsb \
@@ -642,7 +642,8 @@ bexhoma ycsb \
   -nbt 32 \
   -xop 10 \
   -m \
-  -ms 1 \
+  -ms $BEXHOMA_MS \
+  -mse 1 \
   -rss 50Gi \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_ycsb_orioledb_postgresql.log
@@ -895,7 +896,7 @@ In `cluster.config` there is a section:
             'explain': ['EXPLAIN (VERBOSE, FORMAT JSON) {query}'],
         }
     },
-    'logfile': '/usr/local/data/logfile',
+    'logfile': '',
     'datadir': '/var/lib/postgresql/data/',
     'priceperhourdollar': 0.0,
     'monitor': { ... },  # as PostgreSQL

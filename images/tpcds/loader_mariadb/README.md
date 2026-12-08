@@ -46,7 +46,7 @@ See [images/tpcds/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experimen
 
 ### Data storage and loading control
 
-* `STORE_RAW_DATA`: `0` = read data from `/tmp/tpcds/`; `1` = read from `/data/tpcds/`. Default: `0`.
+* `STORE_RAW_DATA`: `0` = read data from `/tmp/tpcds/`; `1` = read from `/bexhoma-data/tpcds/`. Default: `0`.
 * `BEXHOMA_SYNCH_LOAD`: `1` = wait on Redis counter `bexhoma-loader-podcount-<CONNECTION>-<EXPERIMENT>` until all loader pods have checked in before starting. Default: `0`.
 * `TPCDS_TABLE`: When set to a table name only that table is loaded; all others are skipped. Default: `""`.
 * `MYSQL_LOADING_FROM`: Must be `LOCAL` to use `LOAD DATA LOCAL INFILE`. Default: `LOCAL`.

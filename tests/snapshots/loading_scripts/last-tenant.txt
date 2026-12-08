@@ -1,0 +1,8 @@
+label pods sut-pod: [('num_tenants', 3), ('schema', 'False')]
+exec: kubectl --context ctx exec sut-pod --container=dbms -- bash -c "( psql -d tpch -f /tmp/scripts/initschema-tpch.sql -h svc.ns ) && echo BEXHOMA_SCRIPT_END:ok || echo BEXHOMA_SCRIPT_END:failed"
+read labels sut-pod: [('loading_phase_start', '1795999995'), ('num_tenants_ready', '2'), ('time_loading_start', '1795999991')]
+label pods sut-pod: [('num_tenants_ready', 3), ('schema', 'True'), ('time_initschema', 3), ('time_loading', 12), ('time_loading_end', 1796000007), ('time_schema', 12)]
+--- file bexhoma-loading-postgresql-1-initschema-tpch-tpch.sql.stdout.log
+out of initschema-tpch.sql
+BEXHOMA_SCRIPT_END:ok
+

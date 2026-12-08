@@ -31,6 +31,7 @@ from unittest import mock
 
 import pandas as pd
 
+from bexhoma import ddl_parameters
 from bexhoma.benchmarks import registry
 from bexhoma.benchmarks.base import Section
 from bexhoma.benchmarks.clickbench.benchmark import (NUM_QUERIES, NUM_RUNS, ClickBench, first_and_hot_runs,
@@ -97,10 +98,21 @@ class QueryFilesTest(unittest.TestCase):
         self.assertIn(r"'^https?://(?:www\.)?([^/]+)/.*$', '\1'", query)
 
     def test_variants_are_known_dialects(self):
-        dialects = {dialect(_DOCKERS, docker) for docker in compatible_dockers(_DOCKERS, 'clickbench')}
+        # a key is the dialect of a DBMS or, as StarRocks, the start of its connection name
+        dockers = compatible_dockers(_DOCKERS, 'clickbench')
+        dialects = {dialect(_DOCKERS, docker) for docker in dockers}
         for query in _load_config('queries-clickbench.config')['queries']:
             for key in query.get('DBMS', {}):
-                self.assertIn(key, dialects, query['title'])
+                self.assertTrue(key in dialects or any(d.lower().startswith(key.lower()) for d in dockers),
+                                query['title'])
+
+    def test_starrocks_variant(self):
+        """Q29 as upstream starrocks/queries.sql: StarRocks reads backslash escapes in literals."""
+        query = _load_config('queries-clickbench.config')['queries'][28]
+        self.assertIn(r"'^https?://(?:www\.)?([^/]+)/.*$', '\\1'", query['DBMS']['StarRocks'])
+        others = [q['title'] for q in _load_config('queries-clickbench.config')['queries']
+                  if 'StarRocks' in q.get('DBMS', {})]
+        self.assertEqual(others, [query['title']])
 
     def test_empty_file(self):
         config = _load_config('queries-clickbench-empty.config')
@@ -132,14 +144,19 @@ class ScriptListsTest(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(_EXP, folder, name)))
 
     def test_no_braces_in_scripts(self):
-        """No folder declares DDL parameters, so no braces."""
+        """Braces only as placeholders of the DDL parameters the folder declares."""
         for folder in os.listdir(_EXP):
             if not os.path.isdir(os.path.join(_EXP, folder)):
                 continue
+            declared = set(ddl_parameters.load_declarations(_EXP, folder))
             for name in os.listdir(os.path.join(_EXP, folder)):
+                if name == ddl_parameters.FILENAME:
+                    continue
                 with self.subTest(folder=folder, name=name):
                     with open(os.path.join(_EXP, folder, name), encoding='utf-8') as f:
-                        self.assertNotRegex(f.read(), r'[{}]')
+                        text = re.sub(r'--.*', '', f.read())
+                    self.assertLessEqual(set(re.findall(r'\{(\w+)\}', text)), declared)
+                    self.assertNotRegex(re.sub(r'\{\w+\}', '', text), r'[{}]')
 
 
 class ImagesTest(unittest.TestCase):
@@ -406,12 +423,29 @@ class EntryScriptTest(unittest.TestCase):
         self.assertEqual(config.sut_parameters['MARIADB_DATABASE'], 'clickbench')
         self.assertEqual(config.loading_parameters['PODS_TOTAL'], '1')
 
+    def test_starrocks(self):
+        for docker in ('StarRocks', 'StarRocksCluster'):
+            with self.subTest(docker=docker):
+                config = self.run_script('run', '-dbms', docker, '-xbatch', '10000000').configurations[0]
+                self.assertEqual(config.path_experiment_docker, 'StarRocks')
+                self.assertEqual(config.jobtemplate_loading, 'jobtemplate-loading-clickbench-StarRocks.yml')
+                self.assertEqual(config.loading_parameters['STARROCKS_HTTP_PORT'], '8040')
+                self.assertEqual(config.loading_parameters['CLICKBENCH_BATCH'], '10000000')
+
+    def test_starrocks_ddl_parameters(self):
+        # the default of the frontend; fewer than 3 backends: fewer copies, as in the other StarRocks benchmarks
+        for argv, value in (((), 'default'), (('-xddl', 'replication_num=1'), '1')):
+            with self.subTest(argv=argv):
+                experiment = self.run_script('run', '-dbms', 'StarRocksCluster', *argv)
+                experiment.resolve_ddl_parameters()   # first step of process()
+                self.assertEqual(experiment.configurations[0].ddl_parameters, {'replication_num': value})
+
     def test_cedardb_without_freeze(self):
         config = self.run_script('run', '-dbms', 'CedarDB').configurations[0]
         self.assertEqual(config.loading_parameters['CLICKBENCH_COPY_FREEZE'], '0')
 
     def test_batch_same_for_all_dbms(self):
-        dbms = ['PostgreSQL', 'PgDuckDB', 'CedarDB', 'ClickHouse', 'MonetDB', 'MariaDBCS']
+        dbms = ['PostgreSQL', 'PgDuckDB', 'CedarDB', 'ClickHouse', 'MonetDB', 'MariaDBCS', 'StarRocks']
         experiment = self.run_script('run', '-dbms', *dbms, '-xbatch', '10000000')
         self.assertEqual(len(experiment.configurations), len(dbms))
         for config in experiment.configurations:
@@ -425,7 +459,7 @@ class EntryScriptTest(unittest.TestCase):
         with open(os.path.join(_IMAGES, 'loader-common.sh'), encoding='utf-8') as f:
             self.assertIn('clickbench_load()', f.read())
         loaders = [d for d in os.listdir(_IMAGES) if d.startswith('loader_')]
-        self.assertEqual(len(loaders), 4)
+        self.assertEqual(len(loaders), 5)
         for loader in loaders:
             with self.subTest(loader=loader):
                 with open(os.path.join(_IMAGES, loader, 'loader.sh'), encoding='utf-8') as f:

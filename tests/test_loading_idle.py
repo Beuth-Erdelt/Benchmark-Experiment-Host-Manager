@@ -20,10 +20,12 @@ from unittest import mock
 
 from bexhoma import environment
 from bexhoma.cli_args import make_base_parser
-from bexhoma.experiments import base
+from bexhoma.experiments import base, main_loop
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES, IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 T0 = datetime(2026, 11, 30, 12, 0, 0)
 
@@ -81,10 +83,12 @@ class QueryTest(unittest.TestCase):
 
 
 class ExperimentIdleCheckTest(unittest.TestCase):
-    """ExperimentBase._loading_abort_reason() with the idle check."""
+    """MainLoop._loading_abort_reason() with the idle check."""
 
     def experiment(self, monitoring=True, idle_minutes=LOADING_IDLE_MINUTES):
         e = ExperimentBase.__new__(ExperimentBase)
+        e.results = ResultStore(e)
+        e.main_loop = MainLoop(e)
         e.monitoring_active = monitoring
         e.max_loading_idle_minutes = idle_minutes
         e.max_loading_minutes = None
@@ -104,7 +108,7 @@ class ExperimentIdleCheckTest(unittest.TestCase):
         with mock.patch.object(environment, 'query_prometheus',
                                side_effect=[[{'value': [0, str(v)]}] if v is not None else [] for v in cpu_values]):
             for i in range(len(cpu_values)):
-                reasons.append(e._loading_abort_reason(config, minutes(i * step_minutes)))
+                reasons.append(e.main_loop._loading_abort_reason(config, minutes(i * step_minutes)))
         return reasons
 
     def test_idle_load_is_aborted(self):
@@ -121,19 +125,19 @@ class ExperimentIdleCheckTest(unittest.TestCase):
     def test_query_names_the_sut_and_loading_pods(self):
         e, config = self.experiment()
         with mock.patch.object(environment, 'query_prometheus', return_value=[]) as query:
-            e._loading_abort_reason(config, T0)
+            e.main_loop._loading_abort_reason(config, T0)
         self.assertIn('sut\\\\-pod|loader\\\\-pod', query.call_args.args[1])
 
     def test_without_monitoring_nothing_is_queried(self):
         e, config = self.experiment(monitoring=False)
         with mock.patch.object(environment, 'query_prometheus') as query:
-            self.assertIsNone(e._loading_abort_reason(config, T0))
+            self.assertIsNone(e.main_loop._loading_abort_reason(config, T0))
         query.assert_not_called()
 
     def test_switched_off(self):
         e, config = self.experiment(idle_minutes=0)
         with mock.patch.object(environment, 'query_prometheus') as query:
-            self.assertIsNone(e._loading_abort_reason(config, T0))
+            self.assertIsNone(e.main_loop._loading_abort_reason(config, T0))
         query.assert_not_called()
 
     def test_unreadable_cpu_is_reported_once_and_never_aborts(self):
@@ -141,7 +145,7 @@ class ExperimentIdleCheckTest(unittest.TestCase):
         out = io.StringIO()
         with mock.patch.object(environment, 'query_prometheus', side_effect=EnvironmentError('no dashboard pod')), \
                 contextlib.redirect_stdout(out):
-            reasons = [e._loading_abort_reason(config, minutes(i)) for i in range(30)]
+            reasons = [e.main_loop._loading_abort_reason(config, minutes(i)) for i in range(30)]
         self.assertEqual(reasons, [None] * 30)
         self.assertEqual(out.getvalue().count('could not read the CPU'), 1)
         self.assertIn('no dashboard pod', out.getvalue())
@@ -150,7 +154,7 @@ class ExperimentIdleCheckTest(unittest.TestCase):
         e, config = self.experiment()
         self.run_passes(e, config, [0.0] * 10)
         config.loading_finished = True
-        e._loading_abort_reason(config, minutes(10))
+        e.main_loop._loading_abort_reason(config, minutes(10))
         self.assertIsNone(config.loading_idle_watch)
 
 
@@ -160,7 +164,7 @@ class CliTest(unittest.TestCase):
         args = make_base_parser().parse_args(['-lit', '30'])
         self.assertEqual(args.loading_idle_timeout, 30)
         self.assertIsNone(make_base_parser().parse_args([]).loading_idle_timeout)
-        self.assertEqual(base.LOADING_IDLE_UNKNOWN_WARN, 5)
+        self.assertEqual(main_loop.LOADING_IDLE_UNKNOWN_WARN, 5)
 
 
 if __name__ == '__main__':

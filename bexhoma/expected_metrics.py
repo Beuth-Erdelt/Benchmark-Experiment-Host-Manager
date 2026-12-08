@@ -328,7 +328,7 @@ def write_check(path, result: CheckResult) -> None:
                                      metric="", source="", status=STATUS_NOT_FETCHED))
 
 
-def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, list[str]]]:
+def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, str]]:
     """Misses grouped per (connection, component type), largest first.
 
     A failed fetch loses all metrics of its component at once, so one line per
@@ -352,6 +352,7 @@ def describe(result: CheckResult, examples: int = 5) -> list[tuple[str, str, lis
             text = "not fetched (the phase ran, but no fetch was queued)"
         else:
             shown = ", ".join(sorted(metrics)[:examples]) + (", ..." if len(metrics) > examples else "")
-            text = f"{len(metrics)} of {totals.get((connection, component_type), len(metrics))} metrics missing ({shown})"
+            total = totals.get((connection, component_type), len(metrics))
+            text = f"{len(metrics)} of {total} metrics missing ({shown})"
         lines.append((connection, component_type, text))
     return lines

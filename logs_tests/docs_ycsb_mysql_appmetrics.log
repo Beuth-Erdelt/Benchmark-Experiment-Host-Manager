@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796326065
-Experiment                    : starts at 2026-12-03 20:27:46.239294 (1587506.9398037)
+Experiment                    : has code 1796516539
+Experiment                    : starts at 2026-12-06 01:22:23.076244 (1777979.627562)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 3000000.
@@ -15,7 +15,7 @@ Factors for loading are [4].
 Factors for benchmarking are [2, 3].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.4.
+Experiment uses bexhoma version 0.13.5.
 System metrics are monitored by a cluster-wide installation for the SUT.
 Application metrics are monitored by sidecar containers.
 Experiment is limited to DBMS ['MySQL'].
@@ -37,212 +37,211 @@ MySQL-1                       : will start now
 MySQL-1                       : deployments ['sut']
 MySQL-1                       : stateful sets []
 MySQL-1                       : pvcs ['sut']
-MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796326065
-MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796326065
-MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796326065
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796516539
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796516539
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796516539
 MySQL-1                       : updated deployment[bexhoma-deployment-mysql].container[dbms].innodb_buffer_pool_size = 32G
-Loop pass                     : took 1.9s (1 kubectl calls 0.7s, 10 API requests 0.7s)
+Loop pass                     : took 4.4s (1 kubectl calls 1.8s, 10 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : waits for monitoring
 MySQL-1                       : starts monitoring with prometheus pod
 MySQL-1                       : need application monitoring for sut
-Loop pass                     : took 1.5s (1 kubectl calls 0.6s, 13 API requests 0.9s)
+Loop pass                     : took 2.7s (1 kubectl calls 1.9s, 13 API requests 0.7s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 18 API requests 0.8s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.8s)
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 18 API requests 0.7s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 18 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-03 19:31:53 (that is in 120 secs)
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 0.7s)
+MySQL-1                       : will start loading but not before 2026-12-06 00:27:08 (that is in 120 secs)
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 18 API requests 0.7s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-03 19:31:53
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 15 API requests 0.7s)
-- waiting 30s -               : done
-MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-03 19:31:53
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.6s)
+MySQL-1                       : will start loading but not before 2026-12-06 00:27:08
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 15 API requests 0.7s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-03 19:31:53
-Loop pass                     : took 4.8s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+MySQL-1                       : will start loading but not before 2026-12-06 00:27:08
+Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-06 00:27:08
+Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
 MySQL-1                       : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796326065-76c988dd97-qfmlw to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796516539-5444fcbfb7-22xpd to load scripts
 MySQL-1                       : start asynch loading scripts of type schema
 MySQL-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
-MySQL-1                       : Schema scripts done after 4s
+MySQL-1                       : Schema scripts done after 8s
 MySQL-1                       : is loading
-Loop pass                     : took 12.7s (10 kubectl calls 7.3s, 38 API requests 2.6s)
+Loop pass                     : took 28.6s (10 kubectl calls 18.5s, 40 API requests 3.6s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 38 API requests 1.4s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 38 API requests 1.7s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 9.1s (8 kubectl calls 5.1s, 51 API requests 3.0s)
+Loop pass                     : took 40.5s (8 kubectl calls 35.8s, 54 API requests 2.7s)
 - waiting 30s -               : done
 MySQL-1                       : showing loader times (ycsb-loader)
 MySQL-1                       : generator times (start/end per pod and container) []
-MySQL-1                       : loader times (start/end per pod and container) [(1796326341, 1796326388), (1796326340, 1796326388), (1796326340, 1796326387), (1796326340, 1796326388), (1796326340, 1796326387), (1796326341, 1796326388), (1796326341, 1796326388), (1796326341, 1796326388)]
-MySQL-1                       : total times (start/end per pod and container) [(1796326341, 1796326388), (1796326340, 1796326388), (1796326340, 1796326387), (1796326340, 1796326388), (1796326340, 1796326387), (1796326341, 1796326388), (1796326341, 1796326388), (1796326341, 1796326388)]
+MySQL-1                       : loader times (start/end per pod and container) [(1796516880, 1796516928), (1796516880, 1796516928), (1796516880, 1796516928), (1796516880, 1796516927), (1796516880, 1796516927), (1796516880, 1796516928), (1796516880, 1796516927), (1796516880, 1796516928)]
+MySQL-1                       : total times (start/end per pod and container) [(1796516880, 1796516928), (1796516880, 1796516928), (1796516880, 1796516928), (1796516880, 1796516927), (1796516880, 1796516927), (1796516880, 1796516928), (1796516880, 1796516927), (1796516880, 1796516928)]
 MySQL-1                       : loader timespan (first to last [s]) = 48
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796326065-76c988dd97-qfmlw to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796516539-5444fcbfb7-22xpd to load scripts
 MySQL-1                       : start asynch loading scripts of type index
 MySQL-1                       : is loading
-Loop pass                     : took 8.2s (7 kubectl calls 4.9s, 51 API requests 2.2s)
+Loop pass                     : took 16.3s (7 kubectl calls 13.3s, 48 API requests 2.1s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796326065 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796516539 initialized to 1.
 MySQL-1                       : benchmarks done 0 of 1. This will be client 1
 mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
 mysql-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
 MySQL-1                       : need application metrics for sut
 MySQL-1                       : load application metrics of type mysql
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796326065
-MySQL-1                       : submitted benchmarker job in 5.4s (4 kubectl calls 3.0s, 24 API requests 2.3s)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796516539
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MySQL-1                       : submitted benchmarker job in 22.3s (4 kubectl calls 8.3s, 25 API requests 4.0s)
 mysql-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
 mysql-1-1-1-1                 : collecting loading metrics of SUT at connection mysql-1-1-1-1
-mysql-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mysql-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mysql-1-1-1-1                 : WARNING metric missing for loading: CPU Throttling Rate [s/s]
 mysql-1-1-1-1                 : WARNING metric missing for loading: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.6s, 0 API requests 0.0s)
-Loop pass                     : took 10.4s (7 kubectl calls 6.6s, 51 API requests 3.7s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.9s, 0 API requests 0.0s)
+Loop pass                     : took 33.2s (7 kubectl calls 15.2s, 52 API requests 6.4s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 25 API requests 1.1s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 25 API requests 2.5s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 23 API requests 0.9s)
+Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 23 API requests 1.2s)
 - waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796326065/mysql-1-1-1-1.config
+mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796516539/mysql-1-1-1-1.config
 mysql-1-1-1-1                 : showing benchmarker times
-mysql-1-1-1-1                 : benchmarker timespan job from 1796326478 to 1796326577
-mysql-1-1-1-1                 : benchmarker timespan pods from 1796326480 to 1796326573
-mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 93
-mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796326480, 1796326573)]
-mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796326480, 1796326573)]}
+mysql-1-1-1-1                 : benchmarker timespan job from 1796517075 to 1796517184
+mysql-1-1-1-1                 : benchmarker timespan pods from 1796517078 to 1796517173
+mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 95
+mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796517078, 1796517173)]
+mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796517078, 1796517173)]}
 mysql-1-1-1-1                 : needs monitoring (common metrics) for deployment sut
 mysql-1-1-1-1                 : collecting execution metrics of SUT at connection mysql-1-1-1-1
-mysql-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mysql-1-1-1-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mysql-1-1-1-1                 : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mysql-1-1-1-1                 : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
-Loop pass                     : took 7.7s (6 kubectl calls 5.5s, 29 API requests 1.1s)
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.9s, 0 API requests 0.0s)
+Loop pass                     : took 15.9s (6 kubectl calls 13.4s, 29 API requests 1.4s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MySQL-1-1796326065 initialized to 8.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MySQL-1-1796516539 initialized to 8.
 MySQL-1                       : benchmarks done 0 of 1. This will be client 2
 mysql-1-1-2-1                 : start benchmarking (benchmark_run=1)
 mysql-1-1-2-1                 : needs monitoring (common metrics) for deployment sut
 MySQL-1                       : need application metrics for sut
 MySQL-1                       : load application metrics of type mysql
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796326065
-MySQL-1                       : submitted benchmarker job in 3.1s (3 kubectl calls 2.0s, 13 API requests 1.1s)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796516539
+MySQL-1                       : submitted benchmarker job in 6.4s (3 kubectl calls 5.2s, 13 API requests 1.1s)
 mysql-1-1-2-1                 : reused loading metrics of mysql-1-1-1-1 (loading)
-Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 2s
-Loop pass                     : took 6.7s (6 kubectl calls 4.2s, 45 API requests 2.4s)
+Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 5s
+Loop pass                     : took 16.2s (6 kubectl calls 10.6s, 45 API requests 3.6s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 32 API requests 1.1s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 32 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 30 API requests 1.0s)
+Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 30 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 30 API requests 1.0s)
-- waiting 30s -               : done
-mysql-1-1-2-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796326065/mysql-1-1-2-1.config
+mysql-1-1-2-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796516539/mysql-1-1-2-1.config
 mysql-1-1-2-1                 : showing benchmarker times
-mysql-1-1-2-1                 : benchmarker timespan job from 1796326586 to 1796326721
-mysql-1-1-2-1                 : benchmarker timespan pods from 1796326594 to 1796326688
-mysql-1-1-2-1                 : benchmarker timespan (start to end single container [s]) = 94
-mysql-1-1-2-1                 : benchmarker times (start/end per pod and container) = [(1796326595, 1796326688), (1796326594, 1796326687), (1796326595, 1796326687), (1796326595, 1796326688), (1796326594, 1796326687), (1796326594, 1796326687), (1796326594, 1796326687), (1796326595, 1796326687)]
-mysql-1-1-2-1                 : found and updated times {'benchmarker': [(1796326595, 1796326688), (1796326594, 1796326687), (1796326595, 1796326687), (1796326595, 1796326688), (1796326594, 1796326687), (1796326594, 1796326687), (1796326594, 1796326687), (1796326595, 1796326687)]}
+mysql-1-1-2-1                 : benchmarker timespan job from 1796517203 to 1796517325
+mysql-1-1-2-1                 : benchmarker timespan pods from 1796517212 to 1796517307
+mysql-1-1-2-1                 : benchmarker timespan (start to end single container [s]) = 95
+mysql-1-1-2-1                 : benchmarker times (start/end per pod and container) = [(1796517212, 1796517306), (1796517213, 1796517306), (1796517213, 1796517306), (1796517213, 1796517306), (1796517212, 1796517306), (1796517213, 1796517307), (1796517212, 1796517306), (1796517213, 1796517306)]
+mysql-1-1-2-1                 : found and updated times {'benchmarker': [(1796517212, 1796517306), (1796517213, 1796517306), (1796517213, 1796517306), (1796517213, 1796517306), (1796517212, 1796517306), (1796517213, 1796517307), (1796517212, 1796517306), (1796517213, 1796517306)]}
 mysql-1-1-2-1                 : needs monitoring (common metrics) for deployment sut
 mysql-1-1-2-1                 : collecting execution metrics of SUT at connection mysql-1-1-2-1
-mysql-1-1-2-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mysql-1-1-2-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mysql-1-1-2-1                 : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mysql-1-1-2-1                 : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
-Loop pass                     : took 13.2s (13 kubectl calls 9.9s, 64 API requests 2.4s)
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.9s, 0 API requests 0.0s)
+Loop pass                     : took 30.0s (13 kubectl calls 26.1s, 64 API requests 3.3s)
 Experiment                    : Reset experiment counter. This is first run of client number 3.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-MySQL-1-1796326065 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-MySQL-1-1796516539 initialized to 1.
 MySQL-1                       : benchmarks done 0 of 1. This will be client 3
 mysql-1-1-3-1                 : start benchmarking (benchmark_run=1)
 mysql-1-1-3-1                 : needs monitoring (common metrics) for deployment sut
 MySQL-1                       : need application metrics for sut
 MySQL-1                       : load application metrics of type mysql
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796326065
-MySQL-1                       : submitted benchmarker job in 3.2s (3 kubectl calls 2.1s, 13 API requests 1.0s)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796516539
+MySQL-1                       : submitted benchmarker job in 7.5s (3 kubectl calls 5.3s, 13 API requests 2.1s)
 mysql-1-1-3-1                 : reused loading metrics of mysql-1-1-1-1 (loading)
 Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 2s
-Loop pass                     : took 6.3s (4 kubectl calls 3.8s, 38 API requests 2.3s)
+Loop pass                     : took 12.6s (4 kubectl calls 7.3s, 38 API requests 4.3s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 25 API requests 1.0s)
+Loop pass                     : took 12.8s (0 kubectl calls 0.0s, 26 API requests 2.4s)
 - waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 23 API requests 1.0s)
-- waiting 30s -               : done
-mysql-1-1-3-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796326065/mysql-1-1-3-1.config
+mysql-1-1-3-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796516539/mysql-1-1-3-1.config
 mysql-1-1-3-1                 : showing benchmarker times
-mysql-1-1-3-1                 : benchmarker timespan job from 1796326730 to 1796326827
-mysql-1-1-3-1                 : benchmarker timespan pods from 1796326732 to 1796326798
+mysql-1-1-3-1                 : benchmarker timespan job from 1796517348 to 1796517427
+mysql-1-1-3-1                 : benchmarker timespan pods from 1796517351 to 1796517417
 mysql-1-1-3-1                 : benchmarker timespan (start to end single container [s]) = 66
-mysql-1-1-3-1                 : benchmarker times (start/end per pod and container) = [(1796326732, 1796326798)]
-mysql-1-1-3-1                 : found and updated times {'benchmarker': [(1796326732, 1796326798)]}
+mysql-1-1-3-1                 : benchmarker times (start/end per pod and container) = [(1796517351, 1796517417)]
+mysql-1-1-3-1                 : found and updated times {'benchmarker': [(1796517351, 1796517417)]}
 mysql-1-1-3-1                 : needs monitoring (common metrics) for deployment sut
 mysql-1-1-3-1                 : collecting execution metrics of SUT at connection mysql-1-1-3-1
-mysql-1-1-3-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mysql-1-1-3-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mysql-1-1-3-1                 : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mysql-1-1-3-1                 : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
-Loop pass                     : took 7.7s (6 kubectl calls 5.5s, 29 API requests 1.1s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 6.7s, 0 API requests 0.0s)
+Loop pass                     : took 15.0s (6 kubectl calls 12.4s, 29 API requests 1.6s)
 Experiment                    : Reset experiment counter. This is first run of client number 4.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-MySQL-1-1796326065 initialized to 8.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-4-MySQL-1-1796516539 initialized to 8.
 MySQL-1                       : benchmarks done 0 of 1. This will be client 4
 mysql-1-1-4-1                 : start benchmarking (benchmark_run=1)
 mysql-1-1-4-1                 : needs monitoring (common metrics) for deployment sut
 MySQL-1                       : need application metrics for sut
 MySQL-1                       : load application metrics of type mysql
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796326065
-MySQL-1                       : submitted benchmarker job in 3.2s (3 kubectl calls 2.2s, 13 API requests 0.9s)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796516539
+MySQL-1                       : submitted benchmarker job in 7.0s (3 kubectl calls 5.8s, 13 API requests 1.1s)
 mysql-1-1-4-1                 : reused loading metrics of mysql-1-1-1-1 (loading)
-Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 1s
-Loop pass                     : took 5.5s (4 kubectl calls 2.9s, 45 API requests 2.4s)
+Experiment                    : ran 1 follow-up actions (e.g. reused loading metrics) in 2s
+Loop pass                     : took 10.7s (4 kubectl calls 7.7s, 45 API requests 2.8s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 32 API requests 1.2s)
+Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 28 API requests 2.1s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 31 API requests 1.2s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 26 API requests 1.2s)
 - waiting 30s -               : done
-mysql-1-1-4-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796326065/mysql-1-1-4-1.config
+mysql-1-1-4-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796516539/mysql-1-1-4-1.config
 mysql-1-1-4-1                 : showing benchmarker times
-mysql-1-1-4-1                 : benchmarker timespan job from 1796326836 to 1796326942
-mysql-1-1-4-1                 : benchmarker timespan pods from 1796326845 to 1796326909
-mysql-1-1-4-1                 : benchmarker timespan (start to end single container [s]) = 64
-mysql-1-1-4-1                 : benchmarker times (start/end per pod and container) = [(1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909)]
-mysql-1-1-4-1                 : found and updated times {'benchmarker': [(1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909), (1796326845, 1796326909)]}
+mysql-1-1-4-1                 : benchmarker timespan job from 1796517446 to 1796517564
+mysql-1-1-4-1                 : benchmarker timespan pods from 1796517456 to 1796517519
+mysql-1-1-4-1                 : benchmarker timespan (start to end single container [s]) = 63
+mysql-1-1-4-1                 : benchmarker times (start/end per pod and container) = [(1796517456, 1796517519), (1796517456, 1796517519), (1796517456, 1796517519), (1796517456, 1796517518), (1796517456, 1796517519), (1796517456, 1796517519), (1796517457, 1796517519), (1796517457, 1796517519)]
+mysql-1-1-4-1                 : found and updated times {'benchmarker': [(1796517456, 1796517519), (1796517456, 1796517519), (1796517456, 1796517519), (1796517456, 1796517518), (1796517456, 1796517519), (1796517456, 1796517519), (1796517457, 1796517519), (1796517457, 1796517519)]}
 mysql-1-1-4-1                 : needs monitoring (common metrics) for deployment sut
 mysql-1-1-4-1                 : collecting execution metrics of SUT at connection mysql-1-1-4-1
-mysql-1-1-4-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796326065)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mysql-1-1-4-1                 : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mysql-1-1796516539)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mysql-1-1-4-1                 : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mysql-1-1-4-1                 : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
-Loop pass                     : took 12.3s (13 kubectl calls 9.6s, 64 API requests 2.3s)
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.8s, 0 API requests 0.0s)
+Loop pass                     : took 31.2s (13 kubectl calls 25.9s, 60 API requests 2.8s)
 MySQL-1                       : can be stopped
-MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796326065-76c988dd97-qfmlw
-Loop pass                     : took 2.5s (1 kubectl calls 0.6s, 42 API requests 1.6s)
-Experiment                    : ends at 2026-12-03 20:42:30.522847 (1588391.2063276) - 884.27s total
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796516539-5444fcbfb7-22xpd
+Loop pass                     : took 6.4s (2 kubectl calls 3.6s, 38 API requests 1.9s)
+Experiment                    : ends at 2026-12-06 01:39:43.369916 (1779019.8995327) - 1040.27s total
 Experiment                    : transforming metrics for loading
 Experiment                    : transforming metrics for loading completed
 Experiment                    : transforming metrics for benchmarking
@@ -264,8 +263,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 885s 
-* Code: 1796326065
+* Duration: 1041s 
+* Code: 1796516539
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -278,7 +277,7 @@ YCSB SF=3
   * Factors for benchmarking are [2, 3].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -303,10 +302,10 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892467
-  * datadisk:38382
+  * disk:965832
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -316,17 +315,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-2-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892700
-  * datadisk:38382
+  * disk:965833
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -336,17 +335,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-3-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892503
-  * datadisk:38382
+  * disk:965834
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -356,17 +355,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-4-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892504
-  * datadisk:38382
+  * disk:965834
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -376,13 +375,13 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 
 ### Ingestion
 * MySQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796326065-76c988dd97-qfmlw: 0
+* bexhoma-sut-mysql-1-1796516539-5444fcbfb7-22xpd: 0
 
 ### Workflow
 
@@ -406,20 +405,20 @@ YCSB SF=3
 
 | connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mysql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8007.17 |                46833.00 |            375000.00 |                              7391.00 | 3.00 |              230.61 |
-| mysql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8036.35 |                46663.00 |            375000.00 |                              7383.00 | 3.00 |              231.45 |
-| mysql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8039.27 |                46646.00 |            375000.00 |                              7355.00 | 3.00 |              231.53 |
-| mysql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8025.85 |                46724.00 |            375000.00 |                              7351.00 | 3.00 |              231.14 |
-| mysql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8031.18 |                46693.00 |            375000.00 |                              7211.00 | 3.00 |              231.30 |
-| mysql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8037.03 |                46659.00 |            375000.00 |                              7367.00 | 3.00 |              231.47 |
-| mysql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8023.62 |                46737.00 |            375000.00 |                              7363.00 | 3.00 |              231.08 |
-| mysql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8053.09 |                46566.00 |            375000.00 |                              7287.00 | 3.00 |              231.93 |
+| mysql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7953.85 |                47147.00 |            375000.00 |                              8847.00 | 3.00 |              229.07 |
+| mysql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7966.01 |                47075.00 |            375000.00 |                              8759.00 | 3.00 |              229.42 |
+| mysql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7954.86 |                47141.00 |            375000.00 |                              8863.00 | 3.00 |              229.10 |
+| mysql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7952.50 |                47155.00 |            375000.00 |                              8743.00 | 3.00 |              229.03 |
+| mysql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7928.96 |                47295.00 |            375000.00 |                              8687.00 | 3.00 |              228.35 |
+| mysql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8001.19 |                46868.00 |            375000.00 |                              8751.00 | 3.00 |              230.43 |
+| mysql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7938.36 |                47239.00 |            375000.00 |                              8735.00 | 3.00 |              228.62 |
+| mysql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7952.33 |                47156.00 |            375000.00 |                              8719.00 | 3.00 |              229.03 |
 
 #### Per Run
 
 | DBMS      |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MySQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              230.61 |                        64253.57 |                46833.00 |           3000000.00 |                              7338.50 |
+| MySQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              228.35 |                        63648.05 |                47295.00 |           3000000.00 |                              8763.00 |
 
 ### Benchmarking
 
@@ -427,33 +426,33 @@ YCSB SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32208.54 |                93143.00 |            1499447 |                             704.00 |              1500553 |                              7339.00 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4055.33 |                92471.00 |             187201 |                             707.00 |               187799 |                              4219.00 |
-| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4054.58 |                92488.00 |             187526 |                             681.00 |               187474 |                              4215.00 |
-| mysql-1-1-2-1-3 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4055.76 |                92461.00 |             187474 |                             713.00 |               187526 |                              4219.00 |
-| mysql-1-1-2-1-4 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4055.46 |                92468.00 |             187631 |                             680.00 |               187369 |                              4199.00 |
-| mysql-1-1-2-1-5 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4054.71 |                92485.00 |             188068 |                             684.00 |               186932 |                              4215.00 |
-| mysql-1-1-2-1-6 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4054.40 |                92492.00 |             187489 |                             671.00 |               187511 |                              4207.00 |
-| mysql-1-1-2-1-7 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4056.90 |                92435.00 |             186905 |                             727.00 |               188095 |                              4235.00 |
-| mysql-1-1-2-1-8 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4057.34 |                92425.00 |             187522 |                             697.00 |               187478 |                              4207.00 |
-| mysql-1-1-3-1-1 | mysql-1-1-3 | mysql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        45914.38 |                65339.00 |            1499872 |                             650.00 |              1500128 |                              4103.00 |
-| mysql-1-1-4-1-1 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         5892.61 |                63639.00 |             187552 |                             650.00 |               187448 |                              4215.00 |
-| mysql-1-1-4-1-2 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         5922.11 |                63322.00 |             187637 |                             649.00 |               187363 |                              4219.00 |
-| mysql-1-1-4-1-3 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         5890.67 |                63660.00 |             187767 |                             674.00 |               187233 |                              4235.00 |
-| mysql-1-1-4-1-4 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         5841.39 |                64197.00 |             187489 |                             710.00 |               187511 |                              4227.00 |
-| mysql-1-1-4-1-5 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         5857.54 |                64020.00 |             187141 |                             681.00 |               187859 |                              4207.00 |
-| mysql-1-1-4-1-6 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         5899.47 |                63565.00 |             186876 |                             647.00 |               188124 |                              4215.00 |
-| mysql-1-1-4-1-7 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         5870.11 |                63883.00 |             187321 |                             712.00 |               187679 |                              4251.00 |
-| mysql-1-1-4-1-8 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         5900.22 |                63557.00 |             187318 |                             654.00 |               187682 |                              4239.00 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        31851.87 |                94186.00 |            1500134 |                             703.00 |              1499866 |                              4291.00 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4039.82 |                92826.00 |             187421 |                             761.00 |               187579 |                              4131.00 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4030.22 |                93047.00 |             187337 |                             708.00 |               187663 |                              4139.00 |
+| mysql-1-1-2-1-3 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4041.65 |                92784.00 |             187633 |                             747.00 |               187367 |                              4159.00 |
+| mysql-1-1-2-1-4 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4040.73 |                92805.00 |             187419 |                             777.00 |               187581 |                              4155.00 |
+| mysql-1-1-2-1-5 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4033.00 |                92983.00 |             187808 |                             760.00 |               187192 |                              4151.00 |
+| mysql-1-1-2-1-6 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4041.47 |                92788.00 |             187370 |                             724.00 |               187630 |                              4147.00 |
+| mysql-1-1-2-1-7 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4037.21 |                92886.00 |             187632 |                             724.00 |               187368 |                              4147.00 |
+| mysql-1-1-2-1-8 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4036.64 |                92899.00 |             187887 |                             722.00 |               187113 |                              4151.00 |
+| mysql-1-1-3-1-1 | mysql-1-1-3 | mysql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        45807.82 |                65491.00 |            1500211 |                             691.00 |              1499789 |                              3989.00 |
+| mysql-1-1-4-1-1 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         6016.36 |                62330.00 |             187585 |                             695.00 |               187415 |                              4131.00 |
+| mysql-1-1-4-1-2 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         6016.65 |                62327.00 |             187811 |                             680.00 |               187189 |                              4151.00 |
+| mysql-1-1-4-1-3 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         5989.17 |                62613.00 |             187379 |                             678.00 |               187621 |                              4155.00 |
+| mysql-1-1-4-1-4 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         5998.46 |                62516.00 |             187385 |                             661.00 |               187615 |                              4159.00 |
+| mysql-1-1-4-1-5 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         6025.84 |                62232.00 |             187553 |                             718.00 |               187447 |                              4131.00 |
+| mysql-1-1-4-1-6 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         6014.24 |                62352.00 |             187759 |                             667.00 |               187241 |                              4103.00 |
+| mysql-1-1-4-1-7 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         6008.85 |                62408.00 |             187559 |                             650.00 |               187441 |                              4131.00 |
+| mysql-1-1-4-1-8 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         5997.51 |                62526.00 |             187395 |                             668.00 |               187605 |                              4127.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32208.54 |                93143.00 |            1499447 |                             704.00 |              1500553 |                              7339.00 |
-| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32444.49 |                92492.00 |            1499816 |                             727.00 |              1500184 |                              4235.00 |
-| mysql-1-1-3 | mysql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        45914.38 |                65339.00 |            1499872 |                             650.00 |              1500128 |                              4103.00 |
-| mysql-1-1-4 | mysql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        47074.13 |                64197.00 |            1499101 |                             712.00 |              1500899 |                              4251.00 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        31851.87 |                94186.00 |            1500134 |                             703.00 |              1499866 |                              4291.00 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32300.73 |                93047.00 |            1500507 |                             777.00 |              1499493 |                              4159.00 |
+| mysql-1-1-3 | mysql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        45807.82 |                65491.00 |            1500211 |                             691.00 |              1499789 |                              3989.00 |
+| mysql-1-1-4 | mysql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        48067.09 |                62613.00 |            1500426 |                             718.00 |              1499574 |                              4159.00 |
 
 ### Monitoring
 
@@ -461,19 +460,19 @@ YCSB SF=3
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-2-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-3-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-4-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
+| mysql-1-1-1-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-2-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-3-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-4-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       338.80 |      4.79 |           8.05 |                 14.35 |
-| mysql-1-1-2-1 |       315.26 |      4.75 |           8.09 |                 15.10 |
-| mysql-1-1-3-1 |       258.77 |      5.07 |           8.12 |                 15.94 |
-| mysql-1-1-4-1 |       203.18 |      4.49 |           8.15 |                 16.61 |
+| mysql-1-1-1-1 |       370.10 |      6.34 |           8.06 |                 14.25 |
+| mysql-1-1-2-1 |       468.06 |      5.72 |           8.09 |                 15.21 |
+| mysql-1-1-3-1 |       287.52 |      5.46 |           8.13 |                 16.00 |
+| mysql-1-1-4-1 |       243.61 |      6.06 |           8.15 |                 16.67 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -493,19 +492,19 @@ YCSB SF=3
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-3-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-4-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-3-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-4-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                         19432.29 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                         24129.99 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-3-1 |                                  1.00 |                         27529.07 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-4-1 |                                  1.00 |                         26708.27 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                         17989.16 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                         20008.96 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-3-1 |                                  1.00 |                         24893.36 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-4-1 |                                  1.00 |                         27783.50 |                            0.04 |                            0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

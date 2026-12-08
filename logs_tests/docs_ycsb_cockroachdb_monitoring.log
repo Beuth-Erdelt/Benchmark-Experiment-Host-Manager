@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1795668874
-Experiment                    : starts at 2026-11-26 05:54:34.695284 (930329.4641017)
+Experiment                    : has code 1796531435
+Experiment                    : starts at 2026-12-06 05:30:38.266374 (1792874.493866)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 1000000.
@@ -15,8 +15,8 @@ Factors for loading are [4].
 Factors for benchmarking are [4].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.12.4.
-System metrics are monitored by a cluster-wide installation.
+Experiment uses bexhoma version 0.13.5.
+System metrics are monitored by a cluster-wide installation for the SUT.
 Experiment is limited to DBMS ['CockroachDB'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -29,222 +29,194 @@ Benchmarking is tested with [64] threads, split into [1] pods.
 Benchmarking is run as [1] times the number of benchmarking pods.
 Experiment is run once.
 Maximum DBMS across the whole cluster is 10.
+Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
 Distributed DBMS uses 3 worker nodes, 3 replicas and 0 shards per node.
 SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 Cluster monitoring            : is running
-CockroachDB-1                 : has to wait - 1 running and 0 pending pods of dbms CockroachDB: max is 1 pods per dbms
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 10 API requests 0.4s)
-- waiting 30s -               : done
 CockroachDB-1                 : will start now
 CockroachDB-1                 : deployments ['sut']
 CockroachDB-1                 : stateful sets ['worker']
 CockroachDB-1                 : pvcs []
-CockroachDB-1                 : name of SUT pods = bexhoma-sut-cockroachdb-1-1795668874
-CockroachDB-1                 : name of SUT service = bexhoma-sut-cockroachdb-1-1795668874
-CockroachDB-1                 : name of worker pods = bx-w-cr-1-1795668874
-CockroachDB-1                 : name of worker service headless = bx-w-cr-1-1795668874
-Command failed!
-Return code: 1
-Command: kubectl --context oidc_ds_cluster create -f D:/data/benchmarks/1795668874/bexhoma-sut-cockroachdb-1-1795668874-1.yml
-Raw output (bytes): b'service/bexhoma-sut-cockroachdb-1-1795668874 created\nservice/bx-w-cr-1-1795668874 created\nstatefulset.apps/bx-w-cr-1-1795668874 created\njob.batch/bx-w-cr-1-1795668874 created\ndeployment.apps/bexhoma-sut-cockroachdb-1-1795668874 created\nError from server (AlreadyExists): error when creating "D:/data/benchmarks/1795668874/bexhoma-sut-cockroachdb-1-1795668874-1.yml": poddisruptionbudgets.policy "bexhoma-worker" already exists\n'
-Decoded with utf-8:
-service/bexhoma-sut-cockroachdb-1-1795668874 created
-service/bx-w-cr-1-1795668874 created
-statefulset.apps/bx-w-cr-1-1795668874 created
-job.batch/bx-w-cr-1-1795668874 created
-deployment.apps/bexhoma-sut-cockroachdb-1-1795668874 created
-Error from server (AlreadyExists): error when creating "D:/data/benchmarks/1795668874/bexhoma-sut-cockroachdb-1-1795668874-1.yml": poddisruptionbudgets.policy "bexhoma-worker" already exists
-
-Loop pass                     : took 1.5s (1 kubectl calls 0.6s, 11 API requests 0.8s)
+CockroachDB-1                 : name of SUT pods = bexhoma-sut-cockroachdb-1-1796531435
+CockroachDB-1                 : name of SUT service = bexhoma-sut-cockroachdb-1-1796531435
+CockroachDB-1                 : name of worker pods = bx-w-cr-1-1796531435
+CockroachDB-1                 : name of worker service headless = bx-w-cr-1-1796531435
+Loop pass                     : took 4.7s (1 kubectl calls 1.8s, 11 API requests 1.0s)
 - waiting 30s -               : done
-CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2', 'bx-w-cr-1-1795668874-f9jvw']
-CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2']
+CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2', 'bx-w-cr-1-1796531435-wbmdq']
+CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2']
 CockroachDB-1                 : found 3 / 3 running workers (component worker)
 CockroachDB-1                 : is not loaded yet
-CockroachDB-1                 : will start loading but not before 2026-11-26 04:57:38 (that is in 120 secs)
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 23 API requests 1.0s)
+CockroachDB-1                 : will start loading but not before 2026-12-06 04:33:15 (that is in 120 secs)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 23 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : is not loaded yet
-CockroachDB-1                 : will start loading but not before 2026-11-26 04:57:38
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 13 API requests 0.5s)
+CockroachDB-1                 : will start loading but not before 2026-12-06 04:33:15
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 CockroachDB-1                 : is not loaded yet
-CockroachDB-1                 : will start loading but not before 2026-11-26 04:57:38
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 13 API requests 0.7s)
+CockroachDB-1                 : will start loading but not before 2026-12-06 04:33:15
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 13 API requests 0.7s)
 - waiting 30s -               : done
 CockroachDB-1                 : is not loaded yet
-CockroachDB-1                 : will start loading but not before 2026-11-26 04:57:38
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 13 API requests 0.6s)
+CockroachDB-1                 : will start loading but not before 2026-12-06 04:33:15
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 CockroachDB-1                 : is not loaded yet
 CockroachDB-1                 : load durability relaxed, scripts []
-CockroachDB-1                 : connect to pod bexhoma-sut-cockroachdb-1-1795668874-5c957d45df-pxv6x to load scripts
+CockroachDB-1                 : connect to pod bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k to load scripts
 CockroachDB-1                 : start asynch loading scripts of type schema
 CockroachDB-1                 : waits for the Schema scripts (schema=True) before starting the loading jobs
-CockroachDB-1                 : Schema scripts done after 4s
+CockroachDB-1                 : Schema scripts done after 10s
 CockroachDB-1                 : is loading
-Loop pass                     : took 8.8s (5 kubectl calls 2.4s, 36 API requests 2.2s)
+Loop pass                     : took 30.7s (7 kubectl calls 18.2s, 39 API requests 4.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.3s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 38 API requests 1.8s)
 - waiting 30s -               : done
 CockroachDB-1                 : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 CockroachDB-1                 : showing loader times (ycsb-loader)
 CockroachDB-1                 : generator times (start/end per pod and container) []
-CockroachDB-1                 : loader times (start/end per pod and container) [(1795669079, 1795669137), (1795669079, 1795669137), (1795669079, 1795669138), (1795669078, 1795669138), (1795669079, 1795669137), (1795669079, 1795669139), (1795669079, 1795669137), (1795669078, 1795669137)]
-CockroachDB-1                 : total times (start/end per pod and container) [(1795669079, 1795669137), (1795669079, 1795669137), (1795669079, 1795669138), (1795669078, 1795669138), (1795669079, 1795669137), (1795669079, 1795669139), (1795669079, 1795669137), (1795669078, 1795669137)]
-CockroachDB-1                 : loader timespan (first to last [s]) = 61
-CockroachDB-1                 : connect to pod bexhoma-sut-cockroachdb-1-1795668874-5c957d45df-pxv6x to load scripts
+CockroachDB-1                 : loader times (start/end per pod and container) [(1796531639, 1796531693), (1796531639, 1796531693), (1796531638, 1796531692), (1796531639, 1796531693), (1796531638, 1796531693), (1796531639, 1796531693), (1796531639, 1796531693), (1796531639, 1796531693)]
+CockroachDB-1                 : total times (start/end per pod and container) [(1796531639, 1796531693), (1796531639, 1796531693), (1796531638, 1796531692), (1796531639, 1796531693), (1796531638, 1796531693), (1796531639, 1796531693), (1796531639, 1796531693), (1796531639, 1796531693)]
+CockroachDB-1                 : loader timespan (first to last [s]) = 55
+CockroachDB-1                 : connect to pod bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k to load scripts
 CockroachDB-1                 : start asynch loading scripts of type index
 CockroachDB-1                 : is loading
-Loop pass                     : took 16.8s (24 kubectl calls 11.1s, 64 API requests 2.6s)
-bexhoma : ERROR:root:invalid literal for int() with base 10: ''
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-cockroachdb.ps1:58 Zeichen:1
-+ bexhoma ycsb `
-+ ~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (ERROR:root:inva...ith base 10: '':String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-ERROR:root:invalid literal for int() with base 10: ''
-ERROR:root:invalid literal for int() with base 10: ''
+Loop pass                     : took 41.4s (15 kubectl calls 26.7s, 76 API requests 3.8s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-CockroachDB-1-1795668874 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-CockroachDB-1-1796531435 initialized to 1.
 CockroachDB-1                 : benchmarks done 0 of 1. This will be client 1
 cockroachdb-1-1-1-1           : start benchmarking (benchmark_run=1)
-CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2', 'bx-w-cr-1-1795668874-f9jvw']
-CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2']
-CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1795668874-0
-CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1795668874-1
-CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1795668874-2
-CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1795668874-f9jvw
-Command failed!
-Return code: 1
-Command: kubectl --context oidc_ds_cluster get pods/bx-w-cr-1-1795668874-f9jvw -o=json
-Raw output (bytes): b'Error from server (NotFound): pods "bx-w-cr-1-1795668874-f9jvw" not found\n'
-Decoded with utf-8:
-Error from server (NotFound): pods "bx-w-cr-1-1795668874-f9jvw" not found
-
+CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2']
+CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2']
+CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1796531435-0
+CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1796531435-1
+CockroachDB-1                 : distributed system - get host info for worker bx-w-cr-1-1796531435-2
 cockroachdb-1-1-1-1           : needs monitoring (common metrics) for deployment sut
 cockroachdb-1-1-1-1           : needs monitoring (custom metrics) for stateful set worker
-CockroachDB-1                 : benchmarking results in folder D:\data\benchmarks/1795668874
-CockroachDB-1                 : submitted benchmarker job in 19.6s (18 kubectl calls 9.5s, 85 API requests 8.7s)
+CockroachDB-1                 : benchmarking results in folder D:\data\benchmarks/1796531435
+CockroachDB-1                 : submitted benchmarker job in 17.5s (4 kubectl calls 7.2s, 70 API requests 10.1s)
 cockroachdb-1-1-1-1           : needs monitoring (common metrics) for deployment sut
 cockroachdb-1-1-1-1           : needs monitoring (custom metrics) for stateful set worker
-cockroachdb-1-1-1-1           : collecting metrics of data injector at connection cockroachdb-1-1-1-1
-cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1795668874-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1795668874-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-loading-cockroachdb-1-1795668874-1-.+", namespace="perdelt", container="sensor"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-loading-cockroachdb-1-1795668874-1-.+", namespace="perdelt", container="sensor"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-cockroachdb-1-1-1-1           : WARNING metric missing for loader: CPU Throttling Rate [s/s]
-cockroachdb-1-1-1-1           : WARNING metric missing for loader: CPU Throttled Time [s]
+cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1796531435-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1796531435-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 cockroachdb-1-1-1-1           : WARNING metric missing for workerloading: CPU Throttling Rate [s/s]
 cockroachdb-1-1-1-1           : WARNING metric missing for workerloading: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 5s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 7.2s, 0 API requests 0.0s)
-Loop pass                     : took 26.6s (24 kubectl calls 17.4s, 107 API requests 10.1s)
+Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.3s, 0 API requests 0.0s)
+Loop pass                     : took 28.5s (7 kubectl calls 14.5s, 93 API requests 12.2s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.1s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 21 API requests 1.3s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 18.9s (0 kubectl calls 0.0s, 19 API requests 18.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 20 API requests 1.0s)
+Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 19 API requests 0.5s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.5s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 11.4s (0 kubectl calls 0.0s, 20 API requests 1.3s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 19 API requests 2.0s)
 - waiting 30s -               : done
 CockroachDB-1                 : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 10.8s (0 kubectl calls 0.0s, 19 API requests 10.8s)
 - waiting 30s -               : done
-cockroachdb-1-1-1-1           : wrote benchmarking_timespans to D:/data/benchmarks/1795668874/cockroachdb-1-1-1-1.config
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+CockroachDB-1                 : has running benchmarks
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+cockroachdb-1-1-1-1           : wrote benchmarking_timespans to D:/data/benchmarks/1796531435/cockroachdb-1-1-1-1.config
 cockroachdb-1-1-1-1           : showing benchmarker times
-cockroachdb-1-1-1-1           : benchmarker timespan job from 1795669230 to 1795670015
-cockroachdb-1-1-1-1           : benchmarker timespan pods from 1795669232 to 1795670006
-cockroachdb-1-1-1-1           : benchmarker timespan (start to end single container [s]) = 774
-cockroachdb-1-1-1-1           : benchmarker times (start/end per pod and container) = [(1795669232, 1795670006)]
-cockroachdb-1-1-1-1           : found and updated times {'benchmarker': [(1795669232, 1795670006)]}
+cockroachdb-1-1-1-1           : benchmarker timespan job from 1796531818 to 1796532660
+cockroachdb-1-1-1-1           : benchmarker timespan pods from 1796531821 to 1796532625
+cockroachdb-1-1-1-1           : benchmarker timespan (start to end single container [s]) = 804
+cockroachdb-1-1-1-1           : benchmarker times (start/end per pod and container) = [(1796531821, 1796532625)]
+cockroachdb-1-1-1-1           : found and updated times {'benchmarker': [(1796531821, 1796532625)]}
 cockroachdb-1-1-1-1           : needs monitoring (common metrics) for deployment sut
 cockroachdb-1-1-1-1           : needs monitoring (custom metrics) for stateful set worker
 cockroachdb-1-1-1-1           : collecting execution metrics of worker at connection cockroachdb-1-1-1-1
-cockroachdb-1-1-1-1           : collecting metrics of benchmarker at connection cockroachdb-1-1-1-1
-cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1795668874-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1795668874-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-cockroachdb-1-1795668874-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"bexhoma-benchmarker-cockroachdb-1-1795668874-1-1-1-[a-z0-9]{5}", namespace="perdelt", container="dbmsbenchmarker"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-cockroachdb-1-1-1-1           : WARNING metric missing for benchmarker: CPU Throttling Rate [s/s]
-cockroachdb-1-1-1-1           : WARNING metric missing for benchmarker: CPU Throttled Time [s]
+cockroachdb-1-1-1-1           : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1796531435-(.*)", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(.*)bx-w-cr-1-1796531435-(.*)", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 cockroachdb-1-1-1-1           : WARNING metric missing for workerbenchmarking: CPU Throttling Rate [s/s]
 cockroachdb-1-1-1-1           : WARNING metric missing for workerbenchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 2 metric sets in 4s (2 at once, 0 repeated, 0 follow-up actions; 4 kubectl calls 7.3s, 0 API requests 0.0s)
-Loop pass                     : took 9.0s (9 kubectl calls 10.6s, 24 API requests 0.9s)
+Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 8.5s, 0 API requests 0.0s)
+Loop pass                     : took 27.6s (6 kubectl calls 15.2s, 26 API requests 1.6s)
 CockroachDB-1                 : can be stopped
-CockroachDB-1                 : had 0 restarts at worker bexhoma-sut-cockroachdb-1-1795668874-5c957d45df-pxv6x
-CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2']
-CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1795668874-0', 'bx-w-cr-1-1795668874-1', 'bx-w-cr-1-1795668874-2']
-CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1795668874-0
-CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1795668874-1
-CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1795668874-2
-Loop pass                     : took 10.1s (9 kubectl calls 7.5s, 45 API requests 2.2s)
-Experiment                    : ends at 2026-11-26 06:13:52.332327 (931487.0786009) - 1157.61s total
+CockroachDB-1                 : worker pods found: ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2']
+CockroachDB-1                 : worker pods found (only stateful set pods): ['bx-w-cr-1-1796531435-0', 'bx-w-cr-1-1796531435-1', 'bx-w-cr-1-1796531435-2']
+Bexhoma                       : no log file /usr/local/data/logfile in bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k (dbms): cat: /usr/local/data/logfile: No such file or directory
+command terminated with exit code 1
+CockroachDB-1                 : had 0 restarts at worker bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k
+Bexhoma                       : no log file /usr/local/data/logfile in bx-w-cr-1-1796531435-0 (dbms): cat: /usr/local/data/logfile: No such file or directory
+command terminated with exit code 1
+CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1796531435-0
+Bexhoma                       : no log file /usr/local/data/logfile in bx-w-cr-1-1796531435-1 (dbms): cat: /usr/local/data/logfile: No such file or directory
+command terminated with exit code 1
+CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1796531435-1
+Bexhoma                       : no log file /usr/local/data/logfile in bx-w-cr-1-1796531435-2 (dbms): cat: /usr/local/data/logfile: No such file or directory
+command terminated with exit code 1
+CockroachDB-1                 : had 0 restarts at worker bx-w-cr-1-1796531435-2
+Loop pass                     : took 20.7s (8 kubectl calls 13.3s, 51 API requests 6.3s)
+Experiment                    : ends at 2026-12-06 05:51:34.595198 (1794130.7960045) - 1256.30s total
 Experiment                    : transforming metrics for loading
 Experiment                    : transforming metrics for loading completed
 Experiment                    : transforming metrics for benchmarking
@@ -255,12 +227,8 @@ Experiment                    : transforming metrics for benchmarker
 Experiment                    : transforming metrics for benchmarker completed
 Experiment                    : transforming metrics for workerloading
 Experiment                    : transforming metrics for workerloading completed
-Experiment                    : transforming metrics for loader
-Experiment                    : transforming metrics for loader completed
 Experiment                    : transforming metrics for workerbenchmarking
 Experiment                    : transforming metrics for workerbenchmarking completed
-Experiment                    : transforming metrics for benchmarker
-Experiment                    : transforming metrics for benchmarker completed
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -270,8 +238,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 1158s 
-* Code: 1795668874
+* Duration: 1257s 
+* Code: 1796531435
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -284,8 +252,8 @@ YCSB SF=1
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.5.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['CockroachDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -298,6 +266,7 @@ YCSB SF=1
   * Benchmarking is run as [1] times the number of benchmarking pods.
   * Experiment is run once.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * Distributed DBMS uses 3 worker nodes, 3 replicas and 0 shards per node.
   * SUT requests 4 CPU and 64Gi RAM. RAM limit is 64Gi.
 
@@ -308,46 +277,45 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:670124
+  * disk:966461
   * cpu_list:0-223
   * args:['-c', 'while true; do echo hello; sleep 10;done']
   * requests_cpu:4
   * requests_memory:64Gi
   * limits_memory:64Gi
   * worker 0
-    * RAM:2164173156352
-    * CPU:INTEL(R) XEON(R) PLATINUM 8570
-    * Cores:224
-    * host:6.8.0-147-generic
-    * node:cl-worker36
-    * disk:670124
-    * datadisk:2457
-    * cpu_list:0-223
-  * worker 1
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:705760
-    * datadisk:2322
+    * disk:1307850
+    * datadisk:2464
     * cpu_list:0-127
+  * worker 1
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:966461
+    * datadisk:2328
+    * cpu_list:0-223
   * worker 2
     * RAM:1081853997056
     * CPU:Intel(R) Xeon(R) Gold 6438Y+
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:700004
-    * datadisk:2249
+    * disk:613479
+    * datadisk:2257
     * cpu_list:0-127
-  * worker 3
   * resources_total: 12.25 CPU, 192.5 GiB RAM requested in 4 pods
     * worker: 3 x, 12.0 CPU, 192.0 GiB RAM
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795668874
+    * code:1796531435
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -355,10 +323,10 @@ YCSB SF=1
 * CockroachDB-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-cockroachdb-1-1795668874-5c957d45df-pxv6x: 0
-* bx-w-cr-1-1795668874-0: 0
-* bx-w-cr-1-1795668874-1: 0
-* bx-w-cr-1-1795668874-2: 0
+* bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k: 0
+* bx-w-cr-1-1796531435-0: 0
+* bx-w-cr-1-1796531435-1: 0
+* bx-w-cr-1-1796531435-2: 0
 
 ### Workflow
 
@@ -376,20 +344,20 @@ YCSB SF=1
 
 | connection            |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2137.89 |                58469.00 |            125000.00 |                             11463.00 | 1.00 |               61.57 |
-| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2140.41 |                58400.00 |            125000.00 |                             11575.00 | 1.00 |               61.64 |
-| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2143.53 |                58315.00 |            125000.00 |                             11567.00 | 1.00 |               61.73 |
-| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2140.59 |                58395.00 |            125000.00 |                             11439.00 | 1.00 |               61.65 |
-| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2139.46 |                58426.00 |            125000.00 |                             11399.00 | 1.00 |               61.62 |
-| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2147.47 |                58208.00 |            125000.00 |                             11375.00 | 1.00 |               61.85 |
-| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2099.78 |                59530.00 |            125000.00 |                             11463.00 | 1.00 |               60.47 |
-| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2118.32 |                59009.00 |            125000.00 |                             11455.00 | 1.00 |               61.01 |
+| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2285.69 |                54688.00 |            125000.00 |                             10399.00 | 1.00 |               65.83 |
+| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2332.92 |                53581.00 |            125000.00 |                             10167.00 | 1.00 |               67.19 |
+| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.74 |                53608.00 |            125000.00 |                             10111.00 | 1.00 |               67.15 |
+| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2323.42 |                53800.00 |            125000.00 |                             10359.00 | 1.00 |               66.91 |
+| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2344.69 |                53312.00 |            125000.00 |                             10191.00 | 1.00 |               67.53 |
+| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.57 |                53612.00 |            125000.00 |                             10263.00 | 1.00 |               67.15 |
+| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2321.18 |                53852.00 |            125000.00 |                             10159.00 | 1.00 |               66.85 |
+| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.65 |                53610.00 |            125000.00 |                             10007.00 | 1.00 |               67.15 |
 
 #### Per Run
 
 | DBMS            |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |               60.47 |                        17067.45 |                59530.00 |           1000000.00 |                             11467.00 |
+| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |               65.83 |                        18602.86 |                54688.00 |           1000000.00 |                             10207.00 |
 
 ### Benchmarking
 
@@ -397,13 +365,13 @@ YCSB SF=1
 
 | connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        12917.93 |               774118.00 |            4999736 |                            6851.00 |              5000264 |                            156415.00 |
+| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        12452.25 |               803068.00 |            4999575 |                            7259.00 |              5000425 |                            166399.00 |
 
 #### Per Phase
 
 | DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:------------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        12917.93 |               774118.00 |            4999736 |                            6851.00 |              5000264 |                            156415.00 |
+| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        12452.25 |               803068.00 |            4999575 |                            7259.00 |              5000425 |                            166399.00 |
 
 ### Monitoring
 
@@ -411,31 +379,15 @@ YCSB SF=1
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |      1874.85 |     36.72 |           5.09 |                  8.83 |
-
-### Loading phase: component loader
-
-| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |       109.21 |      2.09 |           0.10 |                  0.10 |
+| cockroachdb-1-1-1-1 |      1639.91 |     33.05 |           6.14 |                  9.79 |
 
 ### Benchmarking phase: component worker
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |     23113.66 |     35.62 |          12.41 |                 28.75 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |       924.81 |      1.35 |           0.34 |                  0.34 |
+| cockroachdb-1-1-1-1 |     22855.21 |     33.36 |          13.41 |                 31.09 |
 
 ### Missing Monitoring Metrics
-* CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-benchmarker.log, expected: series exists only while non-zero)
-* CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Throttled Time [s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerloading.log, expected: series exists only while non-zero)
@@ -452,10 +404,9 @@ YCSB SF=1
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: component worker contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Loading phase: component loader contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Benchmarking phase: component worker contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
+* TEST passed: All expected metrics present (32 metric files)
 * TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Loading Phase: [OVERALL].Throughput(ops/sec) contains no 0 or NaN
 * TEST passed: Loading Phase: all rows inserted

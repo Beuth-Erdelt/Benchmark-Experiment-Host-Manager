@@ -30,10 +30,10 @@ echo "SF:$SF"
 BEXHOMA_DATA_JOB="${BEXHOMA_DATA_JOB:-1}"
 
 ######################## Destination of raw data ########################
-# same folders as the generator: normal /data/ssb/SF<SF>[/<N>/<child>], flat .../flat[/<N>/<child>]
+# same folders as the generator: normal /bexhoma-data/ssb/SF<SF>[/<N>/<child>], flat .../flat[/<N>/<child>]
 if test $STORE_RAW_DATA -gt 0
 then
-    base_raw=/data/ssb/SF$SF
+    base_raw=/bexhoma-data/ssb/SF$SF
 else
     base_raw=/tmp/ssb/SF$SF
 fi

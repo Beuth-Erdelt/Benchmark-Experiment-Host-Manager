@@ -125,7 +125,8 @@ bexhoma ycsb `
   -nbt 32                       <# threads per benchmarking pod #> `
   -xop 10                       <# number of operations for the benchmark phase (in millions) #> `
   -m                            <# collect SUT resource metrics #> `
-  -ms 1                         <# one DBMS at a time, so they do not share the node #> `
+  -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
+  -mse 1                        <# one DBMS of this experiment at a time, so they do not share the node #> `
   -rss 50Gi                     <# size of the persistent volume claim #> `
   -rnn $BEXHOMA_NODE_SUT        <# schedule SUT pod on this node #> `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `

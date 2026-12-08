@@ -95,11 +95,12 @@ spec:
           timeoutSeconds: 10
         # one volume for both: the BE's tablets and the FE's catalog (meta), which must survive
         # together; the BE's mount comes first, bexhoma measures the data size at the first mount
-        # - no benchmark-data-volume (bexhoma-data): the image is installed in /data/deploy,
-        #   a mount at /data would hide it (issue #1001: mount bexhoma-data at /bexhoma-data)
         volumeMounts:
         - {mountPath: /data/deploy/starrocks/be/storage, name: benchmark-storage-volume, subPath: be-storage}
         - {mountPath: /data/deploy/starrocks/fe/meta, name: benchmark-storage-volume, subPath: fe-meta}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
       volumes:
       - name: benchmark-storage-volume
         persistentVolumeClaim: {claimName: bexhoma-storage}
+      - name: benchmark-data-volume
+        persistentVolumeClaim: {claimName: bexhoma-data}

@@ -119,7 +119,7 @@ spec:
           requests: {cpu: 1000m, memory: 50Gi}
           #, ephemeral-storage: "50Gi"}
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         - {mountPath: /dev/shm, name: dshm}
         - {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
         #- {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume-ramdisk}

@@ -13,7 +13,7 @@
 # Date: 2025-06-15
 # Version: 1.0
 # Description: Runs dbgen -U N to generate N TPC-H refresh sets into
-# /data/tpch-refresh/SF<SF>/. Skips generation if the last required set already
+# /bexhoma-data/tpch-refresh/SF<SF>/. Skips generation if the last required set already
 # exists. redis-cli is built from source.
 ######################################################################################
 FROM debian:stable-20251103-slim

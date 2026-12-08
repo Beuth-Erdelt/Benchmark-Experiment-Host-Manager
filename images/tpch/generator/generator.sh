@@ -128,11 +128,11 @@ then
 fi
 
 ######################## Destination of raw data ########################
-# /data/tpch/SF<SF>[/<N>/<child>] (STORE_RAW_DATA=1, shared) or /tmp/tpch/... (local);
+# /bexhoma-data/tpch/SF<SF>[/<N>/<child>] (STORE_RAW_DATA=1, shared) or /tmp/tpch/... (local);
 # <N> and <child> are the per-tenant values of the multi-tenant remapping above
 if test $STORE_RAW_DATA -gt 0
 then
-	base_raw=/data/tpch/SF$SF
+	base_raw=/bexhoma-data/tpch/SF$SF
 else
 	base_raw=/tmp/tpch/SF$SF
 fi
@@ -147,7 +147,7 @@ echo "destination_raw:$destination_raw"
 
 ######################## Exit if data is already there ########################
 # Several pods may generate the same folder at the same time (one job per DBMS configuration,
-# each with its own pods, all sharing /data). So every pod generates into its own staging
+# each with its own pods, all sharing /bexhoma-data). So every pod generates into its own staging
 # folder next to the destination (same file system) and moves the finished files in with mv
 # (atomic rename); .bexhoma_generated is written after the move. A loader never sees a
 # half-written file, and no pod deletes files of another pod. dbgen is deterministic, so all
@@ -184,7 +184,7 @@ staging_raw=$destination_raw/.staging-${HOSTNAME:-$$}
 rm -rf $staging_raw
 mkdir -p $staging_raw
 echo "staging_raw:$staging_raw"
-# Remove the staging folder on every exit, also on failure: leftover copies fill the shared /data.
+# Remove the staging folder on every exit, also on failure: leftover copies fill the shared /bexhoma-data.
 # The TERM/INT trap turns a signal into an exit, so the EXIT trap also runs when the pod is stopped.
 trap 'rm -rf "$staging_raw"' EXIT
 trap 'exit 143' TERM INT

@@ -14,6 +14,7 @@ images/clickbench/
 ├── loader_clickhouse/    — clickhouse-client INSERT INTO hits FORMAT TSV
 ├── loader_monetdb/       — mclient COPY <n> RECORDS INTO hits FROM STDIN USING DELIMITERS '\t'
 ├── loader_mariadb/       — LOAD DATA LOCAL INFILE '/dev/stdin' (MariaDB ColumnStore)
+├── loader_starrocks/     — Stream Load (curl, HTTP PUT from stdin) per batch (StarRocks, StarRocksCluster)
 └── README.md             — this file
 ```
 
@@ -25,13 +26,13 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 
 | Path | Content |
 |---|---|
-| `/data/clickbench/tsv/hits.tsv.gz` | the download (pinned URL, `CLICKBENCH_URL`) |
-| `/data/clickbench/tsv/hits.tsv.gz.sha256` | its SHA-256, `sha256sum` format |
-| `/data/clickbench/tsv/hits.tsv.gz.url` | the URL it came from |
-| `/data/clickbench/tsv/hits.tsv.gz.verified` | last full check: SHA-256, size, mtime, time of the check |
-| `/data/clickbench/tsv/.complete` | marker: download complete |
-| `/data/clickbench/tsv/all/hits.tsv` | unpacked, all rows (`.complete`, `hits.tsv.rows` next to it) |
-| `/data/clickbench/tsv/rows-<N>/hits.tsv` | the first N rows (`-xrows N`) |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz` | the download (pinned URL, `CLICKBENCH_URL`) |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.sha256` | its SHA-256, `sha256sum` format |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.url` | the URL it came from |
+| `/bexhoma-data/clickbench/tsv/hits.tsv.gz.verified` | last full check: SHA-256, size, mtime, time of the check |
+| `/bexhoma-data/clickbench/tsv/.complete` | marker: download complete |
+| `/bexhoma-data/clickbench/tsv/all/hits.tsv` | unpacked, all rows (`.complete`, `hits.tsv.rows` next to it) |
+| `/bexhoma-data/clickbench/tsv/rows-<N>/hits.tsv` | the first N rows (`-xrows N`) |
 
 ## Rules
 
@@ -43,7 +44,7 @@ The loaders share `loader-common.sh`, so their build context is this folder:
 | Row count | The unpacked file must have `CLICKBENCH_EXPECTED_ROWS` rows (99,997,497), or exactly `-xrows`. |
 | Provenance | The generator log (stored with the results) has `CLICKBENCH_SOURCE_URL`, `CLICKBENCH_SOURCE_SHA256`, `CLICKBENCH_FILE` and `CLICKBENCH_FILE_ROWS`. |
 | Parts | With several loading pods (`-nlp`), pod k of N loads `split -n l/k/N hits.tsv` (whole lines). |
-| Ingestion check (#848) | Each loader reports `BEXHOMA_INGEST:<part>:<rows>:<loaded>:ok/failed`; ClickHouse's client prints no count, there the exit code decides. |
+| Ingestion check (#848) | Each loader reports `BEXHOMA_INGEST:<part>:<rows>:<loaded>:ok/failed`; ClickHouse's client prints no count, there the exit code decides. StarRocks: each Stream Load must answer `Success` (or `Publish Timeout`) with `NumberLoadedRows` equal to the rows of its batch; the loaded rows are the sum over the batches. |
 | Recreate | `-xrd` downloads and unpacks again; the move replaces the files atomically. |
 
 ## Licences

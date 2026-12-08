@@ -408,9 +408,10 @@ class HostProbe:
             return 0
         # the first field of du's last line, as awk 'END{print $1}' gave it; no
         # awk, so no '$' that a local shell (kubectl fallback) could expand.
+        # -m: 1M blocks, as GNU and BusyBox du (Alpine images) both know it
         # -x: stay on the data directory's filesystem, volumes mounted below
         # it (bexhoma-data at .../extern/data) are not database data
-        command = "du --block-size=1M -xLs " + datadir
+        command = "du -m -xLs " + datadir
         try:
             _, stdout, stderr = self._run(command)
         except Exception:

@@ -1,0 +1,8 @@
+print: bexhoma-benchmarker-postgresql-1-42-1-2: no timing data found for job bexhoma-benchmarker-postgresql-1-42-1-2
+runtime failure: Start and end times of job bexhoma-benchmarker-postgresql-1-42-1-2
+pending uploads: []
+benchmarking_timespans: None
+--- file conn.config
+[{'name': 'conn', 'hostsystem': {}}]
+--- file connections.config
+[{'name': 'other', 'hostsystem': {}}, {'name': 'conn', 'hostsystem': {}}]

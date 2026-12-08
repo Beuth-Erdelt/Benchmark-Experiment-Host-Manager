@@ -12,7 +12,7 @@ configuration:
         name_service: bexhoma-sut-<configuration>-<code>
         pods: []
     job:
-      worker:
+      init:
         containers:
         - cluster-init
         init_containers: []

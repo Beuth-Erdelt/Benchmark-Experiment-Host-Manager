@@ -700,7 +700,7 @@ In `cluster.config` there is a section:
             'explain': ['EXPLAIN (VERBOSE, FORMAT JSON) {query}'],
         }
     },
-    'logfile': '/usr/local/data/logfile',
+    'logfile': '',
     'datadir': '/var/lib/postgresql/data/',
     'priceperhourdollar': 0.0,
 },

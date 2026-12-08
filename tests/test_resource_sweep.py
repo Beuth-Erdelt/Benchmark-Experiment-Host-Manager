@@ -117,7 +117,7 @@ class TpchSweepTest(_SweepTestBase):
         self.assertIs(first.experiment, second.experiment)
         self.assertIs(second.lifecycle._config, second)
         self.assertEqual(first.loading_parameters, second.loading_parameters)
-        self.assertEqual(first.benchmark_list, second.benchmark_list)
+        self.assertEqual(first.experiment_dict['benchmarker'], second.experiment_dict['benchmarker'])
 
     def test_several_configurations_of_one_dbms_keep_their_names(self):
         """A loading-pods sweep gives MonetDB twice; each is swept on its own.

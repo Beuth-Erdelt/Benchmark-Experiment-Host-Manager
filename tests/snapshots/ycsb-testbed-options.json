@@ -11,12 +11,6 @@
     "workload": ""
    },
    "alias": "Key-Value-Cluster-5",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -29,24 +23,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "aerospike",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "aerospike",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -218,12 +194,6 @@
     "workload": ""
    },
    "alias": "Wide-Column-Cluster-1",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -236,25 +206,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "cassandra",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "cassandra",
      "BEXHOMA_REPLICAS": 0,
@@ -432,12 +383,6 @@
     "workload": ""
    },
    "alias": "General-D",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -450,25 +395,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_MEASUREMENT_TYPE": "hdrhistogram",
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -640,12 +566,6 @@
     "workload": ""
    },
    "alias": "Cloud-Native-4",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -658,26 +578,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_USE_HOSTLIST": "true",
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_REPLICAS": 0,
@@ -859,12 +759,6 @@
     "workload": ""
    },
    "alias": "Cloud-Native-2",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -877,25 +771,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_REPLICAS": 0,
@@ -1073,12 +948,6 @@
     "workload": ""
    },
    "alias": "General-I",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1091,26 +960,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
-     "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
@@ -1286,12 +1135,6 @@
     "workload": ""
    },
    "alias": "Service-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1304,24 +1147,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -1487,12 +1312,6 @@
     "workload": ""
    },
    "alias": "Key-Value-Cluster-3",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1505,25 +1324,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "redis-cluster",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "redis-cluster",
      "BEXHOMA_REPLICAS": 0,
@@ -1701,12 +1501,6 @@
     "workload": ""
    },
    "alias": "Key-Value-4",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1719,25 +1513,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "redis-cluster",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "redis-cluster",
      "BEXHOMA_REPLICAS": 0,
@@ -1915,12 +1690,6 @@
     "workload": ""
    },
    "alias": "General-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -1933,24 +1702,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -2121,12 +1872,6 @@
     "workload": ""
    },
    "alias": "General-C",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -2139,24 +1884,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -2325,12 +2052,6 @@
     "workload": ""
    },
    "alias": "General-H",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -2343,24 +2064,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -2528,12 +2231,6 @@
     "workload": ""
    },
    "alias": "General-J",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -2546,25 +2243,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_MEASUREMENT_TYPE": "hdrhistogram",
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -2736,12 +2414,6 @@
     "workload": ""
    },
    "alias": "General-E",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -2754,24 +2426,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -2944,12 +2598,6 @@
     "workload": ""
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -2962,25 +2610,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_MEASUREMENT_TYPE": "hdrhistogram",
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -3152,12 +2781,6 @@
     "workload": ""
    },
    "alias": "Key-Value-1",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -3170,25 +2793,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "redis-cluster",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "redis-cluster",
      "BEXHOMA_REPLICAS": 0,
@@ -3366,12 +2970,6 @@
     "workload": ""
    },
    "alias": "General-G",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -3384,26 +2982,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DATABASE": "ycsb",
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_JAR": "mssql-jdbc-9.4.1.jre8.jar",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DATABASE": "ycsb",
      "BEXHOMA_DBMS_TYPE": "jdbc",
@@ -3578,13 +3156,7 @@
     "usecase": "ycsb",
     "workload": ""
    },
-   "alias": "Cloud-Native-3",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
+   "alias": "Wide-Column-Cluster-2",
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -3598,7 +3170,7 @@
    },
    "benchmarking_parameters_list": [
     {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
+     "BEXHOMA_DBMS_TYPE": "cassandra",
      "BEXHOMA_REPLICAS": 0,
      "BEXHOMA_SYNCH_LOAD": 1,
      "PARALLEL": "1",
@@ -3615,7 +3187,178 @@
      "YCSB_WORKLOAD": ""
     }
    ],
-   "benchmarking_parameters_list_template": [
+   "configuration": "ScyllaDBCluster-1",
+   "data_components": null,
+   "dialect": "",
+   "docker": "ScyllaDBCluster",
+   "eval_parameters": {
+    "BEXHOMA_REPLICAS": 0,
+    "BEXHOMA_SHARDS": 0,
+    "BEXHOMA_WORKERS": 2,
+    "code": "<CODE>"
+   },
+   "experiment_dict": {
+    "benchmarker": [
+     [
+      {
+       "benchmarker": "ycsb",
+       "fixed_parallelism": false,
+       "name": "ycsb",
+       "num_pods": 1,
+       "parallelism": 1,
+       "parameters": {
+        "BEXHOMA_DBMS_TYPE": "cassandra",
+        "BEXHOMA_REPLICAS": 0,
+        "BEXHOMA_SYNCH_LOAD": 1,
+        "PARALLEL": "1",
+        "SF": "1",
+        "YCSB_BATCHSIZE": "",
+        "YCSB_INSERTORDER": "hashed",
+        "YCSB_MAX_EXECUTION": 0,
+        "YCSB_OPERATIONS": 1000000,
+        "YCSB_ROWS": 1000000,
+        "YCSB_STATUS": 1,
+        "YCSB_STATUS_INTERVAL": 10,
+        "YCSB_TARGET": 16384,
+        "YCSB_THREADCOUNT": 1,
+        "YCSB_WORKLOAD": ""
+       },
+       "resetscript": [
+        "save-snapshot.sh"
+       ],
+       "target": "sut",
+       "template": "jobtemplate-benchmarking-ycsb.yml"
+      }
+     ]
+    ],
+    "loader": [
+     {
+      "benchmarker": "ycsb",
+      "name": "ycsb-loader",
+      "num_pods": 1,
+      "parallelism": 1,
+      "parameters": {
+       "BEXHOMA_DBMS_TYPE": "cassandra",
+       "BEXHOMA_REPLICAS": 0,
+       "BEXHOMA_SYNCH_LOAD": 1,
+       "PARALLEL": "1",
+       "SF": "1",
+       "YCSB_BATCHSIZE": "",
+       "YCSB_INSERTORDER": "hashed",
+       "YCSB_MAX_EXECUTION": 0,
+       "YCSB_OPERATIONS": 1000000,
+       "YCSB_ROWS": 1000000,
+       "YCSB_STATUS": 1,
+       "YCSB_STATUS_INTERVAL": 10,
+       "YCSB_TARGET": 16384,
+       "YCSB_THREADCOUNT": 1,
+       "YCSB_WORKLOAD": ""
+      },
+      "target": "sut",
+      "template": "jobtemplate-loading-ycsb.yml"
+     }
+    ]
+   },
+   "indexing": "Checks",
+   "loading_deactivated": false,
+   "loading_parameters": {
+    "BEXHOMA_DBMS_TYPE": "cassandra",
+    "BEXHOMA_REPLICAS": 0,
+    "BEXHOMA_SYNCH_LOAD": 1,
+    "PARALLEL": "1",
+    "SF": "1",
+    "YCSB_BATCHSIZE": "",
+    "YCSB_INSERTORDER": "hashed",
+    "YCSB_MAX_EXECUTION": 0,
+    "YCSB_OPERATIONS": 1000000,
+    "YCSB_ROWS": 1000000,
+    "YCSB_STATUS": 1,
+    "YCSB_STATUS_INTERVAL": 10,
+    "YCSB_TARGET": 16384,
+    "YCSB_THREADCOUNT": 1,
+    "YCSB_WORKLOAD": ""
+   },
+   "max_sut_dbms": null,
+   "monitoring_sut": false,
+   "num_loading": 1,
+   "num_loading_pods": 1,
+   "num_tenants": 0,
+   "num_worker": 2,
+   "path_experiment_docker": "ScyllaDB",
+   "prometheus_interval": "30s",
+   "prometheus_timeout": "30s",
+   "pvc_selector": "",
+   "resource_sweep": true,
+   "resources": {
+    "limits": {
+     "cpu": "8",
+     "memory": "0"
+    },
+    "nodeSelector": {
+     "cpu": "epyc",
+     "gpu": "",
+     "kubernetes.io/hostname": "n1"
+    },
+    "nodeSelector_pool": {
+     "kubernetes.io/hostname": "n4"
+    },
+    "nodes_worker": [
+     "a",
+     "b"
+    ],
+    "requests": {
+     "cpu": "4",
+     "gpu": 0,
+     "memory": "16Gi"
+    }
+   },
+   "script": "Schema",
+   "script_target": "workers",
+   "statefulset_name": "",
+   "storage": {
+    "keep": true,
+    "storageClassName": "shared",
+    "storageConfiguration": "scylladb",
+    "storageSize": "10Gi"
+   },
+   "storage_label": "ycsb-1",
+   "sut_container_name": "dbms",
+   "sut_has_pool": false,
+   "sut_parameters": {
+    "BEXHOMA_REPLICAS": 0,
+    "BEXHOMA_SHARDS": 0,
+    "BEXHOMA_WORKERS": 2
+   },
+   "sut_pod_name": "",
+   "sut_role": "placeholder",
+   "sut_service_name": "",
+   "sut_template": "deploymenttemplate-ScyllaDBCluster.yml",
+   "tenant_per": "",
+   "volume": "ycsb",
+   "worker_metric_strip_container": false
+  },
+  {
+   "_jobtemplate_loading": "",
+   "additional_labels": {
+    "experiment_design": "compare-scaleout",
+    "operations": 1000000,
+    "rows": 1000000,
+    "usecase": "ycsb",
+    "workload": ""
+   },
+   "alias": "Cloud-Native-3",
+   "benchmarking_parameters": {
+    "BEXHOMA_SYNCH_LOAD": 1,
+    "SF": "1",
+    "YCSB_BATCHSIZE": "",
+    "YCSB_INSERTORDER": "hashed",
+    "YCSB_MAX_EXECUTION": 0,
+    "YCSB_ROWS": 1000000,
+    "YCSB_STATUS": 1,
+    "YCSB_STATUS_INTERVAL": 10,
+    "YCSB_WORKLOAD": ""
+   },
+   "benchmarking_parameters_list": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_REPLICAS": 0,
@@ -3797,12 +3540,6 @@
     "workload": ""
    },
    "alias": "Key-Value-2",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -3815,25 +3552,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "redis-cluster",
-     "BEXHOMA_REPLICAS": 0,
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "redis-cluster",
      "BEXHOMA_REPLICAS": 0,
@@ -4011,12 +3729,6 @@
     "workload": ""
    },
    "alias": "Cloud-Native-1",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BEXHOMA_SYNCH_LOAD": 1,
     "SF": "1",
@@ -4029,24 +3741,6 @@
     "YCSB_WORKLOAD": ""
    },
    "benchmarking_parameters_list": [
-    {
-     "BEXHOMA_DBMS_TYPE": "jdbc",
-     "BEXHOMA_SYNCH_LOAD": 1,
-     "PARALLEL": "1",
-     "SF": "1",
-     "YCSB_BATCHSIZE": "",
-     "YCSB_INSERTORDER": "hashed",
-     "YCSB_MAX_EXECUTION": 0,
-     "YCSB_OPERATIONS": 1000000,
-     "YCSB_ROWS": 1000000,
-     "YCSB_STATUS": 1,
-     "YCSB_STATUS_INTERVAL": 10,
-     "YCSB_TARGET": 16384,
-     "YCSB_THREADCOUNT": 1,
-     "YCSB_WORKLOAD": ""
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BEXHOMA_DBMS_TYPE": "jdbc",
      "BEXHOMA_SYNCH_LOAD": 1,
@@ -4295,7 +3989,7 @@
    "defaultParameters": {
     "SF": "1"
    },
-   "info": "This experiment compares run time and resource consumption of YCSB queries.\nWorkload is ''.\nNumber of rows to insert is 1000000.\nOrdering of inserts is hashed.\nNumber of operations is 1000000.\nBatch size is ''.\nTarget is based on multiples of '16384'.\nFactors for loading are [1].\nFactors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.\nStatus is logged every 10s.\nTiDB uses 1 SUT replica(s) and 3 PD node(s).\nDDL parameters: fillfactor=90.\nLoad durability is unsafe (-xld; restored after the load).\nExperiment uses bexhoma version <VERSION>.\nSystem metrics are monitored by a cluster-wide installation for the SUT.\nApplication metrics are monitored by sidecar containers.\nExperiment is limited to DBMS ['PostgreSQL', 'OrioleDB', 'CedarDB', 'PGBouncer', 'MySQL', 'MariaDB', 'YugabyteDB', 'CockroachDB', 'Dragonfly', 'Redis', 'Cassandra', 'Valkey', 'Garnet', 'Aerospike', 'Citus', 'TiDB', 'SQLServer', 'OracleDB', 'DB2', 'DatabaseService'].\nImport is handled by 1 processes (pods).\nLoading is fixed to n2.\nBenchmarking is fixed to n3.\nSUT is fixed to n1.\nWorkers are fixed to a, b.\nPooling is fixed to n4.\nDatabase is persisted to disk of type shared and size 10Gi. Persistent storage is removed before every repetition.\nLoading is tested with [1] threads, split into [1] pods.\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run 2 times.\nMaximum DBMS per experiment is 1.\nMaximum DBMS across the whole cluster is 2.\nExperiment is aborted and removed from the cluster after 600 minutes.\nEach configuration has a loading timeout of 120 minutes; diagnostics are captured before teardown.\nLoading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 30 minutes.\nThe SUT of each configuration's last repetition is kept running after the experiment finishes, unless another configuration waits for its slot.\nDeployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_connections', 'target': 'container'}, '500')].\nDistributed DBMS uses 2 worker nodes, 0 replicas and 0 shards per node.\nSUT requests 4 CPU and 16Gi RAM. CPU limit is 8.\nSUT node must carry label cpu=epyc.\nSUT requests 1 GPU(s) on a node labeled gpu=a100.",
+   "info": "This experiment compares run time and resource consumption of YCSB queries.\nWorkload is ''.\nNumber of rows to insert is 1000000.\nOrdering of inserts is hashed.\nNumber of operations is 1000000.\nBatch size is ''.\nTarget is based on multiples of '16384'.\nFactors for loading are [1].\nFactors for benchmarking are [1]. A reset script (e.g. CHECKPOINT/VACUUM) runs before each benchmarking round.\nStatus is logged every 10s.\nTiDB uses 1 SUT replica(s) and 3 PD node(s).\nDDL parameters: fillfactor=90.\nLoad durability is unsafe (-xld; restored after the load).\nExperiment uses bexhoma version <VERSION>.\nSystem metrics are monitored by a cluster-wide installation for the SUT.\nApplication metrics are monitored by sidecar containers.\nExperiment is limited to DBMS ['PostgreSQL', 'OrioleDB', 'CedarDB', 'PGBouncer', 'MySQL', 'MariaDB', 'YugabyteDB', 'CockroachDB', 'Dragonfly', 'Redis', 'Cassandra', 'ScyllaDB', 'Valkey', 'Garnet', 'Aerospike', 'Citus', 'TiDB', 'SQLServer', 'OracleDB', 'DB2', 'DatabaseService'].\nImport is handled by 1 processes (pods).\nLoading is fixed to n2.\nBenchmarking is fixed to n3.\nSUT is fixed to n1.\nWorkers are fixed to a, b.\nPooling is fixed to n4.\nDatabase is persisted to disk of type shared and size 10Gi. Persistent storage is removed before every repetition.\nLoading is tested with [1] threads, split into [1] pods.\nBenchmarking is tested with [1] threads, split into [1] pods.\nBenchmarking is run as [1] times the number of benchmarking pods.\nExperiment is run 2 times.\nMaximum DBMS per experiment is 1.\nMaximum DBMS across the whole cluster is 2.\nExperiment is aborted and removed from the cluster after 600 minutes.\nEach configuration has a loading timeout of 120 minutes; diagnostics are captured before teardown.\nLoading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 30 minutes.\nThe SUT of each configuration's last repetition is kept running after the experiment finishes, unless another configuration waits for its slot.\nDeployment parameter overrides: [({'kind': 'deployment', 'workload': 'bexhoma-deployment-postgres', 'config': '', 'container': 'dbms', 'param': 'max_connections', 'target': 'container'}, '500')].\nDistributed DBMS uses 2 worker nodes, 0 replicas and 0 shards per node.\nSUT requests 4 CPU and 16Gi RAM. CPU limit is 8.\nSUT node must carry label cpu=epyc.\nSUT requests 1 GPU(s) on a node labeled gpu=a100.",
    "load_durability": "unsafe",
    "loading_active": true,
    "monitoring_components": {},

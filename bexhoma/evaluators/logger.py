@@ -15,8 +15,8 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 import pickle
-import ast
 from dbmsbenchmarker import monitor
+from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
 from .base import EvaluatorBase, natural_sort, resolve_within_result_folder
 pd.set_option("display.max_rows", None)
@@ -297,14 +297,17 @@ class LogEvaluator(EvaluatorBase):
             col_idx = 0
             groups = df.groupby(plot_by)
             num_rows = (len(groups) + 1) // 2
-            fig, axes = plt.subplots(nrows=num_rows, ncols=2, sharex=True, squeeze=False, figsize=(figsize[0], figsize[1] * num_rows))
+            fig, axes = plt.subplots(nrows=num_rows, ncols=2, sharex=True, squeeze=False,
+                                     figsize=(figsize[0], figsize[1] * num_rows))
             for key1, grp in groups:
                 for key2, grp2 in grp.groupby(column):
                     labels = f"{key1} {plot_by}, {key2} {column}"
                     if dict_colors is not None and len(dict_colors):
-                        ax = grp2.plot(ax=axes[row_idx, col_idx], kind=kind, x=x, y=y, label=labels, title=y, figsize=figsize, layout=(num_rows, 2), color=dict_colors)
+                        ax = grp2.plot(ax=axes[row_idx, col_idx], kind=kind, x=x, y=y, label=labels, title=y,
+                                       figsize=figsize, layout=(num_rows, 2), color=dict_colors)
                     else:
-                        ax = grp2.plot(ax=axes[row_idx, col_idx], kind=kind, x=x, y=y, label=labels, title=y, figsize=figsize, layout=(num_rows, 2))
+                        ax = grp2.plot(ax=axes[row_idx, col_idx], kind=kind, x=x, y=y, label=labels, title=y,
+                                       figsize=figsize, layout=(num_rows, 2))
                     ax.set_ylim(0, df[y].max())
                 col_idx += 1
                 if col_idx > 1:
@@ -416,7 +419,8 @@ class LogEvaluator(EvaluatorBase):
         """
         raise NotImplementedError(f"{type(self).__name__} has no time series of its logs")
 
-    def benchmark_logs_to_timeseries_df(self, list_logs: list, metric: str = None, aggregate: bool = True) -> pd.DataFrame:
+    def benchmark_logs_to_timeseries_df(self, list_logs: list, metric: str = None,
+                                        aggregate: bool = True) -> pd.DataFrame:
         """
         Combine the time series of several benchmarker pod logs for one metric.
 
@@ -604,8 +608,7 @@ class LogEvaluator(EvaluatorBase):
         :return: List of connection configuration dicts.
         :rtype: list[dict]
         """
-        with open(self.path + "/connections.config", 'r') as f:
-            connections = ast.literal_eval(f.read())
+        connections = read_literal_file(self.path + "/connections.config")
         return sorted(connections, key=lambda conn: conn['name'])
 
     #: Each benchmarker pod writes one result of its own (``log_to_df``), named

@@ -20,6 +20,11 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
+#: Where every pod mounts the shared volume ``bexhoma-data`` (raw data of the generators, loaders
+#: and refresh jobs, DBMS logs copied after loading). Not ``/data``: some images keep their own
+#: files there, which a mount would hide.
+DATA_VOLUME_PATH = "/bexhoma-data"
+
 if TYPE_CHECKING:
     from ..clusters import Kubernetes
 

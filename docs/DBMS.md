@@ -22,7 +22,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Relational / SQL | [MariaDB ColumnStore](#mariadb-columnstore) | `MariaDBCS` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MariaDBCS](Example-MariaDBCS.md) |
 | Relational / SQL | [MonetDB](#monetdb) | `MonetDB` | TPC-H, TPC-DS, SSB, ClickBench | [Example-MonetDB](Example-MonetDB.md) |
 | Relational / SQL | [ClickHouse](#clickhouse) | `ClickHouse`, `ClickHouseCluster` | TPC-H, TPC-DS, SSB, ClickBench (`ClickHouse`) | [Example-ClickHouse](Example-ClickHouse.md) |
-| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB | [Example-StarRocks](Example-StarRocks.md) |
+| Relational / SQL | [StarRocks](#starrocks) | `StarRocks`, `StarRocksCluster` | TPC-H, TPC-DS, SSB, ClickBench | [Example-StarRocks](Example-StarRocks.md) |
 | Relational / SQL | [CedarDB](#cedardb) | `CedarDB` | TPC-H, SSB, ClickBench, YCSB, Benchbase | [Example-Other-DBMS](Example-Other-DBMS.md#cedardb) |
 | Relational / SQL | [SQL Server](#sql-server) | `SQLServer` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#sql-server) (no results, [license](#sql-server)) |
 | Relational / SQL | [Oracle Database Free](#oracle-database-free) | `OracleDB` | TPC-H, YCSB, Benchbase (TPC-C), HammerDB | [Example-Other-DBMS](Example-Other-DBMS.md#oracle-database-free) (no results) |
@@ -37,6 +37,7 @@ Each supported DBMS has a short section below; configuration, deployment, script
 | Key-Value | [Garnet](#garnet) | `Garnet` | YCSB | [Example-Garnet](Example-Garnet.md) |
 | Key-Value | [Aerospike](#aerospike) | `Aerospike` | YCSB | [Example-Aerospike](Example-Aerospike.md) |
 | Wide-Column | [Cassandra](#cassandra) | `Cassandra` | YCSB | [Example-Cassandra](Example-Cassandra.md) |
+| Wide-Column | [ScyllaDB](#scylladb) | `ScyllaDB` | YCSB | [Example-ScyllaDB](Example-ScyllaDB.md) |
 | External service | [DatabaseService](#databaseservice) | `DatabaseService` | TPC-H, YCSB, Benchbase | [Example-CloudDatabase](Example-CloudDatabase.md) |
 | No DBMS | [Hardware](#hardware) | `Hardware` | fio, sysbench, netperf, sockperf | [Example-Hardware](Example-Hardware.md) |
 
@@ -58,7 +59,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 | `template.JDBC.database` | no | Default database name (substituted into `{database}` in `loadData` and the JDBC URL; overridden per tenant in multi-tenant mode) |
 | `template.JDBC.schema` | no | Default schema name (substituted into `{schema}`; overridden per tenant) |
 | `template.init_SQL` | no | SQL statement executed after connection is established (e.g., `SET optimizer_switch = ...`) |
-| `logfile` | no | Path inside the container to a log file that bexhoma downloads after each experiment |
+| `logfile` | no | Path, or list of paths, of log files the DBMS writes inside its container (`dbms`). At the end of every experiment run, bexhoma stores each of them in the result folder as `<pod>.dbms.logfile.<name>`, next to the stdout log `<pod>.dbms.log`; a path missing in the container is reported and skipped |
 | `datadir` | no | Path inside the container to the DBMS data directory; bexhoma measures its size after loading |
 | `attachWorker` | no | Command run on the coordinator to register a new worker node (used for distributed DBMS like Citus, CockroachDB) |
 | `worker_port` | no | Internal port of the worker/coordinator headless service, appended to every host of the worker lists (used for TiDB, and for Citus' `BEXHOMA_URL_LIST`: a multi-host JDBC URL needs the port on every host) |
@@ -79,7 +80,7 @@ Every entry in the `dockers` section of `cluster.config` may contain the followi
 
 ¹ Only required for SQL DBMS queried via DBMSBenchmarker. Entries whose SUT is
 never queried through DBMSBenchmarker — [Dragonfly](#dragonfly),
-[DragonflyCluster](#dragonflycluster), [Redis](#redis), [Valkey](#valkey), [Garnet](#garnet), [Aerospike](#aerospike), [Cassandra](#cassandra), [Hardware](#hardware) —
+[DragonflyCluster](#dragonflycluster), [Redis](#redis), [Valkey](#valkey), [Garnet](#garnet), [Aerospike](#aerospike), [Cassandra](#cassandra), [ScyllaDB](#scylladb), [Hardware](#hardware) —
 omit `template.JDBC` entirely; `template` itself is still required (at minimum
 `version`, `alias`, `docker_alias`), and `template.auth` (a `[username,
 password]` pair) becomes required instead — `configurations/manifest.py`
@@ -189,6 +190,24 @@ For example, DatabaseService runs outside of Kubernetes: `{'sut_role': 'placehol
 | `{dbname}` | Alias for `{database}` (legacy; prefer `{database}`) |
 | `{timeout_ms}` | Query timeout in milliseconds |
 | `{namespace}` | Kubernetes namespace from the cluster config |
+
+### Dead connections (TCP keepalive)
+
+A connection whose peer is gone without notice (half-open, for example after a
+network reset) blocks a client in a socket read until something times it out.
+Every loading and benchmarking pod therefore gets the namespaced sysctls
+`net.ipv4.tcp_keepalive_time=60`, `net.ipv4.tcp_keepalive_intvl=10` and
+`net.ipv4.tcp_keepalive_probes=6` in its `securityContext`: such a connection
+fails after about two minutes, the benchmark counts the error and ends
+normally. A value the job template sets itself is kept; pods with
+`hostNetwork` get none.
+
+The sysctls only act on sockets with `SO_KEEPALIVE`, which the driver sets.
+MySQL Connector/J and libpq set it by default; the PostgreSQL JDBC driver and
+its YugabyteDB fork need `tcpKeepAlive=true` in the URL, as in the PostgreSQL
+protocol entries of `k8s-cluster.config` and the `postgres` and `cockroachdb`
+profiles of the Benchbase image. A new DBMS entry with such a driver sets it
+as well (`tests/test_tcp_keepalive.py` checks the URLs).
 
 ### Host Information Collected Automatically
 
@@ -321,7 +340,7 @@ The following volume names in pod specs are matched by name in `start_sut()`:
 | Volume name | Purpose | Removed when |
 |---|---|---|
 | `benchmark-storage-volume` | Mounts the per-experiment DBMS storage PVC | `use_storage=False` |
-| `benchmark-data-volume` | Mounts the shared read-only dataset PVC (`bexhoma-data`) | `use_distributed_datasource=False` |
+| `benchmark-data-volume` | Mounts the shared read-only dataset PVC (`bexhoma-data`) at `/bexhoma-data` | `use_distributed_datasource=False` |
 | `bxw` | Worker-node storage in StatefulSet `volumeClaimTemplates` | `use_storage=False` |
 | `dshm` | Shared-memory `emptyDir` | Never removed |
 
@@ -443,12 +462,13 @@ A step without an equivalent is a comment line `step N (...): n/a - <reason>` in
 | Garnet | n/a | `SAVE` (checkpoint; standalone: SUT pod; cluster: every worker) | n/a (no `CONFIG RESETSTAT`) |
 | Aerospike | n/a | `save-snapshot.sh`: wait until the write and defrag queues of the data file are empty (at most 600 s), then for one `flush-max-ms` (single node: SUT pod; cluster: every worker) | n/a (no command resets the statistics) |
 | Cassandra | n/a | `save-snapshot.sh`: `nodetool flush`, wait until no compactions are pending (at most 1800 s; single node: SUT pod; cluster: every worker) | n/a (the JMX metrics cannot be reset) |
+| ScyllaDB | n/a | `save-snapshot.sh`: `nodetool flush`, wait until no compactions are pending (at most 1800 s; single node: SUT pod; cluster: every worker) | n/a (the metrics cannot be reset) |
 
 DatabaseService has no reset.
 Benchbase `twitter`, `ycsb` and `chbenchmark` have a reset for PostgreSQL, PGBouncer, OrioleDB and CedarDB only (the other DBMS have no scripts for them).
 With `-ar` on a configuration without a reset, the experiment prints a warning at the start; a listed script missing in the experiment folder is skipped with a message.
 
-Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra).
+Scripts are in the experiment folder of the DBMS (`experiments/<benchmark>/<DBMS>/`, Benchbase `experiments/benchbase/<benchmark>/<DBMS>/`), named `reset-<benchmark>.sql`, plus `reset-flush.sh` (MySQL, MariaDB, ClickHouse, StarRocks), `reset-counters.sh` (YugabyteDB) or `save-snapshot.sh` (Dragonfly, Redis, Aerospike, Cassandra, ScyllaDB).
 SQL files run through `loadData` (once per tenant for database tenancy; once for schema tenancy, as the PostgreSQL scripts cover the whole database), shell files in the SUT pod or, with script target `workers`, in every worker pod.
 With a TPC-H refresh stream (`-xrs`), the reset runs once per round, before both streams start.
 Each reset is logged per round (`bexhoma-reset_<run>_<client>_<entry>-...log`), and its duration is reported as `reset_seconds`.
@@ -641,6 +661,7 @@ See [Example: Benchmark ClickHouse](Example-ClickHouse.md) for configuration, de
 ## ClickHouseCluster
 
 `ClickHouseCluster` is the configuration key for a ClickHouse cluster of one coordinator (the SUT, with a single-node ClickHouse Keeper) and `-nw` shards (worker StatefulSet, one replica per shard).
+`ClickHouseKeeper` is the same cluster with a Raft ensemble of 3 ClickHouse Keepers on the first 3 workers instead of the Keeper in the coordinator (opt-in, see [Keeper Ensemble](Example-ClickHouse.md#keeper-ensemble)).
 
 See [Example: Benchmark ClickHouse](Example-ClickHouse.md#cluster) for deployment, schema and examples.
 
@@ -648,8 +669,8 @@ See [Example: Benchmark ClickHouse](Example-ClickHouse.md#cluster) for deploymen
 
 ## StarRocks
 
-`StarRocks` is the configuration key for StarRocks, a vectorized MPP column store for analytical workloads (TPC-H, TPC-DS, SSB), Apache 2.0, as a single node: the all-in-one image runs one frontend (SQL, catalog) and one backend (storage, execution).
-Queries run over JDBC (MySQL protocol), loaders send Stream Load (HTTP) per file; application metrics come from the Prometheus endpoints of frontend and backend.
+`StarRocks` is the configuration key for StarRocks, a vectorized MPP column store for analytical workloads (TPC-H, TPC-DS, SSB, ClickBench), Apache 2.0, as a single node: the all-in-one image runs one frontend (SQL, catalog) and one backend (storage, execution).
+Queries run over JDBC (MySQL protocol), loaders send Stream Load (HTTP) per file (ClickBench: per batch of rows, `-xbatch`); application metrics come from the Prometheus endpoints of frontend and backend.
 
 ```bash
 bexhoma tpch -dbms StarRocks -sf 1 run
@@ -857,7 +878,7 @@ So every pod downloads the driver itself at the start:
 
 | Driver | Downloaded by | From | Cache |
 |---|---|---|---|
-| `ibm_db` 3.2.6 with the Data Server Driver for ODBC and CLI | `install-driver.sh` of the loaders (`IBM_DB_VERSION`) | PyPI | data volume, `/data/drivers` (once per version; else `/tmp`) |
+| `ibm_db` 3.2.6 with the Data Server Driver for ODBC and CLI | `install-driver.sh` of the loaders (`IBM_DB_VERSION`) | PyPI | data volume, `/bexhoma-data/drivers` (once per version; else `/tmp`) |
 | `jcc-12.1.5.0.jar` | the scripts of DBMSBenchmarker, YCSB and Benchbase, when `BEXHOMA_JAR_URL` is set (`benchmarking_parameters`/`loading_parameters` of `cluster.config`); `BEXHOMA_JAR_SHA256` is checked | Maven Central | none (6.6 MB per pod) |
 
 A pod that cannot download its driver ends with exit code 1.
@@ -1020,6 +1041,16 @@ See [Example: Benchmark Aerospike](Example-Aerospike.md) for configuration, depl
 Monitoring uses a `cassandra_exporter` sidecar on port 8080.
 
 See [Example: Benchmark Cassandra](Example-Cassandra.md) for configuration, deployment, scripts, DDL parameters and examples.
+
+---
+
+## ScyllaDB
+
+`ScyllaDB` is the configuration key for ScyllaDB as a single node, `ScyllaDBCluster` for a cluster (`-nw`), used as the SUT for YCSB with the `cassandra-cql` binding.
+ScyllaDB serves its metrics itself on port 9180, so there is no exporter sidecar.
+The image is under the ScyllaDB Source Available License, which limits all ScyllaDB nodes together to 50 vCPUs.
+
+See [Example: Benchmark ScyllaDB](Example-ScyllaDB.md) for configuration, deployment, licence, scripts, DDL parameters and examples.
 
 ---
 

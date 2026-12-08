@@ -135,9 +135,9 @@ class DbmsBenchmarkerExperiment(MixedExperiment):
         print("done!")
         # download evaluation cubes
         print("{:30s}: downloading partial results".format("Experiment"))
-        self.download_experiment_file(filename='')
+        self.results.download_experiment_file(filename='')
         print("{:30s}: uploading full results".format("Experiment"))
-        self.upload_experiment_file(filename='')
+        self.results.upload_experiment_file(filename='')
     def show_summary(self, write_report: bool = False) -> None:
         """
         Print the experiment summary by delegating to the primary benchmark.

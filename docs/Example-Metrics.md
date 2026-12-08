@@ -73,14 +73,14 @@ This
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 972s 
-* Code: 1796320292
+* Duration: 1054s 
+* Code: 1796509177
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
@@ -105,10 +105,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:865111
+  * disk:931447
   * datadisk:4307
   * volume_size:1.8T
-  * volume_used:845G
+  * volume_used:910G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -117,7 +117,7 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320292
+    * code:1796509177
     * TENANT_VOL:False
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
@@ -125,10 +125,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:873544
-  * datadisk:20126
+  * disk:947396
+  * datadisk:20246
   * volume_size:1.8T
-  * volume_used:854G
+  * volume_used:926G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -137,14 +137,14 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320292
+    * code:1796509177
     * TENANT_VOL:False
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796320292-84469c7fbf-qbc9m: 0
+* bexhoma-sut-postgresql-1-1796509177-69f57747f4-76cvq: 0
 
 ### Workflow
 
@@ -164,7 +164,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |   16 |       92.00 |           3.00 |            0.00 |         78.00 |           11.00 |              1 |         0 |             |                |             0 | False         |              626.09 | False               |
+| PostgreSQL-1-1 |                1 |   16 |       97.00 |           6.00 |            0.00 |         78.00 |           13.00 |              1 |         0 |             |                |             0 | False         |              593.81 | False               |
 
 ### Benchmarking
 
@@ -172,16 +172,16 @@ Benchbase Workload tpcc SF=16
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    16384 |           0 | 300.00 |       76 |                       16087.62 |                    15901.39 |         0.00 |                                                      17391.00 |                                               5615.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |     8192 |           0 | 300.00 |       23 |                        5897.34 |                     5835.94 |         0.00 |                                                      29980.00 |                                              12864.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |     8192 |           0 | 300.00 |       19 |                        5889.16 |                     5827.80 |         0.00 |                                                      30086.00 |                                              12886.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    16384 |           0 | 300.00 |       50 |                       16371.13 |                    16179.98 |         0.00 |                                                      14482.00 |                                               5153.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |     8192 |           0 | 300.00 |       26 |                        6031.00 |                     5963.42 |         0.00 |                                                      31488.00 |                                              12936.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |     8192 |           0 | 300.00 |       21 |                        6020.37 |                     5952.36 |         0.00 |                                                      31631.00 |                                              12969.00 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |       160 |    16384 |           0 | 300.00 |       76 |                       16087.62 |                    15901.39 |         0.00 |                                                      17391.00 |                                               5615.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |       160 |    16384 |           0 | 300.00 |       42 |                       11786.50 |                    11663.73 |         0.00 |                                                      30086.00 |                                              12875.00 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |       160 |    16384 |           0 | 300.00 |       50 |                       16371.13 |                    16179.98 |         0.00 |                                                      14482.00 |                                               5153.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |       160 |    16384 |           0 | 300.00 |       47 |                       12051.37 |                    11915.77 |         0.00 |                                                      31631.00 |                                              12952.50 |
 
 ### Monitoring
 
@@ -189,23 +189,27 @@ Benchbase Workload tpcc SF=16
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       165.11 |      3.19 |           2.05 |                  3.67 |
-| postgresql-1-1-2-1 |       165.11 |      3.19 |           2.05 |                  3.67 |
+| postgresql-1-1-1-1 |       155.76 |      3.73 |           2.05 |                  3.69 |
+| postgresql-1-1-2-1 |       155.76 |      3.73 |           2.05 |                  3.69 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |      5148.97 |     18.22 |           8.29 |                 13.84 |
-| postgresql-1-1-2-1 |      4640.33 |     18.98 |          12.15 |                 16.00 |
+| postgresql-1-1-1-1 |      5418.69 |     18.88 |           8.67 |                 14.50 |
+| postgresql-1-1-2-1 |      4655.42 |     19.97 |          12.31 |                 16.00 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 
@@ -215,15 +219,15 @@ Benchbase Workload tpcc SF=16
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                  10.00 |                                              10.00 |
-| postgresql-1-1-2-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                  10.00 |                                              10.00 |
+| postgresql-1-1-1-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
+| postgresql-1-1-2-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                               128.00 |                                               96.00 |                                                        0.00 |                                 160.00 |                                             160.00 |
-| postgresql-1-1-2-1 |                               107.00 |                                               32.00 |                                                        0.00 |                                 160.00 |                                             160.00 |
+| postgresql-1-1-1-1 |                               124.00 |                                               45.00 |                                                        0.00 |                                 160.00 |                                             160.00 |
+| postgresql-1-1-2-1 |                                32.00 |                                               51.00 |                                                        0.00 |                                 160.00 |                                             160.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -286,14 +290,14 @@ bexhoma hammerdb \
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 1202s 
-* Code: 1796323719
+* Duration: 1282s 
+* Code: 1796513155
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes. Ramp-up period is 2 minutes before measurements begin. Benchmarking also logs latencies.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
@@ -317,10 +321,10 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:854861
-  * datadisk:3280
+  * disk:1069687
+  * datadisk:3281
   * volume_size:1.8T
-  * volume_used:835G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -329,17 +333,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796323719
+    * code:1796513155
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:872142
-  * datadisk:20558
+  * disk:948081
+  * datadisk:20612
   * volume_size:1.8T
-  * volume_used:852G
+  * volume_used:926G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -348,13 +352,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796323719
+    * code:1796513155
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796323719-6f9f455cdd-gqzr9: 0
+* bexhoma-sut-postgresql-1-1796513155-868bf6645f-f97s5: 0
 
 ### Workflow
 
@@ -374,7 +378,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |   16 |       41.00 |           3.00 |            0.00 |         29.00 |            9.00 |              1 |        16 |             | None           |             0 | False         |             1404.88 | False               |
+| PostgreSQL-1-1 |                1 |   16 |       50.00 |           7.00 |            0.00 |         29.00 |           14.00 |              1 |        16 |             | None           |             0 | False         |             1152.00 | False               |
 
 ### Benchmarking
 
@@ -382,16 +386,16 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |   P95 [ms] |   P99 [ms] |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|-----------:|-----------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 332648 | 765239 |         0.00 |          5 |        0 |       1.70 |       2.39 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |  57924 | 133550 |         0.00 |          5 |        0 |       1.34 |       1.78 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |  57895 | 133488 |         0.00 |          5 |        0 |       1.29 |       1.70 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 327781 | 754310 |         0.00 |          5 |        0 |       1.80 |       3.05 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |  54482 | 125695 |         0.00 |          5 |        0 |       1.81 |       2.21 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |  54472 | 125646 |         0.00 |          5 |        0 |       1.80 |       2.15 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   P95 [ms] |   P99 [ms] |   efficiency |      NOPM |       TPM |   duration |   errors |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|-----------:|-----------:|-------------:|----------:|----------:|-----------:|---------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        16 |       1.70 |       2.39 |         0.00 | 332648.00 | 765239.00 |          5 |        0 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        16 |       1.34 |       1.78 |         0.00 |  57909.50 | 133519.00 |          5 |        0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        16 |       1.80 |       3.05 |         0.00 | 327781.00 | 754310.00 |          5 |        0 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 |        16 |       1.81 |       2.21 |         0.00 |  54477.00 | 125670.50 |          5 |        0 |
 
 ### Monitoring
 
@@ -399,15 +403,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        32.41 |      0.71 |           1.69 |                  3.27 |
-| postgresql-1-1-2-1 |        32.41 |      0.71 |           1.69 |                  3.27 |
+| postgresql-1-1-1-1 |        36.60 |      1.15 |           1.72 |                  3.26 |
+| postgresql-1-1-2-1 |        36.60 |      1.15 |           1.72 |                  3.26 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |      2175.03 |      5.79 |           6.35 |                 11.93 |
-| postgresql-1-1-2-1 |      6026.55 |     14.83 |           7.36 |                 13.73 |
+| postgresql-1-1-1-1 |      2233.86 |      5.97 |           6.41 |                 12.02 |
+| postgresql-1-1-2-1 |      5807.29 |     14.56 |           7.34 |                 13.69 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -429,15 +433,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
-| postgresql-1-1-2-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
+| postgresql-1-1-1-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                   5.00 |                                               5.00 |
+| postgresql-1-1-2-1 |                                17.00 |                                                0.00 |                                                        0.00 |                                   5.00 |                                               5.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
 | postgresql-1-1-1-1 |                                12.00 |                                                0.00 |                                                        0.00 |                                  16.00 |                                              16.00 |
-| postgresql-1-1-2-1 |                                 9.00 |                                                0.00 |                                                        0.00 |                                  16.00 |                                              16.00 |
+| postgresql-1-1-2-1 |                                12.00 |                                                0.00 |                                                        0.00 |                                  16.00 |                                              16.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -498,8 +502,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=3
 * Type: tpch
-* Duration: 424s 
-* Code: 1796322130
+* Duration: 506s 
+* Code: 1796511154
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=3) data is loaded and benchmark is executed.
@@ -509,7 +513,7 @@ TPC-H Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
@@ -533,10 +537,10 @@ TPC-H Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:882797
+  * disk:1067581
   * datadisk:8187
   * volume_size:1.8T
-  * volume_used:863G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -546,13 +550,13 @@ TPC-H Queries SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796322130
+    * code:1796511154
 
 ### Ingestion
 * PostgreSQL-1: 14 of 14 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796322130-7974949b74-6njxt: 0
+* bexhoma-sut-postgresql-1-1796511154-77d797f476-9jv84: 0
 
 ### Workflow
 
@@ -570,7 +574,7 @@ TPC-H Queries SF=3
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    3 |      108.00 |           3.00 |            1.00 |         61.00 |           40.00 |              2 |         0 |             |                |             0 | False         |              100.00 | False               |
+| PostgreSQL-1-1 |                1 |    3 |      109.00 |           6.00 |            1.00 |         52.00 |           48.00 |              2 |         0 |             |                |             0 | False         |               99.08 | False               |
 
 ### Benchmarking
 
@@ -578,13 +582,13 @@ TPC-H Queries SF=3
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         27 |            0.58 |            19746.41 |           8800.00 |           0 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |         38 |            0.61 |            18683.10 |           6252.63 |           0 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         27 |            0.58 |            19746.41 |           8800.00 |           0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |         38 |            0.61 |            18683.10 |           6252.63 |           0 |
 
 #### Query Completion per Phase
 
@@ -597,28 +601,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   postgresql-1-1-1-1-1 |
 |:----------------------------------------------------|-----------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |                1734.03 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |                 625.27 |
-| Shipping Priority (TPC-H Q3)                        |                 514.45 |
-| Order Priority Checking Query (TPC-H Q4)            |                 237.75 |
-| Local Supplier Volume (TPC-H Q5)                    |                 521.57 |
-| Forecasting Revenue Change (TPC-H Q6)               |                 273.94 |
-| Volume Shipping Query (TPC-H Q7)                    |                 620.72 |
-| National Market Share (TPC-H Q8)                    |                 323.65 |
-| Product Type Profit Measure (TPC-H Q9)              |                 886.15 |
-| Returned Item Reporting Query (TPC-H Q10)           |                1185.06 |
-| Important Stock Identification (TPC-H Q11)          |                 220.24 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |                 436.62 |
-| Customer Distribution (TPC-H Q13)                   |                1986.80 |
-| Promotion Effect Query (TPC-H Q14)                  |                 505.17 |
-| Top Supplier Query (TPC-H Q15)                      |                 379.95 |
-| Parts/Supplier Relationship (TPC-H Q16)             |                 309.09 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |                1715.15 |
-| Large Volume Customer (TPC-H Q18)                   |                7392.59 |
-| Discounted Revenue (TPC-H Q19)                      |                  90.02 |
-| Potential Part Promotion (TPC-H Q20)                |                 414.31 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                 580.15 |
-| Global Sales Opportunity Query (TPC-H Q22)          |                 138.06 |
+| Pricing Summary Report (TPC-H Q1)                   |                1682.84 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                 521.57 |
+| Shipping Priority (TPC-H Q3)                        |                 555.32 |
+| Order Priority Checking Query (TPC-H Q4)            |                 264.85 |
+| Local Supplier Volume (TPC-H Q5)                    |                 591.16 |
+| Forecasting Revenue Change (TPC-H Q6)               |                 288.44 |
+| Volume Shipping Query (TPC-H Q7)                    |                1043.44 |
+| National Market Share (TPC-H Q8)                    |                 461.86 |
+| Product Type Profit Measure (TPC-H Q9)              |                1365.10 |
+| Returned Item Reporting Query (TPC-H Q10)           |                 586.68 |
+| Important Stock Identification (TPC-H Q11)          |                 192.80 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                 457.05 |
+| Customer Distribution (TPC-H Q13)                   |                2264.77 |
+| Promotion Effect Query (TPC-H Q14)                  |                 520.89 |
+| Top Supplier Query (TPC-H Q15)                      |                 408.15 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                 319.93 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                1967.05 |
+| Large Volume Customer (TPC-H Q18)                   |                8279.97 |
+| Discounted Revenue (TPC-H Q19)                      |                  88.36 |
+| Potential Part Promotion (TPC-H Q20)                |                 344.81 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                 546.93 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                 185.32 |
 
 ### Errors (failed queries)
 
@@ -634,13 +638,13 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |        93.86 |      1.35 |           4.33 |                  8.97 |
+| postgresql-1-1-1-1 |        86.56 |      1.24 |           4.68 |                  8.98 |
 
 ### Benchmarking phase: SUT deployment
 
-| DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:-------------------|:-------------|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 | n/a          |      1.25 |           4.94 |                  9.75 |
+| DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
+|:-------------------|-------------:|----------:|---------------:|----------------------:|
+| postgresql-1-1-1-1 |        15.39 |      0.43 |           4.61 |                  9.42 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -654,11 +658,7 @@ No warnings
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 
 ### Application Metrics
@@ -667,7 +667,7 @@ No warnings
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   1.00 |                                               1.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   2.00 |                                               2.00 |
 
 #### Benchmarking phase: SUT deployment
 
@@ -686,7 +686,7 @@ No warnings
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Benchmarking phase: SUT deployment contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
+* TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
 * TEST passed: All expected metrics present (120 metric files)
 * TEST skipped: Monitoring metrics missing (series exists only while non-zero)
@@ -738,8 +738,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Queries SF=3
 * Type: tpcds
-* Duration: 1055s 
-* Code: 1796322595
+* Duration: 1305s 
+* Code: 1796511740
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=3) data is loaded and benchmark is executed.
@@ -749,7 +749,7 @@ TPC-DS Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
@@ -773,10 +773,10 @@ TPC-DS Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:865735
+  * disk:1077661
   * datadisk:14199
   * volume_size:1.8T
-  * volume_used:846G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -786,13 +786,13 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796322595
+    * code:1796511740
 
 ### Ingestion
 * PostgreSQL-1: 27 of 27 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796322595-7c689cd59f-42nzg: 0
+* bexhoma-sut-postgresql-1-1796511740-6dd984d547-fqm4f: 0
 
 ### Workflow
 
@@ -810,7 +810,7 @@ TPC-DS Queries SF=3
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    3 |      233.00 |           3.00 |            0.00 |        151.00 |           76.00 |              2 |         0 |             | None           |             0 | False         |               46.35 | False               |
+| PostgreSQL-1-1 |                1 |    3 |      249.00 |           6.00 |            0.00 |        155.00 |           85.00 |              2 |         0 |             | None           |             0 | False         |               43.37 | False               |
 
 ### Benchmarking
 
@@ -818,13 +818,13 @@ TPC-DS Queries SF=3
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        499 |            0.67 |            16411.93 |           2142.69 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        737 |            0.68 |            16217.60 |           1450.75 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        499 |            0.67 |            16411.93 |           2142.69 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        737 |            0.68 |            16217.60 |           1450.75 |          -1 |
 
 #### Query Completion per Phase
 
@@ -837,105 +837,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |
 |:--------------|-----------------------:|
-| TPC-DS Q1     |                 162.93 |
-| TPC-DS Q2     |                 463.20 |
-| TPC-DS Q3     |                 451.01 |
-| TPC-DS Q4     |               16776.38 |
-| TPC-DS Q5     |                 931.23 |
-| TPC-DS Q6     |              209811.59 |
-| TPC-DS Q7     |                 571.77 |
-| TPC-DS Q8     |                  96.04 |
-| TPC-DS Q9     |                2553.27 |
-| TPC-DS Q10    |                1129.00 |
-| TPC-DS Q11    |                8390.17 |
-| TPC-DS Q12    |                 193.31 |
-| TPC-DS Q13    |                1131.64 |
-| TPC-DS Q14a+b |                6229.31 |
-| TPC-DS Q15    |                 298.00 |
-| TPC-DS Q16    |                 408.94 |
-| TPC-DS Q17    |                 683.68 |
-| TPC-DS Q18    |                 626.75 |
-| TPC-DS Q19    |                 542.14 |
-| TPC-DS Q20    |                 251.60 |
-| TPC-DS Q21    |                 303.48 |
-| TPC-DS Q22    |                6562.44 |
-| TPC-DS Q23a+b |               14238.99 |
-| TPC-DS Q24a+b |                 954.00 |
-| TPC-DS Q25    |                 933.10 |
-| TPC-DS Q26    |                 504.37 |
-| TPC-DS Q27    |                 673.04 |
-| TPC-DS Q28    |                2185.68 |
-| TPC-DS Q29    |                 822.69 |
-| TPC-DS Q30    |               74994.39 |
-| TPC-DS Q31    |                3674.00 |
-| TPC-DS Q32    |                 265.00 |
-| TPC-DS Q33    |                 783.06 |
-| TPC-DS Q34    |                  35.26 |
-| TPC-DS Q35    |                1251.46 |
-| TPC-DS Q36    |                 864.12 |
-| TPC-DS Q37    |                 344.88 |
-| TPC-DS Q38    |                1937.68 |
-| TPC-DS Q39a+b |                5063.38 |
-| TPC-DS Q40    |                 247.17 |
-| TPC-DS Q41    |                2492.05 |
-| TPC-DS Q42    |                 172.21 |
-| TPC-DS Q43    |                  51.99 |
-| TPC-DS Q44    |                   1.54 |
-| TPC-DS Q45    |                 178.15 |
-| TPC-DS Q46    |                  58.21 |
-| TPC-DS Q47    |                2606.52 |
-| TPC-DS Q48    |                1075.43 |
-| TPC-DS Q49    |                 659.49 |
-| TPC-DS Q50    |                1234.18 |
-| TPC-DS Q51    |                1995.30 |
-| TPC-DS Q52    |                 169.30 |
-| TPC-DS Q53    |                 214.96 |
-| TPC-DS Q54    |                  58.66 |
-| TPC-DS Q55    |                 162.24 |
-| TPC-DS Q56    |                 755.81 |
-| TPC-DS Q57    |                2222.07 |
-| TPC-DS Q58    |                 746.67 |
-| TPC-DS Q59    |                 747.81 |
-| TPC-DS Q60    |                 678.56 |
-| TPC-DS Q61    |                 102.40 |
-| TPC-DS Q62    |                 156.67 |
-| TPC-DS Q63    |                 200.48 |
-| TPC-DS Q64    |                 878.50 |
-| TPC-DS Q65    |                1197.12 |
-| TPC-DS Q66    |                 635.70 |
-| TPC-DS Q67    |                9095.38 |
-| TPC-DS Q68    |                  64.18 |
-| TPC-DS Q69    |                 381.97 |
-| TPC-DS Q70    |                 713.79 |
-| TPC-DS Q71    |                1046.38 |
-| TPC-DS Q72    |                2045.83 |
-| TPC-DS Q73    |                  41.02 |
-| TPC-DS Q74    |                2039.82 |
-| TPC-DS Q75    |                3278.80 |
-| TPC-DS Q76    |                 385.49 |
-| TPC-DS Q77    |                 438.87 |
-| TPC-DS Q78    |                4024.46 |
-| TPC-DS Q79    |                 365.55 |
-| TPC-DS Q80    |                 721.66 |
-| TPC-DS Q81    |               49666.38 |
-| TPC-DS Q82    |                 467.71 |
-| TPC-DS Q83    |                 121.40 |
-| TPC-DS Q84    |                  76.66 |
-| TPC-DS Q85    |                 294.19 |
-| TPC-DS Q86    |                 490.05 |
-| TPC-DS Q87    |                2271.49 |
-| TPC-DS Q88    |                2496.93 |
-| TPC-DS Q89    |                 199.84 |
-| TPC-DS Q90    |                 287.33 |
-| TPC-DS Q91    |                 141.55 |
-| TPC-DS Q92    |                  88.00 |
-| TPC-DS Q93    |                 476.38 |
-| TPC-DS Q94    |                 320.46 |
-| TPC-DS Q95    |                7109.38 |
-| TPC-DS Q96    |                 165.96 |
-| TPC-DS Q97    |                 717.41 |
-| TPC-DS Q98    |                 431.50 |
-| TPC-DS Q99    |                 276.54 |
+| TPC-DS Q1     |                 261.50 |
+| TPC-DS Q2     |                 512.84 |
+| TPC-DS Q3     |                 407.13 |
+| TPC-DS Q4     |               15920.40 |
+| TPC-DS Q5     |                 771.29 |
+| TPC-DS Q6     |              208549.71 |
+| TPC-DS Q7     |                 575.06 |
+| TPC-DS Q8     |                 231.95 |
+| TPC-DS Q9     |                2803.75 |
+| TPC-DS Q10    |                1160.32 |
+| TPC-DS Q11    |                9077.37 |
+| TPC-DS Q12    |                 142.81 |
+| TPC-DS Q13    |                1170.77 |
+| TPC-DS Q14a+b |                6863.15 |
+| TPC-DS Q15    |                 298.34 |
+| TPC-DS Q16    |                 431.42 |
+| TPC-DS Q17    |                 713.81 |
+| TPC-DS Q18    |                 871.71 |
+| TPC-DS Q19    |                 423.49 |
+| TPC-DS Q20    |                 255.19 |
+| TPC-DS Q21    |                 318.05 |
+| TPC-DS Q22    |                7111.86 |
+| TPC-DS Q23a+b |               13457.38 |
+| TPC-DS Q24a+b |                1667.97 |
+| TPC-DS Q25    |                 687.54 |
+| TPC-DS Q26    |                 459.78 |
+| TPC-DS Q27    |                 607.85 |
+| TPC-DS Q28    |                1987.49 |
+| TPC-DS Q29    |                 757.77 |
+| TPC-DS Q30    |               73203.46 |
+| TPC-DS Q31    |                3675.58 |
+| TPC-DS Q32    |                 139.07 |
+| TPC-DS Q33    |                 754.50 |
+| TPC-DS Q34    |                  32.66 |
+| TPC-DS Q35    |                1258.41 |
+| TPC-DS Q36    |                 849.39 |
+| TPC-DS Q37    |                 437.54 |
+| TPC-DS Q38    |                1919.11 |
+| TPC-DS Q39a+b |                4872.05 |
+| TPC-DS Q40    |                 234.97 |
+| TPC-DS Q41    |                2804.44 |
+| TPC-DS Q42    |                 160.41 |
+| TPC-DS Q43    |                  49.13 |
+| TPC-DS Q44    |                   2.35 |
+| TPC-DS Q45    |                 169.88 |
+| TPC-DS Q46    |                  52.62 |
+| TPC-DS Q47    |                2689.48 |
+| TPC-DS Q48    |                1045.72 |
+| TPC-DS Q49    |                 634.69 |
+| TPC-DS Q50    |                1198.36 |
+| TPC-DS Q51    |                1809.89 |
+| TPC-DS Q52    |                 156.35 |
+| TPC-DS Q53    |                 197.55 |
+| TPC-DS Q54    |                  63.40 |
+| TPC-DS Q55    |                 151.95 |
+| TPC-DS Q56    |                 698.64 |
+| TPC-DS Q57    |                2012.71 |
+| TPC-DS Q58    |                 737.65 |
+| TPC-DS Q59    |                 731.61 |
+| TPC-DS Q60    |                 698.14 |
+| TPC-DS Q61    |                 106.05 |
+| TPC-DS Q62    |                 157.11 |
+| TPC-DS Q63    |                 186.41 |
+| TPC-DS Q64    |                 817.64 |
+| TPC-DS Q65    |                1178.14 |
+| TPC-DS Q66    |                 528.22 |
+| TPC-DS Q67    |                8969.62 |
+| TPC-DS Q68    |                  63.40 |
+| TPC-DS Q69    |                 358.99 |
+| TPC-DS Q70    |                 702.13 |
+| TPC-DS Q71    |                 707.60 |
+| TPC-DS Q72    |                2108.49 |
+| TPC-DS Q73    |                  36.80 |
+| TPC-DS Q74    |                2025.07 |
+| TPC-DS Q75    |                3134.96 |
+| TPC-DS Q76    |                 382.26 |
+| TPC-DS Q77    |                 429.42 |
+| TPC-DS Q78    |                2219.86 |
+| TPC-DS Q79    |                 354.53 |
+| TPC-DS Q80    |                 806.44 |
+| TPC-DS Q81    |              293108.82 |
+| TPC-DS Q82    |                 539.67 |
+| TPC-DS Q83    |                 129.53 |
+| TPC-DS Q84    |                  27.39 |
+| TPC-DS Q85    |                 312.91 |
+| TPC-DS Q86    |                 462.18 |
+| TPC-DS Q87    |                2214.90 |
+| TPC-DS Q88    |                2754.39 |
+| TPC-DS Q89    |                 286.27 |
+| TPC-DS Q90    |                 306.11 |
+| TPC-DS Q91    |                 159.26 |
+| TPC-DS Q92    |                 130.90 |
+| TPC-DS Q93    |                 421.95 |
+| TPC-DS Q94    |                 341.38 |
+| TPC-DS Q95    |                8048.23 |
+| TPC-DS Q96    |                 174.80 |
+| TPC-DS Q97    |                 805.06 |
+| TPC-DS Q98    |                 411.82 |
+| TPC-DS Q99    |                 306.83 |
 
 ### Errors (failed queries)
 
@@ -951,13 +951,13 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       231.61 |      2.57 |           6.31 |                 13.20 |
+| postgresql-1-1-1-1 |       224.98 |      1.99 |           7.03 |                 13.42 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       676.14 |      2.57 |           7.13 |                 14.55 |
+| postgresql-1-1-1-1 |       877.35 |      2.43 |           8.13 |                 15.21 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -979,13 +979,13 @@ No warnings
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   2.00 |                                               2.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   5.00 |                                               5.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  10.00 |                                              10.00 |
+| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1055,8 +1055,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 802s 
-* Code: 1796321291
+* Duration: 812s 
+* Code: 1796510284
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -1069,7 +1069,7 @@ YCSB SF=3
   * Factors for benchmarking are [2, 3].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PostgreSQL'].
@@ -1093,10 +1093,10 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:915364
+  * disk:934887
   * datadisk:7091
   * volume_size:1.8T
-  * volume_used:894G
+  * volume_used:913G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1105,17 +1105,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796321291
+    * code:1796510284
 * postgresql-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:867551
-  * datadisk:8104
+  * disk:935903
+  * datadisk:8105
   * volume_size:1.8T
-  * volume_used:848G
+  * volume_used:914G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1124,17 +1124,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796321291
+    * code:1796510284
 * postgresql-1-1-3-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:868643
-  * datadisk:8649
+  * disk:936449
+  * datadisk:8650
   * volume_size:1.8T
-  * volume_used:849G
+  * volume_used:915G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1143,17 +1143,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796321291
+    * code:1796510284
 * postgresql-1-1-4-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:869433
+  * disk:936874
   * datadisk:9075
   * volume_size:1.8T
-  * volume_used:850G
+  * volume_used:915G
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -1162,13 +1162,13 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796321291
+    * code:1796510284
 
 ### Ingestion
 * PostgreSQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796321291-56bcc9ccb4-zv46z: 0
+* bexhoma-sut-postgresql-1-1796510284-6ccff769b8-h2f2f: 0
 
 ### Workflow
 
@@ -1192,20 +1192,20 @@ YCSB SF=3
 
 | connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| postgresql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8150.05 |                46012.00 |            375000.00 |                              1734.00 | 3.00 |              234.72 |
-| postgresql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8137.49 |                46083.00 |            375000.00 |                              1665.00 | 3.00 |              234.36 |
-| postgresql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8138.37 |                46078.00 |            375000.00 |                              1649.00 | 3.00 |              234.39 |
-| postgresql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8139.61 |                46071.00 |            375000.00 |                              1600.00 | 3.00 |              234.42 |
-| postgresql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8144.91 |                46041.00 |            375000.00 |                              1627.00 | 3.00 |              234.57 |
-| postgresql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8144.03 |                46046.00 |            375000.00 |                              1666.00 | 3.00 |              234.55 |
-| postgresql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8140.32 |                46067.00 |            375000.00 |                              1801.00 | 3.00 |              234.44 |
-| postgresql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8141.55 |                46060.00 |            375000.00 |                              1668.00 | 3.00 |              234.48 |
+| postgresql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8136.96 |                46086.00 |            375000.00 |                               700.00 | 3.00 |              234.34 |
+| postgresql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8138.20 |                46079.00 |            375000.00 |                               677.00 | 3.00 |              234.38 |
+| postgresql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8143.50 |                46049.00 |            375000.00 |                               707.00 | 3.00 |              234.53 |
+| postgresql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8142.44 |                46055.00 |            375000.00 |                               716.00 | 3.00 |              234.50 |
+| postgresql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8137.84 |                46081.00 |            375000.00 |                               719.00 | 3.00 |              234.37 |
+| postgresql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8141.55 |                46060.00 |            375000.00 |                               734.00 | 3.00 |              234.48 |
+| postgresql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8141.91 |                46058.00 |            375000.00 |                               690.00 | 3.00 |              234.49 |
+| postgresql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8142.97 |                46052.00 |            375000.00 |                               710.00 | 3.00 |              234.52 |
 
 #### Per Run
 
 | DBMS           |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:---------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| PostgreSQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              234.36 |                        65136.34 |                46083.00 |           3000000.00 |                              1676.25 |
+| PostgreSQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              234.34 |                        65125.37 |                46086.00 |           3000000.00 |                               706.62 |
 
 ### Benchmarking
 
@@ -1213,33 +1213,33 @@ YCSB SF=3
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32654.13 |                91872.00 |            1500879 |                             476.00 |              1499121 |                              1404.00 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4083.32 |                91837.00 |             187684 |                             477.00 |               187316 |                              1277.00 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4084.26 |                91816.00 |             187565 |                             469.00 |               187435 |                              1246.00 |
-| postgresql-1-1-2-1-3 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4082.83 |                91848.00 |             187031 |                             498.00 |               187969 |                              1273.00 |
-| postgresql-1-1-2-1-4 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4083.41 |                91835.00 |             187938 |                             514.00 |               187062 |                              1310.00 |
-| postgresql-1-1-2-1-5 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4083.23 |                91839.00 |             187327 |                             522.00 |               187673 |                              1298.00 |
-| postgresql-1-1-2-1-6 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4083.99 |                91822.00 |             187412 |                             484.00 |               187588 |                              1253.00 |
-| postgresql-1-1-2-1-7 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4082.79 |                91849.00 |             187370 |                             494.00 |               187630 |                              1300.00 |
-| postgresql-1-1-2-1-8 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4082.83 |                91848.00 |             187356 |                             471.00 |               187644 |                              1220.00 |
-| postgresql-1-1-3-1-1 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        48856.75 |                61404.00 |            1498389 |                             516.00 |              1501611 |                              1407.00 |
-| postgresql-1-1-4-1-1 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         5783.20 |                64843.00 |             186970 |                             592.00 |               188030 |                              4507.00 |
-| postgresql-1-1-4-1-2 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         5826.87 |                64357.00 |             187827 |                             538.00 |               187173 |                              4939.00 |
-| postgresql-1-1-4-1-3 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         5834.67 |                64271.00 |             188203 |                             548.00 |               186797 |                              5211.00 |
-| postgresql-1-1-4-1-4 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         5780.97 |                64868.00 |             186904 |                             548.00 |               188096 |                              4463.00 |
-| postgresql-1-1-4-1-5 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         5837.48 |                64240.00 |             187930 |                             516.00 |               187070 |                              4519.00 |
-| postgresql-1-1-4-1-6 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         5833.49 |                64284.00 |             187932 |                             530.00 |               187068 |                              4755.00 |
-| postgresql-1-1-4-1-7 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         5819.10 |                64443.00 |             187478 |                             542.00 |               187522 |                              4827.00 |
-| postgresql-1-1-4-1-8 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         5787.75 |                64792.00 |             187373 |                             539.00 |               187627 |                              4947.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32579.30 |                92083.00 |            1498458 |                             561.00 |              1501542 |                              1517.00 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4083.28 |                91838.00 |             187626 |                             488.00 |               187374 |                              1197.00 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4083.32 |                91837.00 |             187751 |                             526.00 |               187249 |                              1261.00 |
+| postgresql-1-1-2-1-3 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4083.14 |                91841.00 |             187829 |                             498.00 |               187171 |                              1222.00 |
+| postgresql-1-1-2-1-4 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4083.14 |                91841.00 |             187630 |                             522.00 |               187370 |                              1287.00 |
+| postgresql-1-1-2-1-5 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4083.86 |                91825.00 |             187514 |                             529.00 |               187486 |                              1255.00 |
+| postgresql-1-1-2-1-6 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4083.45 |                91834.00 |             187508 |                             586.00 |               187492 |                              1326.00 |
+| postgresql-1-1-2-1-7 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4083.10 |                91842.00 |             187376 |                             506.00 |               187624 |                              1257.00 |
+| postgresql-1-1-2-1-8 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4083.94 |                91823.00 |             187369 |                             604.00 |               187631 |                              1312.00 |
+| postgresql-1-1-3-1-1 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        48707.62 |                61592.00 |            1498984 |                             535.00 |              1501016 |                              1420.00 |
+| postgresql-1-1-4-1-1 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         6115.76 |                61317.00 |             187669 |                             553.00 |               187331 |                              1414.00 |
+| postgresql-1-1-4-1-2 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         6117.46 |                61300.00 |             187512 |                             560.00 |               187488 |                              1429.00 |
+| postgresql-1-1-4-1-3 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         6117.16 |                61303.00 |             187306 |                             513.00 |               187694 |                              1330.00 |
+| postgresql-1-1-4-1-4 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         6116.66 |                61308.00 |             187746 |                             538.00 |               187254 |                              1369.00 |
+| postgresql-1-1-4-1-5 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         6116.86 |                61306.00 |             187882 |                             538.00 |               187118 |                              1365.00 |
+| postgresql-1-1-4-1-6 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         6114.36 |                61331.00 |             187466 |                             512.00 |               187534 |                              1344.00 |
+| postgresql-1-1-4-1-7 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         6117.85 |                61296.00 |             187765 |                             496.00 |               187235 |                              1300.00 |
+| postgresql-1-1-4-1-8 | postgresql-1-1-4 | postgresql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         6115.76 |                61317.00 |             187960 |                             514.00 |               187040 |                              1325.00 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32654.13 |                91872.00 |            1500879 |                             476.00 |              1499121 |                              1404.00 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32666.66 |                91849.00 |            1499683 |                             522.00 |              1500317 |                              1310.00 |
-| postgresql-1-1-3 | postgresql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        48856.75 |                61404.00 |            1498389 |                             516.00 |              1501611 |                              1407.00 |
-| postgresql-1-1-4 | postgresql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        46503.53 |                64868.00 |            1500617 |                             592.00 |              1499383 |                              5211.00 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32579.30 |                92083.00 |            1498458 |                             561.00 |              1501542 |                              1517.00 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32667.24 |                91842.00 |            1500603 |                             604.00 |              1499397 |                              1326.00 |
+| postgresql-1-1-3 | postgresql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        48707.62 |                61592.00 |            1498984 |                             535.00 |              1501016 |                              1420.00 |
+| postgresql-1-1-4 | postgresql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        48931.86 |                61331.00 |            1501306 |                             560.00 |              1498694 |                              1429.00 |
 
 ### Monitoring
 
@@ -1247,28 +1247,32 @@ YCSB SF=3
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       149.37 |      3.24 |           3.86 |                  5.09 |
-| postgresql-1-1-2-1 |       149.37 |      3.24 |           3.86 |                  5.09 |
-| postgresql-1-1-3-1 |       149.37 |      3.24 |           3.86 |                  5.09 |
-| postgresql-1-1-4-1 |       149.37 |      3.24 |           3.86 |                  5.09 |
+| postgresql-1-1-1-1 |       147.54 |      2.61 |           3.88 |                  5.87 |
+| postgresql-1-1-2-1 |       147.54 |      2.61 |           3.88 |                  5.87 |
+| postgresql-1-1-3-1 |       147.54 |      2.61 |           3.88 |                  5.87 |
+| postgresql-1-1-4-1 |       147.54 |      2.61 |           3.88 |                  5.87 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       172.86 |      2.27 |           5.05 |                  8.95 |
-| postgresql-1-1-2-1 |       155.65 |      2.13 |           5.16 |                  9.16 |
-| postgresql-1-1-3-1 |       137.00 |      3.18 |           5.19 |                  9.22 |
-| postgresql-1-1-4-1 |       160.32 |      3.50 |           5.21 |                  9.25 |
+| postgresql-1-1-1-1 |       204.44 |      2.36 |           5.07 |                  9.00 |
+| postgresql-1-1-2-1 |       175.34 |      2.15 |           5.16 |                  9.17 |
+| postgresql-1-1-3-1 |       174.27 |      3.17 |           5.19 |                  9.22 |
+| postgresql-1-1-4-1 |       162.27 |      3.26 |           5.20 |                  9.24 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Active Backends Waiting on WAL [sessions] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (I/O Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (WAL Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection postgresql-1-1-2-1 (bexhoma-metrics-postgresql-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1289,19 +1293,19 @@ YCSB SF=3
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  64.00 |                                              64.00 |
-| postgresql-1-1-2-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  64.00 |                                              64.00 |
-| postgresql-1-1-3-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  64.00 |                                              64.00 |
-| postgresql-1-1-4-1 |                                 1.00 |                                                0.00 |                                                        0.00 |                                  64.00 |                                              64.00 |
+| postgresql-1-1-1-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                   3.00 |                                               3.00 |
+| postgresql-1-1-2-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                   3.00 |                                               3.00 |
+| postgresql-1-1-3-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                   3.00 |                                               3.00 |
+| postgresql-1-1-4-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                   3.00 |                                               3.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS               |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:-------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| postgresql-1-1-1-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
-| postgresql-1-1-2-1 |                                60.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
-| postgresql-1-1-3-1 |                                54.00 |                                                0.00 |                                                        0.00 |                                  12.00 |                                              12.00 |
-| postgresql-1-1-4-1 |                                60.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
+| postgresql-1-1-1-1 |                                61.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
+| postgresql-1-1-2-1 |                                63.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
+| postgresql-1-1-3-1 |                                59.00 |                                                0.00 |                                                        0.00 |                                  12.00 |                                              12.00 |
+| postgresql-1-1-4-1 |                                59.00 |                                                0.00 |                                                        0.00 |                                  12.00 |                                              12.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1401,14 +1405,14 @@ This
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 1093s 
-* Code: 1796324948
+* Duration: 2000s 
+* Code: 1796514488
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -1433,10 +1437,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:888371
+  * disk:962154
   * datadisk:34689
   * volume_size:1.8T
-  * volume_used:868G
+  * volume_used:940G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -1445,7 +1449,7 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796324948
+    * code:1796514488
     * TENANT_VOL:False
 * mysql-1-1-2-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
@@ -1453,10 +1457,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892129
-  * datadisk:38144
+  * disk:965605
+  * datadisk:38148
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:943G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -1465,14 +1469,14 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796324948
+    * code:1796514488
     * TENANT_VOL:False
 
 ### Ingestion
 * MySQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796324948-5cd9fbcbd4-wb556: 0
+* bexhoma-sut-mysql-1-1796514488-5445b8f5dd-8w759: 0
 
 ### Workflow
 
@@ -1492,7 +1496,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   16 |       77.00 |           2.00 |            0.00 |         73.00 |            2.00 |              1 |         0 |             |                |             0 | False         |              748.05 | False               |
+| MySQL-1-1 |                1 |   16 |       95.00 |           5.00 |            0.00 |         84.00 |            6.00 |              1 |         0 |             |                |             0 | False         |              606.32 | False               |
 
 ### Benchmarking
 
@@ -1500,16 +1504,16 @@ Benchbase Workload tpcc SF=16
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    16384 |          -1 | 300.00 |        0 |                       16286.22 |                    16072.70 |         0.00 |                                                      11769.00 |                                               6212.00 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |     8192 |          -1 | 300.00 |        0 |                        8192.10 |                     8071.19 |         0.00 |                                                      14022.00 |                                               7182.00 |
-| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |     8192 |          -1 | 300.00 |        0 |                        8192.11 |                     8070.56 |         0.00 |                                                      13953.00 |                                               7141.00 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |    16384 |          -1 | 300.00 |        0 |                       16384.52 |                    16162.00 |         0.00 |                                                      11528.00 |                                               5885.00 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |        80 |     8192 |          -1 | 300.00 |        0 |                        8158.29 |                     8032.63 |         0.00 |                                                      15767.00 |                                               7657.00 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |        80 |     8192 |          -1 | 300.00 |        0 |                        8177.79 |                     8052.25 |         0.00 |                                                      15726.00 |                                               7629.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |       160 |    16384 |          -1 | 300.00 |        0 |                       16286.22 |                    16072.70 |         0.00 |                                                      11769.00 |                                               6212.00 |
-| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 |       160 |    16384 |          -1 | 300.00 |        0 |                       16384.22 |                    16141.74 |         0.00 |                                                      14022.00 |                                               7161.50 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |       160 |    16384 |          -1 | 300.00 |        0 |                       16384.52 |                    16162.00 |         0.00 |                                                      11528.00 |                                               5885.00 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 |       160 |    16384 |          -1 | 300.00 |        0 |                       16336.08 |                    16084.88 |         0.00 |                                                      15767.00 |                                               7643.00 |
 
 ### Monitoring
 
@@ -1517,15 +1521,15 @@ Benchbase Workload tpcc SF=16
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       105.28 |      2.75 |           2.88 |                  4.95 |
-| mysql-1-1-2-1 |       105.28 |      2.75 |           2.88 |                  4.95 |
+| mysql-1-1-1-1 |       132.28 |      3.21 |           2.89 |                  4.96 |
+| mysql-1-1-2-1 |       132.28 |      3.21 |           2.89 |                  4.96 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      7916.86 |     26.82 |           6.55 |                 16.00 |
-| mysql-1-1-2-1 |      8210.66 |     28.41 |           9.66 |                 16.00 |
+| mysql-1-1-1-1 |      7812.52 |     29.34 |           6.33 |                 16.00 |
+| mysql-1-1-2-1 |      8920.54 |     31.19 |           9.69 |                 16.00 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1541,15 +1545,15 @@ Benchbase Workload tpcc SF=16
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                           471.96 |                            0.01 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                           471.96 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                           466.24 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                           466.24 |                            0.01 |                            0.00 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                        396265.39 |                            0.11 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                        399383.04 |                            0.11 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                        397787.89 |                            0.11 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                        400216.25 |                            0.11 |                            0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1614,14 +1618,14 @@ bexhoma hammerdb \
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 1295s 
-* Code: 1796330094
+* Duration: 1419s 
+* Code: 1796521086
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes. Ramp-up period is 2 minutes before measurements begin. Benchmarking also logs latencies.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -1646,10 +1650,10 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:887605
+  * disk:975506
   * datadisk:34413
   * volume_size:1.8T
-  * volume_used:867G
+  * volume_used:953G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -1659,17 +1663,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796330094
+    * code:1796521086
 * mysql-1-1-2-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:910978
-  * datadisk:35176
+  * disk:965326
+  * datadisk:35383
   * volume_size:1.8T
-  * volume_used:890G
+  * volume_used:943G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -1679,13 +1683,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796330094
+    * code:1796521086
 
 ### Ingestion
 * MySQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796330094-6d8685bb86-cmb6r: 0
+* bexhoma-sut-mysql-1-1796521086-6589cd5788-twww9: 0
 
 ### Workflow
 
@@ -1705,7 +1709,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   16 |       44.00 |           3.00 |            0.00 |         39.00 |            2.00 |              1 |        16 |             | None           |             0 | False         |             1309.09 | False               |
+| MySQL-1-1 |                1 |   16 |       51.00 |           6.00 |            0.00 |         39.00 |            6.00 |              1 |        16 |             | None           |             0 | False         |             1129.41 | False               |
 
 ### Benchmarking
 
@@ -1713,16 +1717,16 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |   P95 [ms] |   P99 [ms] |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|-----------:|-----------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |  84880 | 197297 |         0.00 |          5 |        0 |       7.24 |      22.95 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 | 109640 | 254621 |         0.00 |          5 |        0 |       5.71 |      13.53 |
-| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 | 109541 | 254392 |         0.00 |          5 |        0 |       5.86 |      14.26 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 118699 | 275926 |         0.00 |          5 |        0 |       5.51 |       6.58 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 | 104582 | 242852 |         0.00 |          5 |        0 |       5.61 |       7.17 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 | 104549 | 242801 |         0.00 |          5 |        0 |       5.74 |       7.11 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   P95 [ms] |   P99 [ms] |   efficiency |      NOPM |       TPM |   duration |   errors |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|-----------:|-----------:|-------------:|----------:|----------:|-----------:|---------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        16 |       7.24 |      22.95 |         0.00 |  84880.00 | 197297.00 |          5 |        0 |
-| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 |        16 |       5.86 |      14.26 |         0.00 | 109590.50 | 254506.50 |          5 |        0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        16 |       5.51 |       6.58 |         0.00 | 118699.00 | 275926.00 |          5 |        0 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 |        16 |       5.74 |       7.18 |         0.00 | 104565.50 | 242826.50 |          5 |        0 |
 
 ### Monitoring
 
@@ -1730,15 +1734,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        74.30 |      2.51 |           5.63 |                  7.41 |
-| mysql-1-1-2-1 |        74.30 |      2.51 |           5.63 |                  7.41 |
+| mysql-1-1-1-1 |        88.28 |      3.05 |           5.63 |                  7.41 |
+| mysql-1-1-2-1 |        88.28 |      3.05 |           5.63 |                  7.41 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1774.86 |      4.79 |           5.46 |                 11.43 |
-| mysql-1-1-2-1 |      2153.04 |      5.57 |           6.40 |                 17.52 |
+| mysql-1-1-1-1 |      2076.92 |      5.49 |           5.67 |                 12.80 |
+| mysql-1-1-2-1 |      1832.02 |      4.89 |           6.56 |                 18.68 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1754,15 +1758,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                           525.69 |                            0.01 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                           525.69 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                           512.68 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                           512.68 |                            0.01 |                            0.00 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                        526530.17 |                            0.01 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                        626564.27 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                        652422.01 |                            0.01 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                        601533.60 |                            0.01 |                            0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -1824,8 +1828,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=3
 * Type: tpch
-* Duration: 747s 
-* Code: 1796326978
+* Duration: 788s 
+* Code: 1796517639
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=3) data is loaded and benchmark is executed.
@@ -1835,7 +1839,7 @@ TPC-H Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -1860,10 +1864,10 @@ TPC-H Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:914504
-  * datadisk:38484
+  * disk:966702
+  * datadisk:38552
   * volume_size:1.8T
-  * volume_used:894G
+  * volume_used:945G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -1873,13 +1877,13 @@ TPC-H Queries SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326978
+    * code:1796517639
 
 ### Ingestion
 * MySQL-1: 14 of 14 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796326978-75564cd876-hgsgj: 0
+* bexhoma-sut-mysql-1-1796517639-b96dc8d5b-p5xqv: 0
 
 ### Workflow
 
@@ -1897,7 +1901,7 @@ TPC-H Queries SF=3
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    3 |      200.00 |           2.00 |            1.00 |         92.00 |          102.00 |              2 |         0 |             |                |             0 | False         |               54.00 | False               |
+| MySQL-1-1 |                1 |    3 |      198.00 |           6.00 |            1.00 |         99.00 |           89.00 |              2 |         0 |             |                |             0 | False         |               54.55 | False               |
 
 ### Benchmarking
 
@@ -1905,13 +1909,13 @@ TPC-H Queries SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |        140 |            2.63 |             4256.55 |           1697.14 |           0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               22 |                  22 |        140 |            2.52 |             4459.87 |           1697.14 |           0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |        140 |            2.63 |             4256.55 |           1697.14 |           0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               22 |                  22 |        140 |            2.52 |             4459.87 |           1697.14 |           0 |
 
 #### Query Completion per Phase
 
@@ -1924,28 +1928,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mysql-1-1-1-1-1 |
 |:----------------------------------------------------|------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |          18118.18 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |            195.77 |
-| Shipping Priority (TPC-H Q3)                        |           3337.82 |
-| Order Priority Checking Query (TPC-H Q4)            |           1030.10 |
-| Local Supplier Volume (TPC-H Q5)                    |           2605.82 |
-| Forecasting Revenue Change (TPC-H Q6)               |           2686.71 |
-| Volume Shipping Query (TPC-H Q7)                    |           1820.04 |
-| National Market Share (TPC-H Q8)                    |           6428.57 |
-| Product Type Profit Measure (TPC-H Q9)              |          11941.31 |
-| Returned Item Reporting Query (TPC-H Q10)           |           3324.32 |
-| Important Stock Identification (TPC-H Q11)          |            426.72 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |           3747.04 |
-| Customer Distribution (TPC-H Q13)                   |          13235.25 |
-| Promotion Effect Query (TPC-H Q14)                  |           3136.62 |
-| Top Supplier Query (TPC-H Q15)                      |          40843.60 |
-| Parts/Supplier Relationship (TPC-H Q16)             |            686.86 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |           1600.13 |
-| Large Volume Customer (TPC-H Q18)                   |           4627.47 |
-| Discounted Revenue (TPC-H Q19)                      |            403.48 |
-| Potential Part Promotion (TPC-H Q20)                |           1251.31 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          10772.98 |
-| Global Sales Opportunity Query (TPC-H Q22)          |            264.67 |
+| Pricing Summary Report (TPC-H Q1)                   |          18294.56 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            209.26 |
+| Shipping Priority (TPC-H Q3)                        |           3608.31 |
+| Order Priority Checking Query (TPC-H Q4)            |           1008.24 |
+| Local Supplier Volume (TPC-H Q5)                    |           2491.60 |
+| Forecasting Revenue Change (TPC-H Q6)               |           2715.45 |
+| Volume Shipping Query (TPC-H Q7)                    |           2083.53 |
+| National Market Share (TPC-H Q8)                    |           6539.51 |
+| Product Type Profit Measure (TPC-H Q9)              |          11004.08 |
+| Returned Item Reporting Query (TPC-H Q10)           |           3064.13 |
+| Important Stock Identification (TPC-H Q11)          |            412.92 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |           3904.17 |
+| Customer Distribution (TPC-H Q13)                   |          13993.58 |
+| Promotion Effect Query (TPC-H Q14)                  |           3458.82 |
+| Top Supplier Query (TPC-H Q15)                      |          40863.67 |
+| Parts/Supplier Relationship (TPC-H Q16)             |            627.71 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |            796.56 |
+| Large Volume Customer (TPC-H Q18)                   |           3639.74 |
+| Discounted Revenue (TPC-H Q19)                      |            385.34 |
+| Potential Part Promotion (TPC-H Q20)                |           1066.88 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          10414.38 |
+| Global Sales Opportunity Query (TPC-H Q22)          |            262.18 |
 
 ### Errors (failed queries)
 
@@ -1961,13 +1965,13 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       212.70 |      1.69 |           7.75 |                 13.22 |
+| mysql-1-1-1-1 |       247.47 |      1.86 |           7.82 |                 13.32 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       109.54 |      0.96 |           8.40 |                 13.88 |
+| mysql-1-1-1-1 |       106.20 |      0.96 |           8.48 |                 13.98 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1981,13 +1985,13 @@ No warnings
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                             0.91 |                            0.00 |                            0.02 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                             1.35 |                            0.00 |                            0.02 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                             1.59 |                            0.00 |                            0.03 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                             1.54 |                            0.00 |                            0.03 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2054,8 +2058,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Queries SF=3
 * Type: tpcds
-* Duration: 2256s 
-* Code: 1796327767
+* Duration: 2478s 
+* Code: 1796518504
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=3) data is loaded and benchmark is executed.
@@ -2065,7 +2069,7 @@ TPC-DS Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -2090,10 +2094,10 @@ TPC-DS Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:920540
-  * datadisk:44923
+  * disk:974154
+  * datadisk:45195
   * volume_size:1.8T
-  * volume_used:899G
+  * volume_used:952G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -2103,13 +2107,13 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796327767
+    * code:1796518504
 
 ### Ingestion
 * MySQL-1: 27 of 27 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796327767-768c7fb86f-vw8b8: 0
+* bexhoma-sut-mysql-1-1796518504-674bd4646f-krz59: 0
 
 ### Workflow
 
@@ -2127,7 +2131,7 @@ TPC-DS Queries SF=3
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    3 |      551.00 |           3.00 |            0.00 |        188.00 |          356.00 |              2 |         0 |             | None           |             0 | False         |               19.60 | False               |
+| MySQL-1-1 |                1 |    3 |      535.00 |           6.00 |            0.00 |        191.00 |          335.00 |              2 |         0 |             | None           |             0 | False         |               20.19 | False               |
 
 ### Benchmarking
 
@@ -2135,13 +2139,13 @@ TPC-DS Queries SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |       1312 |            1.92 |             5672.67 |            814.94 |          -1 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |       1440 |            2.43 |             4476.62 |            742.50 |          -1 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |       1312 |            1.92 |             5672.67 |            814.94 |          -1 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |       1440 |            2.43 |             4476.62 |            742.50 |          -1 |
 
 #### Query Completion per Phase
 
@@ -2154,105 +2158,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mysql-1-1-1-1-1 |
 |:--------------|------------------:|
-| TPC-DS Q1     |             74.60 |
-| TPC-DS Q2     |          10478.54 |
-| TPC-DS Q3     |             23.22 |
-| TPC-DS Q4     |         137564.30 |
-| TPC-DS Q5     |          31697.05 |
-| TPC-DS Q6     |           2759.96 |
-| TPC-DS Q7     |           4370.69 |
-| TPC-DS Q8     |            895.57 |
-| TPC-DS Q9     |          12507.02 |
-| TPC-DS Q10    |           1822.81 |
-| TPC-DS Q11    |          88723.40 |
-| TPC-DS Q12    |            679.25 |
-| TPC-DS Q13    |           7985.29 |
-| TPC-DS Q14a+b |         139570.36 |
-| TPC-DS Q15    |            504.75 |
-| TPC-DS Q16    |            540.86 |
-| TPC-DS Q17    |           1028.06 |
-| TPC-DS Q18    |           3004.96 |
-| TPC-DS Q19    |            858.39 |
-| TPC-DS Q20    |           1178.94 |
-| TPC-DS Q21    |          62035.49 |
-| TPC-DS Q22    |          14548.66 |
-| TPC-DS Q23a+b |         123435.39 |
-| TPC-DS Q24a+b |           2656.05 |
-| TPC-DS Q25    |            343.63 |
-| TPC-DS Q26    |            644.29 |
-| TPC-DS Q27    |            710.51 |
-| TPC-DS Q28    |           9526.39 |
-| TPC-DS Q29    |            246.37 |
-| TPC-DS Q30    |           4980.80 |
-| TPC-DS Q31    |          42808.62 |
-| TPC-DS Q32    |           1117.13 |
-| TPC-DS Q33    |           1431.62 |
-| TPC-DS Q34    |           3623.81 |
-| TPC-DS Q35    |          59144.95 |
-| TPC-DS Q36    |          15534.81 |
-| TPC-DS Q37    |             10.75 |
-| TPC-DS Q38    |          23361.28 |
-| TPC-DS Q39a+b |           6690.20 |
-| TPC-DS Q40    |            610.09 |
-| TPC-DS Q41    |           5172.20 |
-| TPC-DS Q42    |             41.89 |
-| TPC-DS Q43    |              1.66 |
-| TPC-DS Q44    |              6.23 |
-| TPC-DS Q45    |            376.89 |
-| TPC-DS Q46    |           1468.54 |
-| TPC-DS Q47    |          27107.82 |
-| TPC-DS Q48    |           3922.67 |
-| TPC-DS Q49    |            352.54 |
-| TPC-DS Q50    |             61.28 |
-| TPC-DS Q51    |          22527.94 |
-| TPC-DS Q52    |            130.24 |
-| TPC-DS Q53    |            542.99 |
-| TPC-DS Q54    |           7902.73 |
-| TPC-DS Q55    |             16.21 |
-| TPC-DS Q56    |            687.41 |
-| TPC-DS Q57    |          12104.58 |
-| TPC-DS Q58    |          15003.66 |
-| TPC-DS Q59    |          14968.46 |
-| TPC-DS Q60    |            802.91 |
-| TPC-DS Q61    |              2.14 |
-| TPC-DS Q62    |           8225.68 |
-| TPC-DS Q63    |            620.00 |
-| TPC-DS Q64    |           1353.61 |
-| TPC-DS Q65    |          20069.12 |
-| TPC-DS Q66    |          10631.65 |
-| TPC-DS Q67    |          23236.09 |
-| TPC-DS Q68    |           1012.36 |
-| TPC-DS Q69    |              2.78 |
-| TPC-DS Q70    |          33977.15 |
-| TPC-DS Q71    |           1550.54 |
-| TPC-DS Q72    |          29711.99 |
-| TPC-DS Q73    |           3179.03 |
-| TPC-DS Q74    |          25265.63 |
-| TPC-DS Q75    |           5448.72 |
-| TPC-DS Q76    |           1495.44 |
-| TPC-DS Q77    |          23877.44 |
-| TPC-DS Q78    |          45776.93 |
-| TPC-DS Q79    |           2508.05 |
-| TPC-DS Q80    |          14066.80 |
-| TPC-DS Q81    |          19946.94 |
-| TPC-DS Q82    |             14.86 |
-| TPC-DS Q83    |           1675.24 |
-| TPC-DS Q84    |            127.96 |
-| TPC-DS Q85    |            286.18 |
-| TPC-DS Q86    |           3075.64 |
-| TPC-DS Q87    |          22242.96 |
-| TPC-DS Q88    |           9276.01 |
-| TPC-DS Q89    |             18.02 |
-| TPC-DS Q90    |           1200.89 |
-| TPC-DS Q91    |             45.92 |
-| TPC-DS Q92    |            278.64 |
-| TPC-DS Q93    |            218.72 |
-| TPC-DS Q94    |           1231.80 |
-| TPC-DS Q95    |          10070.88 |
-| TPC-DS Q96    |            689.54 |
-| TPC-DS Q97    |          21670.43 |
-| TPC-DS Q98    |           2486.11 |
-| TPC-DS Q99    |          14903.23 |
+| TPC-DS Q1     |             76.92 |
+| TPC-DS Q2     |          11415.97 |
+| TPC-DS Q3     |            115.96 |
+| TPC-DS Q4     |         153282.61 |
+| TPC-DS Q5     |          33599.37 |
+| TPC-DS Q6     |           2875.04 |
+| TPC-DS Q7     |           3911.07 |
+| TPC-DS Q8     |            945.50 |
+| TPC-DS Q9     |          11832.55 |
+| TPC-DS Q10    |            817.39 |
+| TPC-DS Q11    |          93804.65 |
+| TPC-DS Q12    |            678.36 |
+| TPC-DS Q13    |           6811.70 |
+| TPC-DS Q14a+b |         146732.71 |
+| TPC-DS Q15    |            482.74 |
+| TPC-DS Q16    |            772.65 |
+| TPC-DS Q17    |           2115.08 |
+| TPC-DS Q18    |           2991.54 |
+| TPC-DS Q19    |            977.53 |
+| TPC-DS Q20    |           1307.35 |
+| TPC-DS Q21    |          66591.55 |
+| TPC-DS Q22    |          17632.41 |
+| TPC-DS Q23a+b |         137701.84 |
+| TPC-DS Q24a+b |           3245.72 |
+| TPC-DS Q25    |            289.87 |
+| TPC-DS Q26    |            721.81 |
+| TPC-DS Q27    |            816.25 |
+| TPC-DS Q28    |           9546.12 |
+| TPC-DS Q29    |            325.42 |
+| TPC-DS Q30    |           4759.15 |
+| TPC-DS Q31    |          40760.16 |
+| TPC-DS Q32    |            170.48 |
+| TPC-DS Q33    |           1621.48 |
+| TPC-DS Q34    |           4256.90 |
+| TPC-DS Q35    |          65425.81 |
+| TPC-DS Q36    |          17092.88 |
+| TPC-DS Q37    |             14.13 |
+| TPC-DS Q38    |          25927.02 |
+| TPC-DS Q39a+b |           6199.28 |
+| TPC-DS Q40    |            376.37 |
+| TPC-DS Q41    |           5718.24 |
+| TPC-DS Q42    |             39.52 |
+| TPC-DS Q43    |              1.80 |
+| TPC-DS Q44    |           2691.31 |
+| TPC-DS Q45    |            383.81 |
+| TPC-DS Q46    |           3735.69 |
+| TPC-DS Q47    |          31666.20 |
+| TPC-DS Q48    |           3519.32 |
+| TPC-DS Q49    |            355.76 |
+| TPC-DS Q50    |             78.35 |
+| TPC-DS Q51    |          26299.70 |
+| TPC-DS Q52    |            158.18 |
+| TPC-DS Q53    |            540.59 |
+| TPC-DS Q54    |           8438.53 |
+| TPC-DS Q55    |             26.91 |
+| TPC-DS Q56    |            658.62 |
+| TPC-DS Q57    |          16024.64 |
+| TPC-DS Q58    |          17206.10 |
+| TPC-DS Q59    |          18783.42 |
+| TPC-DS Q60    |           1083.42 |
+| TPC-DS Q61    |              2.72 |
+| TPC-DS Q62    |           7693.38 |
+| TPC-DS Q63    |            539.24 |
+| TPC-DS Q64    |           1055.24 |
+| TPC-DS Q65    |          20123.23 |
+| TPC-DS Q66    |           5765.22 |
+| TPC-DS Q67    |          26061.27 |
+| TPC-DS Q68    |            872.81 |
+| TPC-DS Q69    |           2752.76 |
+| TPC-DS Q70    |          38784.75 |
+| TPC-DS Q71    |           2342.06 |
+| TPC-DS Q72    |          31671.18 |
+| TPC-DS Q73    |           3563.27 |
+| TPC-DS Q74    |          29013.05 |
+| TPC-DS Q75    |           5484.88 |
+| TPC-DS Q76    |           1673.35 |
+| TPC-DS Q77    |          25099.65 |
+| TPC-DS Q78    |          51201.07 |
+| TPC-DS Q79    |           3078.58 |
+| TPC-DS Q80    |          14113.78 |
+| TPC-DS Q81    |          20138.63 |
+| TPC-DS Q82    |             30.76 |
+| TPC-DS Q83    |           1778.53 |
+| TPC-DS Q84    |            128.48 |
+| TPC-DS Q85    |            325.70 |
+| TPC-DS Q86    |           3300.62 |
+| TPC-DS Q87    |          26158.89 |
+| TPC-DS Q88    |           9670.47 |
+| TPC-DS Q89    |            545.59 |
+| TPC-DS Q90    |           1075.34 |
+| TPC-DS Q91    |             51.48 |
+| TPC-DS Q92    |            202.68 |
+| TPC-DS Q93    |            257.07 |
+| TPC-DS Q94    |           1483.10 |
+| TPC-DS Q95    |          11564.41 |
+| TPC-DS Q96    |            678.56 |
+| TPC-DS Q97    |          25921.30 |
+| TPC-DS Q98    |           2881.54 |
+| TPC-DS Q99    |          18209.38 |
 
 ### Errors (failed queries)
 
@@ -2268,13 +2272,13 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       592.98 |      2.32 |           9.94 |                 16.97 |
+| mysql-1-1-1-1 |       611.52 |      1.88 |          10.10 |                 17.13 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1246.42 |      1.02 |          13.56 |                 20.60 |
+| mysql-1-1-1-1 |      1365.80 |      1.02 |          14.40 |                 21.43 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2288,13 +2292,13 @@ No warnings
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                             1.66 |                            0.00 |                            0.03 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                             1.63 |                            0.00 |                            0.02 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                             1.68 |                            0.00 |                            0.04 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                             1.66 |                            0.00 |                            0.03 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2366,8 +2370,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 885s 
-* Code: 1796326065
+* Duration: 1041s 
+* Code: 1796516539
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -2380,7 +2384,7 @@ YCSB SF=3
   * Factors for benchmarking are [2, 3].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MySQL'].
@@ -2405,10 +2409,10 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892467
-  * datadisk:38382
+  * disk:965832
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -2418,17 +2422,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-2-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892700
-  * datadisk:38382
+  * disk:965833
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -2438,17 +2442,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-3-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892503
-  * datadisk:38382
+  * disk:965834
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -2458,17 +2462,17 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 * mysql-1-1-4-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:892504
-  * datadisk:38382
+  * disk:965834
+  * datadisk:38374
   * volume_size:1.8T
-  * volume_used:872G
+  * volume_used:944G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -2478,13 +2482,13 @@ YCSB SF=3
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796326065
+    * code:1796516539
 
 ### Ingestion
 * MySQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796326065-76c988dd97-qfmlw: 0
+* bexhoma-sut-mysql-1-1796516539-5444fcbfb7-22xpd: 0
 
 ### Workflow
 
@@ -2508,20 +2512,20 @@ YCSB SF=3
 
 | connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mysql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8007.17 |                46833.00 |            375000.00 |                              7391.00 | 3.00 |              230.61 |
-| mysql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8036.35 |                46663.00 |            375000.00 |                              7383.00 | 3.00 |              231.45 |
-| mysql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8039.27 |                46646.00 |            375000.00 |                              7355.00 | 3.00 |              231.53 |
-| mysql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8025.85 |                46724.00 |            375000.00 |                              7351.00 | 3.00 |              231.14 |
-| mysql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8031.18 |                46693.00 |            375000.00 |                              7211.00 | 3.00 |              231.30 |
-| mysql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8037.03 |                46659.00 |            375000.00 |                              7367.00 | 3.00 |              231.47 |
-| mysql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8023.62 |                46737.00 |            375000.00 |                              7363.00 | 3.00 |              231.08 |
-| mysql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8053.09 |                46566.00 |            375000.00 |                              7287.00 | 3.00 |              231.93 |
+| mysql-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7953.85 |                47147.00 |            375000.00 |                              8847.00 | 3.00 |              229.07 |
+| mysql-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7966.01 |                47075.00 |            375000.00 |                              8759.00 | 3.00 |              229.42 |
+| mysql-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7954.86 |                47141.00 |            375000.00 |                              8863.00 | 3.00 |              229.10 |
+| mysql-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7952.50 |                47155.00 |            375000.00 |                              8743.00 | 3.00 |              229.03 |
+| mysql-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7928.96 |                47295.00 |            375000.00 |                              8687.00 | 3.00 |              228.35 |
+| mysql-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8001.19 |                46868.00 |            375000.00 |                              8751.00 | 3.00 |              230.43 |
+| mysql-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7938.36 |                47239.00 |            375000.00 |                              8735.00 | 3.00 |              228.62 |
+| mysql-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         7952.33 |                47156.00 |            375000.00 |                              8719.00 | 3.00 |              229.03 |
 
 #### Per Run
 
 | DBMS      |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MySQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              230.61 |                        64253.57 |                46833.00 |           3000000.00 |                              7338.50 |
+| MySQL-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 3.00 |              228.35 |                        63648.05 |                47295.00 |           3000000.00 |                              8763.00 |
 
 ### Benchmarking
 
@@ -2529,33 +2533,33 @@ YCSB SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32208.54 |                93143.00 |            1499447 |                             704.00 |              1500553 |                              7339.00 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4055.33 |                92471.00 |             187201 |                             707.00 |               187799 |                              4219.00 |
-| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4054.58 |                92488.00 |             187526 |                             681.00 |               187474 |                              4215.00 |
-| mysql-1-1-2-1-3 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4055.76 |                92461.00 |             187474 |                             713.00 |               187526 |                              4219.00 |
-| mysql-1-1-2-1-4 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4055.46 |                92468.00 |             187631 |                             680.00 |               187369 |                              4199.00 |
-| mysql-1-1-2-1-5 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4054.71 |                92485.00 |             188068 |                             684.00 |               186932 |                              4215.00 |
-| mysql-1-1-2-1-6 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4054.40 |                92492.00 |             187489 |                             671.00 |               187511 |                              4207.00 |
-| mysql-1-1-2-1-7 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4056.90 |                92435.00 |             186905 |                             727.00 |               188095 |                              4235.00 |
-| mysql-1-1-2-1-8 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4057.34 |                92425.00 |             187522 |                             697.00 |               187478 |                              4207.00 |
-| mysql-1-1-3-1-1 | mysql-1-1-3 | mysql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        45914.38 |                65339.00 |            1499872 |                             650.00 |              1500128 |                              4103.00 |
-| mysql-1-1-4-1-1 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         5892.61 |                63639.00 |             187552 |                             650.00 |               187448 |                              4215.00 |
-| mysql-1-1-4-1-2 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         5922.11 |                63322.00 |             187637 |                             649.00 |               187363 |                              4219.00 |
-| mysql-1-1-4-1-3 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         5890.67 |                63660.00 |             187767 |                             674.00 |               187233 |                              4235.00 |
-| mysql-1-1-4-1-4 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         5841.39 |                64197.00 |             187489 |                             710.00 |               187511 |                              4227.00 |
-| mysql-1-1-4-1-5 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         5857.54 |                64020.00 |             187141 |                             681.00 |               187859 |                              4207.00 |
-| mysql-1-1-4-1-6 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         5899.47 |                63565.00 |             186876 |                             647.00 |               188124 |                              4215.00 |
-| mysql-1-1-4-1-7 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         5870.11 |                63883.00 |             187321 |                             712.00 |               187679 |                              4251.00 |
-| mysql-1-1-4-1-8 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         5900.22 |                63557.00 |             187318 |                             654.00 |               187682 |                              4239.00 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        31851.87 |                94186.00 |            1500134 |                             703.00 |              1499866 |                              4291.00 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     4096 |        0 |                         4039.82 |                92826.00 |             187421 |                             761.00 |               187579 |                              4131.00 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     4096 |        0 |                         4030.22 |                93047.00 |             187337 |                             708.00 |               187663 |                              4139.00 |
+| mysql-1-1-2-1-3 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |     4096 |        0 |                         4041.65 |                92784.00 |             187633 |                             747.00 |               187367 |                              4159.00 |
+| mysql-1-1-2-1-4 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |     4096 |        0 |                         4040.73 |                92805.00 |             187419 |                             777.00 |               187581 |                              4155.00 |
+| mysql-1-1-2-1-5 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |     4096 |        0 |                         4033.00 |                92983.00 |             187808 |                             760.00 |               187192 |                              4151.00 |
+| mysql-1-1-2-1-6 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |     4096 |        0 |                         4041.47 |                92788.00 |             187370 |                             724.00 |               187630 |                              4147.00 |
+| mysql-1-1-2-1-7 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |     4096 |        0 |                         4037.21 |                92886.00 |             187632 |                             724.00 |               187368 |                              4147.00 |
+| mysql-1-1-2-1-8 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |     4096 |        0 |                         4036.64 |                92899.00 |             187887 |                             722.00 |               187113 |                              4151.00 |
+| mysql-1-1-3-1-1 | mysql-1-1-3 | mysql-1-1-3-1 |                1 |        3 |               1 |       1 |        64 |    49152 |        0 |                        45807.82 |                65491.00 |            1500211 |                             691.00 |              1499789 |                              3989.00 |
+| mysql-1-1-4-1-1 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |     6144 |        0 |                         6016.36 |                62330.00 |             187585 |                             695.00 |               187415 |                              4131.00 |
+| mysql-1-1-4-1-2 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |     6144 |        0 |                         6016.65 |                62327.00 |             187811 |                             680.00 |               187189 |                              4151.00 |
+| mysql-1-1-4-1-3 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |     6144 |        0 |                         5989.17 |                62613.00 |             187379 |                             678.00 |               187621 |                              4155.00 |
+| mysql-1-1-4-1-4 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |     6144 |        0 |                         5998.46 |                62516.00 |             187385 |                             661.00 |               187615 |                              4159.00 |
+| mysql-1-1-4-1-5 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |     6144 |        0 |                         6025.84 |                62232.00 |             187553 |                             718.00 |               187447 |                              4131.00 |
+| mysql-1-1-4-1-6 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |     6144 |        0 |                         6014.24 |                62352.00 |             187759 |                             667.00 |               187241 |                              4103.00 |
+| mysql-1-1-4-1-7 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |     6144 |        0 |                         6008.85 |                62408.00 |             187559 |                             650.00 |               187441 |                              4131.00 |
+| mysql-1-1-4-1-8 | mysql-1-1-4 | mysql-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |     6144 |        0 |                         5997.51 |                62526.00 |             187395 |                             668.00 |               187605 |                              4127.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32208.54 |                93143.00 |            1499447 |                             704.00 |              1500553 |                              7339.00 |
-| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32444.49 |                92492.00 |            1499816 |                             727.00 |              1500184 |                              4235.00 |
-| mysql-1-1-3 | mysql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        45914.38 |                65339.00 |            1499872 |                             650.00 |              1500128 |                              4103.00 |
-| mysql-1-1-4 | mysql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        47074.13 |                64197.00 |            1499101 |                             712.00 |              1500899 |                              4251.00 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        31851.87 |                94186.00 |            1500134 |                             703.00 |              1499866 |                              4291.00 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           8 |        64 |    32768 |        0 |                        32300.73 |                93047.00 |            1500507 |                             777.00 |              1499493 |                              4159.00 |
+| mysql-1-1-3 | mysql-1-1-3 |                1 |        3 |               1 |           1 |        64 |    49152 |        0 |                        45807.82 |                65491.00 |            1500211 |                             691.00 |              1499789 |                              3989.00 |
+| mysql-1-1-4 | mysql-1-1-4 |                1 |        4 |               1 |           8 |        64 |    49152 |        0 |                        48067.09 |                62613.00 |            1500426 |                             718.00 |              1499574 |                              4159.00 |
 
 ### Monitoring
 
@@ -2563,19 +2567,19 @@ YCSB SF=3
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-2-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-3-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
-| mysql-1-1-4-1 |       389.08 |      8.55 |           8.93 |                 14.63 |
+| mysql-1-1-1-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-2-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-3-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
+| mysql-1-1-4-1 |       487.76 |      7.97 |           8.93 |                 14.62 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       338.80 |      4.79 |           8.05 |                 14.35 |
-| mysql-1-1-2-1 |       315.26 |      4.75 |           8.09 |                 15.10 |
-| mysql-1-1-3-1 |       258.77 |      5.07 |           8.12 |                 15.94 |
-| mysql-1-1-4-1 |       203.18 |      4.49 |           8.15 |                 16.61 |
+| mysql-1-1-1-1 |       370.10 |      6.34 |           8.06 |                 14.25 |
+| mysql-1-1-2-1 |       468.06 |      5.72 |           8.09 |                 15.21 |
+| mysql-1-1-3-1 |       287.52 |      5.46 |           8.13 |                 16.00 |
+| mysql-1-1-4-1 |       243.61 |      6.06 |           8.15 |                 16.67 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2595,19 +2599,19 @@ YCSB SF=3
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-3-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-4-1 |                                  1.00 |                         14884.24 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-3-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-4-1 |                                  1.00 |                         14992.40 |                            0.04 |                            0.00 |                              0.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS          |   InnoDB Buffer Pool Hit Ratio [0..1] |   Queries Per Second [queries/s] |   Connection Usage Ratio [0..1] |   Slow Queries Rate [queries/s] |   InnoDB Log Waits Rate [waits/s] |
 |:--------------|--------------------------------------:|---------------------------------:|--------------------------------:|--------------------------------:|----------------------------------:|
-| mysql-1-1-1-1 |                                  1.00 |                         19432.29 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-2-1 |                                  1.00 |                         24129.99 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-3-1 |                                  1.00 |                         27529.07 |                            0.04 |                            0.00 |                              0.00 |
-| mysql-1-1-4-1 |                                  1.00 |                         26708.27 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-1-1 |                                  1.00 |                         17989.16 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-2-1 |                                  1.00 |                         20008.96 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-3-1 |                                  1.00 |                         24893.36 |                            0.04 |                            0.00 |                              0.00 |
+| mysql-1-1-4-1 |                                  1.00 |                         27783.50 |                            0.04 |                            0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2685,8 +2689,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=10
 * Type: ycsb
-* Duration: 1610s 
-* Code: 1796331415
+* Duration: 1643s 
+* Code: 1796522563
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -2699,7 +2703,7 @@ YCSB SF=10
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['CockroachDB'].
@@ -2725,44 +2729,44 @@ YCSB SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886792
+  * disk:940867
   * cpu_list:0-223
   * args:['-c', 'while true; do echo hello; sleep 10;done']
   * requests_cpu:4
   * requests_memory:16Gi
   * worker 0
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1055415
-    * datadisk:11674
-    * cpu_list:0-127
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:940857
+    * datadisk:11675
+    * cpu_list:0-223
   * worker 1
     * RAM:1081853997056
     * CPU:Intel(R) Xeon(R) Gold 6438Y+
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:494581
-    * datadisk:11478
+    * disk:619714
+    * datadisk:11603
     * cpu_list:0-127
   * worker 2
-    * RAM:2164173156352
-    * CPU:INTEL(R) XEON(R) PLATINUM 8570
-    * Cores:224
-    * host:6.8.0-147-generic
-    * node:cl-worker36
-    * disk:886792
-    * datadisk:11482
-    * cpu_list:0-223
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:1303196
+    * datadisk:11463
+    * cpu_list:0-127
   * resources_total: 12.25 CPU, 48.5 GiB RAM requested in 4 pods
     * worker: 3 x, 12.0 CPU, 48.0 GiB RAM
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796331415
+    * code:1796522563
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -2770,10 +2774,10 @@ YCSB SF=10
 * CockroachDB-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-cockroachdb-1-1796331415-c75ff9d46-zdmpd: 0
-* bx-w-cr-1-1796331415-0: 0
-* bx-w-cr-1-1796331415-1: 0
-* bx-w-cr-1-1796331415-2: 0
+* bexhoma-sut-cockroachdb-1-1796522563-5956bbcc9d-zxx64: 0
+* bx-w-cr-1-1796522563-0: 0
+* bx-w-cr-1-1796522563-1: 0
+* bx-w-cr-1-1796522563-2: 0
 
 ### Workflow
 
@@ -2791,20 +2795,20 @@ YCSB SF=10
 
 | connection            |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |    SF |   Throughput [SF/h] |
 |:----------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|------:|--------------------:|
-| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2236.20 |               558984.00 |           1250000.00 |                             11575.00 | 10.00 |               64.40 |
-| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2235.81 |               559081.00 |           1250000.00 |                             11887.00 | 10.00 |               64.39 |
-| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2235.16 |               559245.00 |           1250000.00 |                             11807.00 | 10.00 |               64.37 |
-| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2237.26 |               558719.00 |           1250000.00 |                             11767.00 | 10.00 |               64.43 |
-| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2238.04 |               558525.00 |           1250000.00 |                             11743.00 | 10.00 |               64.46 |
-| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2335.58 |               535198.00 |           1250000.00 |                             11823.00 | 10.00 |               67.26 |
-| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2232.08 |               560015.00 |           1250000.00 |                             11751.00 | 10.00 |               64.28 |
-| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2225.99 |               561547.00 |           1250000.00 |                             11863.00 | 10.00 |               64.11 |
+| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2361.88 |               529240.00 |           1250000.00 |                             12383.00 | 10.00 |               68.02 |
+| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2295.40 |               544568.00 |           1250000.00 |                             12207.00 | 10.00 |               66.11 |
+| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2290.90 |               545637.00 |           1250000.00 |                             12303.00 | 10.00 |               65.98 |
+| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2295.07 |               544645.00 |           1250000.00 |                             12239.00 | 10.00 |               66.10 |
+| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2300.12 |               543449.00 |           1250000.00 |                             12279.00 | 10.00 |               66.24 |
+| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2287.71 |               546397.00 |           1250000.00 |                             12191.00 | 10.00 |               65.89 |
+| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2280.17 |               548204.00 |           1250000.00 |                             12335.00 | 10.00 |               65.67 |
+| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2293.22 |               545084.00 |           1250000.00 |                             12119.00 | 10.00 |               66.04 |
 
 #### Per Run
 
 | DBMS            |   experiment_run |   threads |   target |   pod_count |   errors |    SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|------:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 10.00 |               64.11 |                        17976.13 |               561547.00 |          10000000.00 |                             11777.00 |
+| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 10.00 |               65.67 |                        18404.48 |               548204.00 |          10000000.00 |                             12257.00 |
 
 ### Benchmarking
 
@@ -2812,13 +2816,13 @@ YCSB SF=10
 
 | connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        13391.09 |               746765.00 |            5002541 |                            6339.00 |              4997459 |                            137215.00 |
+| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        14896.00 |               671321.00 |            4998192 |                            5983.00 |              5001808 |                            116927.00 |
 
 #### Per Phase
 
 | DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:------------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        13391.09 |               746765.00 |            5002541 |                            6339.00 |              4997459 |                            137215.00 |
+| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        14896.00 |               671321.00 |            4998192 |                            5983.00 |              5001808 |                            116927.00 |
 
 ### Monitoring
 
@@ -2826,13 +2830,13 @@ YCSB SF=10
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |     22049.93 |     46.58 |          18.64 |                 47.99 |
+| cockroachdb-1-1-1-1 |     20746.79 |     47.02 |          20.83 |                 47.99 |
 
 ### Benchmarking phase: component worker
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |     23727.20 |     36.04 |          23.53 |                 47.99 |
+| cockroachdb-1-1-1-1 |     21826.99 |     35.23 |          23.22 |                 47.98 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
@@ -2846,13 +2850,13 @@ YCSB SF=10
 
 | DBMS                |   Raft Messages Received (AppResp) [msgs/s] |   Raft Network In [B/s] |   Raft Recovery Snapshot In [B/s] |   Replicate Queue Adds Attempted [adds/s] |   Replicate Queue Purgatory Count |
 |:--------------------|--------------------------------------------:|------------------------:|----------------------------------:|------------------------------------------:|----------------------------------:|
-| cockroachdb-1-1-1-1 |                                    67318.51 |             53214126.17 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-1-1 |                                    68111.60 |             53367847.38 |                              0.00 |                                      0.00 |                              0.00 |
 
 #### Benchmarking phase: component worker
 
 | DBMS                |   Raft Messages Received (AppResp) [msgs/s] |   Raft Network In [B/s] |   Raft Recovery Snapshot In [B/s] |   Replicate Queue Adds Attempted [adds/s] |   Replicate Queue Purgatory Count |
 |:--------------------|--------------------------------------------:|------------------------:|----------------------------------:|------------------------------------------:|----------------------------------:|
-| cockroachdb-1-1-1-1 |                                    48705.44 |             35307361.65 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-1-1 |                                    36332.19 |             26485184.47 |                              0.00 |                                      0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2916,14 +2920,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 1212s 
-* Code: 1796333052
+* Duration: 1223s 
+* Code: 1796524259
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['CockroachDB'].
@@ -2949,7 +2953,7 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:854208
+  * disk:931473
   * cpu_list:0-223
   * args:['-c', 'while true; do echo hello; sleep 10;done']
   * requests_cpu:4
@@ -2960,8 +2964,8 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1047041
-    * datadisk:2507
+    * disk:1293789
+    * datadisk:2508
     * cpu_list:0-127
   * worker 1
     * RAM:2164173156352
@@ -2969,8 +2973,8 @@ Benchbase Workload tpcc SF=16
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:854208
-    * datadisk:2368
+    * disk:931473
+    * datadisk:2297
     * cpu_list:0-223
   * worker 2
     * RAM:1081853997056
@@ -2978,15 +2982,15 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:485388
-    * datadisk:2299
+    * disk:610399
+    * datadisk:2301
     * cpu_list:0-127
   * resources_total: 12.25 CPU, 48.5 GiB RAM requested in 4 pods
     * worker: 3 x, 12.0 CPU, 48.0 GiB RAM
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796333052
+    * code:1796524259
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 * cockroachdb-1-1-2-1 uses docker image cockroachdb/cockroach:v24.2.4
@@ -2995,7 +2999,7 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:854702
+  * disk:931582
   * cpu_list:0-223
   * args:['-c', 'while true; do echo hello; sleep 10;done']
   * requests_cpu:4
@@ -3006,8 +3010,8 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1046532
-    * datadisk:2791
+    * disk:1294240
+    * datadisk:2807
     * cpu_list:0-127
   * worker 1
     * RAM:2164173156352
@@ -3015,8 +3019,8 @@ Benchbase Workload tpcc SF=16
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:854702
-    * datadisk:2659
+    * disk:931582
+    * datadisk:2600
     * cpu_list:0-223
   * worker 2
     * RAM:1081853997056
@@ -3024,15 +3028,15 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:485672
-    * datadisk:2582
+    * disk:610715
+    * datadisk:2624
     * cpu_list:0-127
   * resources_total: 12.25 CPU, 48.5 GiB RAM requested in 4 pods
     * worker: 3 x, 12.0 CPU, 48.0 GiB RAM
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796333052
+    * code:1796524259
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -3040,10 +3044,10 @@ Benchbase Workload tpcc SF=16
 * CockroachDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-cockroachdb-1-1796333052-7c8d4c569f-hfbsw: 0
-* bx-w-cr-1-1796333052-0: 0
-* bx-w-cr-1-1796333052-1: 0
-* bx-w-cr-1-1796333052-2: 0
+* bexhoma-sut-cockroachdb-1-1796524259-66f86bdd96-ms9m4: 0
+* bx-w-cr-1-1796524259-0: 0
+* bx-w-cr-1-1796524259-1: 0
+* bx-w-cr-1-1796524259-2: 0
 
 ### Workflow
 
@@ -3063,7 +3067,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS            |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| CockroachDB-1-1 |                1 |   16 |      231.00 |           1.00 |            0.00 |        228.00 |            2.00 |              1 |         0 |             | None           |             0 | False         |              249.35 | False               |
+| CockroachDB-1-1 |                1 |   16 |      215.00 |           2.00 |            0.00 |        207.00 |            6.00 |              1 |         0 |             | None           |             0 | False         |              267.91 | False               |
 
 ### Benchmarking
 
@@ -3071,16 +3075,16 @@ Benchbase Workload tpcc SF=16
 
 | connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |    16384 |          -1 | 300.00 |        0 |                         472.90 |                      470.90 |         0.00 |                                                      82983.00 |                                              33822.00 |
-| cockroachdb-1-1-2-1-1 | cockroachdb-1-1-2 | cockroachdb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     8192 |          -1 | 300.00 |        0 |                         204.88 |                      203.91 |         0.00 |                                                      98438.00 |                                              39026.00 |
-| cockroachdb-1-1-2-1-2 | cockroachdb-1-1-2 | cockroachdb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     8192 |          -1 | 300.00 |        0 |                         205.78 |                      204.84 |         0.00 |                                                      98221.00 |                                              38855.00 |
+| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |    16384 |          -1 | 300.00 |        0 |                         510.95 |                      508.64 |         0.00 |                                                      84733.00 |                                              31294.00 |
+| cockroachdb-1-1-2-1-1 | cockroachdb-1-1-2 | cockroachdb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     8192 |          -1 | 300.00 |        0 |                         217.50 |                      216.48 |         0.00 |                                                     101519.00 |                                              36753.00 |
+| cockroachdb-1-1-2-1-2 | cockroachdb-1-1-2 | cockroachdb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     8192 |          -1 | 300.00 |        0 |                         201.35 |                      200.46 |         0.00 |                                                     101496.00 |                                              39702.00 |
 
 #### Per Phase
 
 | DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:------------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        16 |    16384 |          -1 | 300.00 |        0 |                         472.90 |                      470.90 |         0.00 |                                                      82983.00 |                                              33822.00 |
-| cockroachdb-1-1-2 | cockroachdb-1-1-2 |                1 |        2 |               1 |           2 |        16 |    16384 |          -1 | 300.00 |        0 |                         410.66 |                      408.75 |         0.00 |                                                      98438.00 |                                              38940.50 |
+| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        16 |    16384 |          -1 | 300.00 |        0 |                         510.95 |                      508.64 |         0.00 |                                                      84733.00 |                                              31294.00 |
+| cockroachdb-1-1-2 | cockroachdb-1-1-2 |                1 |        2 |               1 |           2 |        16 |    16384 |          -1 | 300.00 |        0 |                         418.85 |                      416.94 |         0.00 |                                                     101519.00 |                                              38227.50 |
 
 ### Monitoring
 
@@ -3088,15 +3092,15 @@ Benchbase Workload tpcc SF=16
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |      3447.92 |     21.79 |           7.78 |                 11.61 |
-| cockroachdb-1-1-2-1 |      3447.92 |     21.79 |           7.78 |                 11.61 |
+| cockroachdb-1-1-1-1 |      3141.86 |     20.05 |           7.10 |                 10.92 |
+| cockroachdb-1-1-2-1 |      3141.86 |     20.05 |           7.10 |                 10.92 |
 
 ### Benchmarking phase: component worker
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |      7516.77 |     26.85 |           8.61 |                 13.17 |
-| cockroachdb-1-1-2-1 |      6591.93 |     24.44 |           8.82 |                 14.09 |
+| cockroachdb-1-1-1-1 |      6731.39 |     24.91 |           8.66 |                 12.63 |
+| cockroachdb-1-1-2-1 |      6367.71 |     23.17 |           8.35 |                 13.07 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
@@ -3112,15 +3116,15 @@ Benchbase Workload tpcc SF=16
 
 | DBMS                |   Raft Messages Received (AppResp) [msgs/s] |   Raft Network In [B/s] |   Raft Recovery Snapshot In [B/s] |   Replicate Queue Adds Attempted [adds/s] |   Replicate Queue Purgatory Count |
 |:--------------------|--------------------------------------------:|------------------------:|----------------------------------:|------------------------------------------:|----------------------------------:|
-| cockroachdb-1-1-1-1 |                                     1273.54 |             12242094.84 |                              0.00 |                                      0.00 |                              0.00 |
-| cockroachdb-1-1-2-1 |                                     1273.54 |             12242094.84 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-1-1 |                                     1277.02 |             12207028.77 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-2-1 |                                     1277.02 |             12207028.77 |                              0.00 |                                      0.00 |                              0.00 |
 
 #### Benchmarking phase: component worker
 
 | DBMS                |   Raft Messages Received (AppResp) [msgs/s] |   Raft Network In [B/s] |   Raft Recovery Snapshot In [B/s] |   Replicate Queue Adds Attempted [adds/s] |   Replicate Queue Purgatory Count |
 |:--------------------|--------------------------------------------:|------------------------:|----------------------------------:|------------------------------------------:|----------------------------------:|
-| cockroachdb-1-1-1-1 |                                    26273.89 |             12229653.77 |                              0.00 |                                      0.00 |                              0.00 |
-| cockroachdb-1-1-2-1 |                                    23382.74 |              9561992.69 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-1-1 |                                    27228.29 |             12123808.92 |                              0.00 |                                      0.00 |                              0.00 |
+| cockroachdb-1-1-2-1 |                                    24523.26 |             10272090.74 |                              0.00 |                                      0.00 |                              0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -3191,8 +3195,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=3
 * Type: ycsb
-* Duration: 549s 
-* Code: 1796334290
+* Duration: 613s 
+* Code: 1796525536
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -3205,7 +3209,7 @@ YCSB SF=3
   * Factors for benchmarking are [4].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['Redis'].
@@ -3229,72 +3233,72 @@ YCSB SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:852045
+  * disk:928983
   * datadisk:1
   * cpu_list:0-223
   * args:['--maxclients', '10000', '--io-threads', '64']
   * requests_cpu:4
   * requests_memory:16Gi
   * worker 0
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1045926
-    * datadisk:2187
-    * cpu_list:0-127
-  * worker 1
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:238750
-    * datadisk:2418
+    * disk:515026
+    * datadisk:2156
     * cpu_list:0-255
+  * worker 1
+    * RAM:1081742733312
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-146-generic
+    * node:cl-worker29
+    * disk:1297509
+    * datadisk:2343
+    * cpu_list:0-127
   * worker 2
     * RAM:540590792704
     * CPU:AMD EPYC 7352 24-Core Processor
     * Cores:96
     * host:6.8.0-146-generic
     * node:cl-worker25
-    * disk:158759
+    * disk:134866
     * datadisk:2187
     * cpu_list:0-95
   * worker 3
-    * RAM:540597825536
-    * CPU:Intel(R) Xeon(R) 6767P
-    * Cores:256
-    * host:6.8.0-137-generic
-    * node:cl-worker39
-    * disk:293434
-    * datadisk:2193
-    * cpu_list:0-255
-  * worker 4
     * RAM:540579299328
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker22
-    * disk:253710
-    * datadisk:2179
+    * disk:351412
+    * datadisk:2178
     * cpu_list:0-127
-  * worker 5
-    * RAM:1081853997056
-    * CPU:Intel(R) Xeon(R) Gold 6438Y+
-    * Cores:128
+  * worker 4
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
     * host:6.8.0-137-generic
-    * node:cl-worker37
-    * disk:485659
-    * datadisk:2354
-    * cpu_list:0-127
+    * node:cl-worker39
+    * disk:141807
+    * datadisk:2193
+    * cpu_list:0-255
+  * worker 5
+    * RAM:540471451648
+    * CPU:AMD EPYC 7542 32-Core Processor
+    * Cores:64
+    * host:6.8.0-147-generic
+    * node:cl-worker21
+    * disk:538812
+    * datadisk:2320
+    * cpu_list:0-63
   * resources_total: 24.25 CPU, 96.5 GiB RAM requested in 7 pods
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
     * worker: 6 x, 24.0 CPU, 96.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796334290
+    * code:1796525536
     * BEXHOMA_REPLICAS:1
     * BEXHOMA_WORKERS:3
 
@@ -3302,13 +3306,13 @@ YCSB SF=3
 * Redis-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-redis-1-1796334290-6d9c484fdf-dcm8l: 0
-* bx-w-rd-1-1796334290-0: 0
-* bx-w-rd-1-1796334290-1: 0
-* bx-w-rd-1-1796334290-2: 0
-* bx-w-rd-1-1796334290-3: 0
-* bx-w-rd-1-1796334290-4: 0
-* bx-w-rd-1-1796334290-5: 0
+* bexhoma-sut-redis-1-1796525536-5745d746dd-j9m7b: 0
+* bx-w-rd-1-1796525536-0: 0
+* bx-w-rd-1-1796525536-1: 0
+* bx-w-rd-1-1796525536-2: 0
+* bx-w-rd-1-1796525536-3: 0
+* bx-w-rd-1-1796525536-4: 0
+* bx-w-rd-1-1796525536-5: 0
 
 ### Workflow
 
@@ -3326,20 +3330,20 @@ YCSB SF=3
 
 | connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| redis-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4072.77 |                92075.00 |            375000.00 |                              3973.00 | 3.00 |              117.30 |
-| redis-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4083.14 |                91841.00 |            375000.00 |                              3949.00 | 3.00 |              117.59 |
-| redis-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4075.02 |                92024.00 |            375000.00 |                              3935.00 | 3.00 |              117.36 |
-| redis-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4064.38 |                92265.00 |            375000.00 |                              3959.00 | 3.00 |              117.05 |
-| redis-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4078.35 |                91949.00 |            375000.00 |                              3943.00 | 3.00 |              117.46 |
-| redis-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4077.55 |                91967.00 |            375000.00 |                              3951.00 | 3.00 |              117.43 |
-| redis-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4069.19 |                92156.00 |            375000.00 |                              3945.00 | 3.00 |              117.19 |
-| redis-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         4064.34 |                92266.00 |            375000.00 |                              3949.00 | 3.00 |              117.05 |
+| redis-1-1-0-1-1 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3899.59 |                96164.00 |            375000.00 |                              3951.00 | 3.00 |              112.31 |
+| redis-1-1-0-1-2 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3911.34 |                95875.00 |            375000.00 |                              3945.00 | 3.00 |              112.65 |
+| redis-1-1-0-1-3 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3905.60 |                96016.00 |            375000.00 |                              3953.00 | 3.00 |              112.48 |
+| redis-1-1-0-1-4 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3903.24 |                96074.00 |            375000.00 |                              3947.00 | 3.00 |              112.41 |
+| redis-1-1-0-1-5 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3901.62 |                96114.00 |            375000.00 |                              3959.00 | 3.00 |              112.37 |
+| redis-1-1-0-1-6 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3907.96 |                95958.00 |            375000.00 |                              3949.00 | 3.00 |              112.55 |
+| redis-1-1-0-1-7 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3900.36 |                96145.00 |            375000.00 |                              3943.00 | 3.00 |              112.33 |
+| redis-1-1-0-1-8 |             1.00 |      8.00 | 24576.00 |        8.00 |     0.00 |                         3902.63 |                96089.00 |            375000.00 |                              3963.00 | 3.00 |              112.40 |
 
 #### Per Run
 
 | DBMS      |   experiment_run |   threads |    target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------|-----------------:|----------:|----------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| Redis-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              117.05 |                        32584.73 |                92266.00 |           3000000.00 |                              3950.50 |
+| Redis-1-1 |             1.00 |     64.00 | 196608.00 |        8.00 |     0.00 | 3.00 |              112.31 |                        31232.34 |                96164.00 |           3000000.00 |                              3951.25 |
 
 ### Benchmarking
 
@@ -3347,13 +3351,13 @@ YCSB SF=3
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| redis-1-1-1-1-1 | redis-1-1-1 | redis-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        59929.40 |               166863.00 |            4998155 |                            1724.00 |              5001845 |                              1724.00 |
+| redis-1-1-1-1-1 | redis-1-1-1 | redis-1-1-1-1 |                1 |        1 |               1 |       1 |       128 |    65536 |        0 |                        49072.05 |               203782.00 |            4999313 |                            3097.00 |              5000687 |                              3099.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| redis-1-1-1 | redis-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        59929.40 |               166863.00 |            4998155 |                            1724.00 |              5001845 |                              1724.00 |
+| redis-1-1-1 | redis-1-1-1 |                1 |        1 |               1 |           1 |       128 |    65536 |        0 |                        49072.05 |               203782.00 |            4999313 |                            3097.00 |              5000687 |                              3099.00 |
 
 ### Monitoring
 
@@ -3361,13 +3365,13 @@ YCSB SF=3
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| redis-1-1-1-1 |       537.30 |      5.78 |           9.05 |                  9.07 |
+| redis-1-1-1-1 |       578.03 |      5.02 |           9.23 |                  9.24 |
 
 ### Benchmarking phase: component worker
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| redis-1-1-1-1 |       612.68 |      5.31 |           9.44 |                  9.45 |
+| redis-1-1-1-1 |       575.21 |      5.42 |           9.95 |                  9.97 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection redis-1-1-1-1 (bexhoma-metrics-redis-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
@@ -3381,13 +3385,13 @@ YCSB SF=3
 
 | DBMS          |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:--------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| redis-1-1-1-1 |                  6.00 |                      201.00 |                      8.70 |                       3.00 |                                          16561.80 |
+| redis-1-1-1-1 |                  6.00 |                      201.00 |                      8.70 |                       3.00 |                                          16650.54 |
 
 #### Benchmarking phase: component worker
 
 | DBMS          |   Redis Cluster State |   Connected Clients [count] |   Redis Memory Used [GiB] |   Redis Master Link Status |   Redis Operations Rate, Busiest Instance [ops/s] |
 |:--------------|----------------------:|----------------------------:|--------------------------:|---------------------------:|--------------------------------------------------:|
-| redis-1-1-1-1 |                  6.00 |                      393.00 |                      8.70 |                       3.00 |                                          17195.55 |
+| redis-1-1-1-1 |                  6.00 |                      393.00 |                      8.70 |                       3.00 |                                          14990.74 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -3467,8 +3471,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 420s 
-* Code: 1796334864
+* Duration: 596s 
+* Code: 1796526197
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -3482,7 +3486,7 @@ YCSB SF=1
   * Status is logged every 10s.
   * TiDB uses 3 SUT replica(s) and 3 PD node(s).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['TiDB'].
@@ -3500,46 +3504,46 @@ YCSB SF=1
 
 ### Connections
 * tidb-1-1-1-1 uses docker image pingcap/tidb:v8.5.8
-  * RAM:540590792704
-  * CPU:AMD EPYC 7352 24-Core Processor
-  * Cores:96
-  * host:6.8.0-146-generic
-  * node:cl-worker25
-  * disk:157554
-  * cpu_list:0-95
+  * RAM:540597825536
+  * CPU:Intel(R) Xeon(R) 6767P
+  * Cores:256
+  * host:6.8.0-137-generic
+  * node:cl-worker39
+  * disk:146247
+  * cpu_list:0-255
   * requests_cpu:4
   * requests_memory:16Gi
   * sut 0
-    * RAM:540590792704
-    * CPU:AMD EPYC 7352 24-Core Processor
-    * Cores:96
-    * host:6.8.0-146-generic
-    * node:cl-worker25
-    * disk:157554
-    * cpu_list:0-95
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker39
+    * disk:146440
+    * cpu_list:0-255
   * sut 1
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1065016
-    * cpu_list:0-127
-  * sut 2
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:236452
+    * disk:511163
     * cpu_list:0-255
+  * sut 2
+    * RAM:540579299328
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker22
+    * disk:354030
+    * cpu_list:0-127
   * pd 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1065016
+    * disk:1316337
     * datadisk:123
     * cpu_list:0-127
   * pd 1
@@ -3548,7 +3552,7 @@ YCSB SF=1
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:873164
+    * disk:950107
     * datadisk:123
     * cpu_list:0-223
   * pd 2
@@ -3557,7 +3561,7 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:495429
+    * disk:620253
     * datadisk:123
     * cpu_list:0-127
   * tikv 0
@@ -3566,34 +3570,34 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1065016
-    * datadisk:21034
+    * disk:1316337
+    * datadisk:21044
     * cpu_list:0-127
   * tikv 1
-    * RAM:1081853997056
-    * CPU:Intel(R) Xeon(R) Gold 6438Y+
-    * Cores:128
-    * host:6.8.0-137-generic
-    * node:cl-worker37
-    * disk:495454
-    * datadisk:12000
-    * cpu_list:0-127
-  * tikv 2
     * RAM:2164173156352
     * CPU:INTEL(R) XEON(R) PLATINUM 8570
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:873164
-    * datadisk:20994
+    * disk:950107
+    * datadisk:20998
     * cpu_list:0-223
+  * tikv 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:620253
+    * datadisk:12021
+    * cpu_list:0-127
   * resources_total: 24.75 CPU, 97.5 GiB RAM requested in 9 pods
     * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
     * tikv: 3 x, 12.0 CPU, 48.0 GiB RAM
     * sut: 3 x, 12.0 CPU, 48.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796334864
+    * code:1796526197
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -3601,15 +3605,15 @@ YCSB SF=1
 * TiDB-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-tidb-1-1796334864-68949849b7-lpjs8: 0
-* bexhoma-sut-tidb-1-1796334864-68949849b7-pd5vj: 0
-* bexhoma-sut-tidb-1-1796334864-68949849b7-vc8pf: 0
-* bx-pd-ti-1-1796334864-0: 0
-* bx-pd-ti-1-1796334864-1: 0
-* bx-pd-ti-1-1796334864-2: 0
-* bx-tikv-ti-1-1796334864-0: 0
-* bx-tikv-ti-1-1796334864-1: 0
-* bx-tikv-ti-1-1796334864-2: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-jm9n9: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-qn8tf: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-zlvmd: 0
+* bx-pd-ti-1-1796526197-0: 0
+* bx-pd-ti-1-1796526197-1: 0
+* bx-pd-ti-1-1796526197-2: 0
+* bx-tikv-ti-1-1796526197-0: 0
+* bx-tikv-ti-1-1796526197-1: 0
+* bx-tikv-ti-1-1796526197-2: 0
 
 ### Workflow
 
@@ -3627,20 +3631,20 @@ YCSB SF=1
 
 | connection     |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:---------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| tidb-1-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1844.09 |                67784.00 |            125000.00 |                             20623.00 | 1.00 |               53.11 |
-| tidb-1-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.54 |                67878.00 |            125000.00 |                             19967.00 | 1.00 |               53.04 |
-| tidb-1-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1856.75 |                67322.00 |            125000.00 |                             19471.00 | 1.00 |               53.47 |
-| tidb-1-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1839.10 |                67968.00 |            125000.00 |                             20223.00 | 1.00 |               52.97 |
-| tidb-1-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1837.29 |                68035.00 |            125000.00 |                             19951.00 | 1.00 |               52.91 |
-| tidb-1-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.86 |                67866.00 |            125000.00 |                             20287.00 | 1.00 |               53.05 |
-| tidb-1-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1839.99 |                67935.00 |            125000.00 |                             20399.00 | 1.00 |               52.99 |
-| tidb-1-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.51 |                67879.00 |            125000.00 |                             20159.00 | 1.00 |               53.04 |
+| tidb-1-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1557.59 |                80252.00 |            125000.00 |                             32527.00 | 1.00 |               44.86 |
+| tidb-1-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1543.53 |                80983.00 |            125000.00 |                             32959.00 | 1.00 |               44.45 |
+| tidb-1-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1513.12 |                82611.00 |            125000.00 |                             32863.00 | 1.00 |               43.58 |
+| tidb-1-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1522.33 |                82111.00 |            125000.00 |                             32639.00 | 1.00 |               43.84 |
+| tidb-1-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1540.76 |                81129.00 |            125000.00 |                             32383.00 | 1.00 |               44.37 |
+| tidb-1-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1546.36 |                80835.00 |            125000.00 |                             32063.00 | 1.00 |               44.54 |
+| tidb-1-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1544.20 |                80948.00 |            125000.00 |                             32047.00 | 1.00 |               44.47 |
+| tidb-1-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1533.22 |                81528.00 |            125000.00 |                             33567.00 | 1.00 |               44.16 |
 
 #### Per Run
 
 | DBMS     |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:---------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| TiDB-1-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               52.91 |                        14742.14 |                68035.00 |           1000000.00 |                             20135.00 |
+| TiDB-1-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               43.58 |                        12301.11 |                82611.00 |           1000000.00 |                             32631.00 |
 
 ### Benchmarking
 
@@ -3648,13 +3652,13 @@ YCSB SF=1
 
 | connection     | phase      | job          |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:---------------|:-----------|:-------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    16384 |        0 |                        14568.98 |                68639.00 |             500449 |                            2961.00 |               499551 |                            123455.00 |
+| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    16384 |        0 |                        12251.30 |                81624.00 |             500807 |                            2799.00 |               499193 |                            113855.00 |
 
 #### Per Phase
 
 | DBMS       | phase      |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------|:-----------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    16384 |        0 |                        14568.98 |                68639.00 |             500449 |                            2961.00 |               499551 |                            123455.00 |
+| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    16384 |        0 |                        12251.30 |                81624.00 |             500807 |                            2799.00 |               499193 |                            113855.00 |
 
 ### Monitoring
 
@@ -3662,37 +3666,37 @@ YCSB SF=1
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       852.95 |     13.63 |           1.17 |                  1.53 |
+| tidb-1-1-1-1 |       871.55 |     11.72 |           1.19 |                  1.54 |
 
 ### Loading phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |        73.75 |      0.89 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |        95.48 |      0.97 |           0.22 |                  0.22 |
 
 ### Loading phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       888.26 |     14.15 |           8.86 |                 17.78 |
+| tidb-1-1-1-1 |       970.44 |     12.09 |           8.22 |                 16.80 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       701.44 |     11.77 |           1.20 |                  1.55 |
+| tidb-1-1-1-1 |       697.36 |     11.07 |           1.26 |                  1.61 |
 
 ### Benchmarking phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |        41.26 |      0.86 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |        71.91 |      1.01 |           0.22 |                  0.22 |
 
 ### Benchmarking phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |      1144.49 |     19.11 |          11.00 |                 23.87 |
+| tidb-1-1-1-1 |      1136.39 |     16.09 |          10.35 |                 23.46 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3712,37 +3716,37 @@ YCSB SF=1
 
 | DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
 |:-------------|----------------------------------------:|-------------------------------------------:|
-| tidb-1-1-1-1 |                                 3917.41 |                                       4.13 |
+| tidb-1-1-1-1 |                                 3598.05 |                                       4.78 |
 
 #### Loading phase: component pd
 
 | DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
 |:-------------|--------------------------:|------------------------------------:|
-| tidb-1-1-1-1 |                     28.00 |                                0.00 |
+| tidb-1-1-1-1 |                     29.00 |                                0.00 |
 
 #### Loading phase: component tikv
 
 | DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
 |:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
-| tidb-1-1-1-1 |                        48.78 |                  1.11 |                                                  5.42 |                         5.42 |                            0.00 |
+| tidb-1-1-1-1 |                        50.55 |                  1.15 |                                                  5.20 |                         7.23 |                            0.96 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
 |:-------------|----------------------------------------:|-------------------------------------------:|
-| tidb-1-1-1-1 |                                 5822.68 |                                       3.95 |
+| tidb-1-1-1-1 |                                 5935.78 |                                       4.34 |
 
 #### Benchmarking phase: component pd
 
 | DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
 |:-------------|--------------------------:|------------------------------------:|
-| tidb-1-1-1-1 |                     31.00 |                                0.00 |
+| tidb-1-1-1-1 |                     30.00 |                                0.00 |
 
 #### Benchmarking phase: component tikv
 
 | DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
 |:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
-| tidb-1-1-1-1 |                        50.80 |                  1.16 |                                                  0.00 |                         0.00 |                            0.00 |
+| tidb-1-1-1-1 |                        52.60 |                  1.20 |                                                  1.02 |                         0.48 |                            0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -3811,15 +3815,15 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 1089s 
-* Code: 1796335322
+* Duration: 1176s 
+* Code: 1796526951
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [16]. Benchmarking runs for 5 minutes.
   * TiDB uses 3 SUT replica(s) and 3 PD node(s).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['TiDB'].
   * Import is handled by 1 processes (pods).
@@ -3836,74 +3840,74 @@ Benchbase Workload tpcc SF=16
 
 ### Connections
 * tidb-1-1-1-1 uses docker image pingcap/tidb:v8.5.8
-  * RAM:1081742733312
-  * CPU:AMD EPYC 7502 32-Core Processor
-  * Cores:128
-  * host:6.8.0-146-generic
-  * node:cl-worker29
-  * disk:1068713
-  * cpu_list:0-127
+  * RAM:1077381263360
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-137-generic
+  * node:cl-worker27
+  * disk:511164
+  * cpu_list:0-255
   * requests_cpu:4
   * requests_memory:16Gi
   * sut 0
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1068625
-    * cpu_list:0-127
-  * sut 1
-    * RAM:540590792704
-    * CPU:AMD EPYC 7352 24-Core Processor
-    * Cores:96
-    * host:6.8.0-146-generic
-    * node:cl-worker25
-    * disk:157555
-    * cpu_list:0-95
-  * sut 2
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:236451
+    * disk:511164
     * cpu_list:0-255
+  * sut 1
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker39
+    * disk:146456
+    * cpu_list:0-255
+  * sut 2
+    * RAM:540579299328
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker22
+    * disk:355417
+    * cpu_list:0-127
   * pd 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1068713
+    * disk:1319934
     * datadisk:123
     * cpu_list:0-127
   * pd 1
-    * RAM:2164173156352
-    * CPU:INTEL(R) XEON(R) PLATINUM 8570
-    * Cores:224
-    * host:6.8.0-147-generic
-    * node:cl-worker36
-    * disk:876731
-    * datadisk:123
-    * cpu_list:0-223
-  * pd 2
     * RAM:1081853997056
     * CPU:Intel(R) Xeon(R) Gold 6438Y+
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:499139
+    * disk:625252
     * datadisk:123
     * cpu_list:0-127
+  * pd 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:953568
+    * datadisk:123
+    * cpu_list:0-223
   * tikv 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1068713
-    * datadisk:24650
+    * disk:1319934
+    * datadisk:24637
     * cpu_list:0-127
   * tikv 1
     * RAM:2164173156352
@@ -3911,8 +3915,8 @@ Benchbase Workload tpcc SF=16
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:876731
-    * datadisk:24414
+    * disk:953568
+    * datadisk:24448
     * cpu_list:0-223
   * tikv 2
     * RAM:1081853997056
@@ -3920,8 +3924,8 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:499139
-    * datadisk:15556
+    * disk:625252
+    * datadisk:15475
     * cpu_list:0-127
   * resources_total: 24.75 CPU, 97.5 GiB RAM requested in 9 pods
     * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
@@ -3929,78 +3933,78 @@ Benchbase Workload tpcc SF=16
     * sut: 3 x, 12.0 CPU, 48.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796335322
+    * code:1796526951
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 * tidb-1-1-2-1 uses docker image pingcap/tidb:v8.5.8
-  * RAM:1081742733312
-  * CPU:AMD EPYC 7502 32-Core Processor
-  * Cores:128
-  * host:6.8.0-146-generic
-  * node:cl-worker29
-  * disk:1067576
-  * cpu_list:0-127
+  * RAM:1077381263360
+  * CPU:AMD EPYC 7742 64-Core Processor
+  * Cores:256
+  * host:6.8.0-137-generic
+  * node:cl-worker27
+  * disk:511164
+  * cpu_list:0-255
   * requests_cpu:4
   * requests_memory:16Gi
   * sut 0
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1067571
-    * cpu_list:0-127
-  * sut 1
-    * RAM:540590792704
-    * CPU:AMD EPYC 7352 24-Core Processor
-    * Cores:96
-    * host:6.8.0-146-generic
-    * node:cl-worker25
-    * disk:157556
-    * cpu_list:0-95
-  * sut 2
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:236451
+    * disk:511164
     * cpu_list:0-255
+  * sut 1
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker39
+    * disk:144387
+    * cpu_list:0-255
+  * sut 2
+    * RAM:540579299328
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker22
+    * disk:355420
+    * cpu_list:0-127
   * pd 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1067576
+    * disk:1317767
     * datadisk:123
     * cpu_list:0-127
   * pd 1
-    * RAM:2164173156352
-    * CPU:INTEL(R) XEON(R) PLATINUM 8570
-    * Cores:224
-    * host:6.8.0-147-generic
-    * node:cl-worker36
-    * disk:875536
-    * datadisk:123
-    * cpu_list:0-223
-  * pd 2
     * RAM:1081853997056
     * CPU:Intel(R) Xeon(R) Gold 6438Y+
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:498372
+    * disk:623392
     * datadisk:123
     * cpu_list:0-127
+  * pd 2
+    * RAM:2164173156352
+    * CPU:INTEL(R) XEON(R) PLATINUM 8570
+    * Cores:224
+    * host:6.8.0-147-generic
+    * node:cl-worker36
+    * disk:951374
+    * datadisk:123
+    * cpu_list:0-223
   * tikv 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1067576
-    * datadisk:23596
+    * disk:1317767
+    * datadisk:22468
     * cpu_list:0-127
   * tikv 1
     * RAM:2164173156352
@@ -4008,8 +4012,8 @@ Benchbase Workload tpcc SF=16
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:875536
-    * datadisk:23218
+    * disk:951374
+    * datadisk:22251
     * cpu_list:0-223
   * tikv 2
     * RAM:1081853997056
@@ -4017,8 +4021,8 @@ Benchbase Workload tpcc SF=16
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:498372
-    * datadisk:14789
+    * disk:623392
+    * datadisk:13614
     * cpu_list:0-127
   * resources_total: 24.75 CPU, 97.5 GiB RAM requested in 9 pods
     * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
@@ -4026,7 +4030,7 @@ Benchbase Workload tpcc SF=16
     * sut: 3 x, 12.0 CPU, 48.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796335322
+    * code:1796526951
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -4034,15 +4038,15 @@ Benchbase Workload tpcc SF=16
 * TiDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-tidb-1-1796335322-85785f999f-4cp6d: 0
-* bexhoma-sut-tidb-1-1796335322-85785f999f-5smhm: 0
-* bexhoma-sut-tidb-1-1796335322-85785f999f-kb6pf: 0
-* bx-pd-ti-1-1796335322-0: 0
-* bx-pd-ti-1-1796335322-1: 0
-* bx-pd-ti-1-1796335322-2: 0
-* bx-tikv-ti-1-1796335322-0: 0
-* bx-tikv-ti-1-1796335322-1: 0
-* bx-tikv-ti-1-1796335322-2: 0
+* bexhoma-sut-tidb-1-1796526951-58cf855875-75dxv: 0
+* bexhoma-sut-tidb-1-1796526951-58cf855875-bnqtw: 0
+* bexhoma-sut-tidb-1-1796526951-58cf855875-pgsbx: 0
+* bx-pd-ti-1-1796526951-0: 0
+* bx-pd-ti-1-1796526951-1: 0
+* bx-pd-ti-1-1796526951-2: 0
+* bx-tikv-ti-1-1796526951-0: 0
+* bx-tikv-ti-1-1796526951-1: 0
+* bx-tikv-ti-1-1796526951-2: 0
 
 ### Workflow
 
@@ -4062,7 +4066,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS     |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| TiDB-1-1 |                1 |   16 |      198.00 |           2.00 |            0.00 |        194.00 |            2.00 |              1 |         0 |             | None           |             0 | False         |              290.91 | False               |
+| TiDB-1-1 |                1 |   16 |      158.00 |           6.00 |            0.00 |        148.00 |            4.00 |              1 |         0 |             | None           |             0 | False         |              364.56 | False               |
 
 ### Benchmarking
 
@@ -4070,16 +4074,16 @@ Benchbase Workload tpcc SF=16
 
 | connection     | phase      | job          |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:---------------|:-----------|:-------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |    16384 |          -1 | 300.00 |        0 |                         467.47 |                      465.31 |         0.00 |                                                      77452.00 |                                              34211.00 |
-| tidb-1-1-2-1-1 | tidb-1-1-2 | tidb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     8192 |          -1 | 300.00 |        0 |                         224.64 |                      222.25 |         0.00 |                                                      82534.00 |                                              35590.00 |
-| tidb-1-1-2-1-2 | tidb-1-1-2 | tidb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     8192 |          -1 | 300.00 |        0 |                         230.45 |                      227.92 |         0.00 |                                                      80202.00 |                                              34696.00 |
+| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |    16384 |          -1 | 300.00 |        0 |                         291.26 |                      289.94 |         0.00 |                                                     163297.00 |                                              54916.00 |
+| tidb-1-1-2-1-1 | tidb-1-1-2 | tidb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |     8192 |          -1 | 300.00 |        0 |                         155.12 |                      153.31 |         0.00 |                                                     150221.00 |                                              51560.00 |
+| tidb-1-1-2-1-2 | tidb-1-1-2 | tidb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |     8192 |          -1 | 300.00 |        0 |                         144.35 |                      142.72 |         0.00 |                                                     156209.00 |                                              55400.00 |
 
 #### Per Phase
 
 | DBMS       | phase      |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:-----------|:-----------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        16 |    16384 |          -1 | 300.00 |        0 |                         467.47 |                      465.31 |         0.00 |                                                      77452.00 |                                              34211.00 |
-| tidb-1-1-2 | tidb-1-1-2 |                1 |        2 |               1 |           2 |        16 |    16384 |          -1 | 300.00 |        0 |                         455.08 |                      450.17 |         0.00 |                                                      82534.00 |                                              35143.00 |
+| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        16 |    16384 |          -1 | 300.00 |        0 |                         291.26 |                      289.94 |         0.00 |                                                     163297.00 |                                              54916.00 |
+| tidb-1-1-2 | tidb-1-1-2 |                1 |        2 |               1 |           2 |        16 |    16384 |          -1 | 300.00 |        0 |                         299.47 |                      296.03 |         0.00 |                                                     156209.00 |                                              53480.00 |
 
 ### Monitoring
 
@@ -4087,43 +4091,43 @@ Benchbase Workload tpcc SF=16
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       990.05 |      6.03 |           2.42 |                  2.77 |
-| tidb-1-1-2-1 |       990.05 |      6.03 |           2.42 |                  2.77 |
+| tidb-1-1-1-1 |       885.86 |      7.62 |           3.10 |                  3.45 |
+| tidb-1-1-2-1 |       885.86 |      7.62 |           3.10 |                  3.45 |
 
 ### Loading phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |        53.61 |      0.26 |           0.22 |                  0.22 |
-| tidb-1-1-2-1 |        53.61 |      0.26 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |        85.10 |      0.55 |           0.22 |                  0.22 |
+| tidb-1-1-2-1 |        85.10 |      0.55 |           0.22 |                  0.22 |
 
 ### Loading phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |      3163.68 |     22.36 |          13.26 |                 31.65 |
-| tidb-1-1-2-1 |      3163.68 |     22.36 |          13.26 |                 31.65 |
+| tidb-1-1-1-1 |      2597.30 |     23.09 |          12.66 |                 31.59 |
+| tidb-1-1-2-1 |      2597.30 |     23.09 |          12.66 |                 31.59 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |      3020.50 |     11.07 |           2.07 |                  2.42 |
-| tidb-1-1-2-1 |      2765.13 |     10.00 |           2.69 |                  3.04 |
+| tidb-1-1-1-1 |      1937.76 |      7.26 |           3.39 |                  3.74 |
+| tidb-1-1-2-1 |      1861.64 |      6.53 |           2.30 |                  2.65 |
 
 ### Benchmarking phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       175.83 |      0.64 |           0.22 |                  0.22 |
-| tidb-1-1-2-1 |       173.64 |      0.63 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |       301.27 |      1.08 |           0.22 |                  0.22 |
+| tidb-1-1-2-1 |       286.62 |      1.04 |           0.23 |                  0.23 |
 
 ### Benchmarking phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |      4783.81 |     17.51 |          15.37 |                 33.81 |
-| tidb-1-1-2-1 |      5190.65 |     19.63 |          18.27 |                 35.59 |
+| tidb-1-1-1-1 |      3560.96 |     16.82 |          14.51 |                 34.23 |
+| tidb-1-1-2-1 |      3161.95 |     13.02 |          15.77 |                 33.93 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -4217,8 +4221,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=16
 * Type: ycsb
-* Duration: 717s 
-* Code: 1796336447
+* Duration: 845s 
+* Code: 1796528303
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'C'.
@@ -4231,7 +4235,7 @@ YCSB SF=16
   * Factors for benchmarking are [11].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PGBouncer'].
@@ -4254,42 +4258,16 @@ YCSB SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:890378
+  * disk:1000102
   * datadisk:38201
   * volume_size:1.8T
-  * volume_used:870G
+  * volume_used:977G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
   * requests_memory:64Gi
   * limits_memory:64Gi
   * pool 0
-    * RAM:None
-    * Cores:None
-    * host:None
-    * node:cl-worker25
-    * disk:None
-    * datadisk:None
-    * volume_size:None
-    * volume_used:None
-    * hugepages_total:None
-    * hugepages_free:None
-    * cpu_list:None
-    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 1
-    * RAM:None
-    * Cores:None
-    * host:None
-    * node:cl-worker29
-    * disk:None
-    * datadisk:None
-    * volume_size:None
-    * volume_used:None
-    * hugepages_total:None
-    * hugepages_free:None
-    * cpu_list:None
-    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 2
     * RAM:None
     * Cores:None
     * host:None
@@ -4302,7 +4280,20 @@ YCSB SF=16
     * hugepages_free:None
     * cpu_list:None
     * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 3
+  * pool 1
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker39
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 2
     * RAM:None
     * Cores:None
     * host:None
@@ -4315,21 +4306,34 @@ YCSB SF=16
     * hugepages_free:None
     * cpu_list:None
     * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 3
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker29
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796336447
+    * code:1796528303
 
 ### Ingestion
 * PGBouncer-1: 16 of 16 units ok
 
 ### SUT Container Restarts
-* bexhoma-pool-pgbouncer-1-1796336447-5bcdd766db-5ltgd: 0
-* bexhoma-pool-pgbouncer-1-1796336447-5bcdd766db-bz4kv: 0
-* bexhoma-pool-pgbouncer-1-1796336447-5bcdd766db-p8nww: 0
-* bexhoma-pool-pgbouncer-1-1796336447-5bcdd766db-xpggn: 0
-* bexhoma-sut-pgbouncer-1-1796336447-9d5d7b9bf-pjqvq: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-54l8x: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-9xsns: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-cpn9g: 0
+* bexhoma-pool-pgbouncer-1-1796528303-579b97b9f6-n498j: 0
+* bexhoma-sut-pgbouncer-1-1796528303-59d588964c-bbcz4: 0
 
 ### Workflow
 
@@ -4347,28 +4351,28 @@ YCSB SF=16
 
 | connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |    SF |   Throughput [SF/h] |
 |:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|------:|--------------------:|
-| pgbouncer-1-1-0-1-1  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6123.92 |               163294.00 |           1000000.00 |                              1728.00 | 16.00 |              352.74 |
-| pgbouncer-1-1-0-1-2  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6218.98 |               160798.00 |           1000000.00 |                              2063.00 | 16.00 |              358.21 |
-| pgbouncer-1-1-0-1-3  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6177.03 |               161890.00 |           1000000.00 |                              2259.00 | 16.00 |              355.80 |
-| pgbouncer-1-1-0-1-4  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6046.17 |               165394.00 |           1000000.00 |                              1910.00 | 16.00 |              348.26 |
-| pgbouncer-1-1-0-1-5  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5540.63 |               180485.00 |           1000000.00 |                              2263.00 | 16.00 |              319.14 |
-| pgbouncer-1-1-0-1-6  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5570.22 |               179526.00 |           1000000.00 |                              1943.00 | 16.00 |              320.84 |
-| pgbouncer-1-1-0-1-7  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5574.26 |               179396.00 |           1000000.00 |                              1864.00 | 16.00 |              321.08 |
-| pgbouncer-1-1-0-1-8  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5988.17 |               166996.00 |           1000000.00 |                              2221.00 | 16.00 |              344.92 |
-| pgbouncer-1-1-0-1-9  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5946.58 |               168164.00 |           1000000.00 |                              1983.00 | 16.00 |              342.52 |
-| pgbouncer-1-1-0-1-10 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5527.27 |               180921.00 |           1000000.00 |                              2109.00 | 16.00 |              318.37 |
-| pgbouncer-1-1-0-1-11 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5809.87 |               172121.00 |           1000000.00 |                              2451.00 | 16.00 |              334.65 |
-| pgbouncer-1-1-0-1-12 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5471.96 |               182750.00 |           1000000.00 |                              2195.00 | 16.00 |              315.18 |
-| pgbouncer-1-1-0-1-13 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5722.89 |               174737.00 |           1000000.00 |                              1945.00 | 16.00 |              329.64 |
-| pgbouncer-1-1-0-1-14 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5416.36 |               184626.00 |           1000000.00 |                              2297.00 | 16.00 |              311.98 |
-| pgbouncer-1-1-0-1-15 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6683.78 |               149616.00 |           1000000.00 |                              1842.00 | 16.00 |              384.99 |
-| pgbouncer-1-1-0-1-16 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5482.22 |               182408.00 |           1000000.00 |                              2341.00 | 16.00 |              315.78 |
+| pgbouncer-1-1-0-1-1  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5687.64 |               175820.00 |           1000000.00 |                              2121.00 | 16.00 |              327.61 |
+| pgbouncer-1-1-0-1-2  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6299.37 |               158746.00 |           1000000.00 |                              1870.00 | 16.00 |              362.84 |
+| pgbouncer-1-1-0-1-3  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         7787.56 |               128410.00 |           1000000.00 |                              1944.00 | 16.00 |              448.56 |
+| pgbouncer-1-1-0-1-4  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5627.24 |               177707.00 |           1000000.00 |                              2151.00 | 16.00 |              324.13 |
+| pgbouncer-1-1-0-1-5  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5863.31 |               170552.00 |           1000000.00 |                              2173.00 | 16.00 |              337.73 |
+| pgbouncer-1-1-0-1-6  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         8341.81 |               119878.00 |           1000000.00 |                              1822.00 | 16.00 |              480.49 |
+| pgbouncer-1-1-0-1-7  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5808.42 |               172164.00 |           1000000.00 |                              2087.00 | 16.00 |              334.56 |
+| pgbouncer-1-1-0-1-8  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5793.04 |               172621.00 |           1000000.00 |                              2163.00 | 16.00 |              333.68 |
+| pgbouncer-1-1-0-1-9  |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5847.30 |               171019.00 |           1000000.00 |                              1945.00 | 16.00 |              336.80 |
+| pgbouncer-1-1-0-1-10 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5814.39 |               171987.00 |           1000000.00 |                              1967.00 | 16.00 |              334.91 |
+| pgbouncer-1-1-0-1-11 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         8881.39 |               112595.00 |           1000000.00 |                              1833.00 | 16.00 |              511.57 |
+| pgbouncer-1-1-0-1-12 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5656.46 |               176789.00 |           1000000.00 |                              2133.00 | 16.00 |              325.81 |
+| pgbouncer-1-1-0-1-13 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5854.05 |               170822.00 |           1000000.00 |                              2053.00 | 16.00 |              337.19 |
+| pgbouncer-1-1-0-1-14 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5849.18 |               170964.00 |           1000000.00 |                              2173.00 | 16.00 |              336.91 |
+| pgbouncer-1-1-0-1-15 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         5899.22 |               169514.00 |           1000000.00 |                              2047.00 | 16.00 |              339.79 |
+| pgbouncer-1-1-0-1-16 |             1.00 |      4.00 | 11264.00 |       16.00 |     0.00 |                         6162.49 |               162272.00 |           1000000.00 |                              2017.00 | 16.00 |              354.96 |
 
 #### Per Run
 
 | DBMS          |   experiment_run |   threads |    target |   pod_count |   errors |    SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:--------------|-----------------:|----------:|----------:|------------:|---------:|------:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| PGBouncer-1-1 |             1.00 |     64.00 | 180224.00 |       16.00 |     0.00 | 16.00 |              311.98 |                        93300.29 |               184626.00 |          16000000.00 |                              2088.38 |
+| PGBouncer-1-1 |             1.00 |     64.00 | 180224.00 |       16.00 |     0.00 | 16.00 |              324.13 |                       101172.87 |               177707.00 |          16000000.00 |                              2031.19 |
 
 ### Benchmarking
 
@@ -4376,28 +4380,28 @@ YCSB SF=16
 
 | connection           | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
 |:---------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
-| pgbouncer-1-1-1-1-1  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |    11264 |        0 |                         6646.37 |               150458.00 |            1000000 |                            1447.00 |
-| pgbouncer-1-1-1-1-2  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |    11264 |        0 |                         6648.58 |               150408.00 |            1000000 |                            1442.00 |
-| pgbouncer-1-1-1-1-3  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |    11264 |        0 |                         6562.02 |               152392.00 |            1000000 |                            1547.00 |
-| pgbouncer-1-1-1-1-4  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |    11264 |        0 |                         6477.73 |               154375.00 |            1000000 |                            1563.00 |
-| pgbouncer-1-1-1-1-5  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |    11264 |        0 |                         6474.08 |               154462.00 |            1000000 |                            1557.00 |
-| pgbouncer-1-1-1-1-6  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |    11264 |        0 |                         6580.42 |               151966.00 |            1000000 |                            1551.00 |
-| pgbouncer-1-1-1-1-7  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |    11264 |        0 |                         6549.00 |               152695.00 |            1000000 |                            1558.00 |
-| pgbouncer-1-1-1-1-8  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |    11264 |        0 |                         6578.95 |               152000.00 |            1000000 |                            1530.00 |
-| pgbouncer-1-1-1-1-9  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       9 |         8 |    11264 |        0 |                         6509.82 |               153614.00 |            1000000 |                            1628.00 |
-| pgbouncer-1-1-1-1-10 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      10 |         8 |    11264 |        0 |                         6594.09 |               151651.00 |            1000000 |                            1505.00 |
-| pgbouncer-1-1-1-1-11 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      11 |         8 |    11264 |        0 |                         6535.82 |               153003.00 |            1000000 |                            1572.00 |
-| pgbouncer-1-1-1-1-12 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      12 |         8 |    11264 |        0 |                         6541.68 |               152866.00 |            1000000 |                            1516.00 |
-| pgbouncer-1-1-1-1-13 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      13 |         8 |    11264 |        0 |                         6619.67 |               151065.00 |            1000000 |                            1504.00 |
-| pgbouncer-1-1-1-1-14 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      14 |         8 |    11264 |        0 |                         6601.75 |               151475.00 |            1000000 |                            1413.00 |
-| pgbouncer-1-1-1-1-15 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      15 |         8 |    11264 |        0 |                         6477.15 |               154389.00 |            1000000 |                            1567.00 |
-| pgbouncer-1-1-1-1-16 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      16 |         8 |    11264 |        0 |                         6473.67 |               154472.00 |            1000000 |                            1641.00 |
+| pgbouncer-1-1-1-1-1  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |    11264 |        0 |                         7068.49 |               141473.00 |            1000000 |                            1441.00 |
+| pgbouncer-1-1-1-1-2  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |    11264 |        0 |                         7028.00 |               142288.00 |            1000000 |                            1400.00 |
+| pgbouncer-1-1-1-1-3  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |    11264 |        0 |                         7064.79 |               141547.00 |            1000000 |                            1409.00 |
+| pgbouncer-1-1-1-1-4  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |    11264 |        0 |                         7006.82 |               142718.00 |            1000000 |                            1476.00 |
+| pgbouncer-1-1-1-1-5  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |    11264 |        0 |                         6967.04 |               143533.00 |            1000000 |                            1451.00 |
+| pgbouncer-1-1-1-1-6  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |    11264 |        0 |                         7071.79 |               141407.00 |            1000000 |                            1428.00 |
+| pgbouncer-1-1-1-1-7  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |    11264 |        0 |                         7108.89 |               140669.00 |            1000000 |                            1382.00 |
+| pgbouncer-1-1-1-1-8  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |    11264 |        0 |                         7096.28 |               140919.00 |            1000000 |                            1378.00 |
+| pgbouncer-1-1-1-1-9  | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       9 |         8 |    11264 |        0 |                         6903.50 |               144854.00 |            1000000 |                            1538.00 |
+| pgbouncer-1-1-1-1-10 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      10 |         8 |    11264 |        0 |                         7033.83 |               142170.00 |            1000000 |                            1453.00 |
+| pgbouncer-1-1-1-1-11 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      11 |         8 |    11264 |        0 |                         7179.37 |               139288.00 |            1000000 |                            1421.00 |
+| pgbouncer-1-1-1-1-12 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      12 |         8 |    11264 |        0 |                         7041.76 |               142010.00 |            1000000 |                            1444.00 |
+| pgbouncer-1-1-1-1-13 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      13 |         8 |    11264 |        0 |                         7028.79 |               142272.00 |            1000000 |                            1477.00 |
+| pgbouncer-1-1-1-1-14 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      14 |         8 |    11264 |        0 |                         7796.24 |               128267.00 |            1000000 |                            1327.00 |
+| pgbouncer-1-1-1-1-15 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      15 |         8 |    11264 |        0 |                         6992.13 |               143018.00 |            1000000 |                            1453.00 |
+| pgbouncer-1-1-1-1-16 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |      16 |         8 |    11264 |        0 |                         7008.15 |               142691.00 |            1000000 |                            1390.00 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|
-| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |          16 |       128 |   180224 |        0 |                       104870.80 |               154472.00 |           16000000 |                            1641.00 |
+| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |          16 |       128 |   180224 |        0 |                       113395.86 |               144854.00 |           16000000 |                            1538.00 |
 
 ### Monitoring
 
@@ -4405,45 +4409,43 @@ YCSB SF=16
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         0.66 |      0.00 |           0.07 |                  0.07 |
+| pgbouncer-1-1-1-1 |         1.20 |      0.01 |           0.08 |                  0.08 |
 
 ### Loading phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |      1241.87 |      8.35 |          24.02 |                 42.28 |
+| pgbouncer-1-1-1-1 |      1176.07 |      9.24 |          23.99 |                 42.26 |
 
 ### Benchmarking phase: component pool
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         0.34 |      0.00 |           0.08 |                  0.08 |
+| pgbouncer-1-1-1-1 |         0.40 |      0.01 |           0.09 |                  0.09 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |       790.68 |      5.84 |          26.75 |                 45.02 |
+| pgbouncer-1-1-1-1 |       891.49 |      7.61 |          26.75 |                 45.02 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (WAL Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Active Backends Waiting on Locks [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (Lock Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 
 ### Application Metrics
 
@@ -4451,25 +4453,25 @@ YCSB SF=16
 
 | DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
 |:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                 56341.08 |                             0.31 |                                  0.00 |                                     177.00 |                                                       30.97 |
+| pgbouncer-1-1-1-1 |                                 57380.41 |                             0.33 |                                  0.00 |                                     168.00 |                                                       45.83 |
 
 #### Loading phase: SUT deployment
 
 | DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                  34.00 |                                              34.00 |
+| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                  11.00 |                                              11.00 |
 
 #### Benchmarking phase: component pool
 
 | DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
 |:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                 57369.21 |                             0.14 |                                  0.00 |                                      61.00 |                                                       50.00 |
+| pgbouncer-1-1-1-1 |                                 56666.55 |                             0.14 |                                  0.00 |                                      94.00 |                                                       50.00 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
+| pgbouncer-1-1-1-1 |                               257.00 |                                                0.00 |                                                        0.00 |                                   8.00 |                                               8.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -4536,14 +4538,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 1496s 
-* Code: 1796337201
+* Duration: 1622s 
+* Code: 1796529219
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [16]. There is a reconnect for each transaction. Benchmarking runs for 10 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['PGBouncer'].
@@ -4567,28 +4569,15 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:856559
+  * disk:933343
   * datadisk:4308
   * volume_size:1.8T
-  * volume_used:837G
+  * volume_used:912G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
   * requests_memory:16Gi
   * pool 0
-    * RAM:None
-    * Cores:None
-    * host:None
-    * node:cl-worker29
-    * disk:None
-    * datadisk:None
-    * volume_size:None
-    * volume_used:None
-    * hugepages_total:None
-    * hugepages_free:None
-    * cpu_list:None
-    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 1
     * RAM:None
     * Cores:None
     * host:None
@@ -4601,39 +4590,39 @@ Benchbase Workload tpcc SF=16
     * hugepages_free:None
     * cpu_list:None
     * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 1
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker29
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796337201
+    * code:1796529219
 * pgbouncer-1-1-2-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:856767
+  * disk:933623
   * datadisk:4585
   * volume_size:1.8T
-  * volume_used:837G
+  * volume_used:912G
   * cpu_list:0-223
   * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * requests_cpu:4
   * requests_memory:16Gi
   * pool 0
-    * RAM:None
-    * Cores:None
-    * host:None
-    * node:cl-worker29
-    * disk:None
-    * datadisk:None
-    * volume_size:None
-    * volume_used:None
-    * hugepages_total:None
-    * hugepages_free:None
-    * cpu_list:None
-    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
-  * pool 1
     * RAM:None
     * Cores:None
     * host:None
@@ -4646,19 +4635,32 @@ Benchbase Workload tpcc SF=16
     * hugepages_free:None
     * cpu_list:None
     * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
+  * pool 1
+    * RAM:None
+    * Cores:None
+    * host:None
+    * node:cl-worker29
+    * disk:None
+    * datadisk:None
+    * volume_size:None
+    * volume_used:None
+    * hugepages_total:None
+    * hugepages_free:None
+    * cpu_list:None
+    * args:['-c', 'max_worker_processes=64', '-c', 'max_parallel_workers=64', '-c', 'max_parallel_workers_per_gather=64', '-c', 'max_parallel_maintenance_workers=64', '-c', 'max_wal_size=32GB', '-c', 'shared_buffers=64GB', '-c', 'max_connections=2048', '-c', 'autovacuum_max_workers=10', '-c', 'autovacuum_vacuum_cost_limit=3000', '-c', 'vacuum_cost_limit=1000', '-c', 'checkpoint_completion_target=0.9', '-c', 'cpu_tuple_cost=0.03', '-c', 'effective_cache_size=64GB', '-c', 'maintenance_work_mem=2GB', '-c', 'wal_buffers=1GB', '-c', 'work_mem=32GB', '-c', 'temp_buffers=4GB', '-c', 'autovacuum_work_mem=-1', '-c', 'max_stack_depth=7MB', '-c', 'max_files_per_process=4000', '-c', 'effective_io_concurrency=32', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_warning=0', '-c', 'autovacuum=off', '-c', 'max_locks_per_transaction=64', '-c', 'max_pred_locks_per_transaction=64', '-c', 'default_statistics_target=1000', '-c', 'random_page_cost=60']
   * resources_total: 4.0 CPU, 16.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796337201
+    * code:1796529219
 
 ### Ingestion
 * PGBouncer-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-pool-pgbouncer-1-1796337201-7b79c64c5-qnvj5: 0
-* bexhoma-pool-pgbouncer-1-1796337201-7b79c64c5-r2g2d: 0
-* bexhoma-sut-pgbouncer-1-1796337201-6576bb5475-jkq65: 0
+* bexhoma-pool-pgbouncer-1-1796529219-58d5b559c7-9bmfh: 0
+* bexhoma-pool-pgbouncer-1-1796529219-58d5b559c7-v66zg: 0
+* bexhoma-sut-pgbouncer-1-1796529219-79d987f89-qwbff: 0
 
 ### Workflow
 
@@ -4678,7 +4680,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PGBouncer-1-1 |                1 |   16 |       56.00 |           3.00 |            0.00 |         34.00 |           19.00 |              1 |         0 |             | None           |             0 | False         |             1028.57 | False               |
+| PGBouncer-1-1 |                1 |   16 |       61.00 |           7.00 |            0.00 |         29.00 |           25.00 |              1 |         0 |             | None           |             0 | False         |              944.26 | False               |
 
 ### Benchmarking
 
@@ -4686,16 +4688,16 @@ Benchbase Workload tpcc SF=16
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| pgbouncer-1-1-1-1-1 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 600.00 |        2 |                        1254.79 |                      467.02 |         0.00 |                                                      36852.00 |                                              25494.00 |
-| pgbouncer-1-1-2-1-1 | pgbouncer-1-1-2 | pgbouncer-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |          -1 | 600.00 |        0 |                         678.34 |                      456.64 |         0.00 |                                                      43834.00 |                                              23577.00 |
-| pgbouncer-1-1-2-1-2 | pgbouncer-1-1-2 | pgbouncer-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |          -1 | 600.00 |        3 |                         685.86 |                      456.86 |         0.00 |                                                      44266.00 |                                              23320.00 |
+| pgbouncer-1-1-1-1-1 | pgbouncer-1-1-1 | pgbouncer-1-1-1-1 |                1 |        1 |               1 |       1 |        32 |    16384 |          -1 | 600.00 |        1 |                        1112.28 |                      467.14 |         0.00 |                                                      44453.00 |                                              28762.00 |
+| pgbouncer-1-1-2-1-1 | pgbouncer-1-1-2 | pgbouncer-1-1-2-1 |                1 |        2 |               1 |       1 |        16 |     8192 |          -1 | 600.00 |        1 |                         656.12 |                      457.38 |         0.00 |                                                      50574.00 |                                              24377.00 |
+| pgbouncer-1-1-2-1-2 | pgbouncer-1-1-2 | pgbouncer-1-1-2-1 |                1 |        2 |               1 |       2 |        16 |     8192 |          -1 | 600.00 |        0 |                         670.88 |                      457.32 |         0.00 |                                                      49237.00 |                                              23841.00 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 600.00 |        2 |                        1254.79 |                      467.02 |         0.00 |                                                      36852.00 |                                              25494.00 |
-| pgbouncer-1-1-2 | pgbouncer-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |          -1 | 600.00 |        3 |                        1364.20 |                      913.50 |         0.00 |                                                      44266.00 |                                              23448.50 |
+| pgbouncer-1-1-1 | pgbouncer-1-1-1 |                1 |        1 |               1 |           1 |        32 |    16384 |          -1 | 600.00 |        1 |                        1112.28 |                      467.14 |         0.00 |                                                      44453.00 |                                              28762.00 |
+| pgbouncer-1-1-2 | pgbouncer-1-1-2 |                1 |        2 |               1 |           2 |        32 |    16384 |          -1 | 600.00 |        1 |                        1327.00 |                      914.69 |         0.00 |                                                      50574.00 |                                              24109.00 |
 
 ### Monitoring
 
@@ -4703,29 +4705,29 @@ Benchbase Workload tpcc SF=16
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         0.35 |      0.00 |           0.04 |                  0.04 |
-| pgbouncer-1-1-2-1 |         0.35 |      0.00 |           0.04 |                  0.04 |
+| pgbouncer-1-1-1-1 |         0.36 |      0.00 |           0.04 |                  0.04 |
+| pgbouncer-1-1-2-1 |         0.36 |      0.00 |           0.04 |                  0.04 |
 
 ### Loading phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |       148.73 |      5.14 |           4.40 |                  6.04 |
-| pgbouncer-1-1-2-1 |       148.73 |      5.14 |           4.40 |                  6.04 |
+| pgbouncer-1-1-1-1 |       202.39 |      5.65 |           4.72 |                  6.36 |
+| pgbouncer-1-1-2-1 |       202.39 |      5.65 |           4.72 |                  6.36 |
 
 ### Benchmarking phase: component pool
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |         1.86 |      0.01 |           0.05 |                  0.05 |
-| pgbouncer-1-1-2-1 |         1.86 |      0.01 |           0.05 |                  0.05 |
+| pgbouncer-1-1-1-1 |         2.04 |      0.00 |           0.05 |                  0.05 |
+| pgbouncer-1-1-2-1 |         2.18 |      0.01 |           0.05 |                  0.05 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS              |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:------------------|-------------:|----------:|---------------:|----------------------:|
-| pgbouncer-1-1-1-1 |       681.39 |      3.84 |           5.02 |                  6.91 |
-| pgbouncer-1-1-2-1 |      1318.70 |      4.49 |           5.59 |                  7.94 |
+| pgbouncer-1-1-1-1 |       837.89 |      6.54 |           5.04 |                  6.93 |
+| pgbouncer-1-1-2-1 |      1642.13 |      7.83 |           5.59 |                  7.95 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -4738,10 +4740,10 @@ Benchbase Workload tpcc SF=16
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on I/O [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on WAL [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Active Backends Waiting on Locks [sessions] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
-* Max Transaction Duration (WAL Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * Max Transaction Duration (Lock Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
+* Max Transaction Duration (WAL Wait) [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolbenchmarking.log, expected: series exists only while non-zero)
@@ -4752,10 +4754,6 @@ Benchbase Workload tpcc SF=16
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-1-1 (bexhoma-metrics-pgbouncer-1-1-1-1-poolloading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on I/O [sessions] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Active Backends Waiting on WAL [sessions] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (I/O Wait) [s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
-* Max Transaction Duration (WAL Wait) [s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-poolbenchmarking.log, expected: series exists only while non-zero)
 * Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection pgbouncer-1-1-2-1 (bexhoma-metrics-pgbouncer-1-1-2-1-poolbenchmarking.log, expected: series exists only while non-zero)
@@ -4767,29 +4765,29 @@ Benchbase Workload tpcc SF=16
 
 | DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
 |:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                   270.69 |                             0.16 |                                  0.00 |                                      61.00 |                                                       25.40 |
-| pgbouncer-1-1-2-1 |                                   270.69 |                             0.16 |                                  0.00 |                                      61.00 |                                                       25.40 |
+| pgbouncer-1-1-1-1 |                                   269.19 |                             0.12 |                                  0.00 |                                      64.00 |                                                       33.33 |
+| pgbouncer-1-1-2-1 |                                   269.19 |                             0.12 |                                  0.00 |                                      64.00 |                                                       33.33 |
 
 #### Loading phase: SUT deployment
 
 | DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                65.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
-| pgbouncer-1-1-2-1 |                                65.00 |                                                0.00 |                                                        0.00 |                                   7.00 |                                               7.00 |
+| pgbouncer-1-1-1-1 |                                65.00 |                                                0.00 |                                                        0.00 |                                   9.00 |                                               9.00 |
+| pgbouncer-1-1-2-1 |                                65.00 |                                                0.00 |                                                        0.00 |                                   9.00 |                                               9.00 |
 
 #### Benchmarking phase: component pool
 
 | DBMS              |   PgBouncer Query Throughput [queries/s] |   PgBouncer Client Wait Time [s] |   PgBouncer Waiting Clients [clients] |   PgBouncer Idle Connections [connections] |   PgBouncer Pool Utilization, Active Server Connections [%] |
 |:------------------|-----------------------------------------:|---------------------------------:|--------------------------------------:|-------------------------------------------:|------------------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                  9650.40 |                             0.52 |                                  0.00 |                                      61.00 |                                                       62.50 |
-| pgbouncer-1-1-2-1 |                                 19841.13 |                             0.21 |                                  0.00 |                                      61.00 |                                                       79.03 |
+| pgbouncer-1-1-1-1 |                                  9621.44 |                             0.50 |                                  0.00 |                                      62.00 |                                                       55.56 |
+| pgbouncer-1-1-2-1 |                                 26674.08 |                          1514.34 |                                 64.00 |                                     123.00 |                                                       83.46 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS              |   Number of Idle Sessions [sessions] |   Number of Idle-in-transaction Sessions [sessions] |   Number of Idle-in-transaction Aborted Sessions [sessions] |   Number of Active Sessions [sessions] |   Number of Active Application Sessions [sessions] |
 |:------------------|-------------------------------------:|----------------------------------------------------:|------------------------------------------------------------:|---------------------------------------:|---------------------------------------------------:|
-| pgbouncer-1-1-1-1 |                                65.00 |                                               28.00 |                                                        0.00 |                                  10.00 |                                              10.00 |
-| pgbouncer-1-1-2-1 |                                65.00 |                                               28.00 |                                                        0.00 |                                   6.00 |                                               6.00 |
+| pgbouncer-1-1-1-1 |                                66.00 |                                               23.00 |                                                        0.00 |                                  19.00 |                                              19.00 |
+| pgbouncer-1-1-2-1 |                               146.00 |                                               27.00 |                                                        0.00 |                                  16.00 |                                              16.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

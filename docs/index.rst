@@ -53,12 +53,14 @@
     ./Example-Valkey.md
     ./Example-Garnet.md
     ./Example-Cassandra.md
+    ./Example-ScyllaDB.md
     ./Example-Aerospike.md
     ./Example-CloudDatabase.md
     ./Example-Other-DBMS.md
     ./Example-custom.md
     ./Example-Multi-Tenant.md
     ./Example-Metrics.md
+    ./Example-Clients.md
     ./Tool.md
     ./TestCases.md
     ./CONTRIBUTING.md

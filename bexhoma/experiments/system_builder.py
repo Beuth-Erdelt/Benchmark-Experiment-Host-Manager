@@ -17,9 +17,22 @@ from bexhoma import configurations
 from bexhoma import system_descriptors as descriptors
 from bexhoma.cli_args import threads_per_pod_error
 
-__all__ = ["context_of", "selected_dockers", "entry_of", "set_loading_template", "entry_parameters", "limit_loading_pods", "loading_variants",
-           "pooling_variants", "apply_sut_attributes", "tenant_ids", "tenancy_error", "argument_error", "loading_layouts",
-           "build_configuration"]
+__all__ = [
+    "context_of",
+    "selected_dockers",
+    "entry_of",
+    "set_loading_template",
+    "entry_parameters",
+    "limit_loading_pods",
+    "loading_variants",
+    "pooling_variants",
+    "apply_sut_attributes",
+    "tenant_ids",
+    "tenancy_error",
+    "argument_error",
+    "loading_layouts",
+    "build_configuration",
+]
 
 #: Thread total and pod count of each split a benchmark can declare
 #: (``BenchmarkDescriptor.thread_splits``): argparse names and option names.
@@ -46,7 +59,7 @@ def context_of(args) -> dict:
     return context
 
 
-def _context(args, context: dict = None) -> dict:
+def _context(args, context: dict | None = None) -> dict:
     """The command line (:func:`context_of`) with the values a benchmark adds (they win)."""
     return {**context_of(args), **(context or {})}
 
@@ -139,7 +152,7 @@ def selected_dockers(dockers: dict, benchmark: str, dbms: list, args=None) -> li
     return selected
 
 
-def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict = None) -> dict:
+def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict | None = None) -> dict:
     """The entry of the DBMS for the benchmark with the ``variants`` applied that the command line selects.
 
     :param context: Values the benchmark adds to the command line.
@@ -150,7 +163,7 @@ def entry_of(dockers: dict, docker: str, benchmark: str, args, context: dict = N
     return descriptors.effective_entry(descriptors.benchmark_entry(dockers, docker, benchmark), _context(args, context))
 
 
-def entry_parameters(dockers: dict, docker: str, benchmark: str, key: str, args, context: dict = None) -> dict:
+def entry_parameters(dockers: dict, docker: str, benchmark: str, key: str, args, context: dict | None = None) -> dict:
     """A parameter dict of the DBMS's entry for the benchmark, expanded with the command line.
 
     :param key: ``loading_parameters``, ``benchmarking_parameters``, ``sut_parameters`` or ``eval_parameters``.
@@ -250,7 +263,8 @@ def pooling_variants(entry: dict, pods: list, connections_in: list, connections_
     declared = entry.get('pooling')
     if not declared:
         return [{}]
-    return [descriptors.expand(declared, {'pool_pods': count_pods, 'pool_in': int(count_in), 'pool_out': int(count_out)})
+    return [descriptors.expand(declared,
+                               {'pool_pods': count_pods, 'pool_in': int(count_in), 'pool_out': int(count_out)})
             for count_pods in pods for count_in in connections_in for count_out in connections_out]
 
 
@@ -272,7 +286,7 @@ def limit_loading_pods(entry: dict, docker: str, total: int, parallel: int) -> t
     return min(total, limit), min(parallel, limit)
 
 
-def loading_variants(entry: dict, threads: list, docker: str = None) -> list:
+def loading_variants(entry: dict, threads: list, docker: str | None = None) -> list:
     """The loading parameters of the configurations to build for a DBMS: one set, or one per ``-nlt`` value.
 
     A DBMS whose entry declares ``per_loading_threads`` gets a configuration per thread count
@@ -328,8 +342,9 @@ def loading_layouts(dockers: dict, benchmark: str, args, splits: list, pods: lis
 
 
 def build_configuration(experiment, docker: str, benchmark: str, args,
-                        reset_name: str = None, loading_parameters: dict = None,
-                        storage_configuration: str = None, context: dict = None, pooling: dict = None):
+                        reset_name: str | None = None, loading_parameters: dict | None = None,
+                        storage_configuration: str | None = None, context: dict | None = None,
+                        pooling: dict | None = None):
     """Create and set up the configuration of ``docker`` for ``benchmark``.
 
     Takes script folder, reset scripts, storage, SUT/loading/evaluation parameters,
@@ -394,7 +409,8 @@ def build_configuration(experiment, docker: str, benchmark: str, args,
         config.loading_deactivated = True
     set_loading_template(config, entry, docker, benchmark)
     # loading environment: the DBMS's, the benchmark's on top
-    loading ={**_without_none(descriptors.expand(entry.get('loading_parameters') or {}, context)), **(loading_parameters or {})}
+    loading = {**_without_none(descriptors.expand(entry.get('loading_parameters') or {}, context)),
+               **(loading_parameters or {})}
     if loading:
         config.set_loading_parameters(**loading)
     if entry.get('max_sut_dbms') is not None:

@@ -21,7 +21,7 @@ __all__ = ["DBMSBenchmarkerBenchmark", "DIMENSION_VARIANTS", "dimension_folder",
 #: copy on every node (default), or spread over the nodes like the fact table.
 DIMENSION_VARIANTS = ('replicated', 'distributed')
 
-def dimension_folder(docker: str, dimensions: str, applies_to: tuple) -> str:
+def dimension_folder(docker: str, dimensions: str, applies_to: tuple, folder: str = '') -> str:
     """Script folder (in ``experiments/<benchmark>``) of a DBMS for a dimension placement.
 
     The default placement's scripts are in the DBMS folder, the other's in its
@@ -31,12 +31,15 @@ def dimension_folder(docker: str, dimensions: str, applies_to: tuple) -> str:
     :param dimensions: One of :data:`DIMENSION_VARIANTS`.
     :param applies_to: DBMS of the benchmark that ``-xdim`` applies to
         (:func:`bexhoma.system_descriptors.dimension_dockers`).
+    :param folder: The DBMS folder when it is not ``docker``: the folder of its
+        ``base_system`` (:func:`bexhoma.system_descriptors.base_system`).
     :return: Folder relative to ``experiments/<benchmark>``, e.g. ``ClickHouseCluster/distributed``.
     :rtype: str
     """
+    folder = folder or docker
     if docker in applies_to and dimensions == 'distributed':
-        return docker + '/distributed'
-    return docker
+        return folder + '/distributed'
+    return folder
 
 
 def dimension_info(dbms: list, dimensions: str, fact: str, applies_to: tuple) -> str:

@@ -3,8 +3,8 @@
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 420s 
-* Code: 1796334864
+* Duration: 596s 
+* Code: 1796526197
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -18,7 +18,7 @@ YCSB SF=1
   * Status is logged every 10s.
   * TiDB uses 3 SUT replica(s) and 3 PD node(s).
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['TiDB'].
@@ -36,46 +36,46 @@ YCSB SF=1
 
 ### Connections
 * tidb-1-1-1-1 uses docker image pingcap/tidb:v8.5.8
-  * RAM:540590792704
-  * CPU:AMD EPYC 7352 24-Core Processor
-  * Cores:96
-  * host:6.8.0-146-generic
-  * node:cl-worker25
-  * disk:157554
-  * cpu_list:0-95
+  * RAM:540597825536
+  * CPU:Intel(R) Xeon(R) 6767P
+  * Cores:256
+  * host:6.8.0-137-generic
+  * node:cl-worker39
+  * disk:146247
+  * cpu_list:0-255
   * requests_cpu:4
   * requests_memory:16Gi
   * sut 0
-    * RAM:540590792704
-    * CPU:AMD EPYC 7352 24-Core Processor
-    * Cores:96
-    * host:6.8.0-146-generic
-    * node:cl-worker25
-    * disk:157554
-    * cpu_list:0-95
+    * RAM:540597825536
+    * CPU:Intel(R) Xeon(R) 6767P
+    * Cores:256
+    * host:6.8.0-137-generic
+    * node:cl-worker39
+    * disk:146440
+    * cpu_list:0-255
   * sut 1
-    * RAM:1081742733312
-    * CPU:AMD EPYC 7502 32-Core Processor
-    * Cores:128
-    * host:6.8.0-146-generic
-    * node:cl-worker29
-    * disk:1065016
-    * cpu_list:0-127
-  * sut 2
     * RAM:1077381263360
     * CPU:AMD EPYC 7742 64-Core Processor
     * Cores:256
     * host:6.8.0-137-generic
     * node:cl-worker27
-    * disk:236452
+    * disk:511163
     * cpu_list:0-255
+  * sut 2
+    * RAM:540579299328
+    * CPU:AMD EPYC 7502 32-Core Processor
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker22
+    * disk:354030
+    * cpu_list:0-127
   * pd 0
     * RAM:1081742733312
     * CPU:AMD EPYC 7502 32-Core Processor
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1065016
+    * disk:1316337
     * datadisk:123
     * cpu_list:0-127
   * pd 1
@@ -84,7 +84,7 @@ YCSB SF=1
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:873164
+    * disk:950107
     * datadisk:123
     * cpu_list:0-223
   * pd 2
@@ -93,7 +93,7 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:495429
+    * disk:620253
     * datadisk:123
     * cpu_list:0-127
   * tikv 0
@@ -102,34 +102,34 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1065016
-    * datadisk:21034
+    * disk:1316337
+    * datadisk:21044
     * cpu_list:0-127
   * tikv 1
-    * RAM:1081853997056
-    * CPU:Intel(R) Xeon(R) Gold 6438Y+
-    * Cores:128
-    * host:6.8.0-137-generic
-    * node:cl-worker37
-    * disk:495454
-    * datadisk:12000
-    * cpu_list:0-127
-  * tikv 2
     * RAM:2164173156352
     * CPU:INTEL(R) XEON(R) PLATINUM 8570
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:873164
-    * datadisk:20994
+    * disk:950107
+    * datadisk:20998
     * cpu_list:0-223
+  * tikv 2
+    * RAM:1081853997056
+    * CPU:Intel(R) Xeon(R) Gold 6438Y+
+    * Cores:128
+    * host:6.8.0-137-generic
+    * node:cl-worker37
+    * disk:620253
+    * datadisk:12021
+    * cpu_list:0-127
   * resources_total: 24.75 CPU, 97.5 GiB RAM requested in 9 pods
     * pd: 3 x, 0.75 CPU, 1.5 GiB RAM
     * tikv: 3 x, 12.0 CPU, 48.0 GiB RAM
     * sut: 3 x, 12.0 CPU, 48.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796334864
+    * code:1796526197
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -137,15 +137,15 @@ YCSB SF=1
 * TiDB-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-tidb-1-1796334864-68949849b7-lpjs8: 0
-* bexhoma-sut-tidb-1-1796334864-68949849b7-pd5vj: 0
-* bexhoma-sut-tidb-1-1796334864-68949849b7-vc8pf: 0
-* bx-pd-ti-1-1796334864-0: 0
-* bx-pd-ti-1-1796334864-1: 0
-* bx-pd-ti-1-1796334864-2: 0
-* bx-tikv-ti-1-1796334864-0: 0
-* bx-tikv-ti-1-1796334864-1: 0
-* bx-tikv-ti-1-1796334864-2: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-jm9n9: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-qn8tf: 0
+* bexhoma-sut-tidb-1-1796526197-7655686ff-zlvmd: 0
+* bx-pd-ti-1-1796526197-0: 0
+* bx-pd-ti-1-1796526197-1: 0
+* bx-pd-ti-1-1796526197-2: 0
+* bx-tikv-ti-1-1796526197-0: 0
+* bx-tikv-ti-1-1796526197-1: 0
+* bx-tikv-ti-1-1796526197-2: 0
 
 ### Workflow
 
@@ -163,20 +163,20 @@ YCSB SF=1
 
 | connection     |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:---------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| tidb-1-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1844.09 |                67784.00 |            125000.00 |                             20623.00 | 1.00 |               53.11 |
-| tidb-1-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.54 |                67878.00 |            125000.00 |                             19967.00 | 1.00 |               53.04 |
-| tidb-1-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1856.75 |                67322.00 |            125000.00 |                             19471.00 | 1.00 |               53.47 |
-| tidb-1-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1839.10 |                67968.00 |            125000.00 |                             20223.00 | 1.00 |               52.97 |
-| tidb-1-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1837.29 |                68035.00 |            125000.00 |                             19951.00 | 1.00 |               52.91 |
-| tidb-1-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.86 |                67866.00 |            125000.00 |                             20287.00 | 1.00 |               53.05 |
-| tidb-1-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1839.99 |                67935.00 |            125000.00 |                             20399.00 | 1.00 |               52.99 |
-| tidb-1-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1841.51 |                67879.00 |            125000.00 |                             20159.00 | 1.00 |               53.04 |
+| tidb-1-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1557.59 |                80252.00 |            125000.00 |                             32527.00 | 1.00 |               44.86 |
+| tidb-1-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1543.53 |                80983.00 |            125000.00 |                             32959.00 | 1.00 |               44.45 |
+| tidb-1-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1513.12 |                82611.00 |            125000.00 |                             32863.00 | 1.00 |               43.58 |
+| tidb-1-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1522.33 |                82111.00 |            125000.00 |                             32639.00 | 1.00 |               43.84 |
+| tidb-1-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1540.76 |                81129.00 |            125000.00 |                             32383.00 | 1.00 |               44.37 |
+| tidb-1-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1546.36 |                80835.00 |            125000.00 |                             32063.00 | 1.00 |               44.54 |
+| tidb-1-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1544.20 |                80948.00 |            125000.00 |                             32047.00 | 1.00 |               44.47 |
+| tidb-1-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         1533.22 |                81528.00 |            125000.00 |                             33567.00 | 1.00 |               44.16 |
 
 #### Per Run
 
 | DBMS     |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:---------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| TiDB-1-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               52.91 |                        14742.14 |                68035.00 |           1000000.00 |                             20135.00 |
+| TiDB-1-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               43.58 |                        12301.11 |                82611.00 |           1000000.00 |                             32631.00 |
 
 ### Benchmarking
 
@@ -184,13 +184,13 @@ YCSB SF=1
 
 | connection     | phase      | job          |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:---------------|:-----------|:-------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    16384 |        0 |                        14568.98 |                68639.00 |             500449 |                            2961.00 |               499551 |                            123455.00 |
+| tidb-1-1-1-1-1 | tidb-1-1-1 | tidb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    16384 |        0 |                        12251.30 |                81624.00 |             500807 |                            2799.00 |               499193 |                            113855.00 |
 
 #### Per Phase
 
 | DBMS       | phase      |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------|:-----------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    16384 |        0 |                        14568.98 |                68639.00 |             500449 |                            2961.00 |               499551 |                            123455.00 |
+| tidb-1-1-1 | tidb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    16384 |        0 |                        12251.30 |                81624.00 |             500807 |                            2799.00 |               499193 |                            113855.00 |
 
 ### Monitoring
 
@@ -198,37 +198,37 @@ YCSB SF=1
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       852.95 |     13.63 |           1.17 |                  1.53 |
+| tidb-1-1-1-1 |       871.55 |     11.72 |           1.19 |                  1.54 |
 
 ### Loading phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |        73.75 |      0.89 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |        95.48 |      0.97 |           0.22 |                  0.22 |
 
 ### Loading phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       888.26 |     14.15 |           8.86 |                 17.78 |
+| tidb-1-1-1-1 |       970.44 |     12.09 |           8.22 |                 16.80 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |       701.44 |     11.77 |           1.20 |                  1.55 |
+| tidb-1-1-1-1 |       697.36 |     11.07 |           1.26 |                  1.61 |
 
 ### Benchmarking phase: component pd
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |        41.26 |      0.86 |           0.22 |                  0.22 |
+| tidb-1-1-1-1 |        71.91 |      1.01 |           0.22 |                  0.22 |
 
 ### Benchmarking phase: component tikv
 
 | DBMS         |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------|-------------:|----------:|---------------:|----------------------:|
-| tidb-1-1-1-1 |      1144.49 |     19.11 |          11.00 |                 23.87 |
+| tidb-1-1-1-1 |      1136.39 |     16.09 |          10.35 |                 23.46 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection tidb-1-1-1-1 (bexhoma-metrics-tidb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -248,37 +248,37 @@ YCSB SF=1
 
 | DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
 |:-------------|----------------------------------------:|-------------------------------------------:|
-| tidb-1-1-1-1 |                                 3917.41 |                                       4.13 |
+| tidb-1-1-1-1 |                                 3598.05 |                                       4.78 |
 
 #### Loading phase: component pd
 
 | DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
 |:-------------|--------------------------:|------------------------------------:|
-| tidb-1-1-1-1 |                     28.00 |                                0.00 |
+| tidb-1-1-1-1 |                     29.00 |                                0.00 |
 
 #### Loading phase: component tikv
 
 | DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
 |:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
-| tidb-1-1-1-1 |                        48.78 |                  1.11 |                                                  5.42 |                         5.42 |                            0.00 |
+| tidb-1-1-1-1 |                        50.55 |                  1.15 |                                                  5.20 |                         7.23 |                            0.96 |
 
 #### Benchmarking phase: SUT deployment
 
 | DBMS         |   TiDB SQL Statement Throughput [ops/s] |   TiDB Avg Query Duration since Start [ms] |
 |:-------------|----------------------------------------:|-------------------------------------------:|
-| tidb-1-1-1-1 |                                 5822.68 |                                       3.95 |
+| tidb-1-1-1-1 |                                 5935.78 |                                       4.34 |
 
 #### Benchmarking phase: component pd
 
 | DBMS         |   PD Cluster Leader Count |   PD Leader Balance Actions [count] |
 |:-------------|--------------------------:|------------------------------------:|
-| tidb-1-1-1-1 |                     31.00 |                                0.00 |
+| tidb-1-1-1-1 |                     30.00 |                                0.00 |
 
 #### Benchmarking phase: component tikv
 
 | DBMS         |   TiKV Store Size Used [GiB] |   TiKV Store Used [%] |   TiKV Compaction Time Median, Max over Instances [s] |   TiKV Compaction Flow [GiB] |   TiKV Compaction Pending [GiB] |
 |:-------------|-----------------------------:|----------------------:|------------------------------------------------------:|-----------------------------:|--------------------------------:|
-| tidb-1-1-1-1 |                        50.80 |                  1.16 |                                                  0.00 |                         0.00 |                            0.00 |
+| tidb-1-1-1-1 |                        52.60 |                  1.20 |                                                  1.02 |                         0.48 |                            0.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

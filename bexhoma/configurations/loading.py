@@ -222,7 +222,108 @@ def load_data_asynch(
         on_failure(reason, True)
 
 
-def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
+def _execute_in_sut(command: str, pod: str, context: str, logger: logging.Logger) -> tuple:
+    """Run a command in the ``dbms`` container of the SUT pod through ``kubectl exec``.
+
+    Scripts run once: a broken connection is not retried, and there is no
+    timeout, since a load script may run for hours. Its outcome is judged by
+    :func:`script_failed` from the end marker and kubectl's exit code.
+
+    :param command: Shell command.
+    :param pod: SUT pod.
+    :param context: Kubernetes context.
+    :param logger: Logger of the loading thread.
+    :return: ``("", stdout, stderr)``; stderr ends with the lines of a missing end marker and of kubectl's exit code.
+    :rtype: tuple
+    """
+    fullcommand = (
+        'kubectl --context {context} exec {pod} --container=dbms -- bash -c "{command}"'
+        .format(context=context, pod=pod,
+                command=wrap_script(command).replace('"', '\\"').replace('\n', '\\n')))
+    logger.debug(f'execute_command_in_pod_sut({fullcommand})')
+    proc = start_process(
+        subprocess.Popen,
+        fullcommand, stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
+    stdout, stderr = proc.communicate()
+    logger.debug(stdout.decode('utf-8'))
+    logger.debug(stderr.decode('utf-8'))
+    # the end marker (wrap_script) is missing when the pod or the stream went away,
+    # which kubectl may end with exit code 0; kubectl's own exit code for the rest
+    stdout_text = stdout.decode('utf-8')
+    return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
+                             + exit_code_line(proc.returncode))
+
+
+def _run_loading_script(task: LoadTask, script: str, db: str, shellcommand: str,
+                        logger: logging.Logger) -> tuple:
+    """Run one SQL or shell script of a loading phase in the SUT pod and write its output to the result folder.
+
+    :param task: The loading phase.
+    :param script: File name of the script; other than ``.sql`` and ``.sh`` it is not run.
+    :param db: Database the script runs against.
+    :param shellcommand: Command template that runs a shell script.
+    :param logger: Logger of the loading thread.
+    :return: ``(stdout, stderr)``, both empty for a script that is not run.
+    :rtype: tuple
+    """
+    filename, file_extension = os.path.splitext(script)
+    extension = file_extension.lower()
+    if extension == '.sql':
+        template = task.load_command
+    elif extension == '.sh':
+        template = shellcommand
+    else:
+        return '', ''
+    _, stdout, stderr = _execute_in_sut(
+        template.format(scriptname=task.scriptfolder + script,
+                        service_name=task.service_name,
+                        namespace=task.namespace, database=db),
+        task.pod_sut, task.context, logger)
+    for stream, text in (('stdout', stdout), ('stderr', stderr)):
+        filename_log = (
+            task.path + f'/{task.app}-loading-{task.configuration}-{filename}-{db}{extension}.{stream}.log'
+            .lower())
+        if len(text) > 0:
+            with open(filename_log, 'w', encoding='utf-8') as file:
+                file.write(text)
+    return stdout, stderr
+
+
+def _wait_for_previous_tenants(task: LoadTask, stopped: Callable[[], bool], logger: logging.Logger,
+                               time_loading_start: int, time_phase_start: int) -> Optional[tuple]:
+    """Wait until every earlier tenant has finished this phase (label ``num_tenants_ready`` of the SUT pod).
+
+    :param task: The loading phase of this tenant.
+    :param stopped: Whether the load was given up.
+    :param logger: Logger of the loading thread.
+    :param time_loading_start: Start of loading, kept unless the pod has a label for it.
+    :param time_phase_start: Start of this phase, kept unless the pod has a label for it.
+    :return: ``(time_loading_start, time_phase_start)`` as the first tenant labelled them,
+        None if the load was given up.
+    :rtype: tuple or None
+    """
+    num_tenants_ready = 0
+    while True:
+        if stopped():
+            logger.info(f"{task.configuration}: load given up, tenant {task.id_tenant} stops waiting")
+            return None
+        labels_pod = read_pod_labels(task.pod_sut, task.context)
+        logger.debug(f"#### Found labels {task.id_tenant}: {labels_pod}")
+        if 'time_loading_start' in labels_pod:
+            time_loading_start = int(labels_pod['time_loading_start'])
+        if 'loading_phase_start' in labels_pod:
+            time_phase_start = int(labels_pod['loading_phase_start'])
+        if 'num_tenants_ready' in labels_pod:
+            num_tenants_ready = int(labels_pod['num_tenants_ready'])
+        logger.debug(
+            f"num_tenants_ready, id_tenant: {num_tenants_ready}, {task.id_tenant}")
+        if num_tenants_ready == task.id_tenant:
+            return time_loading_start, time_phase_start
+        time.sleep(1)
+
+
+def _run_loading_scripts(
     task: LoadTask,
     report_volume_failure: Optional[Callable[[str], None]] = None,
     stop: Optional[threading.Event] = None,
@@ -239,9 +340,8 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
     :param stop: Set when the load was given up (see :func:`load_data_asynch`).
     :raises LoaderThreadFailure: If the pod's labels could not be written or read.
     """
-    app, configuration, pod_sut, scriptfolder = task.app, task.configuration, task.pod_sut, task.scriptfolder
-    loadData, path, volume, context = task.load_command, task.path, task.volume, task.context
-    service_name, namespace, script_type = task.service_name, task.namespace, task.script_type
+    app, configuration, pod_sut = task.app, task.configuration, task.pod_sut
+    volume, context, script_type = task.volume, task.context, task.script_type
     time_offset, time_start_int = task.time_offset, task.time_start_int
     num_tenants, id_tenant = task.num_tenants, task.id_tenant
     logger = logging.getLogger('load_data_asynch')
@@ -258,28 +358,6 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
                 if report_volume_failure is None:
                     raise
                 report_volume_failure(f"{script_type} scripts: {exc}")
-
-    # Scripts run once: a broken connection is not retried, and there is no
-    # timeout, since a load script may run for hours. Its outcome is judged by
-    # script_failed() from the end marker and kubectl's exit code.
-    def execute_command_in_pod_sut(command, pod, context):
-        fullcommand = (
-            'kubectl --context {context} exec {pod} --container=dbms -- bash -c "{command}"'
-            .format(context=context, pod=pod,
-                    command=wrap_script(command).replace('"', '\\"').replace('\n', '\\n')))
-        logger.debug(f'execute_command_in_pod_sut({fullcommand})')
-        proc = start_process(
-            subprocess.Popen,
-            fullcommand, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
-        stdout, stderr = proc.communicate()
-        logger.debug(stdout.decode('utf-8'))
-        logger.debug(stderr.decode('utf-8'))
-        # the end marker (wrap_script) is missing when the pod or the stream went away,
-        # which kubectl may end with exit code 0; kubectl's own exit code for the rest
-        stdout_text = stdout.decode('utf-8')
-        return "", stdout_text, (stderr.decode('utf-8') + script_end_line(command, stdout_text)
-                                 + exit_code_line(proc.returncode))
 
     time_scriptgroup_start = default_timer()
     # This phase is timed from its own start; time_loading_start is when the
@@ -321,44 +399,7 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
                 return
             time_scrip_start = default_timer()
             filename, file_extension = os.path.splitext(c)
-            if file_extension.lower() == '.sql':
-                _, stdout, stderr = execute_command_in_pod_sut(
-                    loadData.format(scriptname=scriptfolder + c,
-                                    service_name=service_name,
-                                    namespace=namespace, database=db),
-                    pod_sut, context)
-                filename_log = (
-                    path + f'/{app}-loading-{configuration}-{filename}-{db}{file_extension.lower()}.stdout.log'
-                    .lower())
-                if len(stdout) > 0:
-                    with open(filename_log, 'w', encoding='utf-8') as file:
-                        file.write(stdout)
-                filename_log = (
-                    path + f'/{app}-loading-{configuration}-{filename}-{db}{file_extension.lower()}.stderr.log'
-                    .lower())
-                if len(stderr) > 0:
-                    with open(filename_log, 'w', encoding='utf-8') as file:
-                        file.write(stderr)
-            elif file_extension.lower() == '.sh':
-                _, stdout, stderr = execute_command_in_pod_sut(
-                    shellcommand.format(scriptname=scriptfolder + c,
-                                        service_name=service_name,
-                                        namespace=namespace, database=db),
-                    pod_sut, context)
-                filename_log = (
-                    path + f'/{app}-loading-{configuration}-{filename}-{db}{file_extension.lower()}.stdout.log'
-                    .lower())
-                if len(stdout) > 0:
-                    with open(filename_log, 'w', encoding='utf-8') as file:
-                        file.write(stdout)
-                filename_log = (
-                    path + f'/{app}-loading-{configuration}-{filename}-{db}{file_extension.lower()}.stderr.log'
-                    .lower())
-                if len(stderr) > 0:
-                    with open(filename_log, 'w', encoding='utf-8') as file:
-                        file.write(stderr)
-            else:
-                stdout, stderr = '', ''
+            stdout, stderr = _run_loading_script(task, c, db, shellcommand, logger)
             if script_failed(stdout, stderr):
                 num_failed += 1
                 logger.warning(f"{configuration}: loading script {c} failed (see {app}-loading-{configuration}-{filename}-*.stderr.log)")
@@ -371,25 +412,11 @@ def _run_loading_scripts(  # noqa: C901 - existing, not split yet (#1014)
                     "#### script=" + str(subscript_type)
                     + " time=" + str(times_script[subscript_type]))
     # wait for all previous tenants to finish before writing final label
-    num_tenants_ready = 0
     if num_tenants > 0:
-        while True:
-            if stopped():
-                logger.info(f"{configuration}: load given up, tenant {id_tenant} stops waiting")
-                return
-            labels_pod = read_pod_labels(pod_sut, context)
-            logger.debug(f"#### Found labels {id_tenant}: {labels_pod}")
-            if 'time_loading_start' in labels_pod:
-                time_loading_start = int(labels_pod['time_loading_start'])
-            if 'loading_phase_start' in labels_pod:
-                time_phase_start = int(labels_pod['loading_phase_start'])
-            if 'num_tenants_ready' in labels_pod:
-                num_tenants_ready = int(labels_pod['num_tenants_ready'])
-            logger.debug(
-                f"num_tenants_ready, id_tenant: {num_tenants_ready}, {id_tenant}")
-            if num_tenants_ready == id_tenant:
-                break
-            time.sleep(1)
+        times = _wait_for_previous_tenants(task, stopped, logger, time_loading_start, time_phase_start)
+        if times is None:
+            return
+        time_loading_start, time_phase_start = times
     # compute and write final timing labels
     time_scriptgroup_end = default_timer()
     time_now = str(datetime.now())
@@ -716,7 +743,7 @@ class LoadingCoordinator:
                 conflicts = cfg.load_durability_conflicts()
                 if conflicts:
                     # nothing loaded yet: the experiment aborts with diagnostics
-                    # (ExperimentBase._loading_abort_reason), no load time is spent
+                    # (MainLoop._loading_abort_reason), no load time is spent
                     reason = "-xld {} cannot take effect: {}".format(cfg.load_durability, "; ".join(conflicts))
                     print(f"{cfg.configuration:30s}: {reason}")
                     self.fail_loading_fatally(reason)
@@ -770,20 +797,6 @@ class LoadingCoordinator:
             volume = list_of_pvc[0]
             print(f"{cfg.configuration:30s}: will be labeling {volume}")
         return volume
-
-    def copy_log(self) -> None:
-        """Copy the DBMS log file from the SUT pod to the result folder."""
-        cfg = self._config
-        print("copyLog")
-        pods = cfg.experiment.cluster.api.get_pods(
-            component='sut', configuration=cfg.configuration, experiment=cfg.code)
-        cfg.pod_sut = pods[0]
-        if len(cfg.dockertemplate['logfile']):
-            cmd_prepare = 'mkdir /data/' + str(cfg.code)
-            cfg.execute_command_in_pod_sut(command=cmd_prepare)
-            cmd_save = ('cp ' + cfg.dockertemplate['logfile']
-                        + ' /data/' + str(cfg.code) + '/' + cfg.configuration + '.log')
-            cfg.execute_command_in_pod_sut(command=cmd_save)
 
     def script_database(self) -> str:
         """Database the scripts run in the SUT pod connect to, without database tenancy.
@@ -1155,7 +1168,7 @@ class LoadingCoordinator:
         }
         if not timing_total:
             print(f"{cfg.configuration:30s}: no timing data found for job {job}")
-            cfg.experiment._record_runtime_failure(f"Start and end times of job {job}")
+            cfg.experiment.results.record_runtime_failure(f"Start and end times of job {job}")
         if len(timing_datagenerator) > 0:
             cluster.logger.debug(
                 f"Generator times (duration per pod [s]): {[end - start for (start, end) in timing_datagenerator]}")
@@ -1217,7 +1230,7 @@ class LoadingCoordinator:
                 script_type='index')
         except RuntimeError as exc:
             # no 'index' label will come: the experiment aborts
-            # with diagnostics (see ExperimentBase._loading_abort_reason)
+            # with diagnostics (see MainLoop._loading_abort_reason)
             reason = f"index scripts could not be uploaded: {exc}"
             print(f"{cfg.configuration:30s}: {reason}")
             cfg.loading_failed.append(reason)
@@ -1340,7 +1353,7 @@ class LoadingCoordinator:
             per_container = cfg.experiment.cluster.api.get_pod_restart_counts(pod) or {}
             counts = sut_restarts.clean_restart_counts(" ".join(str(count) for count in per_container.values()))
             experiment_run = str(cfg.num_experiment_to_apply_done + 1)
-            filename = cfg.experiment.result_filename_local(
+            filename = cfg.experiment.results.result_filename_local(
                 f"bexhoma-sut-{cfg.configuration}-{cfg.code}-{experiment_run}-restarts.json".lower())
             snapshot = {}
             if os.path.isfile(filename):
@@ -1358,7 +1371,7 @@ class LoadingCoordinator:
         Loading counts as started and finished (nothing waits for a label that
         will not come, no loading job is created), and the reason is recorded as
         fatal: the experiment loop aborts with diagnostics in its next pass
-        (:meth:`ExperimentBase._loading_abort_reason`), instead of benchmarking
+        (:meth:`MainLoop._loading_abort_reason`), instead of benchmarking
         an unloaded SUT.
 
         :param reason: Why loading cannot run.

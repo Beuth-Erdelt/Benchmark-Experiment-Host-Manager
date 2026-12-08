@@ -193,7 +193,7 @@ class ClusterExec:
         For commands that change the cluster (``create``, ``delete``): a
         failure is printed and kept in :attr:`calls_failed`, which the
         experiment turns into a failed test of the summary
-        (:meth:`~bexhoma.experiments.base.ExperimentBase._record_runtime_gaps`).
+        (:meth:`~bexhoma.experiments.results.ResultStore.record_runtime_gaps`).
 
         :param command: kubectl subcommand string (without ``kubectl --context ...`` prefix).
         :param missing_ok: Count ``NotFound`` as success, e.g. deleting what is already gone.

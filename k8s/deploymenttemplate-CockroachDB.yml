@@ -223,13 +223,13 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: cluster-init
-  labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+  labels: {app: bexhoma, component: init, configuration: default, experiment: default}
   #labels:
   #  app: cockroachdb
 spec:
   template:
     metadata:
-      labels: {app: bexhoma, component: worker, configuration: default, experiment: default}
+      labels: {app: bexhoma, component: init, configuration: default, experiment: default}
     spec:
       restartPolicy: OnFailure
       containers:
@@ -305,7 +305,7 @@ spec:
         command: ["/bin/sh"]
         args: ["-c", "while true; do echo hello; sleep 10;done"]
         volumeMounts:
-        - {mountPath: /data, name: benchmark-data-volume}
+        - {mountPath: /bexhoma-data, name: benchmark-data-volume}
         #- {mountPath: /dev/shm, name: dshm}
         #- {mountPath: /var/lib/postgresql/data, name: benchmark-storage-volume}
       volumes:

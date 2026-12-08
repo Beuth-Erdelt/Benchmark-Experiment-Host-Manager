@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Add foreign key constraints for the TPC-DS schema in PostgreSQL.
---          Run after initschema-tpcds.sql and initdata-tpcds-<SF>.sql.
+--          Run after initschema-tpcds.sql and after the data is loaded.
 --          Tables are ordered by FK dependency (referenced before dependent).
 
 --

@@ -8,12 +8,6 @@
     "warehouses": "1"
    },
    "alias": "General-D",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -25,24 +19,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_NEWCONNPERTXN": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BENCHBASE_YCSB_WORKLOAD": "a",
-     "BEXHOMA_DATABASE": "postgres",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -197,12 +173,6 @@
     "warehouses": "1"
    },
    "alias": "Cloud-Native-4",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -214,22 +184,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_REPLICAS": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -384,12 +338,6 @@
     "warehouses": "1"
    },
    "alias": "Cloud-Native-2",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -401,22 +349,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "cockroachdb",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_REPLICAS": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -569,12 +501,6 @@
     "warehouses": "1"
    },
    "alias": "General-I",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -586,23 +512,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "db2",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_JAR_SHA256": "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8",
-     "BEXHOMA_JAR_URL": "https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -753,12 +662,6 @@
     "warehouses": "1"
    },
    "alias": "Service-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -770,23 +673,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "postgres",
-     "BEXHOMA_HOST": "bexhoma-service",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -935,12 +821,6 @@
     "warehouses": "1"
    },
    "alias": "General-A",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -952,22 +832,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "mariadb",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "benchbase",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -1117,12 +981,6 @@
     "warehouses": "1"
    },
    "alias": "General-C",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -1134,24 +992,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "mysql",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "benchbase",
-     "BEXHOMA_TENANT_BY": "",
-     "BEXHOMA_TENANT_NUM": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -1312,12 +1152,6 @@
     "warehouses": "1"
    },
    "alias": "General-H",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -1329,21 +1163,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "oracle",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -1486,12 +1305,6 @@
     "warehouses": "1"
    },
    "alias": "General-J",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -1503,23 +1316,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_NEWCONNPERTXN": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BENCHBASE_YCSB_WORKLOAD": "a",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -1670,12 +1466,6 @@
     "warehouses": "1"
    },
    "alias": "General-E",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -1687,23 +1477,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_NEWCONNPERTXN": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "postgres",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -1859,12 +1632,6 @@
     "warehouses": "1"
    },
    "alias": "General-B",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -1876,26 +1643,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_NEWCONNPERTXN": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BENCHBASE_YCSB_WORKLOAD": "a",
-     "BEXHOMA_TENANT_BY": "",
-     "BEXHOMA_TENANT_ID": 0,
-     "BEXHOMA_TENANT_NUM": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -2061,12 +1808,6 @@
     "warehouses": "1"
    },
    "alias": "General-G",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -2078,22 +1819,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "sqlserver",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "benchbase",
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -2240,12 +1965,6 @@
     "warehouses": "1"
    },
    "alias": "Cloud-Native-3",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -2257,22 +1976,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "mysql",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_REPLICAS": 0,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",
@@ -2429,12 +2132,6 @@
     "warehouses": "1"
    },
    "alias": "Cloud-Native-1",
-   "benchmark_list": [
-    1
-   ],
-   "benchmark_list_template": [
-    1
-   ],
    "benchmarking_parameters": {
     "BENCHBASE_BATCHSIZE": 128,
     "BENCHBASE_BENCH": "tpcc",
@@ -2446,23 +2143,6 @@
     "SF": "1"
    },
    "benchmarking_parameters_list": [
-    {
-     "BENCHBASE_BATCHSIZE": 128,
-     "BENCHBASE_BENCH": "tpcc",
-     "BENCHBASE_ISOLATION": "TRANSACTION_READ_COMMITTED",
-     "BENCHBASE_KEY_AND_THINK": "false",
-     "BENCHBASE_PROFILE": "postgres",
-     "BENCHBASE_STATUS_INTERVAL": 0,
-     "BENCHBASE_TARGET": 1024,
-     "BENCHBASE_TERMINALS": 1,
-     "BENCHBASE_TIME": 300,
-     "BENCHBASE_WARMUP": 0,
-     "BEXHOMA_DATABASE": "benchbase",
-     "BEXHOMA_PORT": 5433,
-     "SF": "1"
-    }
-   ],
-   "benchmarking_parameters_list_template": [
     {
      "BENCHBASE_BATCHSIZE": 128,
      "BENCHBASE_BENCH": "tpcc",

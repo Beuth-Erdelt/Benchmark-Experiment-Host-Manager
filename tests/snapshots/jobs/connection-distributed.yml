@@ -1,0 +1,122 @@
+calls: []
+printed:
+- '<configuration>: distributed system - get host info for worker worker-pod-0'
+- '<configuration>: distributed system - get host info for worker worker-pod-1'
+- '<configuration>: distributed system - get host info for worker pool-pod-0'
+- '<configuration>: distributed system - get host info for worker pool-pod-1'
+- '<configuration>: distributed system - get host info for sut sut-pod-0'
+- '<configuration>: distributed system - get host info for sut sut-pod-1'
+connection:
+  version: v11.4
+  alias: General-B
+  docker_alias: GP-B
+  dialect: PostgreSQL
+  JDBC:
+    driver: org.postgresql.Driver
+    auth:
+    - postgres
+    - ''
+    url: jdbc:postgresql://sut-service:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
+    jar: postgresql-42.5.0.jar
+    database: postgres
+    schema: public
+    explain:
+    - EXPLAIN (VERBOSE, FORMAT JSON) {query}
+  active: true
+  name: connection-1
+  configuration: <configuration>
+  docker: PostgreSQL
+  script: Schema
+  info: []
+  time_loading: 10
+  time_generated: 2
+  time_ingested: 8
+  time_schema: 1
+  time_index: 3
+  script_times:
+    initschema: 1
+  priceperhourdollar: 0.0
+  hostsystem:
+    node: node-of-sut-pod-0
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    requests_cpu: '4'
+    requests_memory: 16Gi
+    limits_cpu: '0'
+    limits_memory: '0'
+  storage:
+    storageClassName: null
+    storageSize: ''
+    keep: true
+    storageConfiguration: postgresql
+  storage_reused: false
+  loading_inherited: false
+  loading_deactivated: false
+  volume_check: {}
+  loading_skipped: []
+  loading_expected: []
+  loading_failed: []
+  sut_pod_uid_loading: ''
+  worker:
+    worker:
+    - node: node-of-worker-pod-0
+      GPUIDs: []
+      component: worker
+      kind: statefulset
+      args:
+      - -c
+      - x=1
+    - node: node-of-worker-pod-1
+      GPUIDs: []
+      component: worker
+      kind: statefulset
+      args:
+      - -c
+      - x=1
+    pool:
+    - node: node-of-pool-pod-0
+      GPUIDs: []
+      component: pool
+      kind: deployment
+    - node: node-of-pool-pod-1
+      GPUIDs: []
+      component: pool
+      kind: deployment
+  sut:
+  - node: node-of-sut-pod-0
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    args:
+    - -c
+    - shared_buffers=1GB
+  - node: node-of-sut-pod-1
+    GPUIDs: []
+    component: sut
+    kind: deployment
+    args:
+    - -c
+    - shared_buffers=1GB
+  connectionmanagement:
+    numProcesses: 1
+    runsPerConnection: 0
+    timeout: 600
+    singleConnection: true
+  deployment_infos:
+    deployment:
+      sut:
+        containers:
+        - dbms
+      pool:
+        containers:
+        - pgbouncer
+    statefulset:
+      worker:
+        containers:
+        - dbms
+        args:
+        - -c
+        - x=1
+  monitoring: {}
+pod_sut: sut-pod-0

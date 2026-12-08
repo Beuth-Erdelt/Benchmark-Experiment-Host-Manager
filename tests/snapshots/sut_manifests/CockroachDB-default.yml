@@ -36,7 +36,7 @@ metadata:
   labels:
     SF: '1'
     app: bexhoma
-    component: worker
+    component: init
     configuration: <configuration>
     dbms: PostgreSQL
     experiment: '<code>'
@@ -50,7 +50,7 @@ spec:
       labels:
         SF: '1'
         app: bexhoma
-        component: worker
+        component: init
         configuration: <configuration>
         dbms: PostgreSQL
         experiment: '<code>'

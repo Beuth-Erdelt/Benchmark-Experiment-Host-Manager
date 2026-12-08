@@ -35,7 +35,7 @@ class BenchmarkRunner:
         """
         self._config = config
 
-    def run_pod(  # noqa: C901 - existing, not split yet (#1014)
+    def run_pod(
         self,
         spec: JobSpec,
         alias: str = '',
@@ -79,8 +79,6 @@ class BenchmarkRunner:
         # submissions of several configurations may run side by side (see parallel_steps)
         calls_started = CALL_STATS.snapshot(own_thread=True)
         cfg.logger.debug('BenchmarkRunner.run_pod()')
-        resultfolder = cfg.experiment.cluster.config['benchmarker']['resultfolder']
-        experiments_configfolder = cfg.experiment.experiments_configfolder
         app = cfg.appname
         connection = spec.connection or cfg.configuration
         configuration = spec.configuration or connection
@@ -99,6 +97,56 @@ class BenchmarkRunner:
         time_now_int = int(datetime.timestamp(
             datetime.strptime(time_now, '%Y-%m-%d %H:%M:%S.%f')))
         cfg.current_benchmark_start = int(time_now_int)
+        c = self._connection_config(
+            connection, configuration, alias, dialect, client, experiment_run, parallelism,
+            benchmark_run, component, reset_seconds, reset_failed)
+        cfg.logger.debug(f'BenchmarkRunner.run_pod(): {connection}')
+        self._write_benchmark_files(c, connection, configuration, query, code)
+        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
+        if len(pods) > 0:
+            # one copy and one exec for all four; the upload creates /results/{code};
+            # merged with the uploads of configurations submitting at the same time
+            cfg.experiment.results.upload_result_files(
+                ['queries.config', c['name'] + '.config', 'connections.config', 'protocol.json'])
+        bm_entry = self._fill_queues(app, component, connection, client, parallelism, benchmark_run)
+        if not only_prepare:
+            yamlfile = cfg.manifest.create_manifest_benchmarking(
+                replace(spec, app=app, connection=connection, configuration=configuration, experiment=cfg.code,
+                        experiment_run=experiment_run, client=client, num_pods=parallelism),
+                alias=c['alias'], env=bm_entry.get('parameters', {}))
+            cfg.experiment.cluster.create_object_from_file(yamlfile)
+            # No waiting for the pod here: the experiment loop watches the job, and a
+            # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.
+            # Waiting per job made N tenants start one after another.
+            calls = CALL_STATS.since(calls_started, own_thread=True)
+            print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({calls})")
+        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
+        if len(pods) > 0 and cfg.monitoring_active and cfg.monitor_loading:
+            self._loading_metrics(connection, c['name'] + '.config', pods[0], fetch_batch)
+
+    def _connection_config(self, connection: str, configuration: str, alias: str, dialect: str,
+                           client: str, experiment_run: str, parallelism: int, benchmark_run: str,
+                           component: str, reset_seconds: float, reset_failed: Optional[list]) -> dict:
+        """Return the DBMS-Benchmarker connection of a benchmarker job, with its parameters and host info.
+
+        Also measures the SUT pod's volume (:meth:`HostInspector.check_volumes`).
+
+        :param connection: DBMS-Benchmarker connection name.
+        :param configuration: The configuration the job benchmarks.
+        :param alias: Display alias.
+        :param dialect: SQL dialect.
+        :param client: Client round, 1-based, as string.
+        :param experiment_run: Repetition, 1-based, as string.
+        :param parallelism: Number of benchmarker pods.
+        :param benchmark_run: Parallel benchmark of the round, 1-based; empty for none.
+        :param component: Component label of the job.
+        :param reset_seconds: As in :meth:`run_pod`.
+        :param reset_failed: As in :meth:`run_pod`.
+        :return: The connection.
+        :rtype: dict
+        """
+        cfg = self._config
+        app = cfg.appname
         monitoring_host = cfg.generate_component_name(
             component='monitoring', configuration=configuration, experiment=cfg.code)
         service_name = cfg.get_service_sut(configuration=configuration)
@@ -156,10 +204,24 @@ class BenchmarkRunner:
                     c['JDBC']['jar'][idx] = jar_folder + jar_entry
             elif isinstance(c['JDBC']['jar'], str):
                 c['JDBC']['jar'] = jar_folder + c['JDBC']['jar']
-        cfg.logger.debug(f'BenchmarkRunner.run_pod(): {connection}')
+        return c
+
+    def _write_benchmark_files(self, c: dict, connection: str, configuration: str,
+                               query: Optional[str], code: str) -> None:
+        """Write ``connections.config``, the connection's config, ``queries.config`` and ``protocol.json``.
+
+        :param c: The connection.
+        :param connection: DBMS-Benchmarker connection name.
+        :param configuration: The configuration, for the printed result folder.
+        :param query: Fix the benchmark to a single query; None means all.
+        :param code: Experiment code.
+        """
+        cfg = self._config
+        resultfolder = cfg.experiment.cluster.config['benchmarker']['resultfolder']
+        experiments_configfolder = cfg.experiment.experiments_configfolder
         # connections.config, protocol.json and experiments.config are read and
         # rewritten by every connection: one configuration at a time
-        with cfg.experiment.result_files_lock():
+        with cfg.experiment.results.result_files_lock():
             cfg.benchmark = benchmarker.benchmarker(
                 fixedConnection=connection,
                 fixedQuery=query,
@@ -213,12 +275,21 @@ class BenchmarkRunner:
             cfg.benchmark.reporterStore.readProtocol()
             cfg.benchmark.generateAllParameters()
             cfg.benchmark.reporterStore.writeProtocol()
-        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
-        if len(pods) > 0:
-            # one copy and one exec for all four; the upload creates /results/{code};
-            # merged with the uploads of configurations submitting at the same time
-            cfg.experiment.upload_result_files(
-                ['queries.config', c['name'] + '.config', 'connections.config', 'protocol.json'])
+
+    def _fill_queues(self, app: str, component: str, connection: str, client: str,
+                     parallelism: int, benchmark_run: str) -> dict:
+        """Fill the chunk-assignment queue, the per-pod configs and the job counter of a benchmarker job.
+
+        :param app: App label.
+        :param component: Component label of the job.
+        :param connection: DBMS-Benchmarker connection name.
+        :param client: Client round, 1-based, as string.
+        :param parallelism: Number of benchmarker pods.
+        :param benchmark_run: Parallel benchmark of the round, 1-based; empty for none.
+        :return: The round entry of the job in ``experiment_dict["benchmarker"]``, ``{}`` if none.
+        :rtype: dict
+        """
+        cfg = self._config
         queue_name = f'{app}-{component}-{connection}-{cfg.code}'
         cfg.experiment.cluster.queue.fill_messagequeue(queue=queue_name, length=parallelism)
         round_index = int(client) - 1
@@ -240,19 +311,7 @@ class BenchmarkRunner:
         job_counter_key = f'{app}-{component}-podcount-job-{connection}-{cfg.code}'
         queue_values[job_counter_key] = parallelism
         cfg.experiment.cluster.queue.set_messagequeue_values(queue_values)
-        if not only_prepare:
-            yamlfile = cfg.manifest.create_manifest_benchmarking(
-                replace(spec, app=app, connection=connection, configuration=configuration, experiment=cfg.code,
-                        experiment_run=experiment_run, client=client, num_pods=parallelism),
-                alias=c['alias'], env=bm_entry.get('parameters', {}))
-            cfg.experiment.cluster.create_object_from_file(yamlfile)
-            # No waiting for the pod here: the experiment loop watches the job, and a
-            # round whose pods do not start is skipped after BENCHMARK_START_TIMEOUT_MINUTES.
-            # Waiting per job made N tenants start one after another.
-            print(f"{configuration:30s}: submitted benchmarker job in {time.monotonic() - started:.1f}s ({CALL_STATS.since(calls_started, own_thread=True)})")
-        pods = cfg.experiment.cluster.api.get_pods(component='dashboard')
-        if len(pods) > 0 and cfg.monitoring_active and cfg.monitor_loading:
-            self._loading_metrics(connection, c['name'] + '.config', pods[0], fetch_batch)
+        return bm_entry
 
     def _loading_metrics(self, connection: str, connection_file: str, pod_dashboard: str,
                          fetch_batch: Optional[MetricFetchBatch]) -> None:

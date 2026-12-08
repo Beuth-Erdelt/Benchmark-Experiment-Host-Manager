@@ -6,7 +6,7 @@ benchmarking to teardown. The method is a single `while` loop that polls Kuberne
 state every `intervals` seconds and advances each configuration through a pipeline
 of phases.
 
-**Source:** `ExperimentBase.work_benchmark_list()` in [`bexhoma/experiments/base.py`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/bexhoma/experiments/base.py). The pseudocode simplifies the code; the method names are those of the code. A configuration delegates to its helpers: `config.lifecycle` (SUT, monitoring), `config.loader` (loading), `config.runner` (benchmarker jobs), `config.host` (volumes, restarts), `config.status` (pod states), see [Architecture](Architecture.md).
+**Source:** `MainLoop.work_benchmark_list()` (`experiment.main_loop`) in [`bexhoma/experiments/main_loop.py`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/bexhoma/experiments/main_loop.py). The pseudocode simplifies the code; the method names are those of the code. A configuration delegates to its helpers: `config.lifecycle` (SUT, monitoring), `config.loader` (loading), `config.runner` (benchmarker jobs), `config.host` (volumes, restarts), `config.status` (pod states), see [Architecture](Architecture.md).
 
 ---
 
@@ -25,7 +25,7 @@ def work_benchmark_list(
 | Parameter | Default | Effect |
 |---|---|---|
 | `intervals` | `30` | Seconds to sleep between loop ticks |
-| `stop_after_starting` | `False` | Exit after SUT is up and monitoring is ready (phase 2) |
+| `stop_after_starting` | `False` | Exit after the SUT is up (phase 2) |
 | `stop_after_loading` | `False` | Exit after data is loaded (phase 3) |
 | `stop_after_benchmarking` | `False` | Leave SUT running after all benchmarks finish; do not tear down (phase 4) |
 
@@ -173,8 +173,6 @@ FUNCTION _work_on_loaded(config, loop_pass):
             loop_pass.tenants_ready[config] = _next_round_position(config)
             RETURN                           # released after the loop
         queue the round (_queue_round)       # counters, client += 1
-    ELIF NOT experiment_dict AND config.benchmark_list not empty:
-        queue the round (_queue_legacy_round)
     ELIF NOT _leaves_sut_running(config):
         _stop_repetition(config)
     ELSE:
@@ -294,22 +292,26 @@ side by side, like the tenants of one schema or database:
   tenants at the same moment (see the pod synchronisation counters in
   `bexhoma/README.md`).
 
-### experiment_dict vs. benchmark_list
+### Rounds
 
-Two parallel submission paths exist:
+The rounds of a configuration are `config.experiment_dict["benchmarker"]`: a
+list of client rounds, each a list of entries (`name`, `benchmarker`,
+`template`, `parallelism`, `parameters`, `resetscript`, ...) that run side by
+side. `add_benchmark_list([1, 2])` builds one round per element from the first
+round's entries; a configuration without benchmarker entries runs no round.
+`config.client` is the 1-based number of the next round; a configuration has
+rounds left (`_has_rounds_left`) while `client` does not exceed the number of
+rounds.
 
-| Path | Trigger | Format |
-|---|---|---|
-| **experiment_dict** | `config.experiment_dict["benchmarker"]` is non-empty | Nested list of client rounds; each round is a list of `{parallelism, parameters?, template?}` dicts |
-| **benchmark_list** (fallback) | `experiment_dict["benchmarker"]` is empty; `benchmark_list` is populated via `add_benchmark_list()` | Flat list of parallelism integers |
-
-Only one path is active per configuration per run.
+With monitoring (`-m`, `-mc`), the loop waits for it only while rounds are
+left: before loading and before every round, not after the last round before
+the SUT stops. A configuration without rounds (`-m start`, `-m load`) does not
+wait for monitoring.
 
 ### Repetition (`num_experiment_to_apply`)
 
 After all benchmarks of a single repetition are done, the SUT is stopped,
-removed, reset, and restarted. The `benchmark_list` (and optionally
-`benchmarking_parameters_list`) is restored from its template copy. The loop
+removed, reset (`client` back to 1), and restarted. The loop
 continues until `num_experiment_to_apply_done == num_experiment_to_apply`.
 
 ---

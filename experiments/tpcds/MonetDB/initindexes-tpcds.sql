@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- See LICENSE for details.
 -- Purpose: Create indexes on TPC-DS tables in MonetDB. Run after
---          initconstraints-tpcds.sql and before initdata-tpcds-SF*.sql.
+--          initconstraints-tpcds.sql and before the data is loaded.
 
 -- Store Sales Fact Table
 CREATE INDEX idx_store_sales_customer_id ON store_sales (ss_customer_sk);

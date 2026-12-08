@@ -9,7 +9,7 @@ What the steps share is protected:
 
 - the result files every connection reads and rewrites (``connections.config``,
   ``protocol.json``, ``experiments.config``): one lock, see
-  :meth:`ExperimentBase.result_files_lock`;
+  :meth:`~bexhoma.experiments.results.ResultStore.result_files_lock`;
 - their upload to the dashboard pod: :class:`OrderedUpload`, so a copy read
   before another step's write never lands after that step's copy.
 

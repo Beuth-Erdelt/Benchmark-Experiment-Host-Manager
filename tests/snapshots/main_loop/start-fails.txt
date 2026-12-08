@@ -10,7 +10,7 @@ pg-1.status.sut_pending()
 print: pg-1                          : will start now
 _start_sut_or_abort('pg-1')
 --- end
-pg-1: client=1 done=0 experiment_done=False loading_started=False loading_finished=False benchmark_list=[] sut=absent
+pg-1: client=1 done=0 experiment_done=False loading_started=False loading_finished=False sut=absent
 experiment: client=0 workload={} monitor_cluster_exists=True waits=0
 --- file bexhoma-experiment-dict-pg-1-42.json
 {

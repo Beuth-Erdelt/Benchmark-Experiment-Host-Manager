@@ -63,6 +63,38 @@ wait_process() {
 }
 
 
+# wait_cluster_idle [checks] [interval_seconds]
+#   Waits until no bexhoma experiment has a pod in the namespace (SUT, workers, connection
+#   pools, loaders, benchmarkers) at <checks> checks in a row, <interval_seconds> apart
+#   (default 5 checks, 60s). For a script whose clients must have the nodes to themselves
+#   (test-docs-clients): the gap between two experiments of another script is shorter than
+#   the checks together, so it starts only when all other scripts are done. A failed kubectl
+#   call counts as busy. Persistent components (dashboard, message queue, monitoring) are ignored.
+wait_cluster_idle() {
+    local checks=${1:-5}
+    local interval=${2:-60}
+    local idle=0
+    local pods
+    while (( idle < checks )); do
+        if pods=$(kubectl get pods -l 'app=bexhoma,component in (sut,worker,pool,loading,benchmarker)' -o name 2>/dev/null); then
+            if [[ -z "$pods" ]]; then
+                idle=$((idle + 1))
+                echo "$(date +"%Y-%m-%d %H:%M:%S"): Cluster idle ($idle of $checks checks)"
+            else
+                idle=0
+                echo "$(date +"%Y-%m-%d %H:%M:%S"): Waiting for $(echo "$pods" | wc -l) pods of other experiments..."
+            fi
+        else
+            idle=0
+            echo "$(date +"%Y-%m-%d %H:%M:%S"): kubectl failed, waiting..."
+        fi
+        if (( idle < checks )); then
+            sleep "$interval"
+        fi
+    done
+}
+
+
 # wait_yugabytedb [timeout_seconds]
 #   Waits after `helm install` of the YugabyteDB chart (release naming yb-master / yb-tserver)
 #   until the master and tserver StatefulSets are rolled out and every tserver accepts

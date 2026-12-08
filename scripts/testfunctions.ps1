@@ -47,6 +47,33 @@ function Wait-BexhomaProcess {
     Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'): bexhoma $ProcessName has terminated."
 }
 
+function Wait-ClusterIdle {
+    # Waits until no bexhoma experiment has a pod in the namespace (SUT, workers, connection
+    # pools, loaders, benchmarkers) at $Checks checks in a row, $IntervalSeconds apart.
+    # For a script whose clients must have the nodes to themselves (test-docs-clients): the
+    # gap between two experiments of another script is shorter than the checks together, so
+    # it starts only when all other scripts are done. Other scripts are not found by their
+    # processes: a script started in an open PowerShell window has no process of its own.
+    # A failed kubectl call counts as busy. Persistent components (dashboard, message queue,
+    # monitoring) are ignored.
+    param([int]$Checks = 5, [int]$IntervalSeconds = 60)
+    $idle = 0
+    while ($idle -lt $Checks) {
+        $pods = @(kubectl get pods -l 'app=bexhoma,component in (sut,worker,pool,loading,benchmarker)' -o name 2>$null)
+        if ($LASTEXITCODE -ne 0) {
+            $idle = 0
+            Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'): kubectl failed, waiting..."
+        } elseif ($pods.Count -eq 0) {
+            $idle++
+            Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'): Cluster idle ($idle of $Checks checks)"
+        } else {
+            $idle = 0
+            Write-Host "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'): Waiting for $($pods.Count) pods of other experiments..."
+        }
+        if ($idle -lt $Checks) { Start-Sleep -Seconds $IntervalSeconds }
+    }
+}
+
 function Wait-YugabyteDB {
     # Waits after `helm install` of the YugabyteDB chart (release naming yb-master / yb-tserver)
     # until the master and tserver StatefulSets are rolled out and every tserver accepts

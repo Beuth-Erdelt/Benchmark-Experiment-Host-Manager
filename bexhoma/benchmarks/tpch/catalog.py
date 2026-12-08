@@ -92,7 +92,37 @@ def resolve_physical_design_overrides(catalog: dict[str, Any], experiment: dict[
     return overrides
 
 
-def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[str]:  # noqa: C901 - existing, not split yet (#1014)
+def _append_knob_flags(argv: list[str], resolved_cells: list) -> None:
+    """Append the flags of the systems' knobs: ``--set`` for server options and env vars, a ``tpch.py`` option for a boolean.
+
+    :param argv: Argument vector to extend.
+    :param resolved_cells: ``(system_spec, ResolvedSystem, configuration_name)`` per system and resource cell.
+    :raises SpecError: For a knob whose ``arg_style`` has no CLI form.
+    """
+    for _system_spec, resolved, configuration_name in resolved_cells:
+        scope = f"@{configuration_name}" if configuration_name else ""
+        flags = option_flags(resolved.name)
+        for knob in resolved.knobs.values():
+            if knob.arg_style in spec.ARG_STYLES_VIA_SET:
+                argv.extend([
+                    "--set",
+                    f"deployment[{resolved.deployment}]{scope}.container[dbms].{knob.name}={knob.value}",
+                ])
+            elif knob.arg_style == spec.ARG_STYLE_ENV_VAR:
+                if knob.env_var in flags:
+                    # a boolean option of tpch.py: set when the knob is true
+                    if knob.value:
+                        argv.append(flags[knob.env_var])
+                else:
+                    argv.extend(["--set", _env_set_arg(resolved, scope, knob)])
+            else:
+                raise SpecError(
+                    f"system '{resolved.name}' knob '{knob.name}' has arg_style "
+                    f"'{knob.arg_style}', not yet translatable to a CLI flag"
+                )
+
+
+def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[str]:
     """Translate a resolved experiment.yml into a ``tpch.py`` argument vector.
 
     Called by :func:`bexhoma.spec.build_argv` once it has already validated
@@ -216,26 +246,6 @@ def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list
     append_resource_flags(argv, resources)
     append_ddl_flags(argv, experiment)
 
-    for system_spec, resolved, configuration_name in resolved_cells:
-        scope = f"@{configuration_name}" if configuration_name else ""
-        flags = option_flags(resolved.name)
-        for knob in resolved.knobs.values():
-            if knob.arg_style in spec.ARG_STYLES_VIA_SET:
-                argv.extend([
-                    "--set",
-                    f"deployment[{resolved.deployment}]{scope}.container[dbms].{knob.name}={knob.value}",
-                ])
-            elif knob.arg_style == spec.ARG_STYLE_ENV_VAR:
-                if knob.env_var in flags:
-                    # a boolean option of tpch.py: set when the knob is true
-                    if knob.value:
-                        argv.append(flags[knob.env_var])
-                else:
-                    argv.extend(["--set", _env_set_arg(resolved, scope, knob)])
-            else:
-                raise SpecError(
-                    f"system '{resolved.name}' knob '{knob.name}' has arg_style "
-                    f"'{knob.arg_style}', not yet translatable to a CLI flag"
-                )
+    _append_knob_flags(argv, resolved_cells)
 
     return argv

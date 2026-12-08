@@ -5,7 +5,7 @@ Status: **DONE 2026-11-28.** M15 is issue #963; M5 will not be done (decided
 [plan-shorter-phase-gaps.md](plan-shorter-phase-gaps.md). History below.
 
 M0-M4 and M7-M14 implemented and committed 2026-10-18 (`9152423e`,
-`7ebfc8dd`), unit tests in `tests/test_fewer_calls.py`; cluster check done
+`7ebfc8dd`), unit tests in `tests/test_fewer_calls.py` (split by module in #1059: `test_cluster_calls.py`, `test_cluster_api_pods.py`, `test_cluster_exec.py`, `test_cluster_queue.py`, `test_host_probe.py`, `test_main_loop_steps.py`); cluster check done
 (see "Cluster check"). M6 implemented and committed 2026-10-19 (`f3d8f6bb`,
 then the exec client pool and the init pod fix), cluster check done: tenancy_8 88.8 ->
 78.7 min, SUT idle between rounds 212 -> 114 s (see "M6: result"). M15
@@ -336,7 +336,7 @@ is mostly these two passes.
 - Changes for the results: the order of connections in `connections.config`
   follows the order the submissions reach the lock (was configuration
   order). Log lines of several configurations interleave.
-- Tests: `ParallelStepsTest` in `tests/test_fewer_calls.py`.
+- Tests: `ParallelStepsTest` in `tests/test_main_loop_steps.py`.
 - Found in the first cluster run (2026-10-19, 1792401429): submitting 8
   rounds took 47.8 s instead of about 15 s, "224 API requests 218 s".
   Plain API requests scale with threads (48 x `read_namespaced_pod`: 3.76 s

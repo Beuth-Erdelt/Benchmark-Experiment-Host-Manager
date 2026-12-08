@@ -97,9 +97,9 @@ manifests:
             - name: BEXHOMA_SUT_NAME
               value: bexhoma-sut-<configuration>-<code>
             - name: BEXHOMA_URL
-              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
             - name: BEXHOMA_URL_LIST
-              value: jdbc:postgresql://:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+              value: jdbc:postgresql://:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
             - name: BEXHOMA_USER
               value: postgres
             - name: BEXHOMA_PASSWORD
@@ -145,7 +145,7 @@ manifests:
             volumeMounts:
             - mountPath: /tmp/tpch/
               name: datadir
-            - mountPath: /data
+            - mountPath: /bexhoma-data
               name: benchmark-data-volume
           imagePullSecrets:
           - name: dockerhub
@@ -198,9 +198,9 @@ manifests:
             - name: BEXHOMA_SUT_NAME
               value: bexhoma-sut-<configuration>-<code>
             - name: BEXHOMA_URL
-              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+              value: jdbc:postgresql://bexhoma-sut-<configuration>-<code>:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
             - name: BEXHOMA_URL_LIST
-              value: jdbc:postgresql://:9091/postgres?reWriteBatchedInserts=true&currentSchema=public
+              value: jdbc:postgresql://:9091/postgres?tcpKeepAlive=true&reWriteBatchedInserts=true&currentSchema=public
             - name: BEXHOMA_USER
               value: postgres
             - name: BEXHOMA_PASSWORD
@@ -246,9 +246,17 @@ manifests:
             volumeMounts:
             - mountPath: /tmp/tpch/
               name: datadir
-            - mountPath: /data
+            - mountPath: /bexhoma-data
               name: benchmark-data-volume
           restartPolicy: Never
+          securityContext:
+            sysctls:
+            - name: net.ipv4.tcp_keepalive_time
+              value: '60'
+            - name: net.ipv4.tcp_keepalive_intvl
+              value: '10'
+            - name: net.ipv4.tcp_keepalive_probes
+              value: '6'
           tolerations: null
           volumes:
           - emptyDir:

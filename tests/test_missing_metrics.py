@@ -377,5 +377,65 @@ class HealthSummaryTest(unittest.TestCase):
         self.assertFalse(any("monitoring metrics" in line for line in lines))
 
 
+def _gap(title: str, query: str, connection: str) -> str:
+    return f"ERROR:root:Metrics missing for {title} ({query}) for connection {connection}: {_URL}"
+
+
+class BoundariesTest(unittest.TestCase):
+    """Limits of the expected gaps: a window or job lifetime equal to the threshold is measurable (#1059)."""
+
+    def collect(self, connections: list, logs: dict, **kwargs) -> dict:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            result_dir = Path(tmp_dir)
+            (result_dir / "connections.config").write_text(repr(connections))
+            for (connection, component), (window, lines) in logs.items():
+                (result_dir / missing_metrics.fetch_log_name(connection, component)).write_text(
+                    f"### python metrics.py\nInterval length {window}s\n" + "\n".join(lines) + "\n")
+            missing = missing_metrics.collect_missing_metrics(result_dir, scrape_interval=30, **kwargs)
+        return {(entry.connection, entry.component): entry.expected for entry in missing}
+
+    def test_window_equal_to_the_threshold_is_measurable(self) -> None:
+        gap = _gap("CPU", "sum(x)", "pg-1")
+        self.assertEqual(self.collect([], {("pg-1", "benchmarker"): (60, [gap])}, jobs_scoped=False),
+                         {("pg-1", "benchmarker"): ""})
+        self.assertEqual(self.collect([], {("pg-1", "benchmarker"): (59, [gap])}, jobs_scoped=False),
+                         {("pg-1", "benchmarker"): missing_metrics.EXPECTED_SHORT_PHASE})
+
+    def test_job_lifetime_equal_to_the_threshold_is_measurable(self) -> None:
+        def connection(end: int) -> dict:
+            return {"name": "pg-1", "monitoring": {}, "hostsystem": {"loading_timespans": {"sensor": [(1000, end)]}}}
+        logs = {("pg-1", "loader"): (600, [_gap("CPU", "sum(x)", "pg-1")])}
+        self.assertEqual(self.collect([connection(1060)], logs, jobs_scoped=False), {("pg-1", "loader"): ""})
+        self.assertEqual(self.collect([connection(1059)], logs, jobs_scoped=False),
+                         {("pg-1", "loader"): missing_metrics.EXPECTED_SHORT_JOB})
+
+    def test_scope_is_found_by_the_name_and_by_the_name_without_the_client(self) -> None:
+        """Scoped job queries need one scrape (36 s at 30 s), unscoped ones two (60 s)."""
+        def connection(name: str) -> dict:
+            return {"name": name, "monitoring": {"metrics": {"cpu": {"query": "all"}},
+                                                 "metrics_loading": {"cpu": {"query": "own pods"}}}}
+        logs = {("pg-1", "loader"): (45, [_gap("CPU", "sum(x)", "pg-1")]),
+                ("pg-2-1", "loader"): (45, [_gap("CPU", "sum(x)", "pg-2-1")]),
+                ("pg-3", "loader"): (45, [_gap("CPU", "sum(x)", "pg-3")])}
+        self.assertEqual(self.collect([connection("pg-1"), connection("pg-2")], logs), {
+            ("pg-1", "loader"): "",
+            ("pg-2-1", "loader"): "",
+            ("pg-3", "loader"): missing_metrics.EXPECTED_SHORT_PHASE,
+        })
+
+    def test_sparse_metrics_only_in_metric_sets(self) -> None:
+        connections = [{"name": "pg-1", "monitoring": {
+            "metrics": {"locks": {"title": "Locks", "sparse": True}},
+            "shell": {"other": {"title": "Other", "sparse": True}}}}]
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            (Path(tmp_dir) / "connections.config").write_text(repr(connections))
+            titles, _, _ = missing_metrics._sparse_titles(Path(tmp_dir))
+        self.assertEqual(titles, {"Locks"})
+
+    def test_a_label_without_a_query_is_not_split(self) -> None:
+        self.assertIsNone(missing_metrics._split_label("Locks)"))
+        self.assertEqual(missing_metrics._split_label("Wait (s) (sum(x))"), ("Wait (s)", "sum(x)", ""))
+
+
 if __name__ == "__main__":
     unittest.main()

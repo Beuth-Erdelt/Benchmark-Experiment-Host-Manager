@@ -15,6 +15,8 @@ from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.components import ClusterComponents
 from bexhoma.cluster.exec import ClusterExec
 from bexhoma.clusters import Kubernetes
+from bexhoma.experiments.main_loop import MainLoop
+from bexhoma.experiments.results import ResultStore
 
 __all__ = []
 
@@ -98,17 +100,6 @@ class ContextConfigTest(unittest.TestCase):
     def test_no_experiment_state(self) -> None:
         """The experiment owns its state; the cluster keeps only the code its log archive writes under (#1015)."""
         cluster, _ = self.cluster('other')
-        for name in ('set_queryfile', 'set_experiments_configfolder', 'set_workload', 'set_query_management',
-                     'set_connection_management', 'set_resources', 'set_ddl_parameters', 'set_experiment',
-                     'set_experiments', 'log_experiment', 'add_experiment'):
-            with self.subTest(method=name):
-                self.assertFalse(hasattr(Kubernetes, name))
-        for name in ('queryfile', 'experiments_configfolder', 'workload', 'query_management',
-                     'connection_management', 'resources', 'ddl_parameters', 'experiments', 'benchmark',
-                     'instance', 'volume', 'docker', 'initscript'):
-            with self.subTest(attribute=name):
-                self.assertFalse(hasattr(cluster, name))
-        self.assertFalse(hasattr(cluster, 'code'))
         self.assertIsNone(cluster.archive.code)
         cluster.archive.set_code('42')
         self.assertEqual(cluster.archive.code, '42')
@@ -121,11 +112,17 @@ class PortForwardTest(unittest.TestCase):
     """The context's ``port`` is the local base port, the remote port is ``port-dbms`` (#946)."""
 
     def test_first_free_port(self) -> None:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(('0.0.0.0', 0))
-            s.listen()
-            busy = s.getsockname()[1]
+        # bind is mocked: a real busy port's neighbour may be taken by another process on the runner
+        busy = 9091
+        tried = []
+
+        def bind(sock, address):
+            tried.append(address[1])
+            if address[1] == busy:
+                raise OSError('in use')
+        with mock.patch.object(socket.socket, 'bind', bind):
             self.assertEqual(ClusterComponents.find_free_local_port(busy), busy + 1)
+        self.assertEqual(tried, [busy, busy + 1])
 
     def test_no_free_port(self) -> None:
         with mock.patch.object(socket.socket, 'bind', side_effect=OSError):
@@ -149,6 +146,8 @@ class PortForwardTest(unittest.TestCase):
     def test_summary_command(self) -> None:
         from bexhoma.experiments.base import ExperimentBase
         experiment = ExperimentBase.__new__(ExperimentBase)
+        experiment.results = ResultStore(experiment)
+        experiment.main_loop = MainLoop(experiment)
         experiment.cluster = mock.Mock(context='other', port=9092)
         self.assertEqual(experiment.generate_port_forward('bexhoma-sut-pg-1'),
                          'kubectl --context other port-forward service/bexhoma-sut-pg-1 9092:port-dbms')

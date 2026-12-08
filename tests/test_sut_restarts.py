@@ -111,6 +111,18 @@ class ParseDescribeLogTest(unittest.TestCase):
         self.assertFalse(sut_restarts.has_data_volume(without_pvc.containers["dbms"], without_pvc.volume_types))
         self.assertTrue(sut_restarts.has_data_volume(with_pvc.containers["dbms"], with_pvc.volume_types))
 
+    def test_shared_data_volume_is_no_state_at_any_path(self) -> None:
+        """bexhoma-data holds raw data, not the DBMS's state: at /bexhoma-data and, in older results, at /data."""
+        types = {"benchmark-data-volume": "PersistentVolumeClaim", "benchmark-storage-volume": "PersistentVolumeClaim"}
+        for path in ("/bexhoma-data", "/data"):
+            container = sut_restarts.ContainerState(name="dbms", mounts=[(path, "benchmark-data-volume")])
+            self.assertFalse(sut_restarts.has_data_volume(container, types), path)
+
+    def test_storage_at_data_is_state(self) -> None:
+        """Redis, Valkey, Garnet and Dragonfly keep their data in /data, on the storage volume."""
+        container = sut_restarts.ContainerState(name="dbms", mounts=[("/data", "benchmark-storage-volume")])
+        self.assertTrue(sut_restarts.has_data_volume(container, {"benchmark-storage-volume": "PersistentVolumeClaim"}))
+
 
 class RestartCountsTest(unittest.TestCase):
     """Should warning lines ever surround the counts, they are dropped."""

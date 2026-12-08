@@ -104,7 +104,6 @@ class SutConfiguration:
                 self.experiment.volume]['initscripts'][self.indexing]            #: Indexing script definition dict.
         else:
             self.indexscript = []                                                #: Empty when no separate indexing step is configured.
-        self.resetscript = []                                                    #: Scripts exec'd synchronously before each round on the legacy (non experiment_dict) benchmark_list path.
         self.load_durability = getattr(experiment, 'load_durability', DEFAULT_LEVEL)  #: Requested import durability (-xld): durable, relaxed or unsafe.
         self.load_durability_scripts = None                                      #: Durability scripts included in the loading phase; None until loading starts.
         if alias is None and docker is not None:
@@ -215,9 +214,6 @@ class SutConfiguration:
         self.reset_sut()
         self.benchmark = None                                                    #: Optional dbmsbenchmarker instance.
         self.current_benchmark_connection = ""                                   #: Name of the connection currently being benchmarked.
-        self.benchmark_list = []                                                 #: Ordered list of benchmarker-instance counts (consumed as a queue).
-        self.benchmark_list_template = []                                        #: Original copy of benchmark_list kept as a template.
-        self.benchmarking_parameters_list_template = []                         #: Original copy of benchmarking_parameters_list.
         self.volume_per_tenant = False                                           #: True iff each tenant gets its own persistent volume.
         self.service = ""                                                        #: Name of the Kubernetes Service currently exposing the SUT.
         self.worker_startup_args = []                                            #: Args set for the worker container in YAML at startup.
@@ -330,37 +326,36 @@ class SutConfiguration:
         :param list_clients: List of benchmarker-instance counts.
         :type list_clients: list
         """
-        self.benchmark_list = copy.deepcopy(list_clients)
-        self.benchmark_list_template = copy.deepcopy(list_clients)
-        self.benchmarking_parameters_list_template = copy.deepcopy(self.benchmarking_parameters_list)
         if not list_clients:
             self.experiment_dict['benchmarker'] = []
             return
-        if self.experiment_dict['benchmarker']:
-            template_entries = self.experiment_dict['benchmarker'][0]
-            new_benchmarker = []
-            for i, parallelism in enumerate(list_clients):
-                per_round_params = (
-                    self.benchmarking_parameters_list[i]
-                    if i < len(self.benchmarking_parameters_list)
-                    else {}
-                )
-                round_entries = [
-                    {
-                        'name':             tmpl['name'],
-                        'benchmarker':      tmpl['benchmarker'],
-                        'template':         tmpl['template'],
-                        'parallelism':      tmpl['parallelism'] if tmpl.get('fixed_parallelism') else int(parallelism),
-                        'num_pods':         tmpl['num_pods']    if tmpl.get('fixed_parallelism') else int(parallelism),
-                        'target':           tmpl.get('target', 'sut'),
-                        'parameters':       {**tmpl['parameters'], **per_round_params},
-                        'fixed_parallelism': tmpl.get('fixed_parallelism', False),
-                        'resetscript':      tmpl.get('resetscript', []),
-                    }
-                    for tmpl in template_entries
-                ]
-                new_benchmarker.append(round_entries)
-            self.experiment_dict['benchmarker'] = new_benchmarker
+        if not self.experiment_dict['benchmarker']:
+            raise ValueError(f"{self.configuration}: {len(list_clients)} benchmark rounds requested, but "
+                             "the configuration has no benchmarker entry to repeat (experiment_dict)")
+        template_entries = self.experiment_dict['benchmarker'][0]
+        new_benchmarker = []
+        for i, parallelism in enumerate(list_clients):
+            per_round_params = (
+                self.benchmarking_parameters_list[i]
+                if i < len(self.benchmarking_parameters_list)
+                else {}
+            )
+            round_entries = [
+                {
+                    'name':             tmpl['name'],
+                    'benchmarker':      tmpl['benchmarker'],
+                    'template':         tmpl['template'],
+                    'parallelism':      tmpl['parallelism'] if tmpl.get('fixed_parallelism') else int(parallelism),
+                    'num_pods':         tmpl['num_pods']    if tmpl.get('fixed_parallelism') else int(parallelism),
+                    'target':           tmpl.get('target', 'sut'),
+                    'parameters':       {**tmpl['parameters'], **per_round_params},
+                    'fixed_parallelism': tmpl.get('fixed_parallelism', False),
+                    'resetscript':      tmpl.get('resetscript', []),
+                }
+                for tmpl in template_entries
+            ]
+            new_benchmarker.append(round_entries)
+        self.experiment_dict['benchmarker'] = new_benchmarker
 
     def add_benchmarking_parameters(self, parallelism: int = None, **env_vars) -> None:
         """Add a new sequential client round to the experiment dict.
@@ -436,7 +431,7 @@ class SutConfiguration:
         }
         self.experiment_dict['benchmarker'][-1].append(entry)
 
-    def set_benchmark_resetscript(self, scripts: list, name: str = None) -> None:
+    def set_benchmark_resetscript(self, scripts: list, name: str | None = None) -> None:
         """Attach a reset-script list to entries of the benchmarker round template.
 
         Sets ``resetscript`` on entries of ``experiment_dict["benchmarker"][0]``,
@@ -934,9 +929,9 @@ class SutConfiguration:
             experiment=self.code,
             configuration=self.configuration,
         )
+        pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
         if self.num_worker > 0:
             print(f"{self.configuration:30s}: worker pods found: {pods_worker}")
-            pods_worker_stateful = [pod for pod in pods_worker if re.search(r"-\d+$", pod)]
             print(f"{self.configuration:30s}: worker pods found (only stateful set pods): {pods_worker_stateful}")
         if only_stateful:
             return pods_worker_stateful
@@ -1246,7 +1241,7 @@ class SutConfiguration:
         :param filename: Path of the file to upload.
         :return: Result of the upload operation.
         """
-        return self.experiment.upload_experiment_file(filename)
+        return self.experiment.results.upload_experiment_file(filename)
 
     def download_experiment_file(self, filename: str):
         """Download a file from the experiment's result storage.
@@ -1254,7 +1249,7 @@ class SutConfiguration:
         :param filename: Path of the file to download.
         :return: Result of the download operation.
         """
-        return self.experiment.download_experiment_file(filename)
+        return self.experiment.results.download_experiment_file(filename)
 
     # ------------------------------------------------------------------
     # SUT lifecycle helpers
