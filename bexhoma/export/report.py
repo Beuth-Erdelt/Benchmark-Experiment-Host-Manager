@@ -87,7 +87,7 @@ __all__ = ["ReportExporter", "write_markdown_report"]
 #: Bump whenever the frontmatter fields, tiers, or file layout change --
 #: also tracks contracts/contract_result.yml, which documents this same
 #: output shape as data an agent can read without this module's source.
-SCHEMA_VERSION = "1.16.0"
+SCHEMA_VERSION = "1.17.0"
 
 #: Top-level .yml/.yaml files that are *inputs* the run was built from (the
 #: experiment.yml/.yaml actually run, plus provenance copies of the catalog
@@ -166,7 +166,7 @@ _FILE_KINDS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
      "`.sensor.log`: the per-table client command each loading pod issued and "
      "what it returned (a row count on success, a client error otherwise); "
      "`.datagenerator.log`: stdout of that pod's data-generation init container."),
-    ("benchmarker", "Benchmarker Logs", ("bexhoma-benchmarker-*.log", "bexhoma-benchmarker.*.all.df.pickle"),
+    ("benchmarker", "Benchmarker Logs", ("bexhoma-benchmarker-*.log", "bexhoma-benchmarker.*.all.df.parquet"),
      "Raw per-pod benchmarker/driver logs and the cached aggregated DataFrame "
      "they were parsed into - read the logs for the literal output behind a "
      "surprising number."),

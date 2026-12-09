@@ -22,7 +22,7 @@ A run is summarized twice:
 ``cached``
     The result folder as it is. Exercises the summary, the tests and the report.
 ``recompute``
-    Without the ``*.df.pickle`` files, so the evaluators parse the logs again. Exercises
+    Without the ``*.df.parquet`` files (``*.df.pickle`` in older folders), so the evaluators parse the logs again. Exercises
     the log parsers; the DataFrames are dumped only in this mode.
 
 The runs are the ones recorded in ``logs_tests/`` (:data:`RUNS`); the experiment code is
@@ -301,7 +301,7 @@ def summarize(code: str, mode: str, source_root: str, target: str) -> dict:
         _rename_workload_types(folder)
         if mode == 'recompute':
             for name in os.listdir(folder):
-                if name.endswith('.df.pickle'):
+                if name.endswith(('.df.parquet', '.df.pickle')):
                     os.remove(os.path.join(folder, name))
         start = time.time()
         done = subprocess.run([sys.executable, '-c', _RUNNER, copy_root, 'summary', '-e', code, '-rp'],
@@ -333,12 +333,12 @@ def summarize(code: str, mode: str, source_root: str, target: str) -> dict:
         if mode == 'recompute':
             os.makedirs(os.path.join(target, 'frames'))
             for name in sorted(os.listdir(folder)):
-                if name.endswith('.all.df.pickle'):
+                if name.endswith('.all.df.parquet'):
                     try:
-                        frame = pd.read_pickle(os.path.join(folder, name))
+                        frame = pd.read_parquet(os.path.join(folder, name))
                     except Exception as error:  # the baseline then records that it cannot be read
                         frame = pd.DataFrame({'unreadable': [type(error).__name__]})
-                    frame.to_csv(os.path.join(target, 'frames', name[:-len('.pickle')] + '.csv'),
+                    frame.to_csv(os.path.join(target, 'frames', name[:-len('.parquet')] + '.csv'),
                                  lineterminator='\n', float_format='%.12g')
     return {'returncode': done.returncode, 'seconds': seconds}
 

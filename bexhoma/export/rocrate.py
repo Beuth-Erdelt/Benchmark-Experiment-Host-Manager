@@ -83,17 +83,17 @@ _FORMATS = {
     ".md": "text/markdown",
     ".log": "text/plain",
     ".txt": "text/plain",
-    ".config": "text/plain",
     ".dict": "text/plain",
-    ".pickle": "application/octet-stream",
+    ".parquet": "application/vnd.apache.parquet",
 }
 
 #: Description of a file, by suffix, where its format does not say enough.
 _DESCRIPTIONS = {
-    ".config": "Python literal (repr), readable with ast.literal_eval",
     ".dict": "Python literal (repr), readable with ast.literal_eval",
-    ".pickle": "Python pickle",
 }
+
+#: Description of a ``.config`` file of an older result folder, which holds a Python literal, not JSON.
+_LITERAL_CONFIG = "Python literal (repr), readable with ast.literal_eval"
 
 #: An ``image:`` line of a Kubernetes manifest.
 _IMAGE_LINE = re.compile(r"^\s*-?\s*image:\s*['\"]?([^'\"\s]+)['\"]?\s*$", re.MULTILINE)
@@ -125,12 +125,30 @@ def _file_entity(result_dir: Path, path: Path) -> dict:
         "sha256": _sha256(path),
     }
     suffix = path.suffix.lower()
+    if suffix == ".config":
+        # JSON since DBMS-Benchmarker 0.21.0; a Python literal in older result folders
+        if _is_json(path):
+            entity["encodingFormat"] = "application/json"
+        else:
+            entity["encodingFormat"] = "text/plain"
+            entity["description"] = _LITERAL_CONFIG
+        return entity
     encoding = _FORMATS.get(suffix) or mimetypes.guess_type(path.name)[0]
     if encoding:
         entity["encodingFormat"] = encoding
     if suffix in _DESCRIPTIONS:
         entity["description"] = _DESCRIPTIONS[suffix]
     return entity
+
+
+def _is_json(path: Path) -> bool:
+    """Whether a file holds JSON."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            json.load(file)
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def _files(result_dir: Path) -> list[Path]:

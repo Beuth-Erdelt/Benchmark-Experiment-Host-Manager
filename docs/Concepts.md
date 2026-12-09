@@ -241,7 +241,7 @@ Bexhoma structures its evaluation layer in two tiers:
 
 ### Evaluators
 
-An **evaluator** parses the raw result files (pod logs, pickles) for a **single experiment code** and exposes them as pandas DataFrames.
+An **evaluator** parses the raw result files (pod logs, and the DataFrames cached from them as Parquet) for a **single experiment code** and exposes them as pandas DataFrames.
 Each benchmark type has its own evaluator class (`evaluators.ycsb`, `evaluators.benchbase`, `evaluators.tpcc`, `evaluators.dbmsbenchmarker`).
 
 ### Collectors

@@ -19,7 +19,6 @@ import os
 from datetime import datetime
 import re
 import pandas as pd
-import ast
 import copy
 from collections import Counter
 from types import SimpleNamespace
@@ -45,6 +44,7 @@ from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
 from bexhoma.experiments import call
 from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
+from bexhoma.literal_files import read_config_file, write_config_file
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES)
 
 urllib3.disable_warnings()
@@ -1356,7 +1356,7 @@ class ExperimentBase():
                     'active': datatransfer,
                     'sorted': True,
                     'compare': 'result',
-                    'store': 'dataframe',
+                    'store': 'parquet',
                     'precision': 0,
                 }
             })
@@ -2170,17 +2170,12 @@ class ExperimentBase():
                 # benchmarker job; it may not exist yet if the experiment was aborted
                 # (e.g. --experiment-timeout) during loading or before the first round.
                 if os.path.isfile(filename):
-                    with open(filename,'r') as inp:
-                        queryconfig = ast.literal_eval(inp.read())
-                        for k,v in self.workload.items():
-                            queryconfig[k] = v
-                    #filename = self.benchmark.path+'/queries.config'
+                    queryconfig = read_config_file(filename)
+                    for k,v in self.workload.items():
+                        queryconfig[k] = v
                     # atomic write: see matching comment in
                     # configurations/benchmarking.py::BenchmarkRunner.run_pod()
-                    tmp_filename = filename + '.tmp'
-                    with open(tmp_filename, 'w') as outp:
-                        outp.write(str(queryconfig))
-                    os.replace(tmp_filename, filename)
+                    write_config_file(filename, queryconfig)
         filename = 'queries.config'
         filename_local = self.results.result_filename_local(filename)
         if os.path.isfile(filename_local):
@@ -2514,14 +2509,12 @@ class ExperimentBase():
             print(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
             return
         try:
-            with open(individual_config_path, 'r') as f:
-                individual_conns = ast.literal_eval(f.read())
+            individual_conns = read_config_file(individual_config_path)
             for ki, ci in enumerate(individual_conns):
                 if ci['name'] == connection:
                     individual_conns[ki]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     break
-            with open(individual_config_path, 'w') as f:
-                f.write(str(individual_conns))
+            write_config_file(individual_config_path, individual_conns)
             print(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
             upload(connection + '.config')
         except Exception as exc:
@@ -2544,8 +2537,7 @@ class ExperimentBase():
                     config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     print("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
                     break
-            with open(connectionfile, 'w') as f:
-                f.write(str(config.benchmark.connections))
+            write_config_file(connectionfile, config.benchmark.connections)
         # upload connections infos with benchmarking times
         stdout = upload(filename)
         self.cluster.logger.debug(stdout)
@@ -2621,8 +2613,7 @@ class ExperimentBase():
         pd.set_option('display.width', 1000)
         resultfolder = self.cluster.config['benchmarker']['resultfolder']
         code = self.code
-        with open(resultfolder+"/"+code+"/queries.config",'r') as inp:
-            self.workload = ast.literal_eval(inp.read())
+        self.workload = read_config_file(resultfolder+"/"+code+"/queries.config")
         lines = [self.workload['name'], "* Type: "+self.workload['type']]
         if 'duration' in self.workload:
             lines.append("* Duration: {}s ".format(self.workload['duration']))
@@ -2643,8 +2634,7 @@ class ExperimentBase():
             for c in sorted(self.workload.get('sut_stopped', {})):
                 lines += [c, "* {}".format(self.workload['sut_stopped'][c])]
             sections.append(text_section("Services", lines))
-        with open(resultfolder+"/"+code+"/connections.config",'r') as inf:
-            connections = ast.literal_eval(inf.read())
+        connections = read_config_file(resultfolder+"/"+code+"/connections.config")
         connections_sorted = sorted(connections, key=lambda c: c['name'])
         monitoring_applications = dict()
         lines = []

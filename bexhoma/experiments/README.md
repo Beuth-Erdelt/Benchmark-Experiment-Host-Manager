@@ -51,7 +51,7 @@ files track results:
 
 | File | Contents |
 |---|---|
-| `{code}/connections.config` | Python `repr()` of a list of connection dicts — one per submitted benchmarker job |
+| `{code}/connections.config` | JSON list of connection dicts — one per submitted benchmarker job (a Python literal in older result folders; both are read) |
 | `{code}/{connection}.config` | Single-element version of the above for one connection; durable backup that survives dbmsbenchmarker's rewrite of `connections.config` |
 | `{code}/queries.config` | Workload metadata: `SF`, `type`, `duration`, `defaultParameters`, `benchmark_sequence` |
 
@@ -235,7 +235,7 @@ either file.
 After `work_benchmark_list()` returns, `process()` calls `evaluate_results()`,
 which invokes `self.evaluator.evaluate_results()`.
 
-### 6a. Log-to-pickle pipeline (all evaluators except `dbmsbenchmarker`)
+### 6a. Log-to-Parquet pipeline (all evaluators except `dbmsbenchmarker`)
 
 `transform_all_logs_benchmarking()`:
 
@@ -246,20 +246,20 @@ which invokes `self.evaluator.evaluate_results()`.
    `-{benchmark_run}` (so each evaluator only processes its own logs, not a
    co-running refresh stream).
 4. For each matching file, calls `self.end_benchmarking(jobname)` which calls
-   `log_to_df(path)` per file, writes non-empty results to a `.df.pickle`
+   `log_to_df(path)` per file, writes non-empty results to a `.df.parquet`
    sidecar, and counts empty files as `missing_dfs`.
-5. `_collect_dfs()` concatenates all pickle files into a single aggregated
-   DataFrame, written to `bexhoma-benchmarker.{N}.all.df.pickle`
+5. `_collect_dfs()` concatenates all Parquet files into a single aggregated
+   DataFrame, written to `bexhoma-benchmarker.{N}.all.df.parquet`
    (`N` = `benchmark_run`, or 1 if unset).
 
-`get_df_benchmarking()` reads from this pickle; it is created on first access
-if absent.
+`get_df_benchmarking()` reads from this file; it is created on first access
+if absent. `get_df_loading()` does the same for `bexhoma-loading.all.df.parquet`.
 
 ### 6b. `dbmsbenchmarker` evaluator
 
-Does **not** use the log-to-pickle pipeline. Instead it wraps a
+Does **not** use the log-to-Parquet pipeline. Instead it wraps a
 `dbmsbenchmarker.inspector.inspector` instance that reads the DBMSBenchmarker
-library's own result files (pickle/JSON cubes built inside the dashboard pod by
+library's own result files (`protocol.json`, Parquet result sets and the cubes built inside the dashboard pod by
 `benchmark.py read`).
 
 ---
@@ -791,7 +791,7 @@ benchmark types.
 | Log retrieval | `clusters.py` | `store_pod_log()` |
 | Timing extraction | `experiments/base.py` | `end_benchmarking()`, `get_job_timing_benchmarking()`, `extract_job_timing()` |
 | Connection file write | `experiments/base.py` | `end_benchmarking()` (timespans) + `configurations/benchmarking.py::BenchmarkRunner.run_pod()` (initial create) |
-| Log-to-pickle pipeline | `evaluators/logger.py` | `end_benchmarking()`, `_collect_dfs()`, `transform_all_logs_benchmarking()` |
+| Log-to-Parquet pipeline | `evaluators/logger.py` | `end_benchmarking()`, `_collect_dfs()`, `transform_all_logs_benchmarking()` |
 | YCSB metrics | `benchmarks/ycsb/evaluator.py` | `log_to_df()`, `benchmarking_aggregate_by_parallel_pods()` |
 | Benchbase metrics | `benchmarks/benchbase/evaluator.py` | `log_to_df()`, `benchmarking_aggregate_by_parallel_pods()` |
 | HammerDB metrics | `benchmarks/hammerdb/evaluator.py` | `log_to_df()`, `benchmarking_aggregate_by_parallel_pods()` |
