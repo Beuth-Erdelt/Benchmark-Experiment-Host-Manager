@@ -12,81 +12,28 @@
 # Version: 1.0
 # Description: This container loads pre-generated TPC-DS .dat files into MySQL using
 # mysql LOAD DATA LOCAL INFILE with per-table NULLIF column mappings. The child index
-# is read from /tmp/tpcds/BEXHOMA_CHILD. Both mysql (default-mysql-client) and
-# mysqlsh (MySQL Shell 8.4.3) are installed. redis-cli is built from source.
+# is read from /tmp/tpcds/BEXHOMA_CHILD. mysql (default-mysql-client) and
+# redis-cli (redis-tools) are installed via apt.
 ######################################################################################
 FROM debian:stable-20240110-slim
 
 ######################################################################################
-# Install build dependencies and build Redis CLI
+# Install dependencies: redis-cli, MySQL client
 ######################################################################################
-RUN apt-get clean \
-    && apt-get -y update \
-    && apt-get clean all
-
-RUN apt-get install -y --no-install-recommends build-essential wget \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN wget -q http://download.redis.io/redis-stable.tar.gz \
-    && tar xvzf redis-stable.tar.gz \
-    && cd redis-stable \
-    && make redis-cli \
-    && cp src/redis-cli /usr/local/bin/ \
-    && chmod 755 /usr/local/bin/redis-cli \
-    && mkdir -p /licenses/redis && cp LICENSE.txt /licenses/redis/ \
-    && { cp REDISCONTRIBUTIONS.txt /licenses/redis/ || true; } \
-    && cd / \
-    && rm -rf redis-stable redis-stable.tar.gz
-
-######################################################################################
-# Install MySQL Shell (mysqlsh 8.4.3)
-######################################################################################
-# Set noninteractive frontend to avoid prompts
 ENV DEBIAN_FRONTEND=noninteractive
-
-# Install prerequisites
 RUN apt-get update --allow-releaseinfo-change \
-    && apt-get install -y --no-install-recommends wget gnupg lsb-release ca-certificates
-
-# Download current MySQL APT config package
-RUN wget https://dev.mysql.com/get/mysql-apt-config_0.8.36-1_all.deb
-
-# Install non-interactive
-RUN DEBIAN_FRONTEND=noninteractive dpkg -i mysql-apt-config_0.8.36-1_all.deb
-
-### install mysqlsh
-RUN wget https://dev.mysql.com/get/Downloads/MySQL-Shell/mysql-shell_8.4.3-1debian12_amd64.deb
-# Install + auto-fix dependencies
-RUN apt-get update && \
-    dpkg -i mysql-shell_8.4.3-1debian12_amd64.deb || apt-get -f install -y && \
-    rm -rf /var/lib/apt/lists/*
-
-######################################################################################
-# Set locale
-######################################################################################
-# Set locale properly
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends locales && \
-    rm -rf /var/lib/apt/lists/* && \
-    localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
-
-RUN apt-get install -y locales && rm -rf /var/lib/apt/lists/* \
-    && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
-ENV LANG=en_US.utf8
-
-######################################################################################
-# Install MySQL client
-######################################################################################
-# Add MySQL GPG key to trusted keyring
-RUN wget https://repo.mysql.com/RPM-GPG-KEY-mysql-2022 -O /usr/share/keyrings/mysql-archive-keyring.gpg
-
-### install mysql
+    && apt-get install -y --no-install-recommends wget gnupg lsb-release ca-certificates redis-tools \
+    && rm -rf /var/lib/apt/lists/*
+RUN wget https://dev.mysql.com/get/mysql-apt-config_0.8.36-1_all.deb \
+    && dpkg -i mysql-apt-config_0.8.36-1_all.deb \
+    && rm mysql-apt-config_0.8.36-1_all.deb
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         locales \
         default-mysql-client \
     && rm -rf /var/lib/apt/lists/* \
     && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
+ENV LANG=en_US.utf8
 
 ######################################################################################
 # Environment variables — runtime configuration

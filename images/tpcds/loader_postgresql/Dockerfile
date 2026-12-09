@@ -19,7 +19,7 @@ FROM alpine:3.15
 ######################################################################################
 # Install dependencies
 ######################################################################################
-RUN apk update && apk add --no-cache bash nano make cmake gcc libc-dev redis postgresql-client
+RUN apk update && apk add --no-cache bash coreutils grep redis postgresql-client
 
 ######################################################################################
 # Environment variables — runtime configuration
