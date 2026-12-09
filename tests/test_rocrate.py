@@ -62,10 +62,12 @@ def _folder(root: Path) -> Path:
     ]}))
     (folder / "experiment.yml").write_text("workload: {}\n")
     (folder / f"bexhoma-sut-pg-1-{CODE}-1.yml").write_text(MANIFEST)
-    (folder / "connections.config").write_text("[{'name': 'pg-1'}]")
+    (folder / "connections.config").write_text('[{"name": "pg-1", "active": true}]')
+    # the config of a job in an older result folder: a Python literal
+    (folder / "pg-1-1-1-1.config").write_text("[{'name': 'pg-1-1-1-1', 'active': True}]")
     (folder / "evaluation.dict").write_text("{}")
     (folder / "query_benchmarker_metric_total_cpu_util.csv").write_text("pg-1\n1.0\n")
-    (folder / "bexhoma-benchmarker.pg-1.all.df.pickle").write_bytes(b"\x80\x04N.")
+    (folder / "bexhoma-benchmarker.pg-1.all.df.parquet").write_bytes(b"PAR1")
     (folder / "bexhoma-sut-pg-1.dbms.log").write_text("ready\n")
     (folder / "report" / "index.md").write_text("# Report\n")
     return folder
@@ -109,9 +111,13 @@ class BuildCrateTest(unittest.TestCase):
     def test_formats(self) -> None:
         graph = _graph(self._crate())
         self.assertEqual(graph["report/index.md"]["encodingFormat"], "text/markdown")
-        self.assertEqual(graph["connections.config"]["encodingFormat"], "text/plain")
+        self.assertEqual(graph["connections.config"]["encodingFormat"], "application/json")
+        self.assertNotIn("description", graph["connections.config"])
+        self.assertEqual(graph["pg-1-1-1-1.config"]["encodingFormat"], "text/plain")
+        self.assertIn("literal_eval", graph["pg-1-1-1-1.config"]["description"])
         self.assertIn("literal_eval", graph["evaluation.dict"]["description"])
-        self.assertEqual(graph["bexhoma-benchmarker.pg-1.all.df.pickle"]["description"], "Python pickle")
+        self.assertEqual(graph["bexhoma-benchmarker.pg-1.all.df.parquet"]["encodingFormat"],
+                         "application/vnd.apache.parquet")
         self.assertTrue(all("encodingFormat" in e for e in graph.values() if e.get("@type") == "File"))
 
     def test_the_run(self) -> None:

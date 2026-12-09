@@ -2803,7 +2803,7 @@
      "compare": "result",
      "precision": 0,
      "sorted": true,
-     "store": "dataframe"
+     "store": "parquet"
     }
    }
   },

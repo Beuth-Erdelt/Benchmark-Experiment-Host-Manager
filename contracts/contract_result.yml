@@ -7,7 +7,7 @@
 # not comments. Design rationale and provenance (not needed to read this
 # file): contracts/contract_result_comments.md
 
-result_contract_version: "1.16.0"  # == bexhoma.export.report.SCHEMA_VERSION
+result_contract_version: "1.17.0"  # == bexhoma.export.report.SCHEMA_VERSION
 
 entry_point:
   with_report: "report/index.md"
@@ -71,9 +71,9 @@ provenance:
     "contract_result.yml": "output contract in force when the experiment was submitted"
     "environment.yml": "cluster descriptor used for validation; absent only when none was available"
   connections:
-    "connections.config": "repr() list of every connection dict (identity, params, timings)"
+    "connections.config": "JSON list of every connection dict (identity, params, timings); a Python literal (repr) in result folders before 1.17.0"
     "{job}.config": "durable single-connection backup, survives dashboard rewrites; named by the job identifier (<configuration>-<experiment_run>-<client>-<benchmark_run>), so every driver pod of that job shares it"
-    "queries.config": "SF/type/duration/defaultParameters/benchmark_sequence/workflow_planned"
+    "queries.config": "JSON (a Python literal before 1.17.0): SF/type/duration/defaultParameters/benchmark_sequence/workflow_planned"
   workflow:
     "bexhoma-experiment-dict-{configuration}-{code}.json": "the loader/benchmarker plan submitted for that configuration — the exact round/entry layout, written once at experiment start"
     "*.yml": "rendered K8s Job/Deployment/Service manifests actually submitted; every image: field is a concrete tag, BEXHOMA_PACKAGE_VERSION already substituted"
@@ -89,7 +89,7 @@ provenance:
     "*-loading-*.sensor.log": "stdout of one loading pod's loading container: the per-table client command actually issued and what it returned (a row count on success, a client error otherwise), one file per pod"
   benchmarking:
     "bexhoma-benchmarker-*.log": "raw per-pod benchmarker/driver stdout"
-    "bexhoma-benchmarker.*.all.df.pickle": "cached parsed+aggregated DataFrame"
+    "bexhoma-benchmarker.*.all.df.parquet": "cached parsed+aggregated DataFrame (Parquet; a pickle in result folders before 1.17.0); rebuilt from the logs when missing"
     "queries.config": "literal SQL text — DBMSBenchmarker-family (TPC-H/TPC-DS) only"
   monitoring:
     "query_{component}_metric_{key}.csv": "wide format: one column per connection, one row per Prometheus scrape; {component} is a fixed vocabulary owned by the vendored dbmsbenchmarker dependency (e.g. loading, benchmarking, loader, benchmarker, datagenerator) plus any registered application component"
