@@ -12,7 +12,7 @@
 # Version: 1.0
 # Description: This container loads pre-generated TPC-H .tbl files into MonetDB using
 # mclient COPY ... FROM STDIN. Writes a .monetdb credentials file before loading.
-# Retries on worker/producer thread errors. redis and gcc/wget are installed via yum.
+# Retries on worker/producer thread errors. redis is installed via yum.
 ######################################################################################
 FROM monetdb/monetdb:Dec2025
 
@@ -22,8 +22,6 @@ FROM monetdb/monetdb:Dec2025
 RUN yum -y update \
     && yum install -y \
         redis \
-        gcc \
-        wget \
     && yum clean all \
     && rm -rf /var/cache/yum
 

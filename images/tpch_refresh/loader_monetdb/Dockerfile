@@ -26,8 +26,6 @@ FROM monetdb/monetdb:Dec2025
 RUN yum -y update \
     && yum install -y \
         redis \
-        gcc \
-        wget \
     && yum clean all \
     && rm -rf /var/cache/yum
 
