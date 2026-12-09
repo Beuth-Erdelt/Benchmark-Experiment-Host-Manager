@@ -44,12 +44,13 @@ RUN git clone --branch v0.20.1 https://github.com/Beuth-Erdelt/DBMS-Benchmarker 
 FROM python:3.12.8-slim
 
 ######################################################################################
-# Install system dependencies (headless Java runtime, git)
+# Install system dependencies (headless Java runtime, git, curl)
+# curl: bexhoma queries Prometheus from inside the dashboard container
 ######################################################################################
 # man1 must exist for the postinst of the JRE on slim images
 RUN mkdir -p /usr/share/man/man1 && \
     apt-get update && \
-    apt-get install -y --no-install-recommends default-jre-headless git ca-certificates && \
+    apt-get install -y --no-install-recommends default-jre-headless git curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 ######################################################################################
