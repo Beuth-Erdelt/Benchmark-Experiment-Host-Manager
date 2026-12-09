@@ -224,10 +224,10 @@ bexhoma benchbase `
   -xsd 10                       <# benchmark duration in minutes #> `
   -xtb 1024                     <# base ops/s used to compute the throughput target (2^10) #> `
   -xnbf 16                      <# throughput target as a multiple of the base ops/s #> `
-  -nbp 1,2,4,8                  <# benchmarking pod counts to sweep (comma-separated) #> `
+  -nbp "1,2,4,8"                <# benchmarking pod counts to sweep (comma-separated) #> `
   -nbt 1280                     <# threads per benchmarking pod #> `
-  -nw 3                         <# number of worker nodes #> `
-  -nwr 3                        <# replication factor #> `
+  -nw 3                         <# number of worker nodes in the cluster #> `
+  -nwr 3                        <# number of worker node replicas #> `
   -m                            <# collect SUT resource metrics #> `
   -ma                           <# collect application-level metrics #> `
   -ms $BEXHOMA_MS               <# max simultaneous DBMS configurations #> `
@@ -240,6 +240,7 @@ bexhoma benchbase `
   -rnl $BEXHOMA_NODE_LOAD       <# schedule loader pods on this node #> `
   -rnb $BEXHOMA_NODE_BENCHMARK  <# schedule benchmarker pods on this node #> `
   -rnw $BEXHOMA_NODES_WORKER    <# schedule worker pods on these nodes (joined by '+') #> `
+  --set statefulset[bexhoma-worker].container[dbms].env.COCKROACH_VEC_MAX_OPEN_FDS=1024 <# more temp files for disk spilling (128 loader threads ran out) #> `
   run 2>&1 | Out-File "$LOG_DIR\docs_benchbase_cockroachdb_scale_storage.log" -Encoding utf8
 
 Write-ExperimentResult $LASTEXITCODE "Benchbase CockroachDB storage  sf=128  nbp=1,2,4,8"

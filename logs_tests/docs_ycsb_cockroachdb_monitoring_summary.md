@@ -3,8 +3,8 @@
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 1257s 
-* Code: 1796531435
+* Duration: 1063s 
+* Code: 1796801480
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -42,7 +42,7 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:966461
+  * disk:1016200
   * cpu_list:0-223
   * args:['-c', 'while true; do echo hello; sleep 10;done']
   * requests_cpu:4
@@ -54,8 +54,8 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1307850
-    * datadisk:2464
+    * disk:1358505
+    * datadisk:2460
     * cpu_list:0-127
   * worker 1
     * RAM:2164173156352
@@ -63,8 +63,8 @@ YCSB SF=1
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:966461
-    * datadisk:2328
+    * disk:1016397
+    * datadisk:2327
     * cpu_list:0-223
   * worker 2
     * RAM:1081853997056
@@ -72,15 +72,15 @@ YCSB SF=1
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:613479
-    * datadisk:2257
+    * disk:664037
+    * datadisk:2459
     * cpu_list:0-127
   * resources_total: 12.25 CPU, 192.5 GiB RAM requested in 4 pods
     * worker: 3 x, 12.0 CPU, 192.0 GiB RAM
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796531435
+    * code:1796801480
     * BEXHOMA_REPLICAS:3
     * BEXHOMA_WORKERS:3
 
@@ -88,10 +88,10 @@ YCSB SF=1
 * CockroachDB-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-cockroachdb-1-1796531435-56d84cc774-8b56k: 0
-* bx-w-cr-1-1796531435-0: 0
-* bx-w-cr-1-1796531435-1: 0
-* bx-w-cr-1-1796531435-2: 0
+* bexhoma-sut-cockroachdb-1-1796801480-74b8dc8df4-8qsm9: 0
+* bx-w-cr-1-1796801480-0: 0
+* bx-w-cr-1-1796801480-1: 0
+* bx-w-cr-1-1796801480-2: 0
 
 ### Workflow
 
@@ -109,20 +109,20 @@ YCSB SF=1
 
 | connection            |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2285.69 |                54688.00 |            125000.00 |                             10399.00 | 1.00 |               65.83 |
-| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2332.92 |                53581.00 |            125000.00 |                             10167.00 | 1.00 |               67.19 |
-| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.74 |                53608.00 |            125000.00 |                             10111.00 | 1.00 |               67.15 |
-| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2323.42 |                53800.00 |            125000.00 |                             10359.00 | 1.00 |               66.91 |
-| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2344.69 |                53312.00 |            125000.00 |                             10191.00 | 1.00 |               67.53 |
-| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.57 |                53612.00 |            125000.00 |                             10263.00 | 1.00 |               67.15 |
-| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2321.18 |                53852.00 |            125000.00 |                             10159.00 | 1.00 |               66.85 |
-| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2331.65 |                53610.00 |            125000.00 |                             10007.00 | 1.00 |               67.15 |
+| cockroachdb-1-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2120.84 |                58939.00 |            125000.00 |                             10247.00 | 1.00 |               61.08 |
+| cockroachdb-1-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2115.67 |                59083.00 |            125000.00 |                             10311.00 | 1.00 |               60.93 |
+| cockroachdb-1-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2101.44 |                59483.00 |            125000.00 |                             10311.00 | 1.00 |               60.52 |
+| cockroachdb-1-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2112.20 |                59180.00 |            125000.00 |                             10175.00 | 1.00 |               60.83 |
+| cockroachdb-1-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2129.29 |                58705.00 |            125000.00 |                             10479.00 | 1.00 |               61.32 |
+| cockroachdb-1-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2115.17 |                59097.00 |            125000.00 |                             10343.00 | 1.00 |               60.92 |
+| cockroachdb-1-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2104.55 |                59395.00 |            125000.00 |                             10343.00 | 1.00 |               60.61 |
+| cockroachdb-1-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         2117.24 |                59039.00 |            125000.00 |                             10263.00 | 1.00 |               60.98 |
 
 #### Per Run
 
 | DBMS            |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |               65.83 |                        18602.86 |                54688.00 |           1000000.00 |                             10207.00 |
+| CockroachDB-1-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |               60.52 |                        16916.40 |                59483.00 |           1000000.00 |                             10309.00 |
 
 ### Benchmarking
 
@@ -130,13 +130,13 @@ YCSB SF=1
 
 | connection            | phase             | job                 |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------------|:------------------|:--------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        12452.25 |               803068.00 |            4999575 |                            7259.00 |              5000425 |                            166399.00 |
+| cockroachdb-1-1-1-1-1 | cockroachdb-1-1-1 | cockroachdb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    65536 |        0 |                        15009.04 |               666265.00 |            4997527 |                            6223.00 |              5002473 |                            113471.00 |
 
 #### Per Phase
 
 | DBMS              | phase             |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:------------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        12452.25 |               803068.00 |            4999575 |                            7259.00 |              5000425 |                            166399.00 |
+| cockroachdb-1-1-1 | cockroachdb-1-1-1 |                1 |        1 |               1 |           1 |        64 |    65536 |        0 |                        15009.04 |               666265.00 |            4997527 |                            6223.00 |              5002473 |                            113471.00 |
 
 ### Monitoring
 
@@ -144,13 +144,13 @@ YCSB SF=1
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |      1639.91 |     33.05 |           6.14 |                  9.79 |
+| cockroachdb-1-1-1-1 |      1838.88 |     34.27 |           6.99 |                 11.09 |
 
 ### Benchmarking phase: component worker
 
 | DBMS                |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------------|-------------:|----------:|---------------:|----------------------:|
-| cockroachdb-1-1-1-1 |     22855.21 |     33.36 |          13.41 |                 31.09 |
+| cockroachdb-1-1-1-1 |     19665.46 |     33.99 |          10.97 |                 24.22 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection cockroachdb-1-1-1-1 (bexhoma-metrics-cockroachdb-1-1-1-1-workerbenchmarking.log, expected: series exists only while non-zero)
