@@ -14,7 +14,6 @@ See LICENSE for details.
 import pandas as pd
 import os
 import matplotlib.pyplot as plt
-import pickle
 from dbmsbenchmarker import monitor
 from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
@@ -30,8 +29,10 @@ class LogEvaluator(EvaluatorBase):
     Evaluator base that reads benchmark log files into DataFrames.
 
     Extends :class:`base` by implementing :meth:`end_benchmarking` and
-    :meth:`end_loading` to parse pod log files, pickle the resulting DataFrames,
-    and collect them into a single combined pickle per phase.
+    :meth:`end_loading` to parse pod log files, store the resulting DataFrames
+    as Parquet, and collect them into a single combined Parquet file per phase.
+    The files are caches: :meth:`get_df_benchmarking` and :meth:`get_df_loading`
+    build them again from the logs when they are missing.
     All benchmark-specific evaluators inherit from this class.
     """
     #: The tool's names for what bexhoma calls by a common name, as ``{tool's column: common column}``.
@@ -45,6 +46,20 @@ class LogEvaluator(EvaluatorBase):
     IDENTITY_PER_CONNECTION = ('phase', 'job', 'experiment_run', 'client', 'benchmark_run', 'child')
     #: The columns that identify a row of ``#### Per Phase``, in the order every benchmark shows them.
     IDENTITY_PER_PHASE = ('phase', 'experiment_run', 'client', 'benchmark_run', 'pod_count')
+    #: Suffix of the file a DataFrame of one pod log is stored in, next to the log.
+    FRAME_SUFFIX = ".df.parquet"
+
+    @staticmethod
+    def write_frame(df: pd.DataFrame, filename: str) -> None:
+        """
+        Store a DataFrame as Parquet; a reader never sees a half-written file.
+
+        :param df: The DataFrame.
+        :param filename: The file.
+        """
+        filename_tmp = filename + ".tmp"
+        df.to_parquet(filename_tmp)
+        os.replace(filename_tmp, filename)
 
     @staticmethod
     def identity_first(df: pd.DataFrame, identity: tuple, source: pd.DataFrame = None) -> pd.DataFrame:
@@ -86,12 +101,12 @@ class LogEvaluator(EvaluatorBase):
 
     def end_benchmarking(self, jobname):
         """
-        Parses all benchmarker log files for a job and caches results as pickle files.
+        Parses all benchmarker log files for a job and caches results as Parquet files.
 
         Scans the result folder for files matching
         ``bexhoma-benchmarker-<jobname>*.dbmsbenchmarker.log``, calls
         :meth:`log_to_df` on each, and writes non-empty results to a
-        ``<filename>.df.pickle`` side-car file.
+        ``<filename>.df.parquet`` side-car file.
 
         :param jobname: Job name used to filter matching log files.
         :type jobname: str
@@ -104,16 +119,15 @@ class LogEvaluator(EvaluatorBase):
                 if df.empty:
                     self.num_missing_benchmarking_dfs += 1
                 else:
-                    with open(self.path + "/" + filename + ".df.pickle", "wb") as f:
-                        pickle.dump(df, f)
+                    self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
     def end_loading(self, jobname):
         """
-        Parses all loader sensor log files for a job and caches results as pickle files.
+        Parses all loader sensor log files for a job and caches results as Parquet files.
 
         Scans the result folder for files matching
         ``bexhoma-loading-<jobname>*.sensor.log``, calls :meth:`log_to_df` on
         each, prints a message when errors are detected, and writes non-empty
-        results to a ``<filename>.df.pickle`` side-car file.
+        results to a ``<filename>.df.parquet`` side-car file.
 
         :param jobname: Job name used to filter matching log files.
         :type jobname: str
@@ -130,11 +144,10 @@ class LogEvaluator(EvaluatorBase):
                         print("Error in " + filename)
                         print(self.workflow_errors)
                 else:
-                    with open(self.path + "/" + filename + ".df.pickle", "wb") as f:
-                        pickle.dump(df, f)
+                    self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
     def _collect_dfs(self, filename_result='', filename_source_start='', filename_source_end='', num_missing=0):
         """
-        Collects all per-pod pickle DataFrames for one phase and writes a combined pickle.
+        Collects all per-pod DataFrames for one phase and writes a combined Parquet file.
 
         Scans the result folder for files matching
         ``<filename_source_start>*<filename_source_end>``, concatenates their
@@ -142,11 +155,11 @@ class LogEvaluator(EvaluatorBase):
         with the count of absent pod DataFrames, and writes the result to
         ``<filename_result>``.
 
-        :param filename_result: Name of the combined output pickle file.
+        :param filename_result: Name of the combined output Parquet file.
         :type filename_result: str
-        :param filename_source_start: Filename prefix used to match source pickle files.
+        :param filename_source_start: Filename prefix used to match source Parquet files.
         :type filename_source_start: str
-        :param filename_source_end: Filename suffix used to match source pickle files.
+        :param filename_source_end: Filename suffix used to match source Parquet files.
         :type filename_source_end: str
         :param num_missing: Number of per-pod DataFrames that failed to parse and are absent from the union.
         :type num_missing: int
@@ -157,7 +170,7 @@ class LogEvaluator(EvaluatorBase):
             filename = os.fsdecode(file)
             if filename.startswith(filename_source_start) and filename.endswith(filename_source_end):
                 try:
-                    df = pd.read_pickle(self.path + "/" + filename)
+                    df = pd.read_parquet(self.path + "/" + filename)
                 except Exception:
                     num_missing += 1
                     continue
@@ -168,77 +181,85 @@ class LogEvaluator(EvaluatorBase):
         if df_collected is not None and not df_collected.empty:
             df_collected['missing_dfs'] = num_missing
             df_collected.set_index('connection', inplace=True, drop=False)
-            with open(self.path + "/" + filename_result, "wb") as f:
-                pickle.dump(df_collected, f)
-    def _pickle_name_benchmarking(self) -> str:
+            self.write_frame(df_collected, self.path + "/" + filename_result)
+    def _frame_name_benchmarking(self) -> str:
         """
-        Return the combined benchmarking pickle filename for this evaluator.
+        Return the combined benchmarking Parquet filename for this evaluator.
 
-        Always returns ``bexhoma-benchmarker.{N}.all.df.pickle``, where ``N``
+        Always returns ``bexhoma-benchmarker.{N}.all.df.parquet``, where ``N``
         is ``benchmark_run`` when set, or ``1`` when unset.
 
-        :return: Pickle filename (basename only, not full path).
+        :return: Parquet filename (basename only, not full path).
         :rtype: str
         """
         run = self.benchmark_run if self.benchmark_run > 0 else 1
-        return f"bexhoma-benchmarker.{run}.all.df.pickle"
+        return f"bexhoma-benchmarker.{run}.all{self.FRAME_SUFFIX}"
 
-    def _pickle_name_loading(self) -> str:
+    def _frame_name_loading(self) -> str:
         """
-        Return the combined loading pickle filename for this evaluator.
+        Return the combined loading Parquet filename for this evaluator.
 
         Loading is performed once per experiment, shared across all benchmark
-        runs, so the name is always ``bexhoma-loading.all.df.pickle``.
+        runs, so the name is always ``bexhoma-loading.all.df.parquet``.
 
-        :return: Pickle filename (basename only, not full path).
+        :return: Parquet filename (basename only, not full path).
         :rtype: str
         """
-        return "bexhoma-loading.all.df.pickle"
+        return f"bexhoma-loading.all{self.FRAME_SUFFIX}"
 
     def evaluate_results(self, pod_dashboard=''):
         """
-        Parses all pod log files and persists the results as pickled DataFrames.
+        Parses all pod log files and persists the results as DataFrames in Parquet files.
 
         Calls :meth:`transform_all_logs_benchmarking` and :meth:`_collect_dfs` for the
         benchmarking phase when ``include_benchmarking`` is set, and analogously
-        for the loading phase.  When ``benchmark_run > 0``, each phase writes a
-        per-benchmark pickle file rather than the shared ``*.all.df.pickle``.
+        for the loading phase.  When ``benchmark_run > 0``, the benchmarking phase
+        writes a per-benchmark file ``bexhoma-benchmarker.{N}.all.df.parquet``.
         """
         if self.include_benchmarking:
-            self.num_missing_benchmarking_dfs = 0
-            self.transform_all_logs_benchmarking()
-            self._collect_dfs(
-                filename_result=self._pickle_name_benchmarking(),
-                filename_source_start="bexhoma-benchmarker",
-                filename_source_end=".log.df.pickle",
-                num_missing=self.num_missing_benchmarking_dfs)
+            self._evaluate_benchmarking()
         if self.include_loading:
-            self.num_missing_loading_dfs = 0
-            self.transform_all_logs_loading()
-            self._collect_dfs(
-                filename_result=self._pickle_name_loading(),
-                filename_source_start="bexhoma-loading",
-                filename_source_end=".log.df.pickle",
-                num_missing=self.num_missing_loading_dfs)
+            self._evaluate_loading()
+
+    def _evaluate_benchmarking(self) -> None:
+        """Parse the benchmarker logs and write the combined benchmarking DataFrame."""
+        self.num_missing_benchmarking_dfs = 0
+        self.transform_all_logs_benchmarking()
+        self._collect_dfs(
+            filename_result=self._frame_name_benchmarking(),
+            filename_source_start="bexhoma-benchmarker",
+            filename_source_end=".log" + self.FRAME_SUFFIX,
+            num_missing=self.num_missing_benchmarking_dfs)
+
+    def _evaluate_loading(self) -> None:
+        """Parse the loader logs and write the combined loading DataFrame."""
+        self.num_missing_loading_dfs = 0
+        self.transform_all_logs_loading()
+        self._collect_dfs(
+            filename_result=self._frame_name_loading(),
+            filename_source_start="bexhoma-loading",
+            filename_source_end=".log" + self.FRAME_SUFFIX,
+            num_missing=self.num_missing_loading_dfs)
 
     def get_df_benchmarking(self):
         """
         Returns the DataFrame containing all benchmarking-phase results.
 
-        Reads from the combined pickle file, triggering :meth:`evaluate_results`
-        to generate it on first access if it does not yet exist.
+        Reads from the combined Parquet file, triggering :meth:`evaluate_results`
+        to generate it on first access if it does not yet exist (also in a
+        result folder of an older version, which held pickle files instead).
 
-        Ensures a ``pods`` column is present: when the pickle was written before
+        Ensures a ``pods`` column is present: when the file was written before
         this column was added (older runs), it is derived from ``pod_count``.
 
         :return: DataFrame of benchmarking results, or empty DataFrame when unavailable.
         :rtype: pandas.DataFrame
         """
-        pickle_path = self.path + "/" + self._pickle_name_benchmarking()
-        if not os.path.isfile(pickle_path):
+        frame_path = self.path + "/" + self._frame_name_benchmarking()
+        if not os.path.isfile(frame_path):
             self.evaluate_results()
-        if os.path.isfile(pickle_path):
-            df = pd.read_pickle(pickle_path)
+        if os.path.isfile(frame_path):
+            df = pd.read_parquet(frame_path)
             if 'pods' not in df.columns and 'pod_count' in df.columns:
                 df['pods'] = df['pod_count']
             return self.unify_columns(df)
@@ -248,14 +269,18 @@ class LogEvaluator(EvaluatorBase):
         """
         Returns the DataFrame containing all loading-phase results.
 
-        Reads from the combined pickle file if it exists.
+        Reads from the combined Parquet file. When it does not exist yet (also
+        in a result folder of an older version, which held pickle files
+        instead), it is built from the loader logs first.
 
         :return: DataFrame of loading results, or empty DataFrame when unavailable.
         :rtype: pandas.DataFrame
         """
-        pickle_path = self.path + "/" + self._pickle_name_loading()
-        if os.path.isfile(pickle_path):
-            return self.unify_columns(pd.read_pickle(pickle_path))
+        frame_path = self.path + "/" + self._frame_name_loading()
+        if not os.path.isfile(frame_path) and self.include_loading:
+            self._evaluate_loading()
+        if os.path.isfile(frame_path):
+            return self.unify_columns(pd.read_parquet(frame_path))
         return pd.DataFrame()
     def plot(self, df, column, x, y, plot_by=None, kind='line', dict_colors=None, figsize=(12,8)):
         """

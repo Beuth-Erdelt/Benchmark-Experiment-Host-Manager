@@ -53,7 +53,7 @@ class RefreshStreamBenchmark(Benchmark):
         Return a base evaluator for reading connection metadata.
 
         The base evaluator is sufficient because the refresh stream stores
-        only timing data (no separate pickle/cube files).
+        only timing data (no separate DataFrame/cube files).
 
         :param code: Experiment identifier.
         :param path: Root result path.

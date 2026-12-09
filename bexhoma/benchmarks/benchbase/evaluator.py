@@ -216,7 +216,7 @@ class BenchbaseEvaluator(LogEvaluator):
         Casts all benchmarking result columns to their appropriate data types.
 
         Adds a ``tenant_id`` column (value ``-1``) and a ``warmup`` column (value ``0``)
-        when absent so that DataFrames loaded from older pickles remain compatible.
+        when absent so that DataFrames of older result folders remain compatible.
 
         :param df: DataFrame of raw benchmarking results.
         :type df: pandas.DataFrame

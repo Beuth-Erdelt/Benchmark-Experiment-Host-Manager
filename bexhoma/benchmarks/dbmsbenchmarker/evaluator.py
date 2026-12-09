@@ -110,7 +110,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
 
         Each benchmarker pod runs the DBMSBenchmarker library against a single
         connection in its own subfolder (``self.path/{connection}``), where it
-        keeps its own ``queries.config``, execution CSVs, result-set pickles,
+        keeps its own ``queries.config``, execution CSVs, result-set files,
         and a handful of per-connection monitoring CSVs while the benchmark
         runs. Once the pod finishes, its results are folded into the
         experiment's top-level ``protocol.json``/``connections.config``/
@@ -542,7 +542,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
     def benchmarking_set_datatypes(self, df):
         """
         Returns the DataFrame, adding a ``tenant_id`` column (value ``-1``) when
-        the column is absent so that DataFrames loaded from older pickles remain
+        the column is absent so that DataFrames of older result folders remain
         compatible with aggregation code that expects the column.
 
         DBMSBenchmarker results are otherwise already typed by the inspector;
@@ -598,7 +598,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             df_stats.index = df_stats.index.map(map_index_to_queryname)
         df_aggregated = pd.DataFrame()
         has_tenant_id = 'tenant_id' in df.columns
-        # Frames pickled before num_of_executions existed count each query once.
+        # Frames written before num_of_executions existed count each query once.
         has_executions = 'num_of_executions' in df.columns
         for group_key, grp in df.groupby([df[col] for col in columns]):
             aggregate = {

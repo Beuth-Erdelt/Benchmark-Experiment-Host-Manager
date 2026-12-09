@@ -33,7 +33,6 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
-import ast
 import importlib.util
 import os
 import re
@@ -44,6 +43,7 @@ from typing import Callable, Optional
 
 from bexhoma.benchmarks import registry
 from bexhoma.experiments import call as run_call
+from bexhoma.literal_files import read_config_file
 
 __all__ = ["RerunError", "rerun_commands", "rerun"]
 
@@ -109,7 +109,7 @@ def _storage_reused(source: Path) -> Optional[list[bool]]:
     filename = source / "connections.config"
     if not filename.is_file():
         return None
-    connections = ast.literal_eval(filename.read_text(encoding="utf-8"))
+    connections = read_config_file(filename)
     if not connections or any("storage_reused" not in connection for connection in connections):
         return None
     return [bool(connection["storage_reused"]) for connection in connections]

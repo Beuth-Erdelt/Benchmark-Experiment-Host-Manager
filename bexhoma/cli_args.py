@@ -10,13 +10,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import argparse
-import ast
 import hashlib
 import os
 import re
 
 from bexhoma.export.base import parse_export_names
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT, LEVELS as LOAD_DURABILITY_LEVELS
+from bexhoma.literal_files import read_config_file
 
 __all__ = [
     "make_base_parser", "resolve_scaling_factor",
@@ -386,8 +386,7 @@ def resolve_scaling_factor(cluster, code, mode: str, cli_scaling_factor) -> str:
     if mode == 'summary' and code is not None:
         filename = os.path.join(cluster.resultfolder, str(code), 'queries.config')
         if os.path.isfile(filename):
-            with open(filename, 'r') as inp:
-                workload_properties = ast.literal_eval(inp.read())
+            workload_properties = read_config_file(filename)
             sf = workload_properties.get('defaultParameters', {}).get('SF')
             if sf is not None:
                 return str(sf)
