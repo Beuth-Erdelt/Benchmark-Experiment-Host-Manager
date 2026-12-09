@@ -19,7 +19,7 @@ images/evaluator_dbmsbenchmarker/
 `Dockerfile_template` is the canonical source. Do not edit generated `Dockerfile` files
 directly. It contains the placeholder `{version}` which `create_Dockerfiles.py` replaces
 with the target DBMSBenchmarker Git tag (e.g. `v0.19.1`). The placeholder appears in the
-pip install steps and both `git clone` steps. DBMSBenchmarker is installed with its extra
+pip install step and the `git clone` step. DBMSBenchmarker is installed with its extra
 `dashboard` (Dash and Plotly), which it needs for the dashboard since 0.19.0.
 
 ## Services
@@ -50,24 +50,21 @@ hard-coded to `/results`; mount the experiment results volume at that path.
 Evaluation notebooks are copied from `./notebooks/` at build time into
 `/usr/src/app/DBMS-Benchmarker/notebooks/` inside the image.
 
-## Double git clone structure
+## Build stage
 
-The image clones the DBMSBenchmarker repository twice:
-
-1. `/usr/src/app/DBMS-Benchmarker/` — outer clone; `WORKDIR` is set here; `dashboard.py`
-   runs from here.
-2. `/usr/src/app/DBMS-Benchmarker/DBMS-Benchmarker/` — inner clone; the `CMD` `ls`
-   lines at startup confirm both paths exist.
-
-This is intentional: the dashboard references raw source files from the inner clone.
+The build stage (`python:3.12.8`) installs DBMSBenchmarker and Jupyter into the venv
+`/opt/venv` and clones the repository once to `/usr/src/app/DBMS-Benchmarker/`, the
+`WORKDIR` where `dashboard.py` runs and where bexhoma runs `merge.py`,
+`metrics.evaluation.py` and `benchmark.py read`. The final stage (`python:3.12.8-slim`)
+copies both and adds `default-jre-headless` and `git`. The notebooks import
+`evaluator.py` from their own folder.
 
 ## Key design decisions
 
 | Decision | Reason |
 |---|---|
-| Base image `python:3.12.8` instead of `3.14.2` | `python:3.14.2` is incompatible with Flask: `pkgutil` has no `get_loader` attribute |
-| Python virtualenv at `/opt/venv` | Isolates the DBMSBenchmarker + Jupyter environment from the system Python; avoids conflicts with future system-level packages |
-| Repository cloned twice | First clone provides the working directory and installed package; second clone (`DBMS-Benchmarker/DBMS-Benchmarker/`) exposes raw source files at a predictable path that the dashboard and notebooks reference |
+| Base image `python:3.12.8(-slim)` instead of `3.14.2` | `python:3.14.2` is incompatible with Flask: `pkgutil` has no `get_loader` attribute |
+| Python virtualenv at `/opt/venv`, built in a build stage | Isolates the DBMSBenchmarker + Jupyter environment from the system Python; compilers and headers of the full Python image stay out of the final image |
 | Notebooks copied at build time | Evaluation notebooks are version-controlled alongside the image; they do not require a runtime volume mount |
 
 ## Style conventions
@@ -75,7 +72,7 @@ This is intentional: the dashboard references raw source files from the inner cl
 - **Dockerfile_template**: section headers for every operation; `{version}` placeholder
   clearly commented; base-image choice explained inline.
 - **This README**: describes the services, port numbers, and any non-obvious structural
-  decisions (double clone, virtualenv, base image constraint).
+  decisions (build stage, virtualenv, base image constraint).
 
 See [DBMSBenchmarker docs](https://github.com/Beuth-Erdelt/DBMS-Benchmarker) for
 details on the dashboard and notebook API.
