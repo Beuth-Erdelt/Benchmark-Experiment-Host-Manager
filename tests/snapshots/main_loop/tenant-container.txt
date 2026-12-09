@@ -1006,7 +1006,8 @@ experiment: client=0 workload={} monitor_cluster_exists=True waits=17
     "containers": {
       "dbms": 0
     },
-    "uid": "uid-pg-1-init-job-pod"
+    "uid": "uid-pg-1-init-job-pod",
+    "job": "pg-1-init-job"
   }
 }
 --- file bexhoma-sut-pg-2-42-1-restarts.json
@@ -1030,6 +1031,7 @@ experiment: client=0 workload={} monitor_cluster_exists=True waits=17
     "containers": {
       "dbms": 0
     },
-    "uid": "uid-pg-2-init-job-pod"
+    "uid": "uid-pg-2-init-job-pod",
+    "job": "pg-2-init-job"
   }
 }
