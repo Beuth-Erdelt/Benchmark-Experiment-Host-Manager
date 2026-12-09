@@ -35,7 +35,6 @@ Packages installed with the package manager of a base image (apt, apk, dnf) brin
 | `ycsb` | YCSB | [brianfrankcooper/YCSB](https://github.com/brianfrankcooper/YCSB) | Apache-2.0 |
 | `ycsb` | aerospike binding of YCSB, modified (`images/ycsb/*/aerospike/`) | [brianfrankcooper/YCSB](https://github.com/brianfrankcooper/YCSB) | Apache-2.0 |
 | `ycsb` | Aerospike Java Client and its libraries GNU Crypto, LuaJ, jBCrypt, SnakeYAML | [aerospike/aerospike-client-java](https://github.com/aerospike/aerospike-client-java) | Apache-2.0; GNU Crypto GPL-2.0-or-later WITH Classpath-exception-2.0, LuaJ MIT, jBCrypt ISC, SnakeYAML Apache-2.0 |
-| `ycsb` | jemalloc | [jemalloc/jemalloc](https://github.com/jemalloc/jemalloc) | BSD-2-Clause |
 | `ycsb`, `benchmarker_dbmsbenchmarker` | `redis-cli` from `redis-stable` (synchronisation of pods) | [redis/redis](https://github.com/redis/redis) | Redis 8: RSALv2, SSPLv1 or AGPL-3.0, at the user's choice |
 | generators and loaders in `tpch`, `tpch_refresh`, `tpcds`, `ssb`, `clickbench` | `redis-cli` (synchronisation of pods) | Packages of the distribution (Debian `redis-tools`, Alpine `redis`) | Licence of the package, see `/usr/share/doc/redis-tools/copyright` or the Alpine package |
 | `tpch`, `tpch_refresh` | TPC-H `dbgen` | [TPC](https://www.tpc.org/tpch/), supplied by the user | TPC EULA |

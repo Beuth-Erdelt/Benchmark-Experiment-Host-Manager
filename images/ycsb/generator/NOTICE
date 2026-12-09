@@ -6,11 +6,9 @@ licensed under the GNU Affero General Public License v3.0 or later.
 It contains the following software of others, unmodified unless stated below;
 their licence texts are in /licenses/. Sources are at the addresses given.
 
-YCSB 0.17.0 (https://github.com/brianfrankcooper/YCSB), in /opt/ycsb
+YCSB 0.17.0 (https://github.com/brianfrankcooper/YCSB), in /opt/ycsb, with the bindings
+aerospike, cassandra, jdbc and redis only
   Licence: Apache-2.0, /licenses/ycsb/
-
-jemalloc (https://github.com/jemalloc/jemalloc), built from source
-  Licence: BSD-2-Clause, /licenses/jemalloc-COPYING
 
 aerospike binding of YCSB 0.17.0, modified and built from source (aerospike/AerospikeClient.java),
 in /opt/ycsb/aerospike-binding/lib/aerospike-binding-0.17.0-bexhoma.jar
