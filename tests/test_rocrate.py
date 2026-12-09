@@ -196,7 +196,8 @@ class ValidCrateTest(unittest.TestCase):
         from rocrate.rocrate import ROCrate
         crate = ROCrate(str(self.folder))
         self.assertEqual(crate.root_dataset["identifier"], CODE)
-        self.assertEqual(len([e for e in crate.get_entities() if e.type == "File"]), 9)
+        files = [path for path in self.folder.rglob("*") if path.is_file() and path.name != rocrate.METADATA_FILE]
+        self.assertEqual(len([e for e in crate.get_entities() if e.type == "File"]), len(files))
 
     def test_validator_passes_the_required_checks(self) -> None:
         from rocrate_validator import models, services
