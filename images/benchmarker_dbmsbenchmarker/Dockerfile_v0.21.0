@@ -5,7 +5,7 @@
 # This Dockerfile template builds an image for a Bexhoma benchmarker running
 # DBMSBenchmarker query workloads against a target DBMS.
 #
-# Base Image: python:3.14.2-slim (build stage: python:3.14.2)
+# Base Image: python:3.14.2-slim (build stages: python:3.14.2, eclipse-temurin:21-jdk)
 #
 # NOTE: This is a template processed by create_Dockerfiles.py.
 #       The placeholder {version} is replaced with the DBMSBenchmarker version tag.
@@ -18,7 +18,8 @@
 # Description: Runs DBMSBenchmarker query workloads against a target DBMS.
 #   Configuration is supplied via environment variables.
 #   A Redis message queue is consulted for pod-assignment details.
-#   Java (headless JRE), redis-cli, and JDBC drivers are installed.
+#   Java (a jlink runtime), redis-cli, and JDBC drivers are installed.
+#   The jre stage builds a Java runtime with only the modules the JDBC drivers need.
 #   The build stage installs DBMSBenchmarker into a venv, clones the repository,
 #   downloads the JDBC drivers and builds redis-cli; the final stage copies the results
 #   and keeps git (DBMSBENCHMARKER_DEV checks out the dev branch) and wget
@@ -26,13 +27,31 @@
 ######################################################################################
 
 ######################################################################################
+# Java runtime stage: jlink with the modules the JDBC drivers and JPype need
+######################################################################################
+FROM eclipse-temurin:21-jdk AS jre
+
+# Modules from jdeps --print-module-deps over the drivers in jars/ and org.jpype.jar,
+# plus providers jdeps cannot see: EC crypto and PKCS#11 (TLS), Kerberos, charsets,
+# locales, DNS lookups, zip file system, JMX
+RUN jlink \
+    --add-modules java.base,java.desktop,java.management,java.naming,java.net.http,java.security.jgss,java.security.sasl,java.sql,jdk.httpserver,jdk.net,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.security.auth,jdk.security.jgss,jdk.charsets,jdk.localedata,jdk.naming.dns,jdk.zipfs,jdk.management \
+    --strip-debug --no-man-pages --no-header-files --compress=zip-6 \
+    --output /opt/jre
+
+######################################################################################
 # Build stage
 ######################################################################################
 FROM python:3.14.2 AS build
 
-# DBMSBenchmarker Python package (v0.21.0) in a venv
+# DBMSBenchmarker Python package (v0.21.0) in a venv; without pip, setuptools and
+# wheel (nothing installs at run time) and without the test suites of the packages
 RUN python -m venv /opt/venv && \
-    /opt/venv/bin/pip install --no-cache-dir git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@v0.21.0
+    /opt/venv/bin/pip install --no-cache-dir git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@v0.21.0 && \
+    for p in pandas numpy scipy matplotlib pyarrow; do \
+        find /opt/venv/lib/python3.14/site-packages/$p -depth -type d -name tests -exec rm -rf {} + ; \
+    done && \
+    /opt/venv/bin/python -m pip uninstall -y pip setuptools wheel
 
 # DBMSBenchmarker repository (benchmark.py, workload configs; full clone for DBMSBENCHMARKER_DEV)
 RUN git clone https://github.com/Beuth-Erdelt/DBMS-Benchmarker --branch v0.21.0 /build/DBMS-Benchmarker
@@ -142,20 +161,21 @@ ENV DBMSBENCHMARKER_RECONNECT_WAIT=300
 ENV DBMSBENCHMARKER_TESTRUN=0
 
 ######################################################################################
-# Install system dependencies (headless Java runtime, git, wget)
+# Install system dependencies (git, wget); Java comes from the jre stage
 ######################################################################################
-# man1 must exist for the postinst of the JRE on slim images
-RUN mkdir -p /usr/share/man/man1 && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends default-jre-headless git wget ca-certificates && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git wget ca-certificates && \
     rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/opt/java
+COPY --from=jre /opt/jre /opt/java
 
 ######################################################################################
 # DBMSBenchmarker (v0.21.0), repository with JDBC drivers, redis-cli and licence
 # texts from the build stage
 ######################################################################################
 COPY --from=build /opt/venv /opt/venv
-ENV PATH=/opt/venv/bin:$PATH
+ENV PATH=/opt/venv/bin:/opt/java/bin:$PATH
 COPY --from=build /build/DBMS-Benchmarker /usr/src/app/DBMS-Benchmarker
 COPY --from=build /build/licenses/ /licenses/
 COPY --from=build /build/redis-cli /usr/local/bin/redis-cli

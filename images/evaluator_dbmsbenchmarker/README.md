@@ -55,8 +55,12 @@ Evaluation notebooks are copied from `./notebooks/` at build time into
 The build stage (`python:3.12.8`) installs DBMSBenchmarker and Jupyter into the venv
 `/opt/venv` and clones the repository once to `/usr/src/app/DBMS-Benchmarker/`, the
 `WORKDIR` where `dashboard.py` runs and where bexhoma runs `merge.py`,
-`metrics.evaluation.py` and `benchmark.py read`. The final stage (`python:3.12.8-slim`)
-copies both and adds `default-jre-headless` and `git`. The notebooks import
+`metrics.evaluation.py` and `benchmark.py read`. It removes pip, wheel and the test
+suites of pandas, numpy, scipy, matplotlib and pyarrow from the venv; setuptools stays,
+`jupyter_contrib_core` imports `pkg_resources`. The final stage (`python:3.12.8-slim`)
+copies both and adds `git` and `curl` (bexhoma queries Prometheus from the dashboard
+container). There is no Java runtime: the evaluator reads result folders and never opens
+a JDBC connection, and JPype imports without a JVM. The notebooks import
 `evaluator.py` from their own folder.
 
 ## Key design decisions

@@ -19,8 +19,10 @@
 # Description: Serves the DBMSBenchmarker dashboard (port 8050) and a Jupyter
 #   Notebook server (port 8888, password = admin) for experiment evaluation.
 #   The build stage installs DBMSBenchmarker and Jupyter into one venv and clones the
-#   repository; the final stage copies both and adds a headless Java runtime and git
-#   (bexhoma runs git pull in the repository).
+#   repository; the final stage copies both and adds git (bexhoma runs git pull in the
+#   repository) and curl (bexhoma queries Prometheus from the dashboard container).
+#   No Java runtime: the evaluator reads result folders and never opens a JDBC
+#   connection, and JPype imports without a JVM.
 ######################################################################################
 
 ######################################################################################
@@ -29,10 +31,15 @@
 FROM python:3.12.8 AS build
 
 # DBMSBenchmarker Python package ({version}) with the dashboard, and Jupyter Notebook,
-# in one venv
+# in one venv; without pip and wheel (nothing installs at run time) and without the
+# test suites of the packages
 RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}" && \
-    /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions
+    /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions && \
+    for p in pandas numpy scipy matplotlib pyarrow; do \
+        find /opt/venv/lib/python3.12/site-packages/$p -depth -type d -name tests -exec rm -rf {{}} + ; \
+    done && \
+    /opt/venv/bin/python -m pip uninstall -y pip wheel
 
 # DBMSBenchmarker repository: working directory with dashboard.py, benchmark.py,
 # merge.py and metrics.evaluation.py
@@ -44,13 +51,11 @@ RUN git clone --branch {version} https://github.com/Beuth-Erdelt/DBMS-Benchmarke
 FROM python:3.12.8-slim
 
 ######################################################################################
-# Install system dependencies (headless Java runtime, git, curl)
+# Install system dependencies (git, curl)
 # curl: bexhoma queries Prometheus from inside the dashboard container
 ######################################################################################
-# man1 must exist for the postinst of the JRE on slim images
-RUN mkdir -p /usr/share/man/man1 && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends default-jre-headless git curl ca-certificates && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 ######################################################################################
