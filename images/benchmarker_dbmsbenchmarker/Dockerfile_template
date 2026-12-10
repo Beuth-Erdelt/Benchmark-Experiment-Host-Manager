@@ -48,7 +48,7 @@ FROM python:3.14.2 AS build
 # wheel (nothing installs at run time) and without the test suites of the packages
 RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version} && \
-    for p in pandas numpy scipy matplotlib pyarrow; do \
+    for p in pandas numpy pyarrow; do \
         find /opt/venv/lib/python3.14/site-packages/$p -depth -type d -name tests -exec rm -rf {{}} + ; \
     done && \
     /opt/venv/bin/python -m pip uninstall -y pip setuptools wheel

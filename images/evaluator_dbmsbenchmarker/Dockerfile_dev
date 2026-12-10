@@ -23,7 +23,7 @@ RUN python3 -m pip install --user virtualenv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-RUN JAVA_HOME=/usr/lib/jvm/java-1.8.0/ pip install --no-cache-dir --upgrade --force-reinstall "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@dev"
+RUN JAVA_HOME=/usr/lib/jvm/java-1.8.0/ pip install --no-cache-dir --upgrade --force-reinstall "dbmsbenchmarker[dashboard,notebooks] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@dev"
 
 RUN pip install jupyter
 RUN pip install jupyter_contrib_nbextensions

@@ -30,13 +30,14 @@
 ######################################################################################
 FROM python:3.12.8 AS build
 
-# DBMSBenchmarker Python package ({version}) with the dashboard, and Jupyter Notebook,
-# in one venv; without pip and wheel (nothing installs at run time) and without the
-# test suites of the packages
+# DBMSBenchmarker Python package ({version}) with the extras dashboard and notebooks
+# (matplotlib, for the plots in the notebooks), and Jupyter Notebook, in one venv;
+# without pip and wheel (nothing installs at run time) and without the test suites
+# of the packages
 RUN python -m venv /opt/venv && \
-    /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}" && \
+    /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard,notebooks] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@{version}" && \
     /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions && \
-    for p in pandas numpy scipy matplotlib pyarrow; do \
+    for p in pandas numpy matplotlib pyarrow; do \
         find /opt/venv/lib/python3.12/site-packages/$p -depth -type d -name tests -exec rm -rf {{}} + ; \
     done && \
     /opt/venv/bin/python -m pip uninstall -y pip wheel
