@@ -675,7 +675,9 @@ def _check_contract_shape(
         _check_systems_shape(experiment, schema, locations),
         *(_check_fields(experiment.get(section, {}),
                         schema[section]["fields"], section, locations)
-          for section in ("observe", "placement")),
+          # observe: is only in the draft catalog; without it in the schema,
+          # the top-level check above has already refused the section.
+          for section in ("observe", "placement") if section in schema),
         _check_resources_shape(experiment, schema, locations),
     ):
         if error:

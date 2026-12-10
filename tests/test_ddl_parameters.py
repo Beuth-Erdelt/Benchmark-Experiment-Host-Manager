@@ -481,11 +481,14 @@ class InitScriptsTest(unittest.TestCase):
 
 
 class CatalogCapabilityTest(unittest.TestCase):
-    """``systems.<name>.ddl.<workload>`` of the contract catalog mirrors the declaration files."""
+    """``systems.<name>.ddl.<workload>`` of the draft catalog mirrors the declaration files.
+
+    Only ``contract_catalog_draft.yml`` declares DDL parameters.
+    """
 
     def test_catalog_equals_declarations(self):
         from bexhoma import spec
-        catalog = spec.load_catalog(os.path.join(os.path.dirname(_EXPERIMENTS), 'contracts', 'contract_catalog.yml'))
+        catalog = spec.load_catalog(os.path.join(os.path.dirname(_EXPERIMENTS), 'contracts', 'contract_catalog_draft.yml'))
         for workload, contract in catalog['workloads'].items():
             for system in contract.get('supports', []):
                 with self.subTest(workload=workload, system=system):

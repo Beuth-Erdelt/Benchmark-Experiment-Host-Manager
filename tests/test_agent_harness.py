@@ -514,6 +514,7 @@ class WorkspaceTest(unittest.TestCase):
 
     def test_a_ddl_sweep_is_a_factor(self) -> None:
         """A list in systems[].ddl adds configurations, so discriminates must name ddl."""
+        self._use_draft_catalog()
         swept = _YCSB_SPEC.replace(
             "profile: analytical-ssd}", "profile: analytical-ssd, ddl: {fillfactor: [100, 80]}}")
         self.workspace.write_file(self.path, swept)
@@ -1948,6 +1949,11 @@ resources:
         self.assertEqual(result["errors"][0]["stage"], "methodology")
         self.assertEqual(result["errors"][0]["kind"], "repeated_system")
 
+    def _use_draft_catalog(self) -> None:
+        """Validate against the draft catalog, which keeps observe: and systems[].ddl."""
+        shutil.copyfile(Path("contracts") / "contract_catalog_draft.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
+
     def _rejection(self, spec_text: str) -> str:
         return self._refusal(spec_text)["message"]
 
@@ -1984,6 +1990,7 @@ resources:
                 self.assertEqual(self._refusal(_SPEC.replace(original, broken))["kind"], expected)
 
     def test_observe_is_accepted(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         spec = _SPEC.replace(
             "resources:", "observe:\n  monitoring_sut: true\n  metrics: [total_cpu_util]\nresources:")
@@ -1991,10 +1998,12 @@ resources:
         self.assertTrue(self.workspace.validate(self.path)["valid"])
 
     def test_monitoring_without_metrics_is_rejected(self) -> None:
+        self._use_draft_catalog()
         spec = _SPEC.replace("resources:", "observe:\n  monitoring_sut: true\nresources:")
         self.assertIn("names no metric", self._rejection(spec))
 
     def test_unknown_observe_field_is_rejected(self) -> None:
+        self._use_draft_catalog()
         broken = _SPEC.replace("resources:", "observe:\n  monitoring_gpu: true\nresources:")
         self.assertIn("monitoring_gpu", self._rejection(broken))
 
@@ -2006,6 +2015,7 @@ resources:
         )
 
     def test_single_metrics_can_be_switched_on_per_experiment(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         spec = _SPEC.replace(
             "resources:",
@@ -2014,6 +2024,7 @@ resources:
         self.assertTrue(self.workspace.validate(self.path)["valid"])
 
     def test_metric_list_is_checked_against_the_environment(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         for metrics, expected in (
             ("[total_disk_magic]", "not a hardware metric"),
@@ -2025,6 +2036,7 @@ resources:
                 self.assertIn(expected, self._rejection(spec))
 
     def test_metric_list_needs_hardware_monitoring(self) -> None:
+        self._use_draft_catalog()
         spec = _SPEC.replace("resources:", "observe:\n  metrics: [total_gpu_util]\nresources:")
         self.assertIn("monitoring_sut or observe.monitoring_cluster", self._rejection(spec))
 
