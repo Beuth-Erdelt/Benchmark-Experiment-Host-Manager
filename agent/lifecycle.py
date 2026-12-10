@@ -38,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -147,6 +148,156 @@ def _refused_pods(code: str) -> list[str] | None:
     return refused
 
 
+#: Name of the model server's Job, as agent/model_server.sh defaults it.
+_DEFAULT_MODEL_SERVER_JOB = "bexhoma-agent-model"
+
+#: Kubernetes resource name under which a pod requests NVIDIA GPUs.
+_GPU_RESOURCE = "nvidia.com/gpu"
+
+#: The GPU facts of the server's node, as NVIDIA's GPU feature discovery
+#: labels it. A node without these labels gives null values.
+_GPU_LABELS = {
+    "product": "nvidia.com/gpu.product",
+    "memory_mib": "nvidia.com/gpu.memory",
+    "family": "nvidia.com/gpu.family",
+    "count_on_node": "nvidia.com/gpu.count",
+    "driver": "nvidia.com/cuda.driver-version.full",
+    "cuda": "nvidia.com/cuda.runtime-version.full",
+}
+
+
+def _now() -> str:
+    """Return the current UTC time as the trajectory writes it."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _kubectl_json(arguments: Sequence[str]) -> dict[str, Any] | None:
+    """Run one read-only kubectl call against the model server's namespace.
+
+    Context and namespace are the model server's own (``MODEL_SERVER_CONTEXT``,
+    ``MODEL_SERVER_NAMESPACE``), so this reads where agent/model_server.sh
+    created the server.
+
+    :param arguments: kubectl arguments after the context and namespace.
+    :return: The parsed JSON answer, or ``None`` when kubectl failed.
+    :rtype: dict[str, Any] | None
+    """
+    command = ["kubectl"]
+    if os.environ.get("MODEL_SERVER_CONTEXT"):
+        command += ["--context", os.environ["MODEL_SERVER_CONTEXT"]]
+    if os.environ.get("MODEL_SERVER_NAMESPACE"):
+        command += ["--namespace", os.environ["MODEL_SERVER_NAMESPACE"]]
+    try:
+        query = subprocess.run(
+            [*command, *arguments, "-o", "json"],
+            capture_output=True, text=True, check=False, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if query.returncode:
+        return None
+    try:
+        answer = json.loads(query.stdout)
+    except json.JSONDecodeError:
+        return None
+    return answer if isinstance(answer, dict) else None
+
+
+def _vllm_version(base_url: str | None) -> str | None:
+    """Ask the server for its vLLM version (``GET /version``, beside ``/v1``).
+
+    :param base_url: The OpenAI-compatible endpoint, usually ending in ``/v1``.
+    :return: The version, or ``None`` when the server did not say.
+    :rtype: str | None
+    """
+    if not base_url:
+        return None
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-len("/v1")]
+    try:
+        with urllib.request.urlopen(f"{root}/version", timeout=5) as answer:
+            version = json.loads(answer.read().decode("utf-8")).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return str(version) if version else None
+
+
+def _condition_time(pod: dict[str, Any], condition_type: str) -> str | None:
+    """Return when a pod condition last became true, or ``None``."""
+    for condition in pod.get("status", {}).get("conditions", []):
+        if condition.get("type") == condition_type and condition.get("status") == "True":
+            return condition.get("lastTransitionTime")
+    return None
+
+
+def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
+    """Describe the running model server: pod, node, GPU, image and times.
+
+    Read from Kubernetes. A pod being deleted no longer serves and is skipped.
+    Nothing here may stop the lifecycle, so a failed read is reported in
+    ``facts_error`` instead of raised.
+
+    :param base_url: The server's endpoint, to ask for the vLLM version; leave
+        it out when the server may not answer (e.g. before stopping it).
+    :return: ``pod`` (``None`` when no pod runs), ``node``,
+        ``pod_scheduled_at``, ``pod_ready_at``, ``gpus_requested``, ``image``,
+        ``image_id``, ``gpu`` (see :data:`_GPU_LABELS`) and ``vllm_version``.
+    :rtype: dict[str, Any]
+    """
+    job = os.environ.get("MODEL_SERVER_JOB", _DEFAULT_MODEL_SERVER_JOB)
+    pods = _kubectl_json(["get", "pods", "-l", f"job-name={job}"])
+    if pods is None:
+        return {"facts_error": f"kubectl could not list the pods of Job {job}"}
+    live = [pod for pod in pods.get("items", [])
+            if not pod.get("metadata", {}).get("deletionTimestamp")]
+    if not live:
+        return {"pod": None}
+    pod = live[0]
+    containers = pod.get("spec", {}).get("containers", [])
+    # The server is the container holding the GPU; a sidecar such as the idle
+    # watchdog holds none.
+    server = next((container for container in containers
+                   if _GPU_RESOURCE in container.get("resources", {}).get("limits", {})),
+                  containers[0] if containers else {})
+    status = next((entry for entry in pod.get("status", {}).get("containerStatuses", [])
+                   if entry.get("name") == server.get("name")), {})
+    node = pod.get("spec", {}).get("nodeName")
+    gpus = server.get("resources", {}).get("limits", {}).get(_GPU_RESOURCE)
+    facts: dict[str, Any] = {
+        "pod": pod.get("metadata", {}).get("name"),
+        "node": node,
+        "pod_scheduled_at": _condition_time(pod, "PodScheduled"),
+        "pod_ready_at": _condition_time(pod, "Ready"),
+        "gpus_requested": int(gpus) if str(gpus or "").isdigit() else gpus,
+        "image": server.get("image"),
+        "image_id": status.get("imageID"),
+        "gpu": None,
+    }
+    if node:
+        # Nodes are cluster-scoped; a namespaced account may not read them.
+        described = _kubectl_json(["get", "node", node])
+        if described is None:
+            facts["facts_error"] = f"kubectl could not read node {node}"
+        else:
+            labels = described.get("metadata", {}).get("labels", {})
+            facts["gpu"] = {key: labels.get(label) for key, label in _GPU_LABELS.items()}
+    facts["vllm_version"] = _vllm_version(base_url)
+    return facts
+
+
+def _seconds_between(start: str | None, end: str | None) -> int | None:
+    """Return whole seconds between two ISO timestamps, or ``None``."""
+    if not start or not end:
+        return None
+    try:
+        begin = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        finish = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return int((finish - begin).total_seconds())
+
+
 class LifecycleError(RuntimeError):
     """Raised when an agent phase or benchmark cannot complete."""
 
@@ -239,12 +390,24 @@ class AgentLifecycle:
         interpret_model: str | None = None,
         baseline: bool = False,
         refused_pods: Callable[[str], list[str] | None] = _refused_pods,
+        server_base_url: str | None = None,
+        server_facts: Callable[[str | None], dict[str, Any]] | None = None,
     ) -> None:
         self.config = config
         self.agent_command = list(agent_command)
         self.server = server
         self._sleep = sleep
         self._refused_pods = refused_pods
+        self._server_base_url = server_base_url
+        #: ``None`` reads :func:`_model_server_facts`, looked up at each call.
+        self._server_facts = server_facts
+        #: The investigation the ``model_server`` events go to. The first start
+        #: precedes the design phase that creates it, so events wait in
+        #: :attr:`_pending_server_events` until it is known.
+        self._investigation: Path | None = None
+        self._pending_server_events: list[dict[str, Any]] = []
+        #: Whether a start was recorded and its stop is still due.
+        self._server_up = False
         self.interpret_model = interpret_model
         self.baseline = baseline
 
@@ -263,11 +426,13 @@ class AgentLifecycle:
                 self._start_server()
                 baseline_run = self._run_baseline(task) if self.baseline else None
                 current = self._invoke_agent("design", task=task)
+                self._set_investigation(current)
                 if baseline_run is not None:
                     _link_baseline(current, baseline_run)
             else:
                 current = resume.resolve()
                 self._read_phase_state(current)
+                self._set_investigation(current)
 
             refused_followups = 0
             incomplete_interpretations = 0
@@ -277,7 +442,7 @@ class AgentLifecycle:
                 if code:
                     # Submission may return while the exact result directory is
                     # still starting, but the assigned code is already durable.
-                    self.server.switch("down")
+                    self._stop_server()
                     report = self._wait_for_report(str(code))
                     print(f"benchmark {code} finished: {report}", flush=True)
                     self._start_server()
@@ -340,20 +505,90 @@ class AgentLifecycle:
             # wrapper itself fails. down is idempotent and preserves the PVC.
             primary_error = sys.exc_info()[0] is not None
             try:
-                self.server.switch("down")
+                self._stop_server()
             except Exception as error:
                 if not primary_error:
                     raise
                 print(f"warning: could not stop model server during cleanup: {error}",
                       file=sys.stderr)
 
+    def _set_investigation(self, investigation: Path) -> None:
+        """Name the investigation and write the server events that waited for it."""
+        self._investigation = investigation
+        pending, self._pending_server_events = self._pending_server_events, []
+        for event in pending:
+            _append_event(investigation, event)
+
+    def _record_server_event(self, action: str, **fields: Any) -> None:
+        """Append a ``model_server`` event to the investigation's trajectory.
+
+        The agent writes the trajectory only while a phase runs, and the
+        lifecycle starts and stops the server only between phases, so the two
+        never write at the same time.
+
+        :param action: ``up`` or ``down``.
+        :param fields: Times and the facts of :func:`_model_server_facts`.
+        """
+        event = {"ts": _now(), "type": "model_server", "action": action,
+                 "owner": _SHARED_SERVER if self.server.shared else _BUNDLED_SERVER,
+                 **fields}
+        if self._investigation is None:
+            self._pending_server_events.append(event)
+        else:
+            _append_event(self._investigation, event)
+
+    def _read_server_facts(self, base_url: str | None) -> dict[str, Any]:
+        """Read the server's facts; a failure is recorded, never raised."""
+        try:
+            return (self._server_facts or _model_server_facts)(base_url)
+        except Exception as error:  # noqa: BLE001 -- the record must not stop the run
+            return {"facts_error": f"{type(error).__name__}: {error}"}
+
+    def _stop_server(self) -> None:
+        """Stop the model server and record how long it was online.
+
+        The facts are read before the stop, while the pod still exists. A
+        shared server is left running for other lifecycles; its event says so.
+        Only a recorded start gets a stop event, so the stop in the final
+        cleanup after an earlier stop records nothing.
+        """
+        record = self.server.bundled and self._server_up
+        requested_at = _now()
+        facts = self._read_server_facts(None) if record else {}
+        self.server.switch("down")
+        if not record:
+            return
+        self._server_up = False
+        if self.server.shared:
+            self._record_server_event("down", requested_at=requested_at, stopped=False,
+                                      **facts)
+            return
+        stopped_at = _now()
+        self._record_server_event(
+            "down", requested_at=requested_at, stopped=True, stopped_at=stopped_at,
+            online_seconds=_seconds_between(facts.get("pod_ready_at"), stopped_at),
+            **facts)
+
     def _start_server(self) -> None:
-        """Start the model server, retrying while shared GPU capacity is unavailable."""
+        """Start the model server, retrying while shared GPU capacity is unavailable.
+
+        The first successful start after a stop is recorded as a
+        ``model_server`` event: when it was asked for, when it answered, and
+        the facts of the server (node, GPU, image, vLLM version).
+        """
+        requested_at = _now()
         attempt = 0
         while True:
             attempt += 1
             try:
                 self.server.switch("up")
+                if self.server.bundled and not self._server_up:
+                    self._server_up = True
+                    answered_at = _now()
+                    self._record_server_event(
+                        "up", requested_at=requested_at, answered_at=answered_at,
+                        startup_seconds=_seconds_between(requested_at, answered_at),
+                        attempts=attempt, **self._read_server_facts(self._server_base_url))
                 return
             except LifecycleError as error:
                 if (
@@ -614,13 +849,21 @@ def _link_baseline(design_run: Path, baseline_run: Path) -> None:
     :param design_run: Investigation directory the design phase created.
     :param baseline_run: Investigation directory the baseline phase created.
     """
-    event = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    _append_event(design_run, {
+        "ts": _now(),
         "type": "baseline",
         "run": str(baseline_run),
         "answer": str(baseline_run / "answer.md"),
-    }
-    with (design_run / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+    })
+
+
+def _append_event(run: Path, event: dict[str, Any]) -> None:
+    """Append one event to an investigation's trajectory.
+
+    :param run: Investigation directory.
+    :param event: JSON-serialisable event, with ``ts`` and ``type``.
+    """
+    with (run / "trajectory.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(event) + "\n")
 
 
@@ -944,7 +1187,8 @@ def main() -> int:
     lifecycle = AgentLifecycle(
         config, agent_command,
         ModelServer(config.server_script, bundled, shared=shared),
-        interpret_model=args.interpret_model, baseline=args.baseline)
+        interpret_model=args.interpret_model, baseline=args.baseline,
+        server_base_url=args.base_url)
     try:
         final_run = lifecycle.run(
             task=args.task,

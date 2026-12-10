@@ -74,6 +74,9 @@ def _probe_program() -> str:
 
 
 class _Server:
+    bundled = True
+    shared = False
+
     def __init__(self) -> None:
         self.actions: list[str] = []
 
@@ -686,6 +689,11 @@ probe_activity() {{
             poll_seconds=0.001,
         )
         self.server = _Server()
+        # No test may ask a real cluster about the model server.
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -710,6 +718,102 @@ probe_activity() {{
         self.assertEqual(result, design)
         self.assertEqual(self.server.actions, ["up", "down", "up", "down"])
         self.assertEqual(lifecycle.invocations, [("design", None), ("interpret", design)])
+
+    def _server_events(self, run: Path) -> list[dict]:
+        events = [json.loads(line) for line in (run / "trajectory.jsonl").read_text().splitlines()]
+        return [event for event in events if event["type"] == "model_server"]
+
+    def test_server_starts_and_stops_are_recorded_in_the_trajectory(self) -> None:
+        """Each start and stop says where the server ran and how long it was online."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        read = []
+        facts = {"pod": "model-abc", "node": "gpu-node", "pod_ready_at": "2026-01-01T00:00:00Z",
+                 "gpu": {"product": "NVIDIA-A100-80GB-PCIe"}, "vllm_version": "0.27.0"}
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[design, final],
+            server_base_url="http://localhost:8001/v1",
+            server_facts=lambda base_url: read.append(base_url) or dict(facts))
+
+        lifecycle.run("question")
+
+        events = self._server_events(design)
+        self.assertEqual([event["action"] for event in events], ["up", "down", "up", "down"])
+        # The first start precedes the design phase and is written once it exists.
+        lines = (design / "trajectory.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(lines[2])["action"], "up")
+        up, down = events[0], events[1]
+        self.assertEqual(up["owner"], "bundled")
+        self.assertEqual(up["attempts"], 1)
+        self.assertEqual(up["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
+        self.assertIsInstance(up["startup_seconds"], int)
+        self.assertTrue(down["stopped"])
+        self.assertEqual(down["node"], "gpu-node")
+        self.assertGreater(down["online_seconds"], 0)
+        # Only a start asks the server for its version; a stop reads facts only.
+        self.assertEqual(read, ["http://localhost:8001/v1", None] * 2)
+
+    def test_a_stop_without_a_recorded_start_is_not_recorded(self) -> None:
+        """The cleanup stop after the benchmark's stop adds no second down event."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": None})
+        lifecycle._set_investigation(design)
+
+        lifecycle._stop_server()
+
+        self.assertEqual(self.server.actions, ["down"])
+        self.assertEqual(self._server_events(design), [])
+
+    def test_a_shared_server_left_running_is_recorded_as_not_stopped(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        self.server.shared = True
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": "model-abc"})
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+        lifecycle._stop_server()
+
+        up, down = self._server_events(design)
+        self.assertEqual((up["owner"], down["owner"]), ("shared", "shared"))
+        self.assertFalse(down["stopped"])
+        self.assertNotIn("online_seconds", down)
+
+    def test_an_external_server_is_not_recorded(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        self.server.bundled = False
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": "model-abc"})
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+        lifecycle._stop_server()
+
+        self.assertEqual(self._server_events(design), [])
+
+    def test_failing_facts_are_recorded_and_do_not_stop_the_run(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+
+        def broken(_url):
+            raise RuntimeError("no cluster")
+
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=broken)
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+
+        (up,) = self._server_events(design)
+        self.assertEqual(up["facts_error"], "RuntimeError: no cluster")
 
     def test_baseline_phase_runs_before_design_and_is_linked_from_it(self) -> None:
         """The bare-model answer is its own investigation, referenced by the design."""
@@ -1283,6 +1387,11 @@ class UnschedulableBenchmarkTest(unittest.TestCase):
             unschedulable_timeout_seconds=900.0,
         )
         self.server = _Server()
+        # No test may ask a real cluster about the model server.
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -1438,6 +1547,90 @@ class EnvironmentRefreshCommandTest(unittest.TestCase):
             command = controller_module._environment_command(destination, seed)
         self.assertEqual(command[command.index("--input") + 1], str(seed))
         self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+
+
+class ModelServerFactsTest(unittest.TestCase):
+    """The facts of a ``model_server`` event, read from Kubernetes."""
+
+    _POD = {
+        "metadata": {"name": "bexhoma-agent-model-x1"},
+        "spec": {
+            "nodeName": "gpu-node",
+            "containers": [
+                {"name": "watchdog", "image": "busybox"},
+                {"name": "vllm-container", "image": "vllm/vllm-openai@sha256:abc",
+                 "resources": {"limits": {"nvidia.com/gpu": "1"}}},
+            ],
+        },
+        "status": {
+            "conditions": [
+                {"type": "PodScheduled", "status": "True",
+                 "lastTransitionTime": "2026-12-10T09:00:00Z"},
+                {"type": "Ready", "status": "True",
+                 "lastTransitionTime": "2026-12-10T09:20:00Z"},
+            ],
+            "containerStatuses": [
+                {"name": "vllm-container", "imageID": "docker.io/vllm/vllm-openai@sha256:abc"},
+            ],
+        },
+    }
+    _NODE = {"metadata": {"labels": {
+        "nvidia.com/gpu.product": "NVIDIA-A100-80GB-PCIe", "nvidia.com/gpu.memory": "81920",
+        "nvidia.com/gpu.count": "1", "nvidia.com/cuda.driver-version.full": "580.178.04",
+    }}}
+
+    def _facts(self, answers: dict[str, dict | None], version: str | None = "0.27.0") -> dict:
+        def kubectl(arguments):
+            return answers[arguments[1]]
+
+        with (mock.patch.object(lifecycle_module, "_kubectl_json", side_effect=kubectl),
+              mock.patch.object(lifecycle_module, "_vllm_version", return_value=version)):
+            return lifecycle_module._model_server_facts("http://localhost:8001/v1")
+
+    def test_pod_node_gpu_and_times(self) -> None:
+        facts = self._facts({"pods": {"items": [self._POD]}, "node": self._NODE})
+
+        self.assertEqual(facts["pod"], "bexhoma-agent-model-x1")
+        self.assertEqual(facts["node"], "gpu-node")
+        self.assertEqual(facts["image"], "vllm/vllm-openai@sha256:abc")
+        self.assertEqual(facts["image_id"], "docker.io/vllm/vllm-openai@sha256:abc")
+        self.assertEqual(facts["gpus_requested"], 1)
+        self.assertEqual(facts["pod_scheduled_at"], "2026-12-10T09:00:00Z")
+        self.assertEqual(facts["pod_ready_at"], "2026-12-10T09:20:00Z")
+        self.assertEqual(facts["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
+        self.assertEqual(facts["gpu"]["memory_mib"], "81920")
+        self.assertIsNone(facts["gpu"]["family"])
+        self.assertEqual(facts["vllm_version"], "0.27.0")
+        self.assertNotIn("facts_error", facts)
+
+    def test_an_unreadable_node_keeps_the_pod_facts(self) -> None:
+        facts = self._facts({"pods": {"items": [self._POD]}, "node": None})
+
+        self.assertEqual(facts["node"], "gpu-node")
+        self.assertIsNone(facts["gpu"])
+        self.assertIn("gpu-node", facts["facts_error"])
+
+    def test_no_live_pod(self) -> None:
+        deleting = {**self._POD, "metadata": {"name": "old", "deletionTimestamp": "x"}}
+        self.assertEqual(self._facts({"pods": {"items": [deleting]}}), {"pod": None})
+
+    def test_unreadable_pods(self) -> None:
+        self.assertIn("facts_error", self._facts({"pods": None}))
+
+    def test_vllm_version_comes_from_beside_v1(self) -> None:
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = b'{"version": "0.27.0"}'
+        with mock.patch.object(lifecycle_module.urllib.request, "urlopen",
+                               return_value=answer) as urlopen:
+            self.assertEqual(lifecycle_module._vllm_version("http://host:8001/v1/"), "0.27.0")
+        self.assertEqual(urlopen.call_args.args[0], "http://host:8001/version")
+
+    def test_vllm_version_is_none_when_the_server_does_not_answer(self) -> None:
+        with mock.patch.object(lifecycle_module.urllib.request, "urlopen",
+                               side_effect=OSError("refused")):
+            self.assertIsNone(lifecycle_module._vllm_version("http://host:8001/v1"))
+        self.assertIsNone(lifecycle_module._vllm_version(None))
 
 
 if __name__ == "__main__":

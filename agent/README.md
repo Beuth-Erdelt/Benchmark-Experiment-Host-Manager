@@ -804,6 +804,27 @@ records which one it used, in the `meta` record of the trajectory
   provider may serve other weights under this name._ Only the host of a public
   endpoint is named; local and cluster endpoints are not.
 
+### Where the model ran
+
+`agent/lifecycle.py` appends a `model_server` event to the trajectory each
+time it starts or stops a server it owns (`AGENT_MODEL_SERVER` `bundled` or
+`shared`, not `external`). The first start comes before the design phase has
+created the investigation, so it is written once the design phase has.
+
+- `action: up`: `requested_at`, `answered_at` and `startup_seconds` (waiting
+  for a GPU and loading the model), `attempts`, and the server's facts.
+- `action: down`: `requested_at` and the facts read just before the stop.
+  `stopped: true` adds `stopped_at` and `online_seconds`, the time from
+  `pod_ready_at` to the stop. A shared server is left to its idle watchdog
+  (`stopped: false`).
+- The facts: `pod`, `node`, `pod_scheduled_at`, `pod_ready_at`,
+  `gpus_requested`, `image` and `image_id` of the server container, `gpu`
+  from the node's GPU feature discovery labels (`product`, `memory_mib`,
+  `family`, `count_on_node`, `driver`, `cuda`), and `vllm_version` from the
+  server's `GET /version` (on `up` only). `pod: null` means no server pod was
+  running. When Kubernetes could not be read, `facts_error` says what was
+  missing; the run goes on.
+
 ### Which harness drove it
 
 The prompts, the tool descriptions and the refusal messages are what the model
