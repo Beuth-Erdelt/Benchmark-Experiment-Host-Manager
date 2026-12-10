@@ -292,7 +292,7 @@ bexhoma tpch \
   -xdt \
   -m \
   -ms $BEXHOMA_MS \
-  -t 1800 \
+  -t 3600 \
   -lr 128Gi \
   -rr 128Gi \
   -rss 150Gi \
