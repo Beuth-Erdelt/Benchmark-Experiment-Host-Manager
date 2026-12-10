@@ -6,7 +6,7 @@
 # that applies RF1 (INSERT) and RF2 (DELETE) operations to a MonetDB database.
 # It reads pre-generated update files from /bexhoma-data/tpch-refresh/SF<SF>/ on the PVC.
 #
-# Base Image: monetdb/monetdb:Dec2025
+# Base Image: monetdb/monetdb:Dec2025-SP3 (the version of the SUT)
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -18,16 +18,19 @@
 # Synchronises with the query-stream benchmarker via Redis round counter.
 # Emits BEXHOMA_DURATION/START/END.
 ######################################################################################
-FROM monetdb/monetdb:Dec2025
+FROM monetdb/monetdb:Dec2025-SP3
+
+# The image runs as monetdb since Dec2025-SP3; the loader installs packages and has
+# always run as root
+USER root
 
 ######################################################################################
-# Update system and install dependencies
+# Install dependencies: redis-cli only, without upgrading the base image and
+# without weak dependencies
 ######################################################################################
-RUN yum -y update \
-    && yum install -y \
-        redis \
-    && yum clean all \
-    && rm -rf /var/cache/yum
+RUN dnf install -y --setopt=install_weak_deps=False redis \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/yum
 
 ######################################################################################
 # Environment variables — runtime configuration
