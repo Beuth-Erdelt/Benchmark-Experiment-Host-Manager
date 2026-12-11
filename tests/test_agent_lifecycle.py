@@ -1679,21 +1679,42 @@ class ModelServerIdleSecondsTest(unittest.TestCase):
         self.assertIn("whole number of seconds", result.stderr)
 
     @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
-    def test_powershell_renders_the_window_and_the_generation(self) -> None:
-        program = (
-            "$path = (Resolve-Path agent\\model_server.ps1).Path; "
-            "$ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null); "
-            "$ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] "
-            "-and $n.Name -eq 'Get-RenderedManifest' }, $true) | "
-            "ForEach-Object { . ([scriptblock]::Create($_.Extent.Text)) }; "
-            "$idleNamePattern = '^\\s*- name: IDLE_SHUTDOWN_SECONDS\\s*$'; "
-            f"$MANIFEST = '{_MANIFEST}'; $IDLE_SECONDS = '600'; "
-            "$GENERATION = 'idle-watchdog-v4-idle600'; "
-            "(Get-RenderedManifest) -join \"`n\"")
-        result = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", program],
-            capture_output=True, text=True, check=True)
-        self.assertEqual(_differences(result.stdout), self._EXPECTED)
+    def test_powershell_applies_the_window_and_the_generation(self) -> None:
+        """The script's own Invoke-ApplyManifest, with kubectl keeping the file it gets.
+
+        Calling the whole function matters: PowerShell names ignore case, so a
+        local ``$manifest`` once hid ``$MANIFEST`` from the rendering it calls.
+        """
+        program = r"""
+$ErrorActionPreference = 'Stop'
+$ast = [System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path agent\model_server.ps1).Path, [ref]$null, [ref]$null)
+$names = 'Get-RenderedManifest', 'Invoke-ApplyManifest', 'Assert-LastExitCode'
+foreach ($definition in $ast.FindAll({ param($n)
+        $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
+    if ($definition.Name -in $names) { . ([scriptblock]::Create($definition.Extent.Text)) }
+}
+$idleNamePattern = '^\s*- name: IDLE_SHUTDOWN_SECONDS\s*$'
+$MANIFEST = $args[0]; $IDLE_SECONDS = '600'; $GENERATION = 'idle-watchdog-v4-idle600'
+$CONTEXT = 'c'; $NAMESPACE = 'n'; $kept = $args[1]
+function kubectl {
+    Copy-Item -LiteralPath $args[[array]::IndexOf($args, '-f') + 1] -Destination $kept
+    $global:LASTEXITCODE = 0
+}
+Invoke-ApplyManifest
+if (Test-Path (Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.yml")) {
+    throw 'the rendered manifest was left behind'
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "apply.ps1"
+            script.write_text(program, encoding="utf-8")
+            kept = Path(directory) / "applied.yml"
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                 str(_MANIFEST.resolve()), str(kept)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual(_differences(kept.read_text(encoding="utf-8")), self._EXPECTED)
 
     @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
     def test_powershell_refuses_a_value_that_is_no_number_before_touching_the_cluster(self) -> None:

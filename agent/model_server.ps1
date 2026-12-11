@@ -292,8 +292,9 @@ function Assert-IdleSeconds {
 
 function Get-RenderedManifest {
     <# The manifest's lines, with MODEL_SERVER_IDLE_SECONDS and the matching generation filled in. #>
+    param([string] $Path)
     $replaceValue = $false
-    foreach ($line in Get-Content -Path $MANIFEST -Encoding UTF8) {
+    foreach ($line in Get-Content -LiteralPath $Path -Encoding UTF8) {
         if ($line -match '^\s*bexhoma\.local/model-server-generation:') {
             $line = $line -replace 'model-server-generation:.*', "model-server-generation: $GENERATION"
         } elseif ($replaceValue -and $line -match '^\s*value:') {
@@ -307,23 +308,25 @@ function Get-RenderedManifest {
 
 function Invoke-ApplyManifest {
     <# Apply the manifest, rendered when MODEL_SERVER_IDLE_SECONDS is set. #>
-    $manifest = $MANIFEST
+    # Not $manifest: PowerShell names ignore case, so that would hide $MANIFEST
+    # from every function called here.
+    $applied = $MANIFEST
     if ($IDLE_SECONDS) {
-        $manifest = Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.yml"
-        [IO.File]::WriteAllLines($manifest, [string[]] @(Get-RenderedManifest))
+        $applied = Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.yml"
+        [IO.File]::WriteAllLines($applied, [string[]] @(Get-RenderedManifest -Path $MANIFEST))
     }
     try {
         # The manifest names no namespace, so this flag is what places the objects.
         # Lifecycles sharing the server may both have deleted the finished Job, and
         # the one that loses the race to create its replacement fails AlreadyExists;
         # applied again, it finds that replacement and keeps it.
-        kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $manifest
+        kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $applied
         if ($LASTEXITCODE -ne 0) {
-            kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $manifest
+            kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $applied
         }
         Assert-LastExitCode 'kubectl apply'
     } finally {
-        if ($manifest -ne $MANIFEST) { Remove-Item -LiteralPath $manifest -ErrorAction SilentlyContinue }
+        if ($applied -ne $MANIFEST) { Remove-Item -LiteralPath $applied -ErrorAction SilentlyContinue }
     }
 }
 
