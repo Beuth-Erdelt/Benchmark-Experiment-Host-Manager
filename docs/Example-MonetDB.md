@@ -2973,8 +2973,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 TPC-DS Queries SF=30
 * Type: tpcds
-* Duration: 3432s 
-* Code: 1796871390
+* Duration: 1794s 
+* Code: 1796524116
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=30) data is loaded and benchmark is executed.
@@ -2984,7 +2984,7 @@ TPC-DS Queries SF=30
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.6.
+  * Experiment uses bexhoma version 0.13.5.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
@@ -3004,8 +3004,8 @@ TPC-DS Queries SF=30
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1108817
-  * datadisk:75631
+  * disk:931761
+  * datadisk:75604
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -3016,13 +3016,13 @@ TPC-DS Queries SF=30
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796871390
+    * code:1796524116
 
 ### Ingestion
 * MonetDB-1: 81 of 81 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796871390-7bf8c449c4-jfkz6: 0
+* bexhoma-sut-monetdb-1-1796524116-5c46d85b76-nvs4v: 0
 
 ### Workflow
 
@@ -3040,7 +3040,7 @@ TPC-DS Queries SF=30
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |   30 |      931.00 |           3.00 |            1.00 |        421.00 |          484.00 |              8 |         0 |             | None           |             0 | False         |              116.00 | False               |
+| MonetDB-1-1 |                1 |   30 |     1031.00 |           7.00 |            1.00 |        476.00 |          516.00 |              8 |         0 |             | None           |             0 | False         |              104.75 | False               |
 
 ### Benchmarking
 
@@ -3048,13 +3048,13 @@ TPC-DS Queries SF=30
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               99 |                  99 |        690 |            0.63 |           178989.62 |          15495.65 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               99 |                  99 |        403 |            0.61 |           185628.88 |          26531.02 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               99 |                  99 |        690 |            0.63 |           178989.62 |          15495.65 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               99 |                  99 |        403 |            0.61 |           185628.88 |          26531.02 |          -1 |
 
 #### Query Completion per Phase
 
@@ -3067,105 +3067,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   monetdb-1-1-1-1-1 |
 |:--------------|--------------------:|
-| TPC-DS Q1     |              142.94 |
-| TPC-DS Q2     |             1478.16 |
-| TPC-DS Q3     |              106.26 |
-| TPC-DS Q4     |            16539.12 |
-| TPC-DS Q5     |             1459.57 |
-| TPC-DS Q6     |              349.98 |
-| TPC-DS Q7     |              167.03 |
-| TPC-DS Q8     |              298.32 |
-| TPC-DS Q9     |              512.91 |
-| TPC-DS Q10    |              129.85 |
-| TPC-DS Q11    |             6254.90 |
-| TPC-DS Q12    |              293.81 |
-| TPC-DS Q13    |              338.87 |
-| TPC-DS Q14a+b |            27001.59 |
-| TPC-DS Q15    |              162.79 |
-| TPC-DS Q16    |            42998.12 |
-| TPC-DS Q17    |             1886.85 |
-| TPC-DS Q18    |             1028.11 |
-| TPC-DS Q19    |              147.74 |
-| TPC-DS Q20    |              129.35 |
-| TPC-DS Q21    |              109.92 |
-| TPC-DS Q22    |             1034.54 |
-| TPC-DS Q23a+b |            49425.19 |
-| TPC-DS Q24a+b |            14175.73 |
-| TPC-DS Q25    |             2318.22 |
-| TPC-DS Q26    |              291.09 |
-| TPC-DS Q27    |             1713.63 |
-| TPC-DS Q28    |              536.45 |
-| TPC-DS Q29    |             2528.98 |
-| TPC-DS Q30    |               71.28 |
-| TPC-DS Q31    |             1966.72 |
-| TPC-DS Q32    |              174.76 |
-| TPC-DS Q33    |              120.47 |
-| TPC-DS Q34    |              108.06 |
-| TPC-DS Q35    |              750.10 |
-| TPC-DS Q36    |             1301.88 |
-| TPC-DS Q37    |              458.59 |
-| TPC-DS Q38    |             2582.19 |
-| TPC-DS Q39a+b |             1983.37 |
-| TPC-DS Q40    |              948.89 |
-| TPC-DS Q41    |                5.24 |
-| TPC-DS Q42    |              110.52 |
-| TPC-DS Q43    |              295.79 |
-| TPC-DS Q44    |              561.73 |
-| TPC-DS Q45    |              128.77 |
-| TPC-DS Q46    |              165.36 |
-| TPC-DS Q47    |              859.94 |
-| TPC-DS Q48    |              222.07 |
-| TPC-DS Q49    |             1019.23 |
-| TPC-DS Q50    |              762.22 |
-| TPC-DS Q51    |             3018.98 |
-| TPC-DS Q52    |              110.42 |
-| TPC-DS Q53    |               81.29 |
-| TPC-DS Q54    |              100.92 |
-| TPC-DS Q55    |               67.64 |
-| TPC-DS Q56    |              368.33 |
-| TPC-DS Q57    |              253.07 |
-| TPC-DS Q58    |              727.33 |
-| TPC-DS Q59    |             1071.51 |
-| TPC-DS Q60    |              164.79 |
-| TPC-DS Q61    |              185.74 |
-| TPC-DS Q62    |              261.64 |
-| TPC-DS Q63    |               92.23 |
-| TPC-DS Q64    |             4615.57 |
-| TPC-DS Q65    |             1790.98 |
-| TPC-DS Q66    |              375.21 |
-| TPC-DS Q67    |             6116.26 |
-| TPC-DS Q68    |              356.47 |
-| TPC-DS Q69    |              149.49 |
-| TPC-DS Q70    |             1441.07 |
-| TPC-DS Q71    |              179.40 |
-| TPC-DS Q72    |             1792.89 |
-| TPC-DS Q73    |              104.97 |
-| TPC-DS Q74    |             7810.43 |
-| TPC-DS Q75    |             5839.13 |
-| TPC-DS Q76    |              335.19 |
-| TPC-DS Q77    |              729.61 |
-| TPC-DS Q78    |            13808.53 |
-| TPC-DS Q79    |              158.72 |
-| TPC-DS Q80    |             7751.98 |
-| TPC-DS Q81    |              146.92 |
-| TPC-DS Q82    |              552.16 |
-| TPC-DS Q83    |               65.80 |
-| TPC-DS Q84    |               26.26 |
-| TPC-DS Q85    |              293.90 |
-| TPC-DS Q86    |              306.42 |
-| TPC-DS Q87    |             2857.00 |
-| TPC-DS Q88    |              704.05 |
-| TPC-DS Q89    |              222.63 |
-| TPC-DS Q90    |               71.02 |
-| TPC-DS Q91    |               24.26 |
-| TPC-DS Q92    |              142.42 |
-| TPC-DS Q93    |             2203.65 |
-| TPC-DS Q94    |            39477.88 |
-| TPC-DS Q95    |           375862.43 |
-| TPC-DS Q96    |              767.31 |
-| TPC-DS Q97    |             4120.16 |
-| TPC-DS Q98    |              498.55 |
-| TPC-DS Q99    |              396.62 |
+| TPC-DS Q1     |              210.62 |
+| TPC-DS Q2     |             1791.85 |
+| TPC-DS Q3     |              113.74 |
+| TPC-DS Q4     |            17376.43 |
+| TPC-DS Q5     |             1457.08 |
+| TPC-DS Q6     |              349.20 |
+| TPC-DS Q7     |              179.43 |
+| TPC-DS Q8     |              491.58 |
+| TPC-DS Q9     |              799.82 |
+| TPC-DS Q10    |              237.82 |
+| TPC-DS Q11    |             8014.41 |
+| TPC-DS Q12    |              140.01 |
+| TPC-DS Q13    |              296.16 |
+| TPC-DS Q14a+b |            33079.55 |
+| TPC-DS Q15    |              144.15 |
+| TPC-DS Q16    |            47304.40 |
+| TPC-DS Q17    |             2606.26 |
+| TPC-DS Q18    |              968.39 |
+| TPC-DS Q19    |              152.81 |
+| TPC-DS Q20    |              121.35 |
+| TPC-DS Q21    |              103.89 |
+| TPC-DS Q22    |             1962.97 |
+| TPC-DS Q23a+b |            60387.04 |
+| TPC-DS Q24a+b |            14476.84 |
+| TPC-DS Q25    |             2935.25 |
+| TPC-DS Q26    |              171.61 |
+| TPC-DS Q27    |             1402.48 |
+| TPC-DS Q28    |              649.13 |
+| TPC-DS Q29    |             2475.12 |
+| TPC-DS Q30    |               76.46 |
+| TPC-DS Q31    |             1691.09 |
+| TPC-DS Q32    |              163.81 |
+| TPC-DS Q33    |              246.59 |
+| TPC-DS Q34    |              169.72 |
+| TPC-DS Q35    |              941.77 |
+| TPC-DS Q36    |             1412.86 |
+| TPC-DS Q37    |              432.47 |
+| TPC-DS Q38    |             3047.08 |
+| TPC-DS Q39a+b |             1413.34 |
+| TPC-DS Q40    |             1050.15 |
+| TPC-DS Q41    |                4.47 |
+| TPC-DS Q42    |              107.67 |
+| TPC-DS Q43    |              208.78 |
+| TPC-DS Q44    |              232.09 |
+| TPC-DS Q45    |              127.01 |
+| TPC-DS Q46    |              181.60 |
+| TPC-DS Q47    |              793.64 |
+| TPC-DS Q48    |              230.24 |
+| TPC-DS Q49    |             1761.35 |
+| TPC-DS Q50    |              579.35 |
+| TPC-DS Q51    |             2355.52 |
+| TPC-DS Q52    |              124.81 |
+| TPC-DS Q53    |              158.32 |
+| TPC-DS Q54    |              157.64 |
+| TPC-DS Q55    |               82.73 |
+| TPC-DS Q56    |              273.45 |
+| TPC-DS Q57    |              175.06 |
+| TPC-DS Q58    |              693.19 |
+| TPC-DS Q59    |             1104.99 |
+| TPC-DS Q60    |              153.62 |
+| TPC-DS Q61    |              160.48 |
+| TPC-DS Q62    |              263.85 |
+| TPC-DS Q63    |               97.91 |
+| TPC-DS Q64    |             4747.51 |
+| TPC-DS Q65    |             1283.02 |
+| TPC-DS Q66    |              380.93 |
+| TPC-DS Q67    |             6521.59 |
+| TPC-DS Q68    |              212.31 |
+| TPC-DS Q69    |              258.19 |
+| TPC-DS Q70    |             2520.43 |
+| TPC-DS Q71    |              185.06 |
+| TPC-DS Q72    |             1191.25 |
+| TPC-DS Q73    |               97.94 |
+| TPC-DS Q74    |             7209.00 |
+| TPC-DS Q75    |             7678.57 |
+| TPC-DS Q76    |              151.26 |
+| TPC-DS Q77    |              699.92 |
+| TPC-DS Q78    |            14551.53 |
+| TPC-DS Q79    |              273.94 |
+| TPC-DS Q80    |             8930.49 |
+| TPC-DS Q81    |               80.78 |
+| TPC-DS Q82    |              450.54 |
+| TPC-DS Q83    |               55.91 |
+| TPC-DS Q84    |               37.23 |
+| TPC-DS Q85    |              280.71 |
+| TPC-DS Q86    |              468.86 |
+| TPC-DS Q87    |             3294.14 |
+| TPC-DS Q88    |              452.32 |
+| TPC-DS Q89    |              218.43 |
+| TPC-DS Q90    |              108.85 |
+| TPC-DS Q91    |               31.46 |
+| TPC-DS Q92    |              108.97 |
+| TPC-DS Q93    |             1979.72 |
+| TPC-DS Q94    |            39580.86 |
+| TPC-DS Q95    |            45561.85 |
+| TPC-DS Q96    |               38.12 |
+| TPC-DS Q97    |             3515.98 |
+| TPC-DS Q98    |              156.00 |
+| TPC-DS Q99    |              409.17 |
 
 ### Errors (failed queries)
 
@@ -3181,13 +3181,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |      2867.96 |      7.61 |          71.33 |                 71.34 |
+| monetdb-1-1-1-1 |      2892.22 |      6.41 |          71.33 |                 71.34 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |     14858.13 |    188.80 |         997.48 |               1023.98 |
+| monetdb-1-1-1-1 |      6134.57 |     90.78 |         431.07 |                431.09 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

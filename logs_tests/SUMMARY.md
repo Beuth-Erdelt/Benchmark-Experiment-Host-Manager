@@ -34,7 +34,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_mysql.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 756s |  |
 | passed | docs_benchbase_mysql_appmetrics.log | Example-Metrics.md | 2026-12-05 | 0.13.5 | 2000s |  |
 | passed | docs_benchbase_mysql_monitoring.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 768s |  |
-| passed | docs_benchbase_mysql_scale.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 2387s |  |
+| passed | docs_benchbase_mysql_scale.log | Example-MySQL.md | 2026-12-05 | 0.13.5 | 2060s |  |
 | passed | docs_benchbase_mysql_storage.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 1044s |  |
 | passed | docs_benchbase_mysql_tenants_container.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 1233s |  |
 | passed | docs_benchbase_mysql_tenants_database.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 1251s |  |
@@ -245,7 +245,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_monetdb.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 648s |  |
 | passed | docs_tpcds_monetdb_clients.log | Example-Clients.md | 2026-11-27 | 0.12.4 | 4740s |  |
 | passed | docs_tpcds_monetdb_monitoring.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 665s |  |
-| passed | docs_tpcds_monetdb_sf30.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 3432s |  |
+| passed | docs_tpcds_monetdb_sf30.log | Example-MonetDB.md | 2026-12-06 | 0.13.5 | 1794s |  |
 | passed | docs_tpcds_monetdb_sf30_repeated.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 3470s |  |
 | passed | docs_tpcds_monetdb_sf30_throughput.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 3786s |  |
 | passed | docs_tpcds_monetdb_storage.log | Example-MonetDB.md | 2026-12-10 | 0.13.6 | 1130s |  |
@@ -380,7 +380,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ycsb_mariadb_loading.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 2346s |  |
 | passed | docs_ycsb_mariadb_monitoring.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 2309s |  |
 | passed | docs_ycsb_mariadb_scale.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 6728s |  |
-| passed | docs_ycsb_mariadb_storage.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 3607s |  |
+| passed | docs_ycsb_mariadb_storage.log | Example-MariaDB.md | 2026-12-05 | 0.13.5 | 3676s |  |
 | passed | docs_ycsb_mariadb_workload_e.log | Example-MariaDB.md | 2026-12-10 | 0.13.6 | 1258s |  |
 | passed | docs_ycsb_mysql_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 1041s |  |
 | passed | docs_ycsb_mysql_loading.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 2940s |  |
