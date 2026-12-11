@@ -15,7 +15,6 @@ import os
 import shutil
 from dbmsbenchmarker import parameter, inspector
 from datetime import datetime
-from scipy.stats import gmean
 import numpy as np
 from bexhoma.evaluators.base import natural_sort, resolve_within_result_folder
 from bexhoma.evaluators.logger import LogEvaluator
@@ -581,11 +580,11 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if columns is None:
             columns = ["phase"]
         def safe_gmean(x):
-            """Return the geometric mean of ``x``, or NaN for empty input."""
+            """Return the geometric mean of ``x``, or NaN for empty input; 0 if a value is 0, NaN if one is negative."""
             if len(x) == 0:
                 return np.nan
-            res = gmean(x)
-            return float(res) if np.isscalar(res) or res.size == 1 else float(res[0])
+            with np.errstate(divide='ignore', invalid='ignore'):
+                return float(np.exp(np.mean(np.log(np.asarray(x, dtype=float)))))
         if self.evaluation is None:
             self.load_inspector()
         if self.evaluation is None:

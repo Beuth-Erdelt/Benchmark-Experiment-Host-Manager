@@ -3,14 +3,14 @@
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 965s 
-* Code: 1796507224
+* Duration: 872s 
+* Code: 1796870107
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes. Ramp-up period is 2 minutes before measurements begin.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 1 processes (pods).
@@ -34,8 +34,8 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927643
-  * datadisk:34381
+  * disk:1108648
+  * datadisk:34377
   * volume_size:125G
   * volume_used:34G
   * cpu_list:0-223
@@ -47,13 +47,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796507224
+    * code:1796870107
 
 ### Ingestion
 * MySQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796507224-8574fcfcb7-x7c6m: 0
+* bexhoma-sut-mysql-1-1796870107-7667bbbbb5-cm86t: 0
 
 ### Workflow
 
@@ -71,7 +71,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   16 |       75.00 |           7.00 |            0.00 |         61.00 |            7.00 |              1 |         8 |             | None           |             0 | False         |              768.00 | False               |
+| MySQL-1-1 |                1 |   16 |       56.00 |           3.00 |            0.00 |         50.00 |            3.00 |              1 |         8 |             | None           |             0 | False         |             1028.57 | False               |
 
 ### Benchmarking
 
@@ -79,13 +79,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |  74718 | 173700 |         0.00 |          5 |        0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |  71960 | 167207 |         0.00 |          5 |        0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   efficiency |     NOPM |       TPM |   duration |   errors |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|-------------:|---------:|----------:|-----------:|---------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 74718.00 | 173700.00 |          5 |        0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 71960.00 | 167207.00 |          5 |        0 |
 
 ### Monitoring
 
@@ -93,13 +93,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |        82.86 |      1.82 |           5.48 |                  7.26 |
+| mysql-1-1-1-1 |        72.96 |      1.41 |           5.48 |                  7.26 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1336.56 |      3.47 |           5.26 |                 10.50 |
+| mysql-1-1-1-1 |      1213.14 |      3.41 |           5.20 |                 10.18 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

@@ -13,7 +13,6 @@ See LICENSE for details.
 """
 import pandas as pd
 import os
-import matplotlib.pyplot as plt
 from dbmsbenchmarker import monitor
 from ..literal_files import read_literal_file
 from ..monitoring_math import is_sparse
@@ -309,6 +308,8 @@ class LogEvaluator(EvaluatorBase):
         :type figsize: tuple
         :return: Matplotlib axes object (single axes when ``plot_by`` is ``None``).
         """
+        # matplotlib is not a dependency of bexhoma: only this plot needs it
+        import matplotlib.pyplot as plt
         if plot_by is None:
             fig, ax = plt.subplots()
             for key, grp in df.groupby(column):

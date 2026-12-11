@@ -13,33 +13,16 @@
 # Description: This container generates TPC-H .tbl files (pipe-delimited, one row per
 # line ending with |) using the pre-compiled dbgen binary. In multi-pod mode each pod
 # generates its share (dbgen -S <child> -C <num_pods>). The child index is obtained
-# from a Redis queue. redis-cli is built from source.
+# from a Redis queue. redis-cli (redis-tools) is installed via apt.
 ######################################################################################
 FROM debian:stable-20251103-slim
 
 ######################################################################################
-# Install build dependencies
+# Install dependencies: redis-cli
 ######################################################################################
 RUN apt-get update -y \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        wget \
-        ca-certificates \
+    && apt-get install -y --no-install-recommends redis-tools \
     && rm -rf /var/lib/apt/lists/*
-
-######################################################################################
-# Build Redis CLI from source
-######################################################################################
-RUN wget -q http://download.redis.io/redis-stable.tar.gz \
-    && tar xvzf redis-stable.tar.gz \
-    && cd redis-stable \
-    && make redis-cli \
-    && cp src/redis-cli /usr/local/bin/ \
-    && chmod 755 /usr/local/bin/redis-cli \
-    && mkdir -p /licenses/redis && cp LICENSE.txt /licenses/redis/ \
-    && { cp REDISCONTRIBUTIONS.txt /licenses/redis/ || true; } \
-    && cd / \
-    && rm -rf redis-stable redis-stable.tar.gz
 
 ######################################################################################
 # Copy TPC-H generator files

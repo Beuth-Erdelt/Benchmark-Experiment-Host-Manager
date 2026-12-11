@@ -80,7 +80,7 @@ report_result $? "TPC-H MySQL simple  sf=1"
 # -xdt                          also measure data transfer volume per query
 # -m                            collect SUT resource metrics
 # -ms $BEXHOMA_MS               max simultaneous DBMS configurations
-# -t 1800                       query timeout in seconds
+# -t 3600                       query timeout in seconds
 # -lr 128Gi                     RAM limit for the SUT container
 # -rr 128Gi                     RAM requested for the SUT container
 # -rss 150Gi                    size of the persistent volume claim
@@ -99,7 +99,7 @@ bexhoma tpch \
   -xdt \
   -m \
   -ms $BEXHOMA_MS \
-  -t 1800 \
+  -t 3600 \
   -lr 128Gi \
   -rr 128Gi \
   -rss 150Gi \

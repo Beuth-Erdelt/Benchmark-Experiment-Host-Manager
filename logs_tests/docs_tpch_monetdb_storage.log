@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MonetDB                       : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796503741
-Experiment                    : starts at 2026-12-05 21:49:01.916860 (1765178.7503421)
+Experiment                    : has code 1796929396
+Experiment                    : starts at 2026-12-10 20:03:16.640047 (156570.8343317)
 Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
 TPC-H (SF=1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q22.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['MonetDB'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -32,80 +32,77 @@ MonetDB-1                     : deployments ['sut']
 MonetDB-1                     : stateful sets []
 MonetDB-1                     : pvcs ['sut']
 MonetDB-1                     : found labels on pvc = []
-MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796503741
-MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796503741
+MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796929396
+MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796929396
 MonetDB-1                     : name of SUT PVC name = bexhoma-storage-mo-nvme-tpch-1
 MonetDB-1                     : storage bexhoma-storage-mo-nvme-tpch-1 should be removed
 - waiting 10s -               : done
 MonetDB-1                     : storage bexhoma-storage-mo-nvme-tpch-1 is gone
-Loop pass                     : took 14.2s (1 kubectl calls 1.7s, 12 API requests 0.8s)
+Loop pass                     : took 12.0s (1 kubectl calls 0.6s, 12 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-12-05 20:50:49 (that is in 60 secs)
+MonetDB-1                     : will start loading but not before 2026-12-10 19:05:00 (that is in 60 secs)
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-12-05 20:50:49
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MonetDB-1                     : will start loading but not before 2026-12-10 19:05:00
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 13 API requests 0.6s)
 - waiting 30s -               : done
 MonetDB-1                     : is not loaded yet
 MonetDB-1                     : load durability relaxed, scripts []
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb to load scripts
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78 to load scripts
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpch-1']
 MonetDB-1                     : will be labeling bexhoma-storage-mo-nvme-tpch-1
 MonetDB-1                     : start asynch loading scripts of type schema
 MonetDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MonetDB-1                     : Schema scripts done after 10s
+MonetDB-1                     : Schema scripts done after 4s
 MonetDB-1                     : is loading
-Loop pass                     : took 31.7s (9 kubectl calls 23.1s, 39 API requests 3.4s)
+Loop pass                     : took 11.5s (9 kubectl calls 4.8s, 36 API requests 2.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 43 API requests 1.7s)
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 43 API requests 1.6s)
 - waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 16.9s (7 kubectl calls 11.8s, 56 API requests 3.3s)
-- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
 MonetDB-1                     : showing loader times (tpch-loader)
-MonetDB-1                     : generator times (start/end per pod and container) [(1796503908, 1796503918), (1796503895, 1796503919), (1796503903, 1796503918), (1796503904, 1796503918), (1796503899, 1796503919), (1796503918, 1796503918), (1796503894, 1796503919), (1796503915, 1796503918)]
-MonetDB-1                     : loader times (start/end per pod and container) [(1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503936), (1796503928, 1796503936), (1796503928, 1796503936), (1796503928, 1796503935)]
-MonetDB-1                     : total times (start/end per pod and container) [(1796503908, 1796503918), (1796503895, 1796503919), (1796503903, 1796503918), (1796503904, 1796503918), (1796503899, 1796503919), (1796503918, 1796503918), (1796503894, 1796503919), (1796503915, 1796503918), (1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503935), (1796503928, 1796503936), (1796503928, 1796503936), (1796503928, 1796503936), (1796503928, 1796503935)]
-MonetDB-1                     : generator timespan (first to last [s]) = 25
-MonetDB-1                     : loader timespan (first to last [s]) = 8
-MonetDB-1                     : total timespan (first to last [s]) = 42
+MonetDB-1                     : generator times (start/end per pod and container) [(1796929522, 1796929540), (1796929536, 1796929540), (1796929540, 1796929540), (1796929524, 1796929540), (1796929520, 1796929540), (1796929532, 1796929540), (1796929534, 1796929540), (1796929527, 1796929540)]
+MonetDB-1                     : loader times (start/end per pod and container) [(1796929550, 1796929563), (1796929549, 1796929561), (1796929549, 1796929563), (1796929550, 1796929564), (1796929550, 1796929564), (1796929550, 1796929564), (1796929550, 1796929562), (1796929550, 1796929564)]
+MonetDB-1                     : total times (start/end per pod and container) [(1796929522, 1796929540), (1796929536, 1796929540), (1796929540, 1796929540), (1796929524, 1796929540), (1796929520, 1796929540), (1796929532, 1796929540), (1796929534, 1796929540), (1796929527, 1796929540), (1796929550, 1796929563), (1796929549, 1796929561), (1796929549, 1796929563), (1796929550, 1796929564), (1796929550, 1796929564), (1796929550, 1796929564), (1796929550, 1796929562), (1796929550, 1796929564)]
+MonetDB-1                     : generator timespan (first to last [s]) = 20
+MonetDB-1                     : loader timespan (first to last [s]) = 15
+MonetDB-1                     : total timespan (first to last [s]) = 44
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpch-1']
 MonetDB-1                     : will be labeling bexhoma-storage-mo-nvme-tpch-1
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb to load scripts
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78 to load scripts
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpch-1']
 MonetDB-1                     : will be labeling bexhoma-storage-mo-nvme-tpch-1
 MonetDB-1                     : start asynch loading scripts of type index
 MonetDB-1                     : is loading
-Loop pass                     : took 28.8s (14 kubectl calls 24.4s, 53 API requests 2.5s)
+Loop pass                     : took 21.1s (22 kubectl calls 13.7s, 82 API requests 3.9s)
 - waiting 30s -               : done
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpch-1']
 MonetDB-1                     : will be labeling bexhoma-storage-mo-nvme-tpch-1
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796503741 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796929396 initialized to 1.
 MonetDB-1                     : benchmarks done 0 of 2. This will be client 1
 monetdb-1-1-1-1               : start benchmarking (benchmark_run=1)
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb and write to pvc bexhoma-storage-mo-nvme-tpch-1
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796503741
-MonetDB-1                     : submitted benchmarker job in 13.5s (4 kubectl calls 8.3s, 26 API requests 3.8s)
-Loop pass                     : took 15.7s (4 kubectl calls 8.3s, 50 API requests 6.0s)
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78 and write to pvc bexhoma-storage-mo-nvme-tpch-1
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796929396
+MonetDB-1                     : submitted benchmarker job in 5.9s (4 kubectl calls 2.3s, 26 API requests 2.6s)
+Loop pass                     : took 7.4s (4 kubectl calls 2.3s, 50 API requests 4.1s)
 - waiting 30s -               : done
-monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796503741/monetdb-1-1-1-1.config
+monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796929396/monetdb-1-1-1-1.config
 monetdb-1-1-1-1               : showing benchmarker times
-monetdb-1-1-1-1               : benchmarker timespan job from 1796504065 to 1796504102
-monetdb-1-1-1-1               : benchmarker timespan pods from 1796504076 to 1796504087
-monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 11
-monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796504076, 1796504087)]
-monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796504076, 1796504087)]}
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb and write to pvc bexhoma-storage-mo-nvme-tpch-1
-Loop pass                     : took 8.9s (3 kubectl calls 5.6s, 28 API requests 1.6s)
+monetdb-1-1-1-1               : benchmarker timespan job from 1796929632 to 1796929665
+monetdb-1-1-1-1               : benchmarker timespan pods from 1796929635 to 1796929644
+monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 9
+monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796929635, 1796929644)]
+monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796929635, 1796929644)]}
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78 and write to pvc bexhoma-storage-mo-nvme-tpch-1
+Loop pass                     : took 3.8s (3 kubectl calls 1.9s, 28 API requests 1.4s)
 MonetDB-1                     : can be stopped
-Experiment                    : failure in connecting (401 Unauthorized) when calling CoreV1Api->read_namespaced_pod, new access token
-- waiting 2s -                : done
-MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb
-Loop pass                     : took 17.9s (2 kubectl calls 5.5s, 33 API requests 1.9s)
+MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78
+Loop pass                     : took 3.2s (2 kubectl calls 1.1s, 33 API requests 1.7s)
 - waiting 30s -               : done
 MonetDB-1                     : starts again
 Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 7 API requests 0.5s)
@@ -115,60 +112,62 @@ MonetDB-1                     : stateful sets []
 MonetDB-1                     : pvcs ['sut']
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpch-1']
 MonetDB-1                     : storage bexhoma-storage-mo-nvme-tpch-1 exists
-MonetDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '25', 'time_index': '25', 'time_ingested': '8', 'time_initconstraints': '9', 'time_initindexes': '3', 'time_initschema': '5', 'time_initstatistics': '9', 'time_loading': '75', 'time_loading_end': '1796504045', 'time_loading_start': '1796503868', 'time_schema': '8'}
-MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796503741
-MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796503741
+MonetDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '20', 'time_index': '19', 'time_ingested': '15', 'time_initconstraints': '9', 'time_initindexes': '2', 'time_initschema': '2', 'time_initstatistics': '8', 'time_loading': '66', 'time_loading_end': '1796929614', 'time_loading_start': '1796929504', 'time_schema': '3'}
+MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796929396
+MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796929396
 MonetDB-1                     : name of SUT PVC name = bexhoma-storage-mo-nvme-tpch-1
 MonetDB-1                     : loading values taken from the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 MonetDB-1                     : copied label data = True
 MonetDB-1                     : copied label index = True
 MonetDB-1                     : copied label loaded = True
 MonetDB-1                     : copied label schema = True
-MonetDB-1                     : copied label time_generated = 25
-MonetDB-1                     : copied label time_index = 25
-MonetDB-1                     : copied label time_ingested = 8
+MonetDB-1                     : copied label time_generated = 20
+MonetDB-1                     : copied label time_index = 19
+MonetDB-1                     : copied label time_ingested = 15
 MonetDB-1                     : copied label time_initconstraints = 9
-MonetDB-1                     : copied label time_initindexes = 3
-MonetDB-1                     : copied label time_initschema = 5
-MonetDB-1                     : copied label time_initstatistics = 9
-MonetDB-1                     : copied label time_loading = 75
-MonetDB-1                     : copied label time_loading_end = 1796504045
-MonetDB-1                     : copied label time_loading_start = 1796503868
-MonetDB-1                     : copied label time_schema = 8
+MonetDB-1                     : copied label time_initindexes = 2
+MonetDB-1                     : copied label time_initschema = 2
+MonetDB-1                     : copied label time_initstatistics = 8
+MonetDB-1                     : copied label time_loading = 66
+MonetDB-1                     : copied label time_loading_end = 1796929614
+MonetDB-1                     : copied label time_loading_start = 1796929504
+MonetDB-1                     : copied label time_schema = 3
 MonetDB-1                     : loading is set to finished
-Loop pass                     : took 3.1s (1 kubectl calls 2.1s, 12 API requests 0.9s)
+Loop pass                     : took 1.3s (1 kubectl calls 0.5s, 12 API requests 0.8s)
 - waiting 30s -               : done
-MonetDB-1                     : will start benchmarking but not before 2026-12-05 20:57:30 (that is in 60 secs)
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+MonetDB-1                     : will start benchmarking but not before 2026-12-10 19:09:53 (that is in 60 secs)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.8s)
 - waiting 30s -               : done
-MonetDB-1                     : will start benchmarking but not before 2026-12-05 20:57:30
+MonetDB-1                     : will start benchmarking but not before 2026-12-10 19:09:53
 Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 12 API requests 0.7s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MonetDB-1-1796503741 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MonetDB-1-1796929396 initialized to 1.
 MonetDB-1                     : benchmarks done 1 of 2. This will be client 1
 monetdb-1-2-1-1               : start benchmarking (benchmark_run=1)
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796503741-88d588454-h8x52 and write to pvc bexhoma-storage-mo-nvme-tpch-1
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796503741
-MonetDB-1                     : submitted benchmarker job in 12.1s (3 kubectl calls 6.1s, 25 API requests 4.6s)
-Loop pass                     : took 15.7s (3 kubectl calls 6.1s, 44 API requests 6.4s)
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796929396-786c4c74b6-v25m8 and write to pvc bexhoma-storage-mo-nvme-tpch-1
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796929396
+MonetDB-1                     : submitted benchmarker job in 5.0s (3 kubectl calls 1.8s, 25 API requests 2.4s)
+Loop pass                     : took 6.7s (3 kubectl calls 1.8s, 44 API requests 3.7s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-monetdb-1-2-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796503741/monetdb-1-2-1-1.config
+monetdb-1-2-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796929396/monetdb-1-2-1-1.config
 monetdb-1-2-1-1               : showing benchmarker times
-monetdb-1-2-1-1               : benchmarker timespan job from 1796504265 to 1796504333
-monetdb-1-2-1-1               : benchmarker timespan pods from 1796504270 to 1796504302
-monetdb-1-2-1-1               : benchmarker timespan (start to end single container [s]) = 32
-monetdb-1-2-1-1               : benchmarker times (start/end per pod and container) = [(1796504270, 1796504302)]
-monetdb-1-2-1-1               : found and updated times {'benchmarker': [(1796504270, 1796504302)]}
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796503741-88d588454-h8x52 and write to pvc bexhoma-storage-mo-nvme-tpch-1
-Loop pass                     : took 9.2s (3 kubectl calls 5.2s, 25 API requests 2.4s)
+monetdb-1-2-1-1               : benchmarker timespan job from 1796929800 to 1796929865
+monetdb-1-2-1-1               : benchmarker timespan pods from 1796929802 to 1796929839
+monetdb-1-2-1-1               : benchmarker timespan (start to end single container [s]) = 37
+monetdb-1-2-1-1               : benchmarker times (start/end per pod and container) = [(1796929802, 1796929839)]
+monetdb-1-2-1-1               : found and updated times {'benchmarker': [(1796929802, 1796929839)]}
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796929396-786c4c74b6-v25m8 and write to pvc bexhoma-storage-mo-nvme-tpch-1
+Loop pass                     : took 5.3s (3 kubectl calls 2.4s, 25 API requests 2.4s)
 MonetDB-1                     : can be stopped
-MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796503741-88d588454-h8x52
-Loop pass                     : took 6.9s (2 kubectl calls 4.4s, 30 API requests 1.5s)
-Experiment                    : ends at 2026-12-05 21:59:04.821588 (1765781.6429306) - 602.89s total
+MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796929396-786c4c74b6-v25m8
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+- waiting 2s -                : done
+Loop pass                     : took 8.7s (2 kubectl calls 2.3s, 32 API requests 1.9s)
+Experiment                    : ends at 2026-12-10 20:11:16.373947 (157050.55946) - 479.73s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -180,8 +179,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 603s 
-* Code: 1796503741
+* Duration: 480s 
+* Code: 1796929396
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -191,7 +190,7 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -207,16 +206,16 @@ TPC-H Queries SF=1
 
 ### Connections
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:499133
-  * datadisk:2937
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:250408
+  * datadisk:2938
   * volume_size:49G
   * volume_used:2.9G
-  * cpu_list:0-255
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:64Gi
   * limits_cpu:16
@@ -225,18 +224,18 @@ TPC-H Queries SF=1
     * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796503741
+    * code:1796929396
 * monetdb-1-2-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:499133
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:250408
   * datadisk:1417
   * volume_size:49G
   * volume_used:1.4G
-  * cpu_list:0-255
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:64Gi
   * limits_cpu:16
@@ -245,7 +244,7 @@ TPC-H Queries SF=1
     * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796503741
+    * code:1796929396
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MonetDB-1-2
@@ -257,8 +256,8 @@ TPC-H Queries SF=1
 * MonetDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796503741-6d9d859845-m8cgb: 0
-* bexhoma-sut-monetdb-1-1796503741-88d588454-h8x52: 0
+* bexhoma-sut-monetdb-1-1796929396-6f7668f997-9cc78: 0
+* bexhoma-sut-monetdb-1-1796929396-786c4c74b6-v25m8: 0
 
 ### Workflow
 
@@ -278,8 +277,8 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |    1 |       75.00 |           8.00 |           25.00 |          8.00 |           25.00 |              8 |         0 |             | None           |             0 | False         |               48.00 | False               |
-| MonetDB-1-2 |                2 |    1 |       75.00 |           8.00 |           25.00 |          8.00 |           25.00 |              8 |         0 |             | None           |             0 | False         |               48.00 | True                |
+| MonetDB-1-1 |                1 |    1 |       66.00 |           3.00 |           20.00 |         15.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               54.55 | False               |
+| MonetDB-1-2 |                2 |    1 |       66.00 |           3.00 |           20.00 |         15.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               54.55 | True                |
 
 ### Benchmarking
 
@@ -287,15 +286,15 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         11 |            0.07 |            59371.73 |           7200.00 |          -1 |
-| monetdb-1-2-1-1-1 | monetdb-1-2-1 | monetdb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         32 |            0.08 |            57655.06 |           2475.00 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |          9 |            0.11 |            38296.72 |           8800.00 |          -1 |
+| monetdb-1-2-1-1-1 | monetdb-1-2-1 | monetdb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         37 |            0.11 |            37763.72 |           2140.54 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         11 |            0.07 |            59371.73 |           7200.00 |          -1 |
-| monetdb-1-2-1 | monetdb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         32 |            0.08 |            57655.06 |           2475.00 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |          9 |            0.11 |            38296.72 |           8800.00 |          -1 |
+| monetdb-1-2-1 | monetdb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         37 |            0.11 |            37763.72 |           2140.54 |          -1 |
 
 #### Query Completion per Phase
 
@@ -309,28 +308,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   monetdb-1-1-1-1-1 |   monetdb-1-2-1-1-1 |
 |:----------------------------------------------------|--------------------:|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |              711.37 |              671.40 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |               18.37 |               18.59 |
-| Shipping Priority (TPC-H Q3)                        |              111.66 |               63.84 |
-| Order Priority Checking Query (TPC-H Q4)            |               91.90 |              108.22 |
-| Local Supplier Volume (TPC-H Q5)                    |               37.56 |               39.85 |
-| Forecasting Revenue Change (TPC-H Q6)               |               15.78 |               18.51 |
-| Volume Shipping Query (TPC-H Q7)                    |               45.51 |               66.87 |
-| National Market Share (TPC-H Q8)                    |              242.84 |              235.65 |
-| Product Type Profit Measure (TPC-H Q9)              |               46.13 |               51.05 |
-| Returned Item Reporting Query (TPC-H Q10)           |               85.49 |               87.13 |
-| Important Stock Identification (TPC-H Q11)          |               13.98 |               10.18 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |               32.39 |               34.98 |
-| Customer Distribution (TPC-H Q13)                   |              233.08 |              328.71 |
-| Promotion Effect Query (TPC-H Q14)                  |               23.69 |               24.00 |
-| Top Supplier Query (TPC-H Q15)                      |               22.83 |               23.54 |
-| Parts/Supplier Relationship (TPC-H Q16)             |               45.61 |               44.66 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               37.14 |               32.70 |
-| Large Volume Customer (TPC-H Q18)                   |              120.51 |              134.50 |
-| Discounted Revenue (TPC-H Q19)                      |               49.72 |               52.15 |
-| Potential Part Promotion (TPC-H Q20)                |               24.99 |               34.85 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |             1269.74 |             1166.58 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               26.05 |               25.76 |
+| Pricing Summary Report (TPC-H Q1)                   |             1011.90 |              965.43 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |               33.47 |               26.22 |
+| Shipping Priority (TPC-H Q3)                        |               93.96 |              112.78 |
+| Order Priority Checking Query (TPC-H Q4)            |              160.06 |              159.57 |
+| Local Supplier Volume (TPC-H Q5)                    |               64.88 |              106.38 |
+| Forecasting Revenue Change (TPC-H Q6)               |               26.09 |               24.83 |
+| Volume Shipping Query (TPC-H Q7)                    |               66.73 |               63.26 |
+| National Market Share (TPC-H Q8)                    |              315.33 |              283.28 |
+| Product Type Profit Measure (TPC-H Q9)              |               83.45 |               82.31 |
+| Returned Item Reporting Query (TPC-H Q10)           |              153.39 |              161.84 |
+| Important Stock Identification (TPC-H Q11)          |               21.32 |               17.63 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |               51.42 |               51.56 |
+| Customer Distribution (TPC-H Q13)                   |              367.90 |              353.07 |
+| Promotion Effect Query (TPC-H Q14)                  |               35.53 |               32.23 |
+| Top Supplier Query (TPC-H Q15)                      |               35.60 |               33.10 |
+| Parts/Supplier Relationship (TPC-H Q16)             |               87.87 |               86.01 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               56.04 |               66.03 |
+| Large Volume Customer (TPC-H Q18)                   |              223.50 |              220.24 |
+| Discounted Revenue (TPC-H Q19)                      |               78.73 |               73.64 |
+| Potential Part Promotion (TPC-H Q20)                |               34.75 |               58.22 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |             1520.00 |             1534.45 |
+| Global Sales Opportunity Query (TPC-H Q22)          |               47.32 |               43.14 |
 
 ### Errors (failed queries)
 

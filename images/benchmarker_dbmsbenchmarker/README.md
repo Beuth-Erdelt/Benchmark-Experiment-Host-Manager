@@ -75,6 +75,8 @@ the wait loop).
 | Python boolean conversion before flag expansion | DBMSBenchmarker's environment variables use Python `True`/`False` strings; shell needs integers for arithmetic tests |
 | Disabled `-sl` and `-st` flags | Timing is handled by the shell (`BEXHOMA_TIME_START` sleep); passing them again to DBMSBenchmarker would double-count the wait |
 | Verbose and non-verbose paths are two explicit branches | Makes the non-verbose case self-contained and easy to read; no conditional flag assembly needed |
+| Java runtime from `jlink` (stage `jre`, Eclipse Temurin 21) instead of `default-jre-headless` | 73 MB instead of 194 MB. It holds the modules `jdeps --print-module-deps` finds in the drivers of `jars/` and in `org.jpype.jar`, plus providers jdeps cannot see (EC crypto, PKCS#11, Kerberos, charsets, locales, DNS, zip file system, JMX). A new driver needs `jdeps` again: a missing module shows as `NoClassDefFoundError` only on the code path that uses it |
+| No pip, setuptools, wheel and no test suites in the venv | Nothing installs at run time; saves about 120 MB |
 
 ---
 

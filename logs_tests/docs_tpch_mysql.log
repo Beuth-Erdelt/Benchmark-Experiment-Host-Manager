@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MySQL                         : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796712503
-Experiment                    : starts at 2026-12-08 07:48:23.409879 (91140.7908596)
+Experiment                    : has code 1796920165
+Experiment                    : starts at 2026-12-10 17:29:25.654633 (147340.0139986)
 Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
 TPC-H (SF=1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q22.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['MySQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -32,93 +32,91 @@ MySQL-1                       : will start now
 MySQL-1                       : deployments ['sut']
 MySQL-1                       : stateful sets []
 MySQL-1                       : pvcs ['sut']
-MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796712503
-MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796712503
-MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796712503
-Loop pass                     : took 1.8s (1 kubectl calls 0.6s, 10 API requests 0.7s)
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796920165
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796920165
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796920165
+Loop pass                     : took 2.0s (1 kubectl calls 0.6s, 10 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-10 16:34:03 (that is in 120 secs)
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
-MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-08 06:53:06 (that is in 120 secs)
-Loop pass                     : took 34.1s (0 kubectl calls 0.0s, 16 API requests 33.7s)
-- waiting 30s -               : done
-MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-08 06:53:06
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.7s)
-- waiting 30s -               : done
-MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-08 06:53:06
+MySQL-1                       : will start loading but not before 2026-12-10 16:34:03
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-08 06:53:06
+MySQL-1                       : will start loading but not before 2026-12-10 16:34:03
 Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-10 16:34:03
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MySQL-1                       : is not loaded yet
 MySQL-1                       : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796712503-67d4fcf94-cggzk to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796920165-7ccd7964b-4q8qm to load scripts
 MySQL-1                       : start asynch loading scripts of type schema
 MySQL-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
 MySQL-1                       : Schema scripts done after 4s
 MySQL-1                       : is loading
-Loop pass                     : took 11.7s (10 kubectl calls 5.7s, 36 API requests 2.6s)
+Loop pass                     : took 15.0s (10 kubectl calls 5.7s, 37 API requests 2.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 43 API requests 1.8s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 43 API requests 1.7s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 8.5s (8 kubectl calls 4.2s, 59 API requests 4.0s)
+Loop pass                     : took 5.4s (5 kubectl calls 2.7s, 50 API requests 2.2s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
 MySQL-1                       : showing loader times (tpch-loader)
-MySQL-1                       : generator times (start/end per pod and container) [(1796712813, 1796712828), (1796712815, 1796712828), (1796712824, 1796712828), (1796712827, 1796712829), (1796712817, 1796712828), (1796712821, 1796712829), (1796712828, 1796712828), (1796712814, 1796712829)]
-MySQL-1                       : loader times (start/end per pod and container) [(1796712838, 1796712855), (1796712839, 1796712855), (1796712839, 1796712854), (1796712838, 1796712853), (1796712838, 1796712855), (1796712838, 1796712853), (1796712838, 1796712854), (1796712839, 1796712855)]
-MySQL-1                       : total times (start/end per pod and container) [(1796712813, 1796712828), (1796712815, 1796712828), (1796712824, 1796712828), (1796712827, 1796712829), (1796712817, 1796712828), (1796712821, 1796712829), (1796712828, 1796712828), (1796712814, 1796712829), (1796712838, 1796712855), (1796712839, 1796712855), (1796712839, 1796712854), (1796712838, 1796712853), (1796712838, 1796712855), (1796712838, 1796712853), (1796712838, 1796712854), (1796712839, 1796712855)]
-MySQL-1                       : generator timespan (first to last [s]) = 16
-MySQL-1                       : loader timespan (first to last [s]) = 17
-MySQL-1                       : total timespan (first to last [s]) = 42
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796712503-67d4fcf94-cggzk to load scripts
+MySQL-1                       : generator times (start/end per pod and container) [(1796920479, 1796920484), (1796920484, 1796920484), (1796920476, 1796920484), (1796920482, 1796920484), (1796920468, 1796920484), (1796920474, 1796920485), (1796920466, 1796920484), (1796920470, 1796920484)]
+MySQL-1                       : loader times (start/end per pod and container) [(1796920499, 1796920515), (1796920499, 1796920514), (1796920499, 1796920515), (1796920499, 1796920514), (1796920499, 1796920515), (1796920499, 1796920515), (1796920499, 1796920515), (1796920499, 1796920515)]
+MySQL-1                       : total times (start/end per pod and container) [(1796920479, 1796920484), (1796920484, 1796920484), (1796920476, 1796920484), (1796920482, 1796920484), (1796920468, 1796920484), (1796920474, 1796920485), (1796920466, 1796920484), (1796920470, 1796920484), (1796920499, 1796920515), (1796920499, 1796920514), (1796920499, 1796920515), (1796920499, 1796920514), (1796920499, 1796920515), (1796920499, 1796920515), (1796920499, 1796920515), (1796920499, 1796920515)]
+MySQL-1                       : generator timespan (first to last [s]) = 19
+MySQL-1                       : loader timespan (first to last [s]) = 16
+MySQL-1                       : total timespan (first to last [s]) = 49
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796920165-7ccd7964b-4q8qm to load scripts
 MySQL-1                       : start asynch loading scripts of type index
 MySQL-1                       : is loading
-Loop pass                     : took 16.6s (16 kubectl calls 10.0s, 49 API requests 2.6s)
+Loop pass                     : took 16.7s (19 kubectl calls 14.0s, 60 API requests 2.5s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796712503 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796920165 initialized to 1.
 MySQL-1                       : benchmarks done 0 of 1. This will be client 1
 mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796712503
-MySQL-1                       : submitted benchmarker job in 5.8s (4 kubectl calls 2.4s, 24 API requests 2.4s)
-Loop pass                     : took 7.2s (5 kubectl calls 3.0s, 47 API requests 3.8s)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796920165
+MySQL-1                       : submitted benchmarker job in 7.5s (4 kubectl calls 2.6s, 24 API requests 3.9s)
+Loop pass                     : took 9.6s (4 kubectl calls 2.6s, 47 API requests 5.5s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796712503/mysql-1-1-1-1.config
+mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796920165/mysql-1-1-1-1.config
 mysql-1-1-1-1                 : showing benchmarker times
-mysql-1-1-1-1                 : benchmarker timespan job from 1796712955 to 1796713051
-mysql-1-1-1-1                 : benchmarker timespan pods from 1796712963 to 1796713016
-mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 53
-mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796712963, 1796713016)]
-mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796712963, 1796713016)]}
-Loop pass                     : took 3.5s (3 kubectl calls 1.7s, 25 API requests 1.4s)
+mysql-1-1-1-1                 : benchmarker timespan job from 1796920614 to 1796920679
+mysql-1-1-1-1                 : benchmarker timespan pods from 1796920616 to 1796920664
+mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 48
+mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796920616, 1796920664)]
+mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796920616, 1796920664)]}
+Loop pass                     : took 5.0s (3 kubectl calls 2.9s, 25 API requests 1.3s)
 MySQL-1                       : can be stopped
-MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796712503-67d4fcf94-cggzk
-Loop pass                     : took 3.6s (1 kubectl calls 0.5s, 35 API requests 1.8s)
-Experiment                    : ends at 2026-12-08 07:57:36.046095 (91693.4189328) - 552.63s total
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796920165-7ccd7964b-4q8qm
+Loop pass                     : took 2.8s (1 kubectl calls 0.6s, 35 API requests 1.8s)
+Experiment                    : ends at 2026-12-10 17:38:04.498342 (147858.8488814) - 518.83s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -130,8 +128,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 553s 
-* Code: 1796712503
+* Duration: 519s 
+* Code: 1796920165
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -141,7 +139,7 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -163,8 +161,8 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1223504
-  * datadisk:34797
+  * disk:1161489
+  * datadisk:34817
   * volume_size:1.8T
   * volume_used:1.2T
   * cpu_list:0-223
@@ -176,13 +174,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796712503
+    * code:1796920165
 
 ### Ingestion
 * MySQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796712503-67d4fcf94-cggzk: 0
+* bexhoma-sut-mysql-1-1796920165-7ccd7964b-4q8qm: 0
 
 ### Workflow
 
@@ -200,7 +198,7 @@ TPC-H Queries SF=1
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    1 |       74.00 |           2.00 |           16.00 |         17.00 |           30.00 |              8 |         0 |             |                |             0 | False         |               48.65 | False               |
+| MySQL-1-1 |                1 |    1 |       81.00 |           2.00 |           19.00 |         16.00 |           30.00 |              8 |         0 |             |                |             0 | False         |               44.44 | False               |
 
 ### Benchmarking
 
@@ -208,13 +206,13 @@ TPC-H Queries SF=1
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         53 |            0.81 |             4683.75 |           1494.34 |           0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         48 |            0.88 |             4250.38 |           1650.00 |           0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         53 |            0.81 |             4683.75 |           1494.34 |           0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         48 |            0.88 |             4250.38 |           1650.00 |           0 |
 
 #### Query Completion per Phase
 
@@ -227,28 +225,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mysql-1-1-1-1-1 |
 |:----------------------------------------------------|------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |           7256.90 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             70.77 |
-| Shipping Priority (TPC-H Q3)                        |           1203.03 |
-| Order Priority Checking Query (TPC-H Q4)            |            319.00 |
-| Local Supplier Volume (TPC-H Q5)                    |            688.73 |
-| Forecasting Revenue Change (TPC-H Q6)               |            962.79 |
-| Volume Shipping Query (TPC-H Q7)                    |            794.89 |
-| National Market Share (TPC-H Q8)                    |           1939.53 |
-| Product Type Profit Measure (TPC-H Q9)              |           3862.46 |
-| Returned Item Reporting Query (TPC-H Q10)           |            825.15 |
-| Important Stock Identification (TPC-H Q11)          |            128.91 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |           1160.76 |
-| Customer Distribution (TPC-H Q13)                   |           2941.30 |
-| Promotion Effect Query (TPC-H Q14)                  |           1002.64 |
-| Top Supplier Query (TPC-H Q15)                      |          12496.53 |
-| Parts/Supplier Relationship (TPC-H Q16)             |            226.75 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |            242.61 |
-| Large Volume Customer (TPC-H Q18)                   |           1211.85 |
-| Discounted Revenue (TPC-H Q19)                      |            126.94 |
-| Potential Part Promotion (TPC-H Q20)                |            379.23 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           3070.84 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             87.65 |
+| Pricing Summary Report (TPC-H Q1)                   |           6881.74 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |             79.37 |
+| Shipping Priority (TPC-H Q3)                        |           1053.29 |
+| Order Priority Checking Query (TPC-H Q4)            |            950.42 |
+| Local Supplier Volume (TPC-H Q5)                    |            773.30 |
+| Forecasting Revenue Change (TPC-H Q6)               |            887.70 |
+| Volume Shipping Query (TPC-H Q7)                    |            617.14 |
+| National Market Share (TPC-H Q8)                    |           2440.00 |
+| Product Type Profit Measure (TPC-H Q9)              |           3972.46 |
+| Returned Item Reporting Query (TPC-H Q10)           |           1126.03 |
+| Important Stock Identification (TPC-H Q11)          |            130.20 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |           1182.31 |
+| Customer Distribution (TPC-H Q13)                   |           2522.68 |
+| Promotion Effect Query (TPC-H Q14)                  |            974.82 |
+| Top Supplier Query (TPC-H Q15)                      |          12626.19 |
+| Parts/Supplier Relationship (TPC-H Q16)             |            342.13 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |            240.37 |
+| Large Volume Customer (TPC-H Q18)                   |           1234.62 |
+| Discounted Revenue (TPC-H Q19)                      |            124.51 |
+| Potential Part Promotion (TPC-H Q20)                |            583.81 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           3232.05 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             89.84 |
 
 ### Errors (failed queries)
 

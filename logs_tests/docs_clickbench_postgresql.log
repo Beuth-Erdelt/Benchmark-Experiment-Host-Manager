@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796299979
-Experiment                    : starts at 2026-12-03 13:12:59.370545 (1561420.6300072)
+Experiment                    : has code 1796928104
+Experiment                    : starts at 2026-12-10 19:41:44.183008 (155278.4006499)
 Experiment                    : This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
 Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
 Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
@@ -14,7 +14,7 @@ Timeout per query is 1800.
 Data transfer volume per query is also measured.
 Import sets statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.4.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 4 processes (pods).
 Loading is fixed to cl-worker38.
@@ -34,8 +34,8 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796299979
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796299979
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796928104
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796928104
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].shared_buffers = 8GB
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_cache_size = 24GB
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].max_worker_processes = 31
@@ -43,284 +43,208 @@ PostgreSQL-1                  : deployment[bexhoma-deployment-postgres].containe
 PostgreSQL-1                  : deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_workers_per_gather already set to desired value
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].max_parallel_maintenance_workers = 8
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].work_mem = 64MB
-Loop pass                     : took 1.6s (1 kubectl calls 0.7s, 9 API requests 0.4s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 4.8s (0 kubectl calls 0.0s, 17 API requests 0.6s)
+Loop pass                     : took 1.8s (1 kubectl calls 0.6s, 9 API requests 0.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796928104-6bc48f7dcd-txv6k to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 PostgreSQL-1                  : Schema scripts done after 4s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 13.3s (10 kubectl calls 7.7s, 39 API requests 2.2s)
+Loop pass                     : took 13.3s (10 kubectl calls 7.1s, 39 API requests 2.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 0.9s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 27 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 27 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
 Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
 Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.1s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 5.3s (0 kubectl calls 0.0s, 28 API requests 1.3s)
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 28 API requests 1.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 0.9s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 4.5s (4 kubectl calls 2.4s, 39 API requests 1.6s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (clickbench-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1796300158, 1796300167), (1796300165, 1796300167), (1796300166, 1796300166), (1796300161, 1796300167)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1796300295, 1796300870), (1796300295, 1796300870), (1796300295, 1796300875), (1796300294, 1796300849)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1796300158, 1796300167), (1796300165, 1796300167), (1796300166, 1796300166), (1796300161, 1796300167), (1796300295, 1796300870), (1796300295, 1796300870), (1796300295, 1796300875), (1796300294, 1796300849)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 9
-PostgreSQL-1                  : loader timespan (first to last [s]) = 581
-PostgreSQL-1                  : total timespan (first to last [s]) = 717
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc to load scripts
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796928281, 1796928286), (1796928279, 1796928286), (1796928285, 1796928286), (1796928278, 1796928286)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796928527, 1796928987), (1796928526, 1796928979), (1796928527, 1796928989), (1796928526, 1796928975)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796928281, 1796928286), (1796928279, 1796928286), (1796928285, 1796928286), (1796928278, 1796928286), (1796928527, 1796928987), (1796928526, 1796928979), (1796928527, 1796928989), (1796928526, 1796928975)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 8
+PostgreSQL-1                  : loader timespan (first to last [s]) = 463
+PostgreSQL-1                  : total timespan (first to last [s]) = 711
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796928104-6bc48f7dcd-txv6k to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 13.1s (10 kubectl calls 7.4s, 37 API requests 1.6s)
+Loop pass                     : took 11.2s (14 kubectl calls 8.5s, 52 API requests 2.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 15 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 0.8s (1 kubectl calls 0.6s, 15 API requests 0.8s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.4s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796299979 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796928104 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796299979
-PostgreSQL-1                  : submitted benchmarker job in 7.1s (4 kubectl calls 3.1s, 24 API requests 2.6s)
-Loop pass                     : took 8.8s (4 kubectl calls 3.1s, 47 API requests 3.8s)
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796928104
+PostgreSQL-1                  : submitted benchmarker job in 5.9s (4 kubectl calls 2.2s, 24 API requests 2.4s)
+Loop pass                     : took 7.8s (4 kubectl calls 2.2s, 47 API requests 3.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 21 API requests 1.1s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 5.7s (0 kubectl calls 0.0s, 20 API requests 1.1s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
@@ -329,29 +253,96 @@ PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796299979/postgresql-1-1-1-1.config
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 19 API requests 3.6s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 5.5s (0 kubectl calls 0.0s, 20 API requests 1.2s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796928104/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1796301301 to 1796302832
-postgresql-1-1-1-1            : benchmarker timespan pods from 1796301303 to 1796302805
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 1502
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796301303, 1796302805)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796301303, 1796302805)]}
-Loop pass                     : took 3.7s (3 kubectl calls 1.9s, 25 API requests 1.3s)
+postgresql-1-1-1-1            : benchmarker timespan job from 1796929424 to 1796930882
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796929427 to 1796930875
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 1448
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796929427, 1796930875)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796929427, 1796930875)]}
+Loop pass                     : took 3.2s (3 kubectl calls 1.9s, 25 API requests 1.3s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc
-Loop pass                     : took 3.3s (1 kubectl calls 0.5s, 33 API requests 1.7s)
-Experiment                    : ends at 2026-12-03 14:00:37.251229 (1564278.4475998) - 2857.82s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796928104-6bc48f7dcd-txv6k
+Loop pass                     : took 2.5s (1 kubectl calls 0.5s, 34 API requests 1.5s)
+Experiment                    : ends at 2026-12-10 20:28:06.273441 (158060.4409213) - 2782.04s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -363,8 +354,8 @@ Experiment                    : uploading workload file
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 2858s 
-* Code: 1796299979
+* Duration: 2783s 
+* Code: 1796928104
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -376,7 +367,7 @@ ClickBench Queries (hits (all rows))
   * Data transfer volume per query is also measured.
   * Import sets statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -399,8 +390,8 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1243287
-  * datadisk:99899
+  * disk:1241896
+  * datadisk:99894
   * volume_size:1.8T
   * volume_used:1.2T
   * cpu_list:0-223
@@ -413,13 +404,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796299979
+    * code:1796928104
 
 ### Ingestion
 * PostgreSQL-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc: 0
+* bexhoma-sut-postgresql-1-1796928104-6bc48f7dcd-txv6k: 0
 
 ### Workflow
 
@@ -437,7 +428,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |     1060.00 |           3.00 |            9.00 |        581.00 |          340.00 |              4 |         0 |             | None           |             0 | False         |                3.40 | False               |
+| PostgreSQL-1-1 |                1 |    1 |     1090.00 |           3.00 |            8.00 |        463.00 |          376.00 |              4 |         0 |             | None           |             0 | False         |                3.30 | False               |
 
 ### Benchmarking
 
@@ -445,13 +436,13 @@ ClickBench Queries (hits (all rows))
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1448 |           28.36 |              126.94 |            106.91 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1448 |           28.36 |              126.94 |            106.91 |          -1 |
 
 #### Query Completion per Phase
 
@@ -465,7 +456,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:---------------------|----------------:|----------------:|----------------:|
-| postgresql-1-1-1-1-1 |              43 |        1497.811 |          29.465 |
+| postgresql-1-1-1-1-1 |              43 |        1446.456 |          28.360 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -473,96 +464,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   postgresql-1-1-1-1-1 run 1 |
 |:---------------------|-----------------------------:|
-| Q1 (ClickBench Q0)   |                       22.003 |
-| Q2 (ClickBench Q1)   |                       22.587 |
-| Q3 (ClickBench Q2)   |                       22.252 |
-| Q4 (ClickBench Q3)   |                       22.956 |
-| Q5 (ClickBench Q4)   |                       33.225 |
-| Q6 (ClickBench Q5)   |                       38.881 |
-| Q7 (ClickBench Q6)   |                       21.667 |
-| Q8 (ClickBench Q7)   |                       21.875 |
-| Q9 (ClickBench Q8)   |                       37.574 |
-| Q10 (ClickBench Q9)  |                       38.113 |
-| Q11 (ClickBench Q10) |                       23.633 |
-| Q12 (ClickBench Q11) |                       25.194 |
-| Q13 (ClickBench Q12) |                       27.353 |
-| Q14 (ClickBench Q13) |                       27.735 |
-| Q15 (ClickBench Q14) |                       32.299 |
-| Q16 (ClickBench Q15) |                       30.506 |
-| Q17 (ClickBench Q16) |                      174.879 |
-| Q18 (ClickBench Q17) |                       24.478 |
-| Q19 (ClickBench Q18) |                       54.406 |
-| Q20 (ClickBench Q19) |                       22.013 |
-| Q21 (ClickBench Q20) |                       22.155 |
-| Q22 (ClickBench Q21) |                       21.950 |
-| Q23 (ClickBench Q22) |                       23.019 |
-| Q24 (ClickBench Q23) |                       22.977 |
-| Q25 (ClickBench Q24) |                       22.895 |
-| Q26 (ClickBench Q25) |                       23.098 |
-| Q27 (ClickBench Q26) |                       23.670 |
-| Q28 (ClickBench Q27) |                       23.812 |
-| Q29 (ClickBench Q28) |                       49.930 |
-| Q30 (ClickBench Q29) |                       22.664 |
-| Q31 (ClickBench Q30) |                       30.514 |
-| Q32 (ClickBench Q31) |                       33.873 |
-| Q33 (ClickBench Q32) |                      170.763 |
-| Q34 (ClickBench Q33) |                       49.684 |
-| Q35 (ClickBench Q34) |                       47.569 |
-| Q36 (ClickBench Q35) |                       25.439 |
-| Q37 (ClickBench Q36) |                       25.151 |
-| Q38 (ClickBench Q37) |                       25.289 |
-| Q39 (ClickBench Q38) |                       22.312 |
-| Q40 (ClickBench Q39) |                       22.100 |
-| Q41 (ClickBench Q40) |                       22.023 |
-| Q42 (ClickBench Q41) |                       21.611 |
-| Q43 (ClickBench Q42) |                       21.683 |
+| Q1 (ClickBench Q0)   |                       21.239 |
+| Q2 (ClickBench Q1)   |                       21.011 |
+| Q3 (ClickBench Q2)   |                       21.275 |
+| Q4 (ClickBench Q3)   |                       20.973 |
+| Q5 (ClickBench Q4)   |                       36.679 |
+| Q6 (ClickBench Q5)   |                       37.268 |
+| Q7 (ClickBench Q6)   |                       21.360 |
+| Q8 (ClickBench Q7)   |                       22.743 |
+| Q9 (ClickBench Q8)   |                       40.728 |
+| Q10 (ClickBench Q9)  |                       34.868 |
+| Q11 (ClickBench Q10) |                       32.615 |
+| Q12 (ClickBench Q11) |                       21.338 |
+| Q13 (ClickBench Q12) |                       23.412 |
+| Q14 (ClickBench Q13) |                       24.110 |
+| Q15 (ClickBench Q14) |                       24.576 |
+| Q16 (ClickBench Q15) |                       25.313 |
+| Q17 (ClickBench Q16) |                      136.419 |
+| Q18 (ClickBench Q17) |                       31.740 |
+| Q19 (ClickBench Q18) |                       51.098 |
+| Q20 (ClickBench Q19) |                       24.973 |
+| Q21 (ClickBench Q20) |                       20.745 |
+| Q22 (ClickBench Q21) |                       20.622 |
+| Q23 (ClickBench Q22) |                       19.502 |
+| Q24 (ClickBench Q23) |                       22.593 |
+| Q25 (ClickBench Q24) |                       20.703 |
+| Q26 (ClickBench Q25) |                       20.163 |
+| Q27 (ClickBench Q26) |                       19.627 |
+| Q28 (ClickBench Q27) |                       17.028 |
+| Q29 (ClickBench Q28) |                       53.945 |
+| Q30 (ClickBench Q29) |                       25.846 |
+| Q31 (ClickBench Q30) |                       31.527 |
+| Q32 (ClickBench Q31) |                       34.065 |
+| Q33 (ClickBench Q32) |                      189.275 |
+| Q34 (ClickBench Q33) |                       46.531 |
+| Q35 (ClickBench Q34) |                       48.200 |
+| Q36 (ClickBench Q35) |                       24.328 |
+| Q37 (ClickBench Q36) |                       23.830 |
+| Q38 (ClickBench Q37) |                       24.643 |
+| Q39 (ClickBench Q38) |                       23.595 |
+| Q40 (ClickBench Q39) |                       24.971 |
+| Q41 (ClickBench Q40) |                       17.792 |
+| Q42 (ClickBench Q41) |                       19.360 |
+| Q43 (ClickBench Q42) |                       23.827 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   postgresql-1-1-1-1-1 |
 |:---------------------|-----------------------:|
-| Q1 (ClickBench Q0)   |               22003.39 |
-| Q2 (ClickBench Q1)   |               22587.22 |
-| Q3 (ClickBench Q2)   |               22252.47 |
-| Q4 (ClickBench Q3)   |               22956.44 |
-| Q5 (ClickBench Q4)   |               33225.15 |
-| Q6 (ClickBench Q5)   |               38881.10 |
-| Q7 (ClickBench Q6)   |               21667.44 |
-| Q8 (ClickBench Q7)   |               21874.77 |
-| Q9 (ClickBench Q8)   |               37574.44 |
-| Q10 (ClickBench Q9)  |               38113.19 |
-| Q11 (ClickBench Q10) |               23632.62 |
-| Q12 (ClickBench Q11) |               25193.99 |
-| Q13 (ClickBench Q12) |               27352.81 |
-| Q14 (ClickBench Q13) |               27735.06 |
-| Q15 (ClickBench Q14) |               32298.91 |
-| Q16 (ClickBench Q15) |               30506.10 |
-| Q17 (ClickBench Q16) |              174878.98 |
-| Q18 (ClickBench Q17) |               24477.81 |
-| Q19 (ClickBench Q18) |               54405.52 |
-| Q20 (ClickBench Q19) |               22013.19 |
-| Q21 (ClickBench Q20) |               22155.19 |
-| Q22 (ClickBench Q21) |               21949.52 |
-| Q23 (ClickBench Q22) |               23019.08 |
-| Q24 (ClickBench Q23) |               22977.26 |
-| Q25 (ClickBench Q24) |               22894.94 |
-| Q26 (ClickBench Q25) |               23097.57 |
-| Q27 (ClickBench Q26) |               23670.29 |
-| Q28 (ClickBench Q27) |               23812.29 |
-| Q29 (ClickBench Q28) |               49930.32 |
-| Q30 (ClickBench Q29) |               22663.99 |
-| Q31 (ClickBench Q30) |               30514.10 |
-| Q32 (ClickBench Q31) |               33872.86 |
-| Q33 (ClickBench Q32) |              170762.66 |
-| Q34 (ClickBench Q33) |               49683.78 |
-| Q35 (ClickBench Q34) |               47569.42 |
-| Q36 (ClickBench Q35) |               25438.51 |
-| Q37 (ClickBench Q36) |               25150.68 |
-| Q38 (ClickBench Q37) |               25289.42 |
-| Q39 (ClickBench Q38) |               22312.27 |
-| Q40 (ClickBench Q39) |               22099.63 |
-| Q41 (ClickBench Q40) |               22022.65 |
-| Q42 (ClickBench Q41) |               21611.10 |
-| Q43 (ClickBench Q42) |               21682.88 |
+| Q1 (ClickBench Q0)   |               21238.72 |
+| Q2 (ClickBench Q1)   |               21010.67 |
+| Q3 (ClickBench Q2)   |               21274.90 |
+| Q4 (ClickBench Q3)   |               20973.16 |
+| Q5 (ClickBench Q4)   |               36679.08 |
+| Q6 (ClickBench Q5)   |               37268.08 |
+| Q7 (ClickBench Q6)   |               21360.45 |
+| Q8 (ClickBench Q7)   |               22742.54 |
+| Q9 (ClickBench Q8)   |               40728.10 |
+| Q10 (ClickBench Q9)  |               34867.94 |
+| Q11 (ClickBench Q10) |               32615.17 |
+| Q12 (ClickBench Q11) |               21338.16 |
+| Q13 (ClickBench Q12) |               23411.99 |
+| Q14 (ClickBench Q13) |               24109.87 |
+| Q15 (ClickBench Q14) |               24575.66 |
+| Q16 (ClickBench Q15) |               25312.86 |
+| Q17 (ClickBench Q16) |              136418.59 |
+| Q18 (ClickBench Q17) |               31740.21 |
+| Q19 (ClickBench Q18) |               51097.98 |
+| Q20 (ClickBench Q19) |               24972.74 |
+| Q21 (ClickBench Q20) |               20744.62 |
+| Q22 (ClickBench Q21) |               20622.40 |
+| Q23 (ClickBench Q22) |               19501.85 |
+| Q24 (ClickBench Q23) |               22593.32 |
+| Q25 (ClickBench Q24) |               20702.68 |
+| Q26 (ClickBench Q25) |               20162.65 |
+| Q27 (ClickBench Q26) |               19627.08 |
+| Q28 (ClickBench Q27) |               17027.79 |
+| Q29 (ClickBench Q28) |               53945.30 |
+| Q30 (ClickBench Q29) |               25846.47 |
+| Q31 (ClickBench Q30) |               31527.28 |
+| Q32 (ClickBench Q31) |               34064.53 |
+| Q33 (ClickBench Q32) |              189274.63 |
+| Q34 (ClickBench Q33) |               46531.00 |
+| Q35 (ClickBench Q34) |               48200.39 |
+| Q36 (ClickBench Q35) |               24328.41 |
+| Q37 (ClickBench Q36) |               23830.00 |
+| Q38 (ClickBench Q37) |               24643.30 |
+| Q39 (ClickBench Q38) |               23595.17 |
+| Q40 (ClickBench Q39) |               24971.04 |
+| Q41 (ClickBench Q40) |               17791.61 |
+| Q42 (ClickBench Q41) |               19360.34 |
+| Q43 (ClickBench Q42) |               23827.18 |
 
 ### Errors (failed queries)
 

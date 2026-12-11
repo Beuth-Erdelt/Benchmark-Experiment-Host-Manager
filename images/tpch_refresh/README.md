@@ -28,7 +28,7 @@ images/tpch_refresh/
 │   ├── loader.sh          — applies RF1 via LOAD DATA LOCAL INFILE, RF2 via key table (engine of lineitem) + DELETE
 │   └── README.md          — environment variable reference + execution flow
 ├── loader_monetdb/
-│   ├── Dockerfile         — MonetDB loader image (monetdb/monetdb:Dec2025 + redis + yum)
+│   ├── Dockerfile         — MonetDB loader image (monetdb/monetdb:Dec2025-SP3 + redis)
 │   ├── loader.sh          — applies RF1 via mclient COPY FROM STDIN, RF2 via piped session
 │   └── README.md          — environment variable reference + execution flow
 ├── loader_clickhouse/

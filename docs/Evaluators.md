@@ -233,6 +233,8 @@ Rows are timestamps; columns are connection names, prefixed with `{code}-`.
 Convenience matplotlib wrapper.  With `plot_by=None` produces a single chart
 with one line per value of `column`.  With `plot_by` set, produces a grid of
 sub-plots — one per group — with lines split by `column` within each sub-plot.
+It needs matplotlib, which bexhoma does not install: `pip install matplotlib`, or
+`pip install "dbmsbenchmarker[notebooks]"`; the evaluator image contains it.
 
 ---
 

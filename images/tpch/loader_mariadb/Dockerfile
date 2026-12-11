@@ -12,34 +12,15 @@
 # Version: 1.0
 # Description: This container loads pre-generated TPC-H .tbl files into MariaDB using
 # mysql LOAD DATA LOCAL INFILE. The child index is read from /tmp/tpch/BEXHOMA_CHILD.
-# Sets BEXHOMA_DATABASE=$BEXHOMA_VOLUME at runtime. redis-cli is built from source;
-# mariadb-client is installed via apt.
+# Sets BEXHOMA_DATABASE=$BEXHOMA_VOLUME at runtime. redis-cli (redis-tools) and
+# mariadb-client are installed via apt.
 ######################################################################################
 FROM debian:stable-20251103-slim
 
 ######################################################################################
-# Install build dependencies and build Redis CLI
+# Install dependencies: redis-cli, MariaDB client
 ######################################################################################
-RUN apt-get update -y && apt-get clean all
-
-RUN apt-get install -y --no-install-recommends build-essential wget \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN wget -q http://download.redis.io/redis-stable.tar.gz \
-    && tar xvzf redis-stable.tar.gz \
-    && cd redis-stable \
-    && make redis-cli \
-    && cp src/redis-cli /usr/local/bin/ \
-    && chmod 755 /usr/local/bin/redis-cli \
-    && mkdir -p /licenses/redis && cp LICENSE.txt /licenses/redis/ \
-    && { cp REDISCONTRIBUTIONS.txt /licenses/redis/ || true; } \
-    && cd / \
-    && rm -rf redis-stable redis-stable.tar.gz
-
-######################################################################################
-# Install MariaDB client
-######################################################################################
-RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client \
+RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client redis-tools \
     && rm -rf /var/lib/apt/lists/*
 
 ######################################################################################

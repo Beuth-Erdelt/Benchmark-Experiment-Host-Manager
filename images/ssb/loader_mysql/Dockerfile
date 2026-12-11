@@ -25,15 +25,9 @@ FROM debian:stable-20240110-slim
 ######################################################################################
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update --allow-releaseinfo-change \
-    && apt-get install -y --no-install-recommends wget gnupg lsb-release ca-certificates redis-tools \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN wget https://dev.mysql.com/get/mysql-apt-config_0.8.36-1_all.deb \
-    && dpkg -i mysql-apt-config_0.8.36-1_all.deb \
-    && rm mysql-apt-config_0.8.36-1_all.deb
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        redis-tools \
         locales \
         default-mysql-client \
     && rm -rf /var/lib/apt/lists/* \

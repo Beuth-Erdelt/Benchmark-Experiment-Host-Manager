@@ -109,8 +109,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 564s 
-* Code: 1796462169
+* Duration: 514s 
+* Code: 1796846290
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -120,7 +120,7 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -142,10 +142,10 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:882585
-  * datadisk:1970
+  * disk:1189376
+  * datadisk:1958
   * volume_size:1.8T
-  * volume_used:862G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -155,13 +155,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796462169
+    * code:1796846290
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796462169-74988546db-6nmdt: 0
+* bexhoma-sut-mariadb-1-1796846290-d9b6767b6-fnbwh: 0
 
 ### Workflow
 
@@ -179,7 +179,7 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       72.00 |           5.00 |           15.00 |         16.00 |           26.00 |              8 |         0 |             |                |             0 | False         |               50.00 | False               |
+| MariaDB-1-1 |                1 |    1 |       71.00 |           2.00 |           17.00 |         17.00 |           25.00 |              8 |         0 |             |                |             0 | False         |               50.70 | False               |
 
 ### Benchmarking
 
@@ -187,13 +187,13 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         81 |            0.80 |             4785.18 |            977.78 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        103 |            1.00 |             3830.66 |            768.93 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         81 |            0.80 |             4785.18 |            977.78 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |        103 |            1.00 |             3830.66 |            768.93 |           0 |
 
 #### Query Completion per Phase
 
@@ -206,28 +206,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             5538.00 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              305.48 |
-| Shipping Priority (TPC-H Q3)                        |             1248.80 |
-| Order Priority Checking Query (TPC-H Q4)            |              283.33 |
-| Local Supplier Volume (TPC-H Q5)                    |              733.95 |
-| Forecasting Revenue Change (TPC-H Q6)               |              731.18 |
-| Volume Shipping Query (TPC-H Q7)                    |              801.70 |
-| National Market Share (TPC-H Q8)                    |             1377.65 |
-| Product Type Profit Measure (TPC-H Q9)              |             1332.66 |
-| Returned Item Reporting Query (TPC-H Q10)           |              652.80 |
-| Important Stock Identification (TPC-H Q11)          |               98.26 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2355.96 |
-| Customer Distribution (TPC-H Q13)                   |             2460.15 |
-| Promotion Effect Query (TPC-H Q14)                  |             8252.54 |
-| Top Supplier Query (TPC-H Q15)                      |             1628.57 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              151.35 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               45.00 |
-| Large Volume Customer (TPC-H Q18)                   |             2515.42 |
-| Discounted Revenue (TPC-H Q19)                      |               70.45 |
-| Potential Part Promotion (TPC-H Q20)                |              162.30 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            44504.35 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               92.71 |
+| Pricing Summary Report (TPC-H Q1)                   |             6935.06 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              366.23 |
+| Shipping Priority (TPC-H Q3)                        |             1571.37 |
+| Order Priority Checking Query (TPC-H Q4)            |              381.07 |
+| Local Supplier Volume (TPC-H Q5)                    |             1284.19 |
+| Forecasting Revenue Change (TPC-H Q6)               |              895.83 |
+| Volume Shipping Query (TPC-H Q7)                    |             1096.19 |
+| National Market Share (TPC-H Q8)                    |             1672.02 |
+| Product Type Profit Measure (TPC-H Q9)              |             1786.08 |
+| Returned Item Reporting Query (TPC-H Q10)           |              700.30 |
+| Important Stock Identification (TPC-H Q11)          |              126.39 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             2565.14 |
+| Customer Distribution (TPC-H Q13)                   |             3593.36 |
+| Promotion Effect Query (TPC-H Q14)                  |            10155.51 |
+| Top Supplier Query (TPC-H Q15)                      |             1951.18 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              161.61 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               53.70 |
+| Large Volume Customer (TPC-H Q18)                   |             3471.96 |
+| Discounted Revenue (TPC-H Q19)                      |               83.18 |
+| Potential Part Promotion (TPC-H Q20)                |              176.66 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            59124.55 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              105.23 |
 
 ### Errors (failed queries)
 
@@ -311,8 +311,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 608s 
-* Code: 1796462774
+* Duration: 533s 
+* Code: 1796846832
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -322,7 +322,7 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
@@ -345,10 +345,10 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:882575
+  * disk:1172060
   * datadisk:1954
   * volume_size:1.8T
-  * volume_used:862G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -358,13 +358,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796462774
+    * code:1796846832
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796462774-5db48646bb-9gczw: 0
+* bexhoma-sut-mariadb-1-1796846832-669b7c7c6b-x6cf8: 0
 
 ### Workflow
 
@@ -382,7 +382,7 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       85.00 |           7.00 |           25.00 |         15.00 |           29.00 |              8 |         0 |             |                |             0 | False         |               42.35 | False               |
+| MariaDB-1-1 |                1 |    1 |       73.00 |           2.00 |           20.00 |         16.00 |           25.00 |              8 |         0 |             |                |             0 | False         |               49.32 | False               |
 
 ### Benchmarking
 
@@ -390,13 +390,13 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         94 |            0.99 |             3864.29 |            842.55 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        114 |            1.23 |             3086.82 |            694.74 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         94 |            0.99 |             3864.29 |            842.55 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |        114 |            1.23 |             3086.82 |            694.74 |           0 |
 
 #### Query Completion per Phase
 
@@ -409,28 +409,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             6626.94 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              422.07 |
-| Shipping Priority (TPC-H Q3)                        |             1738.14 |
-| Order Priority Checking Query (TPC-H Q4)            |              408.35 |
-| Local Supplier Volume (TPC-H Q5)                    |              865.12 |
-| Forecasting Revenue Change (TPC-H Q6)               |              871.96 |
-| Volume Shipping Query (TPC-H Q7)                    |             1018.98 |
-| National Market Share (TPC-H Q8)                    |             1658.44 |
-| Product Type Profit Measure (TPC-H Q9)              |             1730.20 |
-| Returned Item Reporting Query (TPC-H Q10)           |              859.70 |
-| Important Stock Identification (TPC-H Q11)          |              129.70 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             3107.88 |
-| Customer Distribution (TPC-H Q13)                   |             2813.31 |
-| Promotion Effect Query (TPC-H Q14)                  |            10645.73 |
-| Top Supplier Query (TPC-H Q15)                      |             2207.91 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              164.14 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               56.26 |
-| Large Volume Customer (TPC-H Q18)                   |             2872.78 |
-| Discounted Revenue (TPC-H Q19)                      |               86.69 |
-| Potential Part Promotion (TPC-H Q20)                |              187.67 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            52071.95 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               93.33 |
+| Pricing Summary Report (TPC-H Q1)                   |             7340.50 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              447.82 |
+| Shipping Priority (TPC-H Q3)                        |             1621.88 |
+| Order Priority Checking Query (TPC-H Q4)            |              435.66 |
+| Local Supplier Volume (TPC-H Q5)                    |             1079.15 |
+| Forecasting Revenue Change (TPC-H Q6)               |              828.32 |
+| Volume Shipping Query (TPC-H Q7)                    |             1212.28 |
+| National Market Share (TPC-H Q8)                    |             1961.72 |
+| Product Type Profit Measure (TPC-H Q9)              |             2454.80 |
+| Returned Item Reporting Query (TPC-H Q10)           |             1035.62 |
+| Important Stock Identification (TPC-H Q11)          |              168.77 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             4111.12 |
+| Customer Distribution (TPC-H Q13)                   |             3275.96 |
+| Promotion Effect Query (TPC-H Q14)                  |            12184.23 |
+| Top Supplier Query (TPC-H Q15)                      |             2138.35 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              196.35 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               69.30 |
+| Large Volume Customer (TPC-H Q18)                   |             3353.88 |
+| Discounted Revenue (TPC-H Q19)                      |              220.53 |
+| Potential Part Promotion (TPC-H Q20)                |              504.91 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            65096.63 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              119.84 |
 
 ### Errors (failed queries)
 
@@ -446,13 +446,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        95.72 |      2.59 |           1.83 |                  1.93 |
+| mariadb-1-1-1-1 |        94.04 |      1.62 |           1.77 |                  1.83 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        75.22 |      1.00 |           2.06 |                  2.07 |
+| mariadb-1-1-1-1 |        88.27 |      1.00 |           2.06 |                  2.07 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -536,8 +536,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 1223s 
-* Code: 1795660850
+* Duration: 1191s 
+* Code: 1796847408
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -547,8 +547,8 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.12.4.
-  * System metrics are monitored by a cluster-wide installation.
+  * Experiment uses bexhoma version 0.13.6.
+  * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -560,6 +560,7 @@ TPC-H Queries SF=1
   * Benchmarking is run as [1, 2] times the number of benchmarking pods.
   * Experiment is run 2 times.
   * Maximum DBMS across the whole cluster is 10.
+  * Loading of a configuration is aborted when its SUT and loading pods stay idle (below 0.05 CPUs) for 15 minutes.
   * SUT requests 4 CPU and 128Gi RAM. RAM limit is 128Gi.
 
 ### Connections
@@ -569,7 +570,7 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622524
+  * disk:1172267
   * datadisk:1962
   * volume_size:49G
   * volume_used:2.0G
@@ -582,14 +583,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 * mariadb-1-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622525
+  * disk:1148152
   * datadisk:1962
   * volume_size:49G
   * volume_used:2.0G
@@ -602,14 +603,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 * mariadb-1-1-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622525
+  * disk:1148152
   * datadisk:1962
   * volume_size:49G
   * volume_used:2.0G
@@ -622,14 +623,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 * mariadb-1-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622526
+  * disk:1171026
   * datadisk:1963
   * volume_size:49G
   * volume_used:2.0G
@@ -642,14 +643,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 * mariadb-1-2-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622527
+  * disk:1171758
   * datadisk:1963
   * volume_size:49G
   * volume_used:2.0G
@@ -662,14 +663,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 * mariadb-1-2-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:622527
+  * disk:1171758
   * datadisk:1963
   * volume_size:49G
   * volume_used:2.0G
@@ -682,7 +683,7 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1795660850
+    * code:1796847408
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -695,8 +696,8 @@ TPC-H Queries SF=1
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1795660850-77d4df7856-x6gn9: 0
-* bexhoma-sut-mariadb-1-1795660850-6d97b4bb7-stxks: 0
+* bexhoma-sut-mariadb-1-1796847408-545496b578-jshhs: 0
+* bexhoma-sut-mariadb-1-1796847408-577b59d8b-pjbrl: 0
 
 ### Workflow
 
@@ -720,8 +721,8 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       76.00 |           2.00 |           23.00 |         19.00 |           24.00 |              8 |         0 |             |                |             0 | False         |               47.37 | False               |
-| MariaDB-1-2 |                2 |    1 |       76.00 |           2.00 |           23.00 |         19.00 |           24.00 |              8 |         0 |             |                |             0 | False         |               47.37 | True                |
+| MariaDB-1-1 |                1 |    1 |       80.00 |           2.00 |           23.00 |         20.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               45.00 | False               |
+| MariaDB-1-2 |                2 |    1 |       80.00 |           2.00 |           23.00 |         20.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               45.00 | True                |
 
 ### Benchmarking
 
@@ -729,21 +730,21 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         97 |            0.95 |             3989.60 |            816.49 |           0 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |        105 |            1.07 |             3526.18 |            754.29 |           0 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |        103 |            1.00 |             3839.15 |            768.93 |           0 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         91 |            0.88 |             4364.27 |            870.33 |           0 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               22 |                  22 |        105 |            1.11 |             3485.46 |            754.29 |           0 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               22 |                  22 |        102 |            1.01 |             3743.62 |            776.47 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         83 |            0.84 |             4586.66 |            954.22 |           0 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         98 |            0.95 |             3996.99 |            808.16 |           0 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         99 |            0.95 |             3999.04 |            800.00 |           0 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         83 |            0.88 |             4314.58 |            954.22 |           0 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         95 |            0.93 |             4124.84 |            833.68 |           0 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         90 |            0.88 |             4331.53 |            880.00 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         97 |            0.95 |             3989.60 |            816.49 |           0 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |        105 |            1.04 |             3679.34 |           1508.57 |           0 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         91 |            0.88 |             4364.27 |            870.33 |           0 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |               44 |                  44 |        105 |            1.06 |             3612.24 |           1508.57 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         83 |            0.84 |             4586.66 |            954.22 |           0 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         99 |            0.95 |             3998.02 |           1600.00 |           0 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         83 |            0.88 |             4314.58 |            954.22 |           0 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         95 |            0.91 |             4226.92 |           1667.37 |           0 |
 
 #### Query Completion per Phase
 
@@ -759,28 +760,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |   mariadb-1-1-2-1-1 |   mariadb-1-1-2-1-2 |   mariadb-1-2-1-1-1 |   mariadb-1-2-2-1-1 |   mariadb-1-2-2-1-2 |
 |:----------------------------------------------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             5927.35 |             6436.70 |             6604.48 |             6560.02 |             5925.32 |             6486.22 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              413.41 |              482.19 |              389.15 |              427.85 |              329.74 |              404.33 |
-| Shipping Priority (TPC-H Q3)                        |             1586.76 |             1732.53 |             1663.12 |             1438.42 |             1239.18 |             2054.08 |
-| Order Priority Checking Query (TPC-H Q4)            |              425.79 |              424.10 |              412.67 |              288.13 |              754.09 |              339.19 |
-| Local Supplier Volume (TPC-H Q5)                    |              784.61 |             1786.37 |             1762.71 |             1359.88 |             1116.96 |              779.82 |
-| Forecasting Revenue Change (TPC-H Q6)               |              756.76 |              803.21 |              812.30 |              769.06 |              785.43 |              703.35 |
-| Volume Shipping Query (TPC-H Q7)                    |              842.34 |             1006.04 |             1057.94 |              912.02 |              909.20 |             1048.20 |
-| National Market Share (TPC-H Q8)                    |             1384.68 |             2132.31 |             2097.74 |             1439.95 |             1847.38 |             1701.46 |
-| Product Type Profit Measure (TPC-H Q9)              |             1877.22 |             1794.40 |             1794.51 |             1469.76 |             1565.77 |             1948.51 |
-| Returned Item Reporting Query (TPC-H Q10)           |              687.72 |             1209.55 |              978.99 |              728.37 |             1614.79 |              888.37 |
-| Important Stock Identification (TPC-H Q11)          |              106.93 |               84.08 |              108.14 |              105.49 |              259.62 |              101.68 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2511.46 |             3577.12 |             3076.81 |             2554.46 |             2673.90 |             2662.00 |
-| Customer Distribution (TPC-H Q13)                   |             2775.00 |             3694.20 |             3607.06 |             2377.39 |             3686.92 |             3612.88 |
-| Promotion Effect Query (TPC-H Q14)                  |             9724.18 |            11670.98 |            11486.47 |             9272.35 |            10162.33 |             9975.50 |
-| Top Supplier Query (TPC-H Q15)                      |             1698.52 |             1731.39 |             1682.38 |             1657.20 |             1649.01 |             1687.92 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              324.61 |              284.50 |              149.88 |              155.70 |              165.66 |              276.22 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               69.78 |               51.46 |               46.00 |               45.03 |               45.91 |               48.58 |
-| Large Volume Customer (TPC-H Q18)                   |             2785.59 |             2366.35 |             2528.29 |             2353.48 |             3077.54 |             3146.51 |
-| Discounted Revenue (TPC-H Q19)                      |               87.00 |               96.16 |               73.85 |               71.92 |              159.28 |               93.86 |
-| Potential Part Promotion (TPC-H Q20)                |              199.46 |              315.57 |              166.38 |              159.17 |              397.38 |              394.31 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            52759.56 |            52101.96 |            53857.79 |            46221.37 |            58383.39 |            56879.84 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               99.08 |               84.19 |               92.21 |               98.47 |               80.71 |               93.40 |
+| Pricing Summary Report (TPC-H Q1)                   |             5836.96 |             5686.43 |             5841.70 |             6101.00 |             5675.63 |             5557.56 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              352.57 |              392.82 |              333.63 |              333.36 |              317.96 |              255.78 |
+| Shipping Priority (TPC-H Q3)                        |             1176.05 |             1715.38 |             1671.29 |             1249.75 |             1537.84 |             1336.67 |
+| Order Priority Checking Query (TPC-H Q4)            |              306.14 |              305.30 |              321.47 |              277.59 |              307.10 |              269.87 |
+| Local Supplier Volume (TPC-H Q5)                    |              758.34 |              959.86 |              959.40 |              723.65 |              925.39 |              857.81 |
+| Forecasting Revenue Change (TPC-H Q6)               |              714.97 |              759.21 |              794.61 |              717.15 |              744.08 |              699.90 |
+| Volume Shipping Query (TPC-H Q7)                    |              856.35 |              989.26 |              998.77 |              963.18 |             1178.59 |             1095.34 |
+| National Market Share (TPC-H Q8)                    |             1403.88 |             1831.99 |             1858.66 |             1481.70 |             1757.10 |             1634.50 |
+| Product Type Profit Measure (TPC-H Q9)              |             1427.07 |             1805.85 |             1781.04 |             2025.59 |             1540.08 |             1510.12 |
+| Returned Item Reporting Query (TPC-H Q10)           |              695.31 |              718.05 |              738.32 |              735.17 |              735.61 |              734.49 |
+| Important Stock Identification (TPC-H Q11)          |               97.31 |              120.82 |              121.02 |              113.43 |               85.57 |              108.29 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             2421.88 |             3200.51 |             3200.41 |             2631.26 |             2756.00 |             2663.98 |
+| Customer Distribution (TPC-H Q13)                   |             2409.37 |             2973.57 |             2996.46 |             2336.13 |             3082.16 |             2892.43 |
+| Promotion Effect Query (TPC-H Q14)                  |             8910.78 |            11961.28 |            11939.37 |             8478.50 |            10335.03 |             9831.05 |
+| Top Supplier Query (TPC-H Q15)                      |             1765.51 |             1813.01 |             1815.09 |             1926.34 |             1880.77 |             1665.64 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              174.16 |              208.95 |              210.13 |              205.22 |              169.58 |              188.44 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               47.36 |               44.68 |               46.11 |               51.07 |               51.66 |               45.63 |
+| Large Volume Customer (TPC-H Q18)                   |             2514.68 |             2833.82 |             2840.67 |             2446.50 |             2858.63 |             2653.11 |
+| Discounted Revenue (TPC-H Q19)                      |               75.73 |               70.85 |               72.78 |               93.86 |               76.41 |               75.73 |
+| Potential Part Promotion (TPC-H Q20)                |              169.14 |              161.74 |              160.87 |              207.30 |              257.12 |              156.77 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            46060.73 |            55619.40 |            56184.57 |            45194.97 |            55113.96 |            51221.58 |
+| Global Sales Opportunity Query (TPC-H Q22)          |               92.58 |              118.86 |              111.58 |               93.19 |               94.96 |              147.38 |
 
 ### Errors (failed queries)
 
@@ -796,52 +797,21 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        92.96 |      1.95 |           1.68 |                  1.69 |
-| mariadb-1-1-2-1 |        92.96 |      1.95 |           1.68 |                  1.69 |
-
-### Loading phase: component data generator
-
-| DBMS            | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|:-------------|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 | n/a          |         0 |           0.00 |                  0.00 |
-| mariadb-1-1-2-1 | n/a          |         0 |           0.00 |                  0.00 |
-
-### Loading phase: component loader
-
-| DBMS            | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|:-------------|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 | n/a          |         0 |           0.00 |                  0.10 |
-| mariadb-1-1-2-1 | n/a          |         0 |           0.00 |                  0.10 |
+| mariadb-1-1-1-1 |        95.27 |      1.62 |           1.85 |                  1.95 |
+| mariadb-1-1-2-1 |        95.27 |      1.62 |           1.85 |                  1.95 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        60.58 |      0.97 |           2.03 |                  2.04 |
-| mariadb-1-1-2-1 |       182.69 |      2.00 |           2.05 |                  2.06 |
-| mariadb-1-2-1-1 |        63.67 |      1.00 |           1.88 |                  1.88 |
-| mariadb-1-2-2-1 |       115.66 |      2.00 |           1.88 |                  1.89 |
-
-### Benchmarking phase: component benchmarker
-
-| DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
-|:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        18.80 |      0.45 |           0.34 |                  0.34 |
-| mariadb-1-1-2-1 |        34.45 |      0.43 |           0.31 |                  0.32 |
-| mariadb-1-2-1-1 |        16.36 |      0.44 |           0.31 |                  0.32 |
-| mariadb-1-2-2-1 |        34.23 |      0.19 |           0.34 |                  0.34 |
+| mariadb-1-1-1-1 |        71.62 |      1.00 |           2.07 |                  2.09 |
+| mariadb-1-1-2-1 |       144.32 |      1.99 |           2.08 |                  2.09 |
+| mariadb-1-2-1-1 |        74.03 |      1.00 |           1.88 |                  1.88 |
+| mariadb-1-2-2-1 |       152.56 |      2.00 |           1.89 |                  1.89 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Write Total, Largest Device (RAID Counted Once) [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* Filesystem Read Total, Largest Device (RAID Counted Once) [MiB] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-datagenerator.log, expected: data pre-existing)
-* CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loader.log, expected: series exists only while non-zero)
-* CPU Utilization [CPUs] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loader.log, expected: job pods ran shorter than scrape interval)
-* CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loader.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttled Time [s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-loading.log, expected: series exists only while non-zero)
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-2-1 (bexhoma-metrics-mariadb-1-1-2-1-benchmarking.log, expected: series exists only while non-zero)
@@ -862,17 +832,16 @@ No warnings
 * TEST passed: SUT pods not replaced
 * TEST passed: Host information complete
 * TEST passed: Loading phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST skipped: Loading phase: component data generator contains 0 or NaN in CPU [CPUs] (data pre-existing)
-* TEST skipped: Loading phase: component loader contains 0 or NaN in CPU [CPUs] (phase shorter than monitoring scrape interval)
 * TEST passed: Benchmarking phase: SUT deployment contains no 0 or NaN in CPU [CPUs]
-* TEST passed: Benchmarking phase: component benchmarker contains no 0 or NaN in CPU [CPUs]
 * TEST passed: Monitoring returned data
-* TEST skipped: Monitoring metrics missing (data pre-existing; job pods ran shorter than scrape interval; series exists only while non-zero)
+* TEST passed: All expected metrics present (174 metric files)
+* TEST skipped: Monitoring metrics missing (series exists only while non-zero)
 * TEST passed: Geo Times [s] contains no 0 or NaN
 * TEST passed: Power@Size [~Q/h] contains no 0 or NaN
 * TEST passed: Throughput@Size contains no 0 or NaN
 * TEST passed: No SQL errors
 * TEST passed: No SQL warnings
+* TEST passed: No reconnects of the benchmarker
 * TEST passed: All active queries counted in the totals
 * TEST skipped: EXPLAIN captured for every active query (-se/--store-explain not used)
 * TEST passed: Workflow as planned
@@ -918,8 +887,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 2145s 
-* Code: 1796464914
+* Duration: 1899s 
+* Code: 1796848679
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
@@ -929,7 +898,7 @@ TPC-H Queries SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MariaDB'].
@@ -953,8 +922,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:880825
-  * datadisk:17643
+  * disk:1172312
+  * datadisk:17611
   * volume_size:128G
   * volume_used:18G
   * cpu_list:0-223
@@ -966,13 +935,13 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796464914
+    * code:1796848679
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796464914-6df55d45f5-wp5ls: 0
+* bexhoma-sut-mariadb-1-1796848679-59d9c47b6c-7w6f5: 0
 
 ### Workflow
 
@@ -990,7 +959,7 @@ TPC-H Queries SF=10
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   10 |      439.00 |           6.00 |           26.00 |        135.00 |          265.00 |              8 |         0 |             |                |             0 | False         |               82.00 | False               |
+| MariaDB-1-1 |                1 |   10 |      401.00 |           2.00 |           19.00 |        139.00 |          230.00 |              8 |         0 |             |                |             0 | False         |               89.78 | False               |
 
 ### Benchmarking
 
@@ -998,13 +967,13 @@ TPC-H Queries SF=10
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1336 |           15.25 |             2388.21 |            592.81 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1140 |           12.98 |             2809.88 |            694.74 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1336 |           15.25 |             2388.21 |            592.81 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1140 |           12.98 |             2809.88 |            694.74 |           0 |
 
 #### Query Completion per Phase
 
@@ -1017,28 +986,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |            82564.12 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             5616.45 |
-| Shipping Priority (TPC-H Q3)                        |            25910.66 |
-| Order Priority Checking Query (TPC-H Q4)            |             6328.75 |
-| Local Supplier Volume (TPC-H Q5)                    |            15310.99 |
-| Forecasting Revenue Change (TPC-H Q6)               |            13732.39 |
-| Volume Shipping Query (TPC-H Q7)                    |            17228.96 |
-| National Market Share (TPC-H Q8)                    |            28585.87 |
-| Product Type Profit Measure (TPC-H Q9)              |            35517.77 |
-| Returned Item Reporting Query (TPC-H Q10)           |            11269.78 |
-| Important Stock Identification (TPC-H Q11)          |             2155.06 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |            38273.93 |
-| Customer Distribution (TPC-H Q13)                   |            45058.71 |
-| Promotion Effect Query (TPC-H Q14)                  |           185607.76 |
-| Top Supplier Query (TPC-H Q15)                      |            29238.75 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             2995.99 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |             1015.50 |
-| Large Volume Customer (TPC-H Q18)                   |            48548.57 |
-| Discounted Revenue (TPC-H Q19)                      |             1878.72 |
-| Potential Part Promotion (TPC-H Q20)                |             4658.43 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           723759.58 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             1401.88 |
+| Pricing Summary Report (TPC-H Q1)                   |            72289.80 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |             5495.78 |
+| Shipping Priority (TPC-H Q3)                        |            23732.68 |
+| Order Priority Checking Query (TPC-H Q4)            |             6203.23 |
+| Local Supplier Volume (TPC-H Q5)                    |            14312.97 |
+| Forecasting Revenue Change (TPC-H Q6)               |            13278.08 |
+| Volume Shipping Query (TPC-H Q7)                    |            15694.06 |
+| National Market Share (TPC-H Q8)                    |            27165.69 |
+| Product Type Profit Measure (TPC-H Q9)              |            32747.73 |
+| Returned Item Reporting Query (TPC-H Q10)           |             9409.96 |
+| Important Stock Identification (TPC-H Q11)          |             1987.88 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |            30105.04 |
+| Customer Distribution (TPC-H Q13)                   |            35855.40 |
+| Promotion Effect Query (TPC-H Q14)                  |           166302.04 |
+| Top Supplier Query (TPC-H Q15)                      |            21971.41 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             2624.41 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |              602.46 |
+| Large Volume Customer (TPC-H Q18)                   |            36690.59 |
+| Discounted Revenue (TPC-H Q19)                      |             1509.67 |
+| Potential Part Promotion (TPC-H Q20)                |             3317.89 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           611462.22 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             1145.74 |
 
 ### Errors (failed queries)
 
@@ -1054,13 +1023,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1155.55 |      7.50 |          25.74 |                 25.74 |
+| mariadb-1-1-1-1 |      1117.60 |      7.61 |          24.77 |                 25.50 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1318.81 |      1.10 |          25.81 |                 25.81 |
+| mariadb-1-1-1-1 |      1166.06 |      1.18 |          25.83 |                 25.83 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1133,8 +1102,8 @@ bexhoma tpch \
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 599s 
-* Code: 1796498204
+* Duration: 562s 
+* Code: 1796879938
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -1144,7 +1113,7 @@ TPC-H Queries SF=1
   * A TPC-H refresh stream (RF1+RF2) runs in parallel, with 3 pair(s) applied per round.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1166,10 +1135,10 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:889732
-  * datadisk:1954
+  * disk:1109876
+  * datadisk:1966
   * volume_size:1.8T
-  * volume_used:869G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -1179,17 +1148,17 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796498204
+    * code:1796879938
 * mariadb-1-1-1-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:889732
-  * datadisk:1954
+  * disk:1109876
+  * datadisk:1966
   * volume_size:1.8T
-  * volume_used:869G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -1199,17 +1168,17 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796498204
+    * code:1796879938
 * mariadb-1-1-1-1-3 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:889732
-  * datadisk:1954
+  * disk:1109876
+  * datadisk:1966
   * volume_size:1.8T
-  * volume_used:869G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -1219,13 +1188,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796498204
+    * code:1796879938
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796498204-675cb4dbd6-59gp5: 0
+* bexhoma-sut-mariadb-1-1796879938-6ddc5c8b86-xnlp7: 0
 
 ### Workflow
 
@@ -1243,7 +1212,7 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       83.00 |           6.00 |           23.00 |         16.00 |           30.00 |              8 |         0 |             |                |             0 | False         |               43.37 | False               |
+| MariaDB-1-1 |                1 |    1 |       72.00 |           2.00 |           18.00 |         16.00 |           25.00 |              8 |         0 |             |                |             0 | False         |               50.00 | False               |
 
 ### Benchmarking
 
@@ -1251,15 +1220,15 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        103 |            0.92 |             3908.84 |            768.93 |           0 |
-| mariadb-1-1-1-1-2 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       2 | 1.00 |               22 |                  22 |        104 |            0.96 |             3761.53 |            761.54 |           0 |
-| mariadb-1-1-1-1-3 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       3 | 1.00 |               22 |                  22 |        103 |            0.95 |             3784.59 |            768.93 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        121 |            0.97 |             3700.74 |            654.55 |           0 |
+| mariadb-1-1-1-1-2 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       2 | 1.00 |               22 |                  22 |        121 |            0.90 |             3986.84 |            654.55 |           0 |
+| mariadb-1-1-1-1-3 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       3 | 1.00 |               22 |                  22 |        124 |            0.94 |             3823.22 |            638.71 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           3 | 1.00 |               66 |                  66 |        104 |            0.94 |             3817.78 |           2284.62 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           3 | 1.00 |               66 |                  66 |        124 |            0.94 |             3835.15 |           1916.13 |           0 |
 
 #### Query Completion per Phase
 
@@ -1273,33 +1242,33 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   pod_count | benchmark_begin     | benchmark_end       |   benchmark_duration |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|------------:|:--------------------|:--------------------|---------------------:|
-| mariadb-1-1-1-2-1 | mariadb-1-1-1 | mariadb-1-1-1-2 |                1 |        1 |               2 |           1 | 2026-12-05 20:24:22 | 2026-12-05 20:24:25 |                    3 |
+| mariadb-1-1-1-2-1 | mariadb-1-1-1 | mariadb-1-1-1-2 |                1 |        1 |               2 |           1 | 2026-12-10 06:25:48 | 2026-12-10 06:25:51 |                    3 |
 
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |   mariadb-1-1-1-1-2 |   mariadb-1-1-1-1-3 |
 |:----------------------------------------------------|--------------------:|--------------------:|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             6361.45 |             6608.79 |             6285.98 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              318.03 |              415.55 |              407.61 |
-| Shipping Priority (TPC-H Q3)                        |             1538.70 |             1793.42 |             1786.95 |
-| Order Priority Checking Query (TPC-H Q4)            |              302.97 |              339.76 |              339.66 |
-| Local Supplier Volume (TPC-H Q5)                    |             1017.57 |             1057.75 |             1028.91 |
-| Forecasting Revenue Change (TPC-H Q6)               |              844.26 |              856.63 |              936.18 |
-| Volume Shipping Query (TPC-H Q7)                    |             1061.93 |             1244.72 |             1050.22 |
-| National Market Share (TPC-H Q8)                    |             1987.80 |             2033.65 |             1986.68 |
-| Product Type Profit Measure (TPC-H Q9)              |             1630.47 |             1629.64 |             1666.52 |
-| Returned Item Reporting Query (TPC-H Q10)           |              787.11 |              799.22 |              796.57 |
-| Important Stock Identification (TPC-H Q11)          |              102.89 |               89.93 |              109.87 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             3289.52 |             3128.68 |             3295.56 |
-| Customer Distribution (TPC-H Q13)                   |             3738.89 |             3618.49 |             3741.12 |
-| Promotion Effect Query (TPC-H Q14)                  |            12178.88 |            12186.50 |            12187.81 |
-| Top Supplier Query (TPC-H Q15)                      |             1951.82 |             1873.54 |             1880.20 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              172.34 |              175.96 |              177.87 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               44.32 |               45.68 |               46.02 |
-| Large Volume Customer (TPC-H Q18)                   |             4076.70 |             4091.49 |             4086.84 |
-| Discounted Revenue (TPC-H Q19)                      |               80.22 |               82.86 |               81.12 |
-| Potential Part Promotion (TPC-H Q20)                |              180.15 |              192.99 |              178.28 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            59718.11 |            59298.60 |            59491.52 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               92.16 |              105.06 |               89.79 |
+| Pricing Summary Report (TPC-H Q1)                   |             6431.28 |             6685.99 |             6598.00 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              345.59 |              302.86 |              306.09 |
+| Shipping Priority (TPC-H Q3)                        |             1799.36 |             2015.54 |             1684.06 |
+| Order Priority Checking Query (TPC-H Q4)            |              473.13 |              282.05 |              358.72 |
+| Local Supplier Volume (TPC-H Q5)                    |              936.05 |              881.57 |              931.99 |
+| Forecasting Revenue Change (TPC-H Q6)               |              741.92 |              725.03 |              756.40 |
+| Volume Shipping Query (TPC-H Q7)                    |              915.91 |              897.40 |              899.11 |
+| National Market Share (TPC-H Q8)                    |             2168.20 |             1935.46 |             2280.44 |
+| Product Type Profit Measure (TPC-H Q9)              |             1966.64 |             1842.21 |             1854.86 |
+| Returned Item Reporting Query (TPC-H Q10)           |              675.01 |              698.87 |              700.69 |
+| Important Stock Identification (TPC-H Q11)          |              120.92 |              110.74 |              109.40 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             3757.12 |             3720.57 |             3230.82 |
+| Customer Distribution (TPC-H Q13)                   |             3623.58 |             3510.18 |             3448.10 |
+| Promotion Effect Query (TPC-H Q14)                  |            10943.81 |            10796.63 |            11004.19 |
+| Top Supplier Query (TPC-H Q15)                      |             1801.73 |             1906.63 |             1884.02 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              141.72 |              146.53 |              156.84 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               41.44 |               42.66 |               45.16 |
+| Large Volume Customer (TPC-H Q18)                   |             4041.51 |             4278.49 |             4490.39 |
+| Discounted Revenue (TPC-H Q19)                      |               73.44 |               68.43 |               68.37 |
+| Potential Part Promotion (TPC-H Q20)                |              220.82 |              150.46 |              220.86 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            78223.90 |            77728.16 |            80652.97 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              160.97 |              100.98 |              118.68 |
 
 ### Errors (failed queries)
 
@@ -1330,6 +1299,7 @@ No warnings
 * TEST passed: Workflow as planned
 * TEST passed: Results of all benchmarker pods
 * TEST passed: Benchmarker pods without errors
+* TEST passed: tpch_refresh: Every job has a duration
 
 Test successful!
 ```
@@ -1452,8 +1422,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 1003s 
-* Code: 1796467133
+* Duration: 837s 
+* Code: 1796850627
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -1463,7 +1433,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1485,10 +1455,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:885730
-  * datadisk:4470
+  * disk:1254056
+  * datadisk:4462
   * volume_size:1.8T
-  * volume_used:865G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -1498,13 +1468,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796467133
+    * code:1796850627
 
 ### Ingestion
 * MariaDB-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796467133-6dc9c4c5ff-vhzcz: 0
+* bexhoma-sut-mariadb-1-1796850627-75d4f7c487-ppw99: 0
 
 ### Workflow
 
@@ -1522,7 +1492,7 @@ TPC-DS Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |      206.00 |           5.00 |            1.00 |         75.00 |          115.00 |              8 |         0 |             | None           |             0 | False         |               17.48 | False               |
+| MariaDB-1-1 |                1 |    1 |      172.00 |           1.00 |            1.00 |         74.00 |           84.00 |              8 |         0 |             | None           |             0 | False         |               20.93 | False               |
 
 ### Benchmarking
 
@@ -1530,13 +1500,13 @@ TPC-DS Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        377 |            0.83 |             4404.33 |            945.36 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        338 |            0.71 |             5108.92 |           1054.44 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        377 |            0.83 |             4404.33 |            945.36 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        338 |            0.71 |             5108.92 |           1054.44 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1549,105 +1519,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mariadb-1-1-1-1-1 |
 |:--------------|--------------------:|
-| TPC-DS Q1     |               16.12 |
-| TPC-DS Q2     |             3769.06 |
-| TPC-DS Q3     |               12.19 |
-| TPC-DS Q4     |             9348.50 |
-| TPC-DS Q5     |             6990.74 |
-| TPC-DS Q6     |              765.78 |
-| TPC-DS Q7     |             2687.84 |
-| TPC-DS Q8     |              303.62 |
-| TPC-DS Q9     |             3569.52 |
-| TPC-DS Q10    |               45.97 |
-| TPC-DS Q11    |             6409.20 |
-| TPC-DS Q12    |              205.39 |
-| TPC-DS Q13    |              798.82 |
-| TPC-DS Q14a+b |            37080.38 |
-| TPC-DS Q15    |              121.34 |
-| TPC-DS Q16    |             7164.97 |
-| TPC-DS Q17    |              620.35 |
-| TPC-DS Q18    |             1493.41 |
-| TPC-DS Q19    |              169.42 |
-| TPC-DS Q20    |              360.91 |
-| TPC-DS Q21    |              916.35 |
-| TPC-DS Q22    |            14839.08 |
-| TPC-DS Q23a+b |            70393.89 |
-| TPC-DS Q24a+b |               23.86 |
-| TPC-DS Q25    |              195.51 |
-| TPC-DS Q26    |              987.88 |
-| TPC-DS Q27    |             3732.86 |
-| TPC-DS Q28    |             3663.50 |
-| TPC-DS Q29    |               81.66 |
-| TPC-DS Q30    |               48.71 |
-| TPC-DS Q31    |             1551.93 |
-| TPC-DS Q32    |                8.73 |
-| TPC-DS Q33    |              245.33 |
-| TPC-DS Q34    |             3459.83 |
-| TPC-DS Q35    |             1215.80 |
-| TPC-DS Q36    |             3125.13 |
-| TPC-DS Q37    |             3966.14 |
-| TPC-DS Q38    |             7870.73 |
-| TPC-DS Q39a+b |             1537.67 |
-| TPC-DS Q40    |              282.78 |
-| TPC-DS Q41    |              452.51 |
-| TPC-DS Q42    |              291.34 |
-| TPC-DS Q43    |             1799.13 |
-| TPC-DS Q44    |                1.88 |
-| TPC-DS Q45    |              167.27 |
-| TPC-DS Q46    |             3579.52 |
-| TPC-DS Q47    |            16953.46 |
-| TPC-DS Q48    |             1242.40 |
-| TPC-DS Q49    |              133.11 |
-| TPC-DS Q50    |               33.37 |
-| TPC-DS Q51    |             8830.98 |
-| TPC-DS Q52    |              296.26 |
-| TPC-DS Q53    |              145.58 |
-| TPC-DS Q54    |             1330.25 |
-| TPC-DS Q55    |              233.75 |
-| TPC-DS Q56    |              243.64 |
-| TPC-DS Q57    |             7386.01 |
-| TPC-DS Q58    |             5997.38 |
-| TPC-DS Q59    |             9545.63 |
-| TPC-DS Q60    |              344.45 |
-| TPC-DS Q61    |              386.18 |
-| TPC-DS Q62    |             1883.62 |
-| TPC-DS Q63    |              175.71 |
-| TPC-DS Q64    |              653.20 |
-| TPC-DS Q65    |             6214.50 |
-| TPC-DS Q66    |             1310.26 |
-| TPC-DS Q67    |             7257.89 |
-| TPC-DS Q68    |             3473.04 |
-| TPC-DS Q69    |                2.38 |
-| TPC-DS Q70    |             8525.43 |
-| TPC-DS Q71    |              510.75 |
-| TPC-DS Q72    |              934.05 |
-| TPC-DS Q73    |             3041.75 |
-| TPC-DS Q74    |             6358.11 |
-| TPC-DS Q75    |             5882.99 |
-| TPC-DS Q76    |              487.59 |
-| TPC-DS Q77    |             6747.41 |
-| TPC-DS Q78    |             6196.87 |
-| TPC-DS Q79    |             3840.29 |
-| TPC-DS Q80    |              572.79 |
-| TPC-DS Q81    |              228.40 |
-| TPC-DS Q82    |             4155.74 |
-| TPC-DS Q83    |             1036.95 |
-| TPC-DS Q84    |               55.07 |
-| TPC-DS Q85    |              173.35 |
-| TPC-DS Q86    |              921.98 |
-| TPC-DS Q87    |             7948.10 |
-| TPC-DS Q88    |             9586.52 |
-| TPC-DS Q89    |             1651.43 |
-| TPC-DS Q90    |              422.07 |
-| TPC-DS Q91    |               21.74 |
-| TPC-DS Q92    |                6.36 |
-| TPC-DS Q93    |               42.37 |
-| TPC-DS Q94    |              543.68 |
-| TPC-DS Q95    |              827.09 |
-| TPC-DS Q96    |              679.80 |
-| TPC-DS Q97    |             5583.85 |
-| TPC-DS Q98    |             1087.26 |
-| TPC-DS Q99    |             3546.88 |
+| TPC-DS Q1     |               16.25 |
+| TPC-DS Q2     |             3911.20 |
+| TPC-DS Q3     |                6.98 |
+| TPC-DS Q4     |             8689.60 |
+| TPC-DS Q5     |             6885.40 |
+| TPC-DS Q6     |              759.39 |
+| TPC-DS Q7     |             2512.67 |
+| TPC-DS Q8     |              230.40 |
+| TPC-DS Q9     |             3332.20 |
+| TPC-DS Q10    |               48.24 |
+| TPC-DS Q11    |             6612.29 |
+| TPC-DS Q12    |              254.39 |
+| TPC-DS Q13    |              929.51 |
+| TPC-DS Q14a+b |            54563.71 |
+| TPC-DS Q15    |              182.81 |
+| TPC-DS Q16    |             9775.89 |
+| TPC-DS Q17    |              773.84 |
+| TPC-DS Q18    |             1872.91 |
+| TPC-DS Q19    |              223.17 |
+| TPC-DS Q20    |              722.69 |
+| TPC-DS Q21    |             1127.29 |
+| TPC-DS Q22    |            17128.16 |
+| TPC-DS Q23a+b |            61960.97 |
+| TPC-DS Q24a+b |             1667.13 |
+| TPC-DS Q25    |              105.67 |
+| TPC-DS Q26    |              633.37 |
+| TPC-DS Q27    |             2765.95 |
+| TPC-DS Q28    |             2543.47 |
+| TPC-DS Q29    |               38.63 |
+| TPC-DS Q30    |               27.82 |
+| TPC-DS Q31    |              988.39 |
+| TPC-DS Q32    |                6.40 |
+| TPC-DS Q33    |              144.40 |
+| TPC-DS Q34    |             2262.70 |
+| TPC-DS Q35    |              827.76 |
+| TPC-DS Q36    |             2185.15 |
+| TPC-DS Q37    |             3187.29 |
+| TPC-DS Q38    |             5391.00 |
+| TPC-DS Q39a+b |              977.95 |
+| TPC-DS Q40    |              131.99 |
+| TPC-DS Q41    |              335.50 |
+| TPC-DS Q42    |              205.68 |
+| TPC-DS Q43    |              772.18 |
+| TPC-DS Q44    |                1.25 |
+| TPC-DS Q45    |              101.56 |
+| TPC-DS Q46    |             2729.41 |
+| TPC-DS Q47    |            12691.03 |
+| TPC-DS Q48    |              903.50 |
+| TPC-DS Q49    |               97.03 |
+| TPC-DS Q50    |               25.55 |
+| TPC-DS Q51    |             6465.99 |
+| TPC-DS Q52    |              198.75 |
+| TPC-DS Q53    |              114.24 |
+| TPC-DS Q54    |              928.42 |
+| TPC-DS Q55    |              171.00 |
+| TPC-DS Q56    |              117.17 |
+| TPC-DS Q57    |             5056.97 |
+| TPC-DS Q58    |             4755.15 |
+| TPC-DS Q59    |             6771.99 |
+| TPC-DS Q60    |              227.12 |
+| TPC-DS Q61    |              251.23 |
+| TPC-DS Q62    |             1284.54 |
+| TPC-DS Q63    |              105.07 |
+| TPC-DS Q64    |              436.20 |
+| TPC-DS Q65    |             4560.16 |
+| TPC-DS Q66    |              925.72 |
+| TPC-DS Q67    |             5067.94 |
+| TPC-DS Q68    |             2393.17 |
+| TPC-DS Q69    |              283.88 |
+| TPC-DS Q70    |             6411.77 |
+| TPC-DS Q71    |              371.62 |
+| TPC-DS Q72    |              605.71 |
+| TPC-DS Q73    |             2119.89 |
+| TPC-DS Q74    |             4581.32 |
+| TPC-DS Q75    |             4020.91 |
+| TPC-DS Q76    |              345.10 |
+| TPC-DS Q77    |             4729.92 |
+| TPC-DS Q78    |             4178.25 |
+| TPC-DS Q79    |             2409.10 |
+| TPC-DS Q80    |              405.21 |
+| TPC-DS Q81    |               73.14 |
+| TPC-DS Q82    |             3969.08 |
+| TPC-DS Q83    |              941.87 |
+| TPC-DS Q84    |               47.81 |
+| TPC-DS Q85    |              123.32 |
+| TPC-DS Q86    |              874.76 |
+| TPC-DS Q87    |             7478.83 |
+| TPC-DS Q88    |             8755.38 |
+| TPC-DS Q89    |             1363.70 |
+| TPC-DS Q90    |              130.29 |
+| TPC-DS Q91    |               21.42 |
+| TPC-DS Q92    |                4.24 |
+| TPC-DS Q93    |               41.08 |
+| TPC-DS Q94    |              764.91 |
+| TPC-DS Q95    |              786.99 |
+| TPC-DS Q96    |              633.44 |
+| TPC-DS Q97    |             5326.21 |
+| TPC-DS Q98    |              880.35 |
+| TPC-DS Q99    |             3390.70 |
 
 ### Errors (failed queries)
 
@@ -1716,8 +1686,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 1074s 
-* Code: 1796468215
+* Duration: 815s 
+* Code: 1796851542
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -1727,7 +1697,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
@@ -1750,10 +1720,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:885743
-  * datadisk:4474
+  * disk:1202849
+  * datadisk:4482
   * volume_size:1.8T
-  * volume_used:865G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -1763,13 +1733,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796468215
+    * code:1796851542
 
 ### Ingestion
 * MariaDB-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796468215-79d9c79d7-kclzw: 0
+* bexhoma-sut-mariadb-1-1796851542-749b975869-jcvfd: 0
 
 ### Workflow
 
@@ -1787,7 +1757,7 @@ TPC-DS Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |      211.00 |           6.00 |            1.00 |         76.00 |          117.00 |              8 |         0 |             | None           |             0 | False         |               17.06 | False               |
+| MariaDB-1-1 |                1 |    1 |      164.00 |           1.00 |            1.00 |         73.00 |           81.00 |              8 |         0 |             | None           |             0 | False         |               21.95 | False               |
 
 ### Benchmarking
 
@@ -1795,13 +1765,13 @@ TPC-DS Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        408 |            0.83 |             4392.89 |            873.53 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        305 |            0.68 |             5408.02 |           1168.52 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        408 |            0.83 |             4392.89 |            873.53 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        305 |            0.68 |             5408.02 |           1168.52 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1814,105 +1784,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mariadb-1-1-1-1-1 |
 |:--------------|--------------------:|
-| TPC-DS Q1     |               16.07 |
-| TPC-DS Q2     |             5200.02 |
-| TPC-DS Q3     |               19.05 |
-| TPC-DS Q4     |            12951.35 |
-| TPC-DS Q5     |            10027.98 |
-| TPC-DS Q6     |             1084.50 |
-| TPC-DS Q7     |             3925.15 |
-| TPC-DS Q8     |              389.46 |
-| TPC-DS Q9     |             5145.53 |
-| TPC-DS Q10    |               57.08 |
-| TPC-DS Q11    |             8863.83 |
-| TPC-DS Q12    |              272.75 |
-| TPC-DS Q13    |             1100.55 |
-| TPC-DS Q14a+b |            59276.95 |
-| TPC-DS Q15    |              176.34 |
-| TPC-DS Q16    |            12156.58 |
-| TPC-DS Q17    |              812.48 |
-| TPC-DS Q18    |             2042.67 |
-| TPC-DS Q19    |              223.61 |
-| TPC-DS Q20    |              849.59 |
-| TPC-DS Q21    |             1234.12 |
-| TPC-DS Q22    |            18813.26 |
-| TPC-DS Q23a+b |            69013.57 |
-| TPC-DS Q24a+b |               61.59 |
-| TPC-DS Q25    |              176.05 |
-| TPC-DS Q26    |              900.39 |
-| TPC-DS Q27    |             3636.45 |
-| TPC-DS Q28    |             3600.87 |
-| TPC-DS Q29    |               95.48 |
-| TPC-DS Q30    |              113.25 |
-| TPC-DS Q31    |             1425.14 |
-| TPC-DS Q32    |                9.95 |
-| TPC-DS Q33    |              187.18 |
-| TPC-DS Q34    |             3089.17 |
-| TPC-DS Q35    |             1275.88 |
-| TPC-DS Q36    |             3285.69 |
-| TPC-DS Q37    |             4138.49 |
-| TPC-DS Q38    |             7571.85 |
-| TPC-DS Q39a+b |             1237.90 |
-| TPC-DS Q40    |              192.61 |
-| TPC-DS Q41    |              256.70 |
-| TPC-DS Q42    |              220.34 |
-| TPC-DS Q43    |             1120.22 |
-| TPC-DS Q44    |                1.20 |
-| TPC-DS Q45    |              139.44 |
-| TPC-DS Q46    |             3957.40 |
-| TPC-DS Q47    |            19094.42 |
-| TPC-DS Q48    |             1314.56 |
-| TPC-DS Q49    |              137.88 |
-| TPC-DS Q50    |               33.40 |
-| TPC-DS Q51    |             8960.37 |
-| TPC-DS Q52    |              244.10 |
-| TPC-DS Q53    |              170.56 |
-| TPC-DS Q54    |             1358.23 |
-| TPC-DS Q55    |              221.86 |
-| TPC-DS Q56    |              155.02 |
-| TPC-DS Q57    |             6544.65 |
-| TPC-DS Q58    |             6151.84 |
-| TPC-DS Q59    |             9751.89 |
-| TPC-DS Q60    |              594.93 |
-| TPC-DS Q61    |              269.36 |
-| TPC-DS Q62    |             1387.81 |
-| TPC-DS Q63    |              103.74 |
-| TPC-DS Q64    |              510.95 |
-| TPC-DS Q65    |             4365.02 |
-| TPC-DS Q66    |              919.19 |
-| TPC-DS Q67    |             5330.08 |
-| TPC-DS Q68    |             2528.23 |
-| TPC-DS Q69    |              287.25 |
-| TPC-DS Q70    |             6188.75 |
-| TPC-DS Q71    |              374.27 |
-| TPC-DS Q72    |              605.58 |
-| TPC-DS Q73    |             2223.52 |
-| TPC-DS Q74    |             4506.12 |
-| TPC-DS Q75    |             4034.19 |
-| TPC-DS Q76    |              339.76 |
-| TPC-DS Q77    |             4737.12 |
-| TPC-DS Q78    |             4278.29 |
-| TPC-DS Q79    |             2713.14 |
-| TPC-DS Q80    |              415.35 |
-| TPC-DS Q81    |              156.67 |
-| TPC-DS Q82    |             3075.07 |
-| TPC-DS Q83    |              716.74 |
-| TPC-DS Q84    |               38.86 |
-| TPC-DS Q85    |              130.84 |
-| TPC-DS Q86    |              653.42 |
-| TPC-DS Q87    |             6321.08 |
-| TPC-DS Q88    |            19227.03 |
-| TPC-DS Q89    |             1070.56 |
-| TPC-DS Q90    |              108.89 |
-| TPC-DS Q91    |               17.37 |
-| TPC-DS Q92    |                5.52 |
-| TPC-DS Q93    |               32.35 |
-| TPC-DS Q94    |              366.47 |
-| TPC-DS Q95    |              570.99 |
-| TPC-DS Q96    |             2068.97 |
-| TPC-DS Q97    |             4644.75 |
-| TPC-DS Q98    |              648.68 |
-| TPC-DS Q99    |             2572.26 |
+| TPC-DS Q1     |               16.57 |
+| TPC-DS Q2     |             4019.72 |
+| TPC-DS Q3     |               14.39 |
+| TPC-DS Q4     |             9182.28 |
+| TPC-DS Q5     |             7145.33 |
+| TPC-DS Q6     |              873.01 |
+| TPC-DS Q7     |             2743.14 |
+| TPC-DS Q8     |              278.04 |
+| TPC-DS Q9     |             3440.87 |
+| TPC-DS Q10    |               61.51 |
+| TPC-DS Q11    |             6490.75 |
+| TPC-DS Q12    |              214.02 |
+| TPC-DS Q13    |              769.41 |
+| TPC-DS Q14a+b |            41468.74 |
+| TPC-DS Q15    |              139.01 |
+| TPC-DS Q16    |             9488.01 |
+| TPC-DS Q17    |              650.45 |
+| TPC-DS Q18    |             1647.39 |
+| TPC-DS Q19    |              192.10 |
+| TPC-DS Q20    |              376.85 |
+| TPC-DS Q21    |              999.64 |
+| TPC-DS Q22    |            14103.48 |
+| TPC-DS Q23a+b |            45783.96 |
+| TPC-DS Q24a+b |               43.04 |
+| TPC-DS Q25    |               99.20 |
+| TPC-DS Q26    |              622.85 |
+| TPC-DS Q27    |             2792.20 |
+| TPC-DS Q28    |             2779.90 |
+| TPC-DS Q29    |               87.28 |
+| TPC-DS Q30    |               34.47 |
+| TPC-DS Q31    |             1099.74 |
+| TPC-DS Q32    |                5.86 |
+| TPC-DS Q33    |              134.25 |
+| TPC-DS Q34    |             2653.71 |
+| TPC-DS Q35    |             1018.52 |
+| TPC-DS Q36    |             2408.36 |
+| TPC-DS Q37    |             3385.53 |
+| TPC-DS Q38    |             5952.07 |
+| TPC-DS Q39a+b |             1020.95 |
+| TPC-DS Q40    |              151.27 |
+| TPC-DS Q41    |              401.48 |
+| TPC-DS Q42    |              237.74 |
+| TPC-DS Q43    |              889.58 |
+| TPC-DS Q44    |                2.02 |
+| TPC-DS Q45    |              129.22 |
+| TPC-DS Q46    |             3053.49 |
+| TPC-DS Q47    |            13217.75 |
+| TPC-DS Q48    |              934.02 |
+| TPC-DS Q49    |              106.55 |
+| TPC-DS Q50    |               21.87 |
+| TPC-DS Q51    |             6928.04 |
+| TPC-DS Q52    |              221.21 |
+| TPC-DS Q53    |              131.04 |
+| TPC-DS Q54    |              997.56 |
+| TPC-DS Q55    |              190.32 |
+| TPC-DS Q56    |              227.28 |
+| TPC-DS Q57    |             4598.26 |
+| TPC-DS Q58    |             4680.42 |
+| TPC-DS Q59    |             7248.67 |
+| TPC-DS Q60    |              585.31 |
+| TPC-DS Q61    |              258.06 |
+| TPC-DS Q62    |             1299.94 |
+| TPC-DS Q63    |              134.25 |
+| TPC-DS Q64    |              652.34 |
+| TPC-DS Q65    |             4519.33 |
+| TPC-DS Q66    |              987.12 |
+| TPC-DS Q67    |             5654.10 |
+| TPC-DS Q68    |             2520.11 |
+| TPC-DS Q69    |                1.84 |
+| TPC-DS Q70    |             6392.22 |
+| TPC-DS Q71    |              444.65 |
+| TPC-DS Q72    |              626.11 |
+| TPC-DS Q73    |             2275.25 |
+| TPC-DS Q74    |             4604.49 |
+| TPC-DS Q75    |             4402.82 |
+| TPC-DS Q76    |              374.32 |
+| TPC-DS Q77    |             4922.31 |
+| TPC-DS Q78    |             4540.44 |
+| TPC-DS Q79    |             2588.97 |
+| TPC-DS Q80    |              404.91 |
+| TPC-DS Q81    |              156.24 |
+| TPC-DS Q82    |             2970.94 |
+| TPC-DS Q83    |              719.58 |
+| TPC-DS Q84    |               45.05 |
+| TPC-DS Q85    |              126.46 |
+| TPC-DS Q86    |              650.21 |
+| TPC-DS Q87    |             5620.77 |
+| TPC-DS Q88    |             6927.09 |
+| TPC-DS Q89    |             1180.39 |
+| TPC-DS Q90    |              115.41 |
+| TPC-DS Q91    |               21.07 |
+| TPC-DS Q92    |                5.29 |
+| TPC-DS Q93    |               34.82 |
+| TPC-DS Q94    |              444.64 |
+| TPC-DS Q95    |              618.98 |
+| TPC-DS Q96    |              536.78 |
+| TPC-DS Q97    |             4443.67 |
+| TPC-DS Q98    |              683.73 |
+| TPC-DS Q99    |             2587.14 |
 
 ### Errors (failed queries)
 
@@ -1928,13 +1898,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       280.58 |      2.43 |           3.86 |                  3.94 |
+| mariadb-1-1-1-1 |       270.12 |      3.79 |           4.25 |                  4.26 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       361.15 |      1.00 |           4.36 |                  4.37 |
+| mariadb-1-1-1-1 |       286.34 |      1.04 |           4.42 |                  4.44 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2008,8 +1978,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 2692s 
-* Code: 1796469385
+* Duration: 2325s 
+* Code: 1796852456
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -2019,7 +1989,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
@@ -2042,7 +2012,7 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886238
+  * disk:1203381
   * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
@@ -2055,14 +2025,14 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 * mariadb-1-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886240
+  * disk:1107441
   * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
@@ -2075,14 +2045,14 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 * mariadb-1-1-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886240
+  * disk:1107441
   * datadisk:4470
   * volume_size:49G
   * volume_used:4.4G
@@ -2095,14 +2065,14 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 * mariadb-1-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886250
+  * disk:1207498
   * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
@@ -2115,14 +2085,14 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 * mariadb-1-2-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886253
+  * disk:1207616
   * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
@@ -2135,14 +2105,14 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 * mariadb-1-2-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:886253
+  * disk:1207616
   * datadisk:4471
   * volume_size:49G
   * volume_used:4.4G
@@ -2155,7 +2125,7 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796469385
+    * code:1796852456
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -2168,8 +2138,8 @@ TPC-DS Queries SF=1
 * MariaDB-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796469385-75769dd774-7dgnx: 0
-* bexhoma-sut-mariadb-1-1796469385-7f77b57dff-wrwbr: 0
+* bexhoma-sut-mariadb-1-1796852456-6fd96f9b74-tm24l: 0
+* bexhoma-sut-mariadb-1-1796852456-767bd9cf78-nfs8v: 0
 
 ### Workflow
 
@@ -2193,8 +2163,8 @@ TPC-DS Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |      195.00 |           7.00 |            1.00 |         75.00 |          104.00 |              8 |         0 |             | None           |             0 | False         |               18.46 | False               |
-| MariaDB-1-2 |                2 |    1 |      195.00 |           7.00 |            1.00 |         75.00 |          104.00 |              8 |         0 |             | None           |             0 | False         |               18.46 | True                |
+| MariaDB-1-1 |                1 |    1 |      185.00 |           3.00 |            0.00 |         78.00 |           96.00 |              8 |         0 |             | None           |             0 | False         |               19.46 | False               |
+| MariaDB-1-2 |                2 |    1 |      185.00 |           3.00 |            0.00 |         78.00 |           96.00 |              8 |         0 |             | None           |             0 | False         |               19.46 | True                |
 
 ### Benchmarking
 
@@ -2202,21 +2172,21 @@ TPC-DS Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        292 |            0.68 |             5387.86 |           1220.55 |          -1 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        343 |            0.80 |             4552.06 |           1039.07 |          -1 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        344 |            0.80 |             4552.57 |           1036.05 |          -1 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        396 |            1.05 |             3455.09 |            900.00 |          -1 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        471 |            1.09 |             3328.44 |            756.69 |          -1 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        470 |            1.09 |             3340.00 |            758.30 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        292 |            0.71 |             5145.06 |           1220.55 |          -1 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        350 |            0.83 |             4393.56 |           1018.29 |          -1 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        349 |            0.82 |             4470.42 |           1021.20 |          -1 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        305 |            0.76 |             4815.35 |           1168.52 |          -1 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        363 |            0.82 |             4434.93 |            981.82 |          -1 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        356 |            0.84 |             4322.60 |           1001.12 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        292 |            0.68 |             5387.86 |           1220.55 |          -1 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        344 |            0.80 |             4552.31 |           2072.09 |          -1 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        396 |            1.05 |             3455.09 |            900.00 |          -1 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        471 |            1.09 |             3334.22 |           1513.38 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        292 |            0.71 |             5145.06 |           1220.55 |          -1 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        350 |            0.83 |             4431.82 |           2036.57 |          -1 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        305 |            0.76 |             4815.35 |           1168.52 |          -1 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        363 |            0.83 |             4378.40 |           1963.64 |          -1 |
 
 #### Query Completion per Phase
 
@@ -2232,105 +2202,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mariadb-1-1-1-1-1 |   mariadb-1-1-2-1-1 |   mariadb-1-1-2-1-2 |   mariadb-1-2-1-1-1 |   mariadb-1-2-2-1-1 |   mariadb-1-2-2-1-2 |
 |:--------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| TPC-DS Q1     |               15.61 |               15.76 |               14.85 |               41.56 |               18.62 |               17.06 |
-| TPC-DS Q2     |             3631.43 |             3632.16 |             3658.89 |             9115.19 |             5445.09 |             5412.43 |
-| TPC-DS Q3     |                7.18 |                7.40 |                9.40 |              150.18 |               14.22 |               10.16 |
-| TPC-DS Q4     |             8860.97 |             8970.09 |             9101.54 |             9922.81 |            15224.44 |            15020.51 |
-| TPC-DS Q5     |             6801.71 |             8659.99 |             8633.85 |             6996.95 |            11346.41 |            11456.95 |
-| TPC-DS Q6     |              735.00 |              885.00 |              885.87 |              961.27 |             1219.60 |             1145.80 |
-| TPC-DS Q7     |             2462.36 |             3353.82 |             3416.40 |             2897.11 |             5138.85 |             4871.73 |
-| TPC-DS Q8     |              276.36 |              280.14 |              261.05 |              288.30 |              436.52 |              387.53 |
-| TPC-DS Q9     |             3338.22 |             3428.02 |             3428.79 |             3675.26 |             4616.91 |             4625.71 |
-| TPC-DS Q10    |               26.68 |               26.87 |               27.84 |              475.94 |               66.87 |               45.80 |
-| TPC-DS Q11    |             6055.89 |             6470.83 |             6472.05 |             6406.84 |             9317.87 |             9316.92 |
-| TPC-DS Q12    |              186.68 |              247.86 |              248.13 |              190.79 |              322.81 |              334.94 |
-| TPC-DS Q13    |              753.67 |              865.49 |              870.92 |              836.82 |             1319.47 |             1323.65 |
-| TPC-DS Q14a+b |            36245.64 |            42594.68 |            42600.67 |            39897.62 |            59445.46 |            59456.31 |
-| TPC-DS Q15    |              117.21 |              130.87 |              125.25 |              156.50 |              178.10 |              180.59 |
-| TPC-DS Q16    |             7335.59 |             8485.54 |             8491.67 |            10803.82 |            12738.29 |            12739.28 |
-| TPC-DS Q17    |              502.23 |              553.89 |              551.67 |              646.78 |              952.08 |             1006.53 |
-| TPC-DS Q18    |             1420.07 |             1906.77 |             1852.40 |             1846.36 |             2577.96 |             2575.50 |
-| TPC-DS Q19    |              181.95 |              175.61 |              196.46 |              226.09 |              348.29 |              370.17 |
-| TPC-DS Q20    |              340.30 |              437.98 |              453.20 |              444.48 |              579.11 |              588.63 |
-| TPC-DS Q21    |              892.72 |             1317.73 |             1326.17 |             1754.28 |             1351.63 |             1637.54 |
-| TPC-DS Q22    |            13013.65 |            16569.69 |            16740.32 |            21255.63 |            22587.22 |            22591.77 |
-| TPC-DS Q23a+b |            41778.21 |            50585.54 |            50519.70 |            62369.98 |            71742.85 |            71753.77 |
-| TPC-DS Q24a+b |             1549.66 |             1973.07 |             1971.52 |             2197.67 |             2664.04 |             2736.38 |
-| TPC-DS Q25    |               84.90 |              110.85 |              112.09 |              113.28 |              128.61 |               94.88 |
-| TPC-DS Q26    |              624.66 |              787.34 |              786.43 |              844.01 |             1026.79 |              923.20 |
-| TPC-DS Q27    |             2403.25 |             3413.34 |             3337.10 |             3632.58 |             4769.62 |             4721.19 |
-| TPC-DS Q28    |             2602.30 |             2914.88 |             3112.63 |             3515.69 |             3548.32 |             3617.84 |
-| TPC-DS Q29    |               65.87 |               80.61 |               82.14 |              106.37 |              109.06 |               84.75 |
-| TPC-DS Q30    |               73.47 |               87.11 |               88.67 |              108.47 |              109.58 |              119.10 |
-| TPC-DS Q31    |              958.11 |             1130.14 |             1128.30 |             1578.17 |             1574.63 |             1563.59 |
-| TPC-DS Q32    |                6.04 |                5.51 |                5.61 |               10.00 |                9.73 |                7.95 |
-| TPC-DS Q33    |              113.09 |              148.58 |              148.80 |              177.49 |              202.76 |              210.62 |
-| TPC-DS Q34    |             2485.94 |             3722.54 |             3686.59 |             3500.80 |             4144.26 |             4156.43 |
-| TPC-DS Q35    |              817.33 |             1098.62 |             1097.71 |             1252.05 |             1682.41 |             1685.08 |
-| TPC-DS Q36    |             2156.99 |             3195.13 |             3196.18 |             2966.84 |             4323.12 |             4377.67 |
-| TPC-DS Q37    |             2921.82 |             3755.27 |             3754.66 |             4360.67 |             4286.07 |             4369.92 |
-| TPC-DS Q38    |             5240.91 |             6710.66 |             6859.17 |             7761.28 |             9337.53 |             9006.69 |
-| TPC-DS Q39a+b |              914.48 |             1024.98 |             1015.65 |             1326.90 |             1397.22 |             1521.73 |
-| TPC-DS Q40    |              132.42 |              155.65 |              154.69 |              194.60 |              207.08 |              230.22 |
-| TPC-DS Q41    |              362.91 |              365.79 |              368.27 |              543.80 |              501.44 |              522.52 |
-| TPC-DS Q42    |              160.35 |              185.84 |              177.76 |              307.84 |              258.40 |              261.15 |
-| TPC-DS Q43    |             1387.37 |             1359.11 |             1363.58 |             1791.80 |             1894.06 |             1891.32 |
-| TPC-DS Q44    |             1030.28 |             1031.25 |             1029.68 |             1445.11 |             1480.01 |             1502.53 |
-| TPC-DS Q45    |               98.51 |              116.81 |              116.64 |              291.01 |              142.35 |              150.56 |
-| TPC-DS Q46    |             2697.07 |             3688.98 |             3763.33 |             4044.55 |             4817.43 |             4723.25 |
-| TPC-DS Q47    |            11672.38 |            13792.56 |            13806.50 |            16856.13 |            18383.51 |            18525.57 |
-| TPC-DS Q48    |              825.60 |             1074.58 |             1073.85 |             1326.90 |             1378.68 |             1275.60 |
-| TPC-DS Q49    |               85.79 |               91.68 |               90.91 |              130.50 |              141.81 |              146.42 |
-| TPC-DS Q50    |               17.15 |               18.03 |               17.37 |               27.73 |               26.17 |               22.23 |
-| TPC-DS Q51    |             6402.22 |             7674.72 |             7668.08 |             9278.48 |            10972.63 |            10979.95 |
-| TPC-DS Q52    |              164.08 |              219.56 |              220.86 |              298.66 |              303.29 |              303.70 |
-| TPC-DS Q53    |              120.38 |              156.70 |              156.65 |              178.67 |              199.23 |              208.94 |
-| TPC-DS Q54    |              829.60 |              834.51 |              832.57 |             1344.04 |             1318.11 |             1318.85 |
-| TPC-DS Q55    |              151.15 |              217.30 |              217.17 |              212.45 |              274.35 |              274.31 |
-| TPC-DS Q56    |              217.01 |              243.73 |              242.14 |              386.99 |              327.75 |              327.82 |
-| TPC-DS Q57    |             4563.91 |             4880.88 |             4831.89 |             6660.11 |             6865.08 |             6854.27 |
-| TPC-DS Q58    |             4259.52 |             6103.79 |             5928.94 |             6507.79 |             7513.62 |             7356.70 |
-| TPC-DS Q59    |             6984.91 |             8617.03 |             8555.54 |            10037.33 |            11079.83 |            11180.79 |
-| TPC-DS Q60    |              293.36 |              250.79 |              264.78 |              453.34 |              409.79 |              406.56 |
-| TPC-DS Q61    |              295.96 |              250.35 |              273.59 |              404.09 |              470.85 |              476.50 |
-| TPC-DS Q62    |             1486.98 |             1531.10 |             1513.34 |             1833.32 |             2012.05 |             2047.74 |
-| TPC-DS Q63    |              112.59 |              132.33 |              136.25 |              154.24 |              334.08 |              349.79 |
-| TPC-DS Q64    |              457.89 |              472.32 |              547.03 |              622.22 |              678.36 |              664.68 |
-| TPC-DS Q65    |             4346.15 |             6298.83 |             6463.25 |             6393.21 |             7813.03 |             7704.00 |
-| TPC-DS Q66    |              880.59 |             1027.29 |              983.35 |             1661.39 |             1379.75 |             1389.04 |
-| TPC-DS Q67    |             5671.46 |             6105.79 |             6132.22 |             7282.56 |             8002.67 |             7835.54 |
-| TPC-DS Q68    |             2517.28 |             3216.06 |             3220.95 |             3718.52 |             4061.95 |             4215.54 |
-| TPC-DS Q69    |                1.94 |                1.99 |                1.78 |                2.14 |                1.61 |                2.28 |
-| TPC-DS Q70    |             5985.78 |             8077.46 |             8089.89 |             8822.87 |            10069.17 |            10129.51 |
-| TPC-DS Q71    |              309.41 |              425.93 |              414.89 |              506.54 |              681.62 |              646.23 |
-| TPC-DS Q72    |              754.33 |              754.76 |              756.28 |              870.56 |              994.06 |              989.44 |
-| TPC-DS Q73    |             2098.71 |             3244.19 |             3134.11 |             3116.53 |             3697.28 |             3779.85 |
-| TPC-DS Q74    |             4262.71 |             4716.09 |             4826.10 |             6426.93 |             6893.23 |             7052.84 |
-| TPC-DS Q75    |             3907.75 |             4549.38 |             4561.63 |             5977.35 |             6327.13 |             6160.74 |
-| TPC-DS Q76    |              618.74 |              629.97 |              629.07 |              895.35 |              891.44 |              871.08 |
-| TPC-DS Q77    |             4871.67 |             6560.87 |             6505.63 |             6760.22 |             8228.22 |             8226.57 |
-| TPC-DS Q78    |             4039.45 |             4695.69 |             4776.88 |             6002.62 |             7214.44 |             7197.15 |
-| TPC-DS Q79    |             2565.64 |             3600.24 |             3505.78 |             3932.88 |             4346.88 |             4346.56 |
-| TPC-DS Q80    |              381.87 |              466.39 |              475.17 |              575.69 |              692.69 |              646.85 |
-| TPC-DS Q81    |              148.51 |              183.89 |              183.43 |              212.26 |              217.26 |              236.90 |
-| TPC-DS Q82    |             3122.07 |             3475.84 |             3478.52 |             4127.55 |             4587.07 |             4559.75 |
-| TPC-DS Q83    |              697.05 |              884.81 |              882.85 |             1011.67 |             1059.99 |             1048.36 |
-| TPC-DS Q84    |               38.69 |               49.38 |               43.63 |               55.19 |               52.91 |               63.04 |
-| TPC-DS Q85    |               96.47 |              149.53 |              148.11 |              174.78 |              146.00 |              142.66 |
-| TPC-DS Q86    |              621.85 |              935.12 |              931.68 |             1105.72 |             1148.39 |              993.26 |
-| TPC-DS Q87    |             5215.30 |             6815.09 |             6817.68 |             8113.01 |             8567.69 |             8723.95 |
-| TPC-DS Q88    |             7428.56 |             9752.70 |             9752.69 |            11156.96 |            12520.04 |            12786.14 |
-| TPC-DS Q89    |              996.79 |             1194.08 |             1193.41 |             1483.53 |             1828.73 |             1789.06 |
-| TPC-DS Q90    |              239.15 |              313.75 |              315.80 |              394.55 |              350.19 |              414.97 |
-| TPC-DS Q91    |               16.79 |               17.40 |               15.61 |               47.04 |               15.61 |               21.99 |
-| TPC-DS Q92    |                4.37 |                4.75 |                4.65 |                7.34 |                6.08 |                6.12 |
-| TPC-DS Q93    |               27.37 |               28.92 |               26.08 |               44.92 |               34.07 |               35.82 |
-| TPC-DS Q94    |              347.54 |              349.85 |              342.96 |              525.99 |              505.94 |              503.46 |
-| TPC-DS Q95    |              567.31 |              568.89 |              573.00 |             1100.99 |              845.37 |              824.42 |
-| TPC-DS Q96    |              482.41 |              557.88 |              519.50 |              811.53 |              827.29 |              780.68 |
-| TPC-DS Q97    |             3998.67 |             5316.41 |             5297.28 |             6060.23 |             7562.96 |             7758.69 |
-| TPC-DS Q98    |              643.17 |              863.64 |              859.97 |              950.64 |             1215.39 |             1212.10 |
-| TPC-DS Q99    |             2742.02 |             2931.14 |             3029.14 |             3523.32 |             4037.13 |             4191.12 |
+| TPC-DS Q1     |               19.80 |               14.22 |               16.56 |               37.23 |               16.68 |               20.00 |
+| TPC-DS Q2     |             3841.28 |             3475.86 |             3657.48 |             9041.20 |             3968.26 |             4150.07 |
+| TPC-DS Q3     |                8.16 |                7.78 |                7.60 |              140.22 |                9.93 |               24.36 |
+| TPC-DS Q4     |             8782.43 |             9203.47 |             8724.44 |             8955.46 |            12245.98 |            11297.93 |
+| TPC-DS Q5     |             7081.12 |             8200.01 |             8113.05 |             6879.33 |             9072.65 |             8787.65 |
+| TPC-DS Q6     |              748.24 |              901.76 |              745.47 |              712.10 |              910.64 |              928.76 |
+| TPC-DS Q7     |             2597.20 |             3678.79 |             3532.18 |             2613.23 |             4803.55 |             4784.81 |
+| TPC-DS Q8     |              256.45 |              254.65 |              228.80 |              258.32 |              416.40 |              414.61 |
+| TPC-DS Q9     |             3413.25 |             3359.97 |             3334.82 |             3618.57 |             3711.85 |             4038.32 |
+| TPC-DS Q10    |               37.57 |               35.73 |               17.83 |               24.50 |               45.72 |               27.30 |
+| TPC-DS Q11    |             6113.20 |             6661.21 |             6635.11 |             5966.31 |             7275.81 |             7693.90 |
+| TPC-DS Q12    |              193.72 |              262.93 |              265.54 |              189.67 |              196.91 |              317.72 |
+| TPC-DS Q13    |              740.21 |              845.16 |              851.87 |              750.46 |             1214.83 |             1038.23 |
+| TPC-DS Q14a+b |            36295.58 |            42639.25 |            42721.83 |            35424.42 |            47951.71 |            44485.95 |
+| TPC-DS Q15    |              115.96 |              122.12 |              108.92 |              126.24 |              140.75 |              118.96 |
+| TPC-DS Q16    |             7840.48 |             8481.35 |             8250.17 |             7869.53 |            10499.12 |             9802.35 |
+| TPC-DS Q17    |              518.86 |              658.51 |              640.29 |              588.54 |              698.99 |              521.84 |
+| TPC-DS Q18    |             1457.34 |             2084.45 |             2082.45 |             1407.07 |             1548.79 |             1447.28 |
+| TPC-DS Q19    |              177.71 |              224.22 |              222.69 |              177.22 |              190.01 |              219.22 |
+| TPC-DS Q20    |              352.39 |              469.79 |              470.33 |              338.34 |              341.28 |              340.77 |
+| TPC-DS Q21    |             3478.29 |             3973.36 |             3948.05 |             3403.82 |             4165.64 |             3811.82 |
+| TPC-DS Q22    |             8615.12 |            12495.78 |            12513.79 |             8435.59 |             9512.07 |             9289.99 |
+| TPC-DS Q23a+b |            46834.40 |            53612.97 |            53601.10 |            51156.94 |            62435.70 |            63913.70 |
+| TPC-DS Q24a+b |               49.06 |               40.50 |               44.97 |               48.13 |               49.16 |               45.83 |
+| TPC-DS Q25    |               89.01 |              106.22 |              103.80 |              111.22 |               87.54 |               94.07 |
+| TPC-DS Q26    |              822.31 |              783.23 |              779.10 |              637.98 |              596.32 |              653.19 |
+| TPC-DS Q27    |             2470.95 |             3625.24 |             3623.60 |             2544.94 |             3706.07 |             2764.76 |
+| TPC-DS Q28    |             3390.11 |             2776.27 |             2859.73 |             2544.75 |             2555.14 |             3070.78 |
+| TPC-DS Q29    |               48.17 |               43.50 |               30.71 |               44.90 |               37.94 |               46.34 |
+| TPC-DS Q30    |               81.64 |               89.72 |               86.28 |               78.72 |               70.36 |               83.27 |
+| TPC-DS Q31    |             1053.65 |             1205.33 |             1203.84 |             1151.12 |             1886.02 |             1136.17 |
+| TPC-DS Q32    |                5.97 |                5.47 |                5.30 |                5.94 |                6.59 |                6.35 |
+| TPC-DS Q33    |              109.71 |              141.65 |              140.39 |              112.59 |              108.63 |              120.69 |
+| TPC-DS Q34    |             2393.98 |             3457.12 |             3468.30 |             2442.57 |             3086.38 |             3035.68 |
+| TPC-DS Q35    |              905.73 |             1052.94 |             1047.80 |              907.58 |              820.83 |             1076.78 |
+| TPC-DS Q36    |             2176.22 |             3491.58 |             3495.32 |             2175.88 |             2754.57 |             2432.60 |
+| TPC-DS Q37    |             2955.81 |             3715.78 |             3643.11 |             2927.24 |             3061.42 |             3811.12 |
+| TPC-DS Q38    |             5422.92 |             7137.28 |             7211.84 |             5438.27 |             6933.91 |             6808.45 |
+| TPC-DS Q39a+b |              959.13 |             1129.01 |             1127.97 |              973.13 |             1894.02 |             1158.61 |
+| TPC-DS Q40    |              130.74 |              204.04 |              200.72 |              142.86 |              138.03 |              154.25 |
+| TPC-DS Q41    |              354.48 |              360.34 |              354.36 |              385.90 |              352.60 |              355.08 |
+| TPC-DS Q42    |              162.55 |              211.50 |              207.66 |              225.63 |              185.54 |              217.19 |
+| TPC-DS Q43    |              784.20 |              999.98 |              999.78 |              909.22 |              893.81 |              899.18 |
+| TPC-DS Q44    |             1057.99 |             1094.22 |             1096.50 |             1170.14 |             1080.43 |             2004.48 |
+| TPC-DS Q45    |               96.34 |              116.43 |              116.22 |              111.34 |              118.91 |              124.07 |
+| TPC-DS Q46    |             2587.53 |             3829.09 |             3792.45 |             2942.40 |             4135.27 |             2623.10 |
+| TPC-DS Q47    |            13618.69 |            16036.53 |            15907.10 |            14113.77 |            17759.59 |            16809.74 |
+| TPC-DS Q48    |              842.98 |              892.92 |              925.14 |              892.49 |             1036.85 |             1157.98 |
+| TPC-DS Q49    |               92.55 |               78.12 |               86.51 |               99.64 |               99.37 |              143.93 |
+| TPC-DS Q50    |               63.95 |               19.76 |               21.54 |               22.31 |               23.38 |               57.75 |
+| TPC-DS Q51    |             6133.84 |             7549.82 |             7553.82 |             6166.95 |             6704.66 |             6885.64 |
+| TPC-DS Q52    |              176.66 |              193.60 |              184.30 |              186.35 |              219.60 |              180.79 |
+| TPC-DS Q53    |              112.98 |              156.99 |              157.29 |              114.49 |              117.26 |              145.09 |
+| TPC-DS Q54    |              922.29 |              846.52 |              846.25 |              940.19 |             1010.20 |              976.47 |
+| TPC-DS Q55    |              172.34 |              222.70 |              223.43 |              176.56 |              205.71 |              168.55 |
+| TPC-DS Q56    |              112.67 |              133.96 |              133.22 |              108.89 |              111.23 |              113.57 |
+| TPC-DS Q57    |             5212.38 |             5774.66 |             5784.64 |             5206.30 |             5334.44 |             5590.80 |
+| TPC-DS Q58    |             4294.60 |             6114.23 |             6133.24 |             4480.38 |             5569.93 |             4363.50 |
+| TPC-DS Q59    |             6750.51 |             8837.36 |             8883.18 |             6959.70 |             8407.76 |             8752.75 |
+| TPC-DS Q60    |              498.83 |              517.82 |              495.52 |              581.38 |              519.49 |              583.64 |
+| TPC-DS Q61    |              254.03 |              290.00 |              280.50 |              272.77 |              275.71 |              270.38 |
+| TPC-DS Q62    |             1275.46 |             1573.56 |             1578.75 |             1315.50 |             1851.57 |             1529.39 |
+| TPC-DS Q63    |              120.68 |              163.29 |              163.54 |              123.55 |              193.60 |              153.65 |
+| TPC-DS Q64    |              431.97 |              584.28 |              583.85 |              466.26 |              517.07 |              495.23 |
+| TPC-DS Q65    |             4668.79 |             6969.03 |             6976.46 |             4400.03 |             6261.82 |             6321.36 |
+| TPC-DS Q66    |              885.44 |             1053.66 |             1045.84 |             1426.60 |              987.69 |              920.49 |
+| TPC-DS Q67    |             5211.40 |             6320.24 |             6313.43 |             5188.92 |             6720.76 |             7067.64 |
+| TPC-DS Q68    |             2398.74 |             3755.09 |             3771.74 |             2382.21 |             3053.28 |             3783.32 |
+| TPC-DS Q69    |              479.13 |              350.04 |              350.59 |              291.50 |              291.31 |              372.21 |
+| TPC-DS Q70    |             6129.52 |             8391.57 |             8383.88 |             6085.28 |             7631.11 |             7131.26 |
+| TPC-DS Q71    |              380.34 |              406.92 |              397.48 |              367.23 |              324.69 |              399.06 |
+| TPC-DS Q72    |              605.83 |              706.76 |              649.18 |              724.52 |              730.75 |              642.09 |
+| TPC-DS Q73    |             2115.46 |             3334.72 |             3255.59 |             2208.33 |             3051.38 |             3183.62 |
+| TPC-DS Q74    |             4589.22 |             4707.29 |             4739.92 |             4590.12 |             4776.57 |             5287.07 |
+| TPC-DS Q75    |             4044.91 |             4320.77 |             4402.11 |             4003.44 |             5927.82 |             4448.09 |
+| TPC-DS Q76    |              337.23 |              437.69 |              434.45 |              336.27 |              388.12 |              348.14 |
+| TPC-DS Q77    |             4594.87 |             7141.05 |             7139.61 |             4642.87 |             6478.57 |             5440.78 |
+| TPC-DS Q78    |             4370.92 |             4891.95 |             4838.08 |             4208.92 |             4600.74 |             5283.93 |
+| TPC-DS Q79    |             2349.23 |             3189.66 |             3241.09 |             2372.90 |             4217.20 |             3013.49 |
+| TPC-DS Q80    |              382.42 |              575.38 |              575.23 |              401.19 |              528.63 |              402.65 |
+| TPC-DS Q81    |              153.92 |              182.01 |              180.62 |              152.33 |              174.52 |              166.69 |
+| TPC-DS Q82    |             2923.08 |             3854.88 |             3854.05 |             2942.87 |             4337.46 |             2950.73 |
+| TPC-DS Q83    |              694.53 |              885.43 |              884.51 |              737.96 |              753.83 |             1239.71 |
+| TPC-DS Q84    |               40.83 |               46.01 |               46.48 |               53.51 |               46.29 |              121.93 |
+| TPC-DS Q85    |               97.34 |              367.82 |              368.84 |              184.05 |              152.79 |              110.52 |
+| TPC-DS Q86    |              628.83 |              903.70 |              903.21 |              734.29 |              674.08 |              884.11 |
+| TPC-DS Q87    |             5603.47 |             6661.79 |             6725.57 |             5578.72 |             6131.65 |             6300.08 |
+| TPC-DS Q88    |             9239.54 |            11653.47 |            11588.97 |            11005.10 |            11098.11 |            11407.45 |
+| TPC-DS Q89    |             1070.53 |             1194.51 |             1195.13 |             1130.52 |             1145.04 |             1236.09 |
+| TPC-DS Q90    |              277.08 |              303.76 |              320.28 |              280.74 |              286.11 |              300.71 |
+| TPC-DS Q91    |               14.53 |               13.79 |                9.89 |               21.06 |               20.55 |               22.26 |
+| TPC-DS Q92    |                4.29 |                4.47 |                4.19 |                3.97 |                4.16 |                4.17 |
+| TPC-DS Q93    |               31.18 |               27.35 |               29.82 |               32.89 |               33.57 |               33.45 |
+| TPC-DS Q94    |              137.75 |              175.56 |              170.50 |              150.05 |              161.72 |              162.32 |
+| TPC-DS Q95    |              574.31 |              597.35 |              598.75 |              588.27 |             1028.18 |             1491.35 |
+| TPC-DS Q96    |              485.98 |              609.09 |              607.65 |              524.59 |              612.19 |              565.53 |
+| TPC-DS Q97    |             4320.67 |             5572.87 |             5647.34 |             4579.31 |             4196.66 |             4127.55 |
+| TPC-DS Q98    |              658.33 |              890.32 |              908.87 |              698.49 |              664.15 |              659.92 |
+| TPC-DS Q99    |             2501.62 |             2859.81 |             2921.43 |             2583.28 |             2535.84 |             3211.12 |
 
 ### Errors (failed queries)
 
@@ -2346,17 +2316,17 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       255.30 |      4.28 |           4.13 |                  4.23 |
-| mariadb-1-1-2-1 |       255.30 |      4.28 |           4.13 |                  4.23 |
+| mariadb-1-1-1-1 |       252.28 |      2.01 |           3.96 |                  4.04 |
+| mariadb-1-1-2-1 |       252.28 |      2.01 |           3.96 |                  4.04 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       250.13 |      0.99 |           4.43 |                  4.44 |
-| mariadb-1-1-2-1 |       657.58 |      2.00 |           4.50 |                  4.52 |
-| mariadb-1-2-1-1 |       370.99 |      1.00 |           2.80 |                  2.80 |
-| mariadb-1-2-2-1 |       876.13 |      2.00 |           2.99 |                  3.00 |
+| mariadb-1-1-1-1 |       259.46 |      1.00 |           4.92 |                  4.93 |
+| mariadb-1-1-2-1 |       643.24 |      2.00 |           5.65 |                  5.66 |
+| mariadb-1-2-1-1 |       261.49 |      1.00 |           2.63 |                  2.63 |
+| mariadb-1-2-2-1 |       662.55 |      2.00 |           3.09 |                  3.10 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2438,14 +2408,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 752s 
-* Code: 1796472255
+* Duration: 662s 
+* Code: 1796854972
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [8]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -2469,10 +2439,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:888224
-  * datadisk:1893
+  * disk:1210086
+  * datadisk:1889
   * volume_size:1.8T
-  * volume_used:868G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -2482,13 +2452,13 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796472255
+    * code:1796854972
 
 ### Ingestion
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796472255-5c96b4c6f8-wp6s8: 0
+* bexhoma-sut-mariadb-1-1796854972-844b489dbb-xcchc: 0
 
 ### Workflow
 
@@ -2506,7 +2476,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |       87.00 |           5.00 |            0.00 |         76.00 |            6.00 |              1 |         0 |             | None           |             0 | False         |              662.07 | False               |
+| MariaDB-1-1 |                1 |   16 |       81.00 |           2.00 |            0.00 |         77.00 |            2.00 |              1 |         0 |             | None           |             0 | False         |              711.11 | False               |
 
 ### Benchmarking
 
@@ -2514,13 +2484,13 @@ Benchbase Workload tpcc SF=16
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8191.98 |                     8086.72 |         0.00 |                                                      44354.00 |                                              10290.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 300.00 |        0 |                        7173.86 |                     7057.03 |         0.00 |                                                      63861.00 |                                              19975.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8191.98 |                     8086.72 |         0.00 |                                                      44354.00 |                                              10290.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 300.00 |        0 |                        7173.86 |                     7057.03 |         0.00 |                                                      63861.00 |                                              19975.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2579,14 +2549,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 926s 
-* Code: 1796473036
+* Duration: 879s 
+* Code: 1796855644
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [8]. Benchmarking runs for 1 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -2610,8 +2580,8 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883731
-  * datadisk:1892
+  * disk:1108043
+  * datadisk:1884
   * volume_size:49G
   * volume_used:1.9G
   * cpu_list:0-223
@@ -2623,17 +2593,17 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796473036
+    * code:1796855644
 * mariadb-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883653
-  * datadisk:2296
+  * disk:1108364
+  * datadisk:2361
   * volume_size:49G
-  * volume_used:2.3G
+  * volume_used:2.4G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -2643,7 +2613,7 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796473036
+    * code:1796855644
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -2655,8 +2625,8 @@ Benchbase Workload tpcc SF=16
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796473036-c6c64b6c6-2czfs: 0
-* bexhoma-sut-mariadb-1-1796473036-7f66b658d7-pnqnd: 0
+* bexhoma-sut-mariadb-1-1796855644-84ff7b7c68-pfsnq: 0
+* bexhoma-sut-mariadb-1-1796855644-669d6bf9c9-zgqlb: 0
 
 ### Workflow
 
@@ -2676,8 +2646,8 @@ Benchbase Workload tpcc SF=16
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | False               |
-| MariaDB-1-2 |                2 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | True                |
+| MariaDB-1-1 |                1 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | False               |
+| MariaDB-1-2 |                2 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | True                |
 
 ### Benchmarking
 
@@ -2685,15 +2655,15 @@ Benchbase Workload tpcc SF=16
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        5413.89 |                     5331.38 |         0.00 |                                                     117021.00 |                                              28571.00 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6789.63 |                     6676.90 |         0.00 |                                                      80898.00 |                                              22527.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6657.07 |                     6554.00 |         0.00 |                                                      84753.00 |                                              23080.00 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6210.02 |                     6110.85 |         0.00 |                                                      87043.00 |                                              24596.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        5413.89 |                     5331.38 |         0.00 |                                                     117021.00 |                                              28571.00 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6789.63 |                     6676.90 |         0.00 |                                                      80898.00 |                                              22527.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6657.07 |                     6554.00 |         0.00 |                                                      84753.00 |                                              23080.00 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6210.02 |                     6110.85 |         0.00 |                                                      87043.00 |                                              24596.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -2749,14 +2719,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 763s 
-* Code: 1796473989
+* Duration: 700s 
+* Code: 1796856532
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [8]. Benchmarking runs for 5 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
@@ -2781,10 +2751,10 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:885550
-  * datadisk:1895
+  * disk:1110253
+  * datadisk:1887
   * volume_size:1.8T
-  * volume_used:865G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -2794,13 +2764,13 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796473989
+    * code:1796856532
 
 ### Ingestion
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796473989-78cb859696-prvt9: 0
+* bexhoma-sut-mariadb-1-1796856532-64fcf88d8b-58h4f: 0
 
 ### Workflow
 
@@ -2818,7 +2788,7 @@ Benchbase Workload tpcc SF=16
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |      101.00 |           7.00 |            0.00 |         88.00 |            6.00 |              1 |         0 |             | None           |             0 | False         |              570.30 | False               |
+| MariaDB-1-1 |                1 |   16 |       76.00 |           2.00 |            0.00 |         72.00 |            2.00 |              1 |         0 |             | None           |             0 | False         |              757.89 | False               |
 
 ### Benchmarking
 
@@ -2826,13 +2796,13 @@ Benchbase Workload tpcc SF=16
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8191.95 |                     8094.37 |         0.00 |                                                      39004.00 |                                               8838.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8106.75 |                     7983.94 |         0.00 |                                                      56795.00 |                                              15101.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8191.95 |                     8094.37 |         0.00 |                                                      39004.00 |                                               8838.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 300.00 |        0 |                        8106.75 |                     7983.94 |         0.00 |                                                      56795.00 |                                              15101.00 |
 
 ### Monitoring
 
@@ -2840,13 +2810,13 @@ Benchbase Workload tpcc SF=16
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       145.02 |      2.32 |           2.51 |                  2.52 |
+| mariadb-1-1-1-1 |       107.91 |      2.20 |           2.51 |                  2.52 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      5268.02 |     20.90 |           4.18 |                  4.19 |
+| mariadb-1-1-1-1 |      9353.37 |     45.18 |           4.38 |                  4.39 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -2916,14 +2886,14 @@ bexhoma benchbase \
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 1872s 
-* Code: 1796474801
+* Duration: 1760s 
+* Code: 1796857254
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [8]. Benchmarking runs for 2 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
@@ -2948,8 +2918,8 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883772
-  * datadisk:2585
+  * disk:1145578
+  * datadisk:2613
   * volume_size:49G
   * volume_used:2.6G
   * cpu_list:0-223
@@ -2960,17 +2930,17 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 * mariadb-1-1-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883773
-  * datadisk:3045
+  * disk:1146755
+  * datadisk:3086
   * volume_size:49G
-  * volume_used:3.0G
+  * volume_used:3.1G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -2979,17 +2949,17 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 * mariadb-1-1-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883887
-  * datadisk:3362
+  * disk:1146741
+  * datadisk:3662
   * volume_size:49G
-  * volume_used:3.3G
+  * volume_used:3.6G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -2998,17 +2968,17 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 * mariadb-1-1-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883888
-  * datadisk:3698
+  * disk:1146742
+  * datadisk:4050
   * volume_size:49G
-  * volume_used:3.7G
+  * volume_used:4.0G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3017,34 +2987,15 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 * mariadb-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883890
-  * datadisk:4135
-  * volume_size:49G
-  * volume_used:4.1G
-  * cpu_list:0-223
-  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
-  * requests_cpu:4
-  * requests_memory:64Gi
-  * limits_memory:64Gi
-  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
-    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
-  * eval_parameters
-    * code:1796474801
-* mariadb-1-2-2-1 uses docker image mariadb:12.3.3
-  * RAM:2164173156352
-  * CPU:INTEL(R) XEON(R) PLATINUM 8570
-  * Cores:224
-  * host:6.8.0-147-generic
-  * node:cl-worker36
-  * disk:884088
-  * datadisk:4503
+  * disk:1141259
+  * datadisk:4423
   * volume_size:49G
   * volume_used:4.4G
   * cpu_list:0-223
@@ -3055,17 +3006,36 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
+* mariadb-1-2-2-1 uses docker image mariadb:12.3.3
+  * RAM:2164173156352
+  * CPU:INTEL(R) XEON(R) PLATINUM 8570
+  * Cores:224
+  * host:6.8.0-147-generic
+  * node:cl-worker36
+  * disk:1145461
+  * datadisk:4763
+  * volume_size:49G
+  * volume_used:4.7G
+  * cpu_list:0-223
+  * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
+  * requests_cpu:4
+  * requests_memory:64Gi
+  * limits_memory:64Gi
+  * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
+    * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
+  * eval_parameters
+    * code:1796857254
 * mariadb-1-2-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884045
-  * datadisk:4827
+  * disk:1148400
+  * datadisk:5127
   * volume_size:49G
-  * volume_used:4.8G
+  * volume_used:5.1G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3074,17 +3044,17 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 * mariadb-1-2-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884046
-  * datadisk:5095
+  * disk:1151061
+  * datadisk:5451
   * volume_size:49G
-  * volume_used:5.0G
+  * volume_used:5.4G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3093,7 +3063,7 @@ Benchbase Workload tpcc SF=16
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796474801
+    * code:1796857254
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MariaDB-1
@@ -3102,8 +3072,8 @@ Benchbase Workload tpcc SF=16
 * MariaDB-1: loading values of the volume: script=Schema, indexing=Checks
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796474801-58c66d9475-qkj7q: 0
-* bexhoma-sut-mariadb-1-1796474801-6cc7f87ddb-ffpnt: 0
+* bexhoma-sut-mariadb-1-1796857254-7fb6f4dcdc-dm4fx: 0
+* bexhoma-sut-mariadb-1-1796857254-b546c55f4-hjb94: 0
 
 ### Workflow
 
@@ -3135,8 +3105,8 @@ Benchbase Workload tpcc SF=16
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              0 |         0 |             | None           |             0 | False         |              553.85 | True                |
-| MariaDB-1-2 |                2 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              0 |         0 |             | None           |             0 | False         |              553.85 | True                |
+| MariaDB-1-1 |                1 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              0 |         0 |             | None           |             0 | False         |              553.85 | True                |
+| MariaDB-1-2 |                2 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              0 |         0 |             | None           |             0 | False         |              553.85 | True                |
 
 ### Benchmarking
 
@@ -3144,37 +3114,37 @@ Benchbase Workload tpcc SF=16
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        5882.19 |                     5786.74 |         0.00 |                                                      89173.00 |                                              26418.00 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        1908.45 |                     1882.19 |         0.00 |                                                     246078.00 |                                              83660.00 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |       160 |     8192 |          -1 | 120.00 |        0 |                        1879.79 |                     1854.48 |         0.00 |                                                     247672.00 |                                              84899.00 |
-| mariadb-1-1-3-1-1 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        2104.08 |                     2073.13 |         0.00 |                                                     116987.00 |                                              37758.00 |
-| mariadb-1-1-3-1-2 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        2108.39 |                     2077.20 |         0.00 |                                                     116884.00 |                                              37758.00 |
-| mariadb-1-1-4-1-1 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        1259.89 |                     1242.33 |         0.00 |                                                     169286.00 |                                              63338.00 |
-| mariadb-1-1-4-1-2 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        1249.46 |                     1232.26 |         0.00 |                                                     169836.00 |                                              63981.00 |
-| mariadb-1-1-4-1-3 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |        80 |     4096 |          -1 | 120.00 |        0 |                        1249.41 |                     1232.23 |         0.00 |                                                     170164.00 |                                              63992.00 |
-| mariadb-1-1-4-1-4 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |        80 |     4096 |          -1 | 120.00 |        0 |                        1260.19 |                     1242.74 |         0.00 |                                                     169181.00 |                                              63344.00 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        4824.67 |                     4744.26 |         0.00 |                                                      95286.00 |                                              32333.00 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        2063.85 |                     2032.82 |         0.00 |                                                     200522.00 |                                              77332.00 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |       160 |     8192 |          -1 | 120.00 |        0 |                        2028.78 |                     1999.22 |         0.00 |                                                     201912.00 |                                              78763.00 |
-| mariadb-1-2-3-1-1 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        1716.95 |                     1692.22 |         0.00 |                                                     129887.00 |                                              46293.00 |
-| mariadb-1-2-3-1-2 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        1697.94 |                     1672.85 |         0.00 |                                                     131901.00 |                                              47024.00 |
-| mariadb-1-2-4-1-1 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                         996.84 |                      982.69 |         0.00 |                                                     217297.00 |                                              80157.00 |
-| mariadb-1-2-4-1-2 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                         991.15 |                      977.12 |         0.00 |                                                     217682.00 |                                              80642.00 |
-| mariadb-1-2-4-1-3 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |        80 |     4096 |          -1 | 120.00 |        0 |                         983.69 |                      970.18 |         0.00 |                                                     217342.00 |                                              81255.00 |
-| mariadb-1-2-4-1-4 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |        80 |     4096 |          -1 | 120.00 |        0 |                         997.35 |                      983.20 |         0.00 |                                                     216917.00 |                                              80118.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        6116.10 |                     6016.33 |         0.00 |                                                      85861.00 |                                              25447.00 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        2863.56 |                     2823.06 |         0.00 |                                                     149507.00 |                                              55731.00 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |       160 |     8192 |          -1 | 120.00 |        0 |                        2844.22 |                     2805.05 |         0.00 |                                                     149623.00 |                                              56175.00 |
+| mariadb-1-1-3-1-1 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        2509.08 |                     2472.85 |         0.00 |                                                      84814.00 |                                              31668.00 |
+| mariadb-1-1-3-1-2 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        2499.53 |                     2463.71 |         0.00 |                                                      84843.00 |                                              31880.00 |
+| mariadb-1-1-4-1-1 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        1174.05 |                     1158.56 |         0.00 |                                                     182478.00 |                                              68070.00 |
+| mariadb-1-1-4-1-2 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        1180.32 |                     1164.26 |         0.00 |                                                     182305.00 |                                              67585.00 |
+| mariadb-1-1-4-1-3 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |        80 |     4096 |          -1 | 120.00 |        0 |                        1180.14 |                     1164.52 |         0.00 |                                                     182453.00 |                                              67744.00 |
+| mariadb-1-1-4-1-4 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |        80 |     4096 |          -1 | 120.00 |        0 |                        1175.69 |                     1160.10 |         0.00 |                                                     183246.00 |                                              67989.00 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        4423.47 |                     4351.94 |         0.00 |                                                     108760.00 |                                              35228.00 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |       160 |     8192 |          -1 | 120.00 |        0 |                        2343.24 |                     2308.61 |         0.00 |                                                     177434.00 |                                              68115.00 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |       160 |     8192 |          -1 | 120.00 |        0 |                        2321.14 |                     2288.02 |         0.00 |                                                     177835.00 |                                              68820.00 |
+| mariadb-1-2-3-1-1 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                        2062.07 |                     2032.09 |         0.00 |                                                     103334.00 |                                              38595.00 |
+| mariadb-1-2-3-1-2 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                        2054.17 |                     2023.82 |         0.00 |                                                     103708.00 |                                              38836.00 |
+| mariadb-1-2-4-1-1 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |        80 |     4096 |          -1 | 120.00 |        0 |                         944.55 |                      931.83 |         0.00 |                                                     230475.00 |                                              84581.00 |
+| mariadb-1-2-4-1-2 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |        80 |     4096 |          -1 | 120.00 |        0 |                         945.90 |                      932.96 |         0.00 |                                                     230569.00 |                                              84516.00 |
+| mariadb-1-2-4-1-3 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |        80 |     4096 |          -1 | 120.00 |        0 |                         936.92 |                      923.98 |         0.00 |                                                     230084.00 |                                              85320.00 |
+| mariadb-1-2-4-1-4 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |        80 |     4096 |          -1 | 120.00 |        0 |                         940.06 |                      927.52 |         0.00 |                                                     230164.00 |                                              85025.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 120.00 |        0 |                        5882.19 |                     5786.74 |         0.00 |                                                      89173.00 |                                              26418.00 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |       320 |    16384 |          -1 | 120.00 |        0 |                        3788.24 |                     3736.67 |         0.00 |                                                     247672.00 |                                              84279.50 |
-| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           2 |       160 |     8192 |          -1 | 120.00 |        0 |                        4212.47 |                     4150.33 |         0.00 |                                                     116987.00 |                                              37758.00 |
-| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |           4 |       320 |    16384 |          -1 | 120.00 |        0 |                        5018.95 |                     4949.56 |         0.00 |                                                     170164.00 |                                              63663.75 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 | 120.00 |        0 |                        4824.67 |                     4744.26 |         0.00 |                                                      95286.00 |                                              32333.00 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |       320 |    16384 |          -1 | 120.00 |        0 |                        4092.63 |                     4032.03 |         0.00 |                                                     201912.00 |                                              78047.50 |
-| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           2 |       160 |     8192 |          -1 | 120.00 |        0 |                        3414.89 |                     3365.07 |         0.00 |                                                     131901.00 |                                              46658.50 |
-| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |           4 |       320 |    16384 |          -1 | 120.00 |        0 |                        3969.03 |                     3913.19 |         0.00 |                                                     217682.00 |                                              80543.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 | 120.00 |        0 |                        6116.10 |                     6016.33 |         0.00 |                                                      85861.00 |                                              25447.00 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |       320 |    16384 |          -1 | 120.00 |        0 |                        5707.77 |                     5628.11 |         0.00 |                                                     149623.00 |                                              55953.00 |
+| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           2 |       160 |     8192 |          -1 | 120.00 |        0 |                        5008.61 |                     4936.56 |         0.00 |                                                      84843.00 |                                              31774.00 |
+| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |           4 |       320 |    16384 |          -1 | 120.00 |        0 |                        4710.20 |                     4647.44 |         0.00 |                                                     183246.00 |                                              67847.00 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 | 120.00 |        0 |                        4423.47 |                     4351.94 |         0.00 |                                                     108760.00 |                                              35228.00 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |       320 |    16384 |          -1 | 120.00 |        0 |                        4664.38 |                     4596.63 |         0.00 |                                                     177835.00 |                                              68467.50 |
+| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           2 |       160 |     8192 |          -1 | 120.00 |        0 |                        4116.24 |                     4055.92 |         0.00 |                                                     103708.00 |                                              38715.50 |
+| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |           4 |       320 |    16384 |          -1 | 120.00 |        0 |                        3767.43 |                     3716.29 |         0.00 |                                                     230569.00 |                                              84860.50 |
 
 ### Monitoring
 
@@ -3182,14 +3152,14 @@ Benchbase Workload tpcc SF=16
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      4168.60 |     43.08 |           3.66 |                  3.67 |
-| mariadb-1-1-2-1 |      1714.58 |     17.31 |           4.19 |                  4.19 |
-| mariadb-1-1-3-1 |      1417.72 |     16.98 |           4.46 |                  4.46 |
-| mariadb-1-1-4-1 |      1575.32 |     17.40 |           4.92 |                  4.92 |
-| mariadb-1-2-1-1 |      4079.74 |     37.02 |           5.04 |                  5.04 |
-| mariadb-1-2-2-1 |      1549.48 |     17.55 |           5.52 |                  5.52 |
-| mariadb-1-2-3-1 |      1186.24 |     13.82 |           5.72 |                  5.73 |
-| mariadb-1-2-4-1 |      1627.04 |     13.91 |           6.19 |                  6.19 |
+| mariadb-1-1-1-1 |      3966.76 |     40.95 |           3.68 |                  3.68 |
+| mariadb-1-1-2-1 |      1927.02 |     29.14 |           4.45 |                  4.45 |
+| mariadb-1-1-3-1 |      1682.99 |     16.01 |           4.71 |                  4.72 |
+| mariadb-1-1-4-1 |      1587.94 |     14.47 |           5.18 |                  5.19 |
+| mariadb-1-2-1-1 |      3673.66 |     32.49 |           5.25 |                  5.26 |
+| mariadb-1-2-2-1 |      1770.90 |     15.83 |           5.90 |                  5.91 |
+| mariadb-1-2-3-1 |      1404.18 |     13.60 |           6.11 |                  6.11 |
+| mariadb-1-2-4-1 |      1347.03 |     12.29 |           6.50 |                  6.50 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3268,14 +3238,14 @@ bexhoma hammerdb \
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 836s 
-* Code: 1796476722
+* Duration: 758s 
+* Code: 1796859040
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes. Ramp-up period is 2 minutes before measurements begin.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -3298,10 +3268,10 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:885777
-  * datadisk:1708
+  * disk:1155528
+  * datadisk:1726
   * volume_size:1.8T
-  * volume_used:866G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3311,13 +3281,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796476722
+    * code:1796859040
 
 ### Ingestion
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796476722-7477996457-lr5lz: 0
+* bexhoma-sut-mariadb-1-1796859040-679ccfb8cc-mbpzr: 0
 
 ### Workflow
 
@@ -3335,7 +3305,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |       62.00 |           5.00 |            0.00 |         50.00 |            7.00 |              1 |         8 |             | None           |             0 | False         |              929.03 | False               |
+| MariaDB-1-1 |                1 |   16 |       54.00 |           1.00 |            0.00 |         51.00 |            2.00 |              1 |         8 |             | None           |             0 | False         |             1066.67 | False               |
 
 ### Benchmarking
 
@@ -3343,13 +3313,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 160358 | 372967 |         0.00 |          5 |        0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 175566 | 408287 |         0.00 |          5 |        0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   efficiency |      NOPM |       TPM |   duration |   errors |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|-------------:|----------:|----------:|-----------:|---------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 160358.00 | 372967.00 |          5 |        0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 175566.00 | 408287.00 |          5 |        0 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -3406,14 +3376,14 @@ bexhoma hammerdb \
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 900s 
-* Code: 1796477582
+* Duration: 832s 
+* Code: 1796859807
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 5 minutes. Ramp-up period is 2 minutes before measurements begin.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
@@ -3437,8 +3407,8 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884140
-  * datadisk:1754
+  * disk:1108688
+  * datadisk:1750
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -3450,13 +3420,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796477582
+    * code:1796859807
 
 ### Ingestion
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796477582-5c9676785d-xbv4s: 0
+* bexhoma-sut-mariadb-1-1796859807-586479d4d6-m9zrx: 0
 
 ### Workflow
 
@@ -3474,7 +3444,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |       75.00 |           6.00 |            0.00 |         61.00 |            8.00 |              1 |         8 |             | None           |             0 | False         |              768.00 | False               |
+| MariaDB-1-1 |                1 |   16 |       66.00 |           3.00 |            0.00 |         60.00 |            3.00 |              1 |         8 |             | None           |             0 | False         |              872.73 | False               |
 
 ### Benchmarking
 
@@ -3482,13 +3452,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 104950 | 243621 |         0.00 |          5 |        0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 105095 | 244153 |         0.00 |          5 |        0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   efficiency |      NOPM |       TPM |   duration |   errors |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|-------------:|----------:|----------:|-----------:|---------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 104950.00 | 243621.00 |          5 |        0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 105095.00 | 244153.00 |          5 |        0 |
 
 ### Monitoring
 
@@ -3496,13 +3466,13 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        78.97 |      1.96 |           2.57 |                  2.58 |
+| mariadb-1-1-1-1 |        80.85 |      1.75 |           2.53 |                  2.54 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1544.43 |      4.01 |           3.31 |                  3.32 |
+| mariadb-1-1-1-1 |      1826.22 |      4.78 |           3.33 |                  3.34 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3572,14 +3542,14 @@ bexhoma hammerdb \
 ### Workload
 HammerDB Workload SF=16 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 2813s 
-* Code: 1796478530
+* Duration: 2878s 
+* Code: 1796860667
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
   * Scaling factor (i.e., number of warehouses) is 16. Benchmarking runs for 2 minutes. Ramp-up period is 2 minutes before measurements begin.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
@@ -3603,8 +3573,8 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884309
-  * datadisk:2510
+  * disk:1108681
+  * datadisk:2517
   * volume_size:49G
   * volume_used:2.5G
   * cpu_list:0-223
@@ -3615,17 +3585,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-1-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884311
-  * datadisk:2928
+  * disk:1108674
+  * datadisk:2782
   * volume_size:49G
-  * volume_used:2.9G
+  * volume_used:2.8G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3634,17 +3604,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-1-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884302
-  * datadisk:3531
+  * disk:1108676
+  * datadisk:3365
   * volume_size:49G
-  * volume_used:3.5G
+  * volume_used:3.3G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3653,17 +3623,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-1-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884303
-  * datadisk:3968
+  * disk:1108680
+  * datadisk:3813
   * volume_size:49G
-  * volume_used:3.9G
+  * volume_used:3.8G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3672,17 +3642,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884306
-  * datadisk:4330
+  * disk:1108676
+  * datadisk:4405
   * volume_size:49G
-  * volume_used:4.3G
+  * volume_used:4.4G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3691,15 +3661,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-2-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884307
-  * datadisk:4755
+  * disk:1108678
+  * datadisk:4781
   * volume_size:49G
   * volume_used:4.7G
   * cpu_list:0-223
@@ -3710,15 +3680,15 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-2-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884471
-  * datadisk:5338
+  * disk:1108680
+  * datadisk:5352
   * volume_size:49G
   * volume_used:5.3G
   * cpu_list:0-223
@@ -3729,17 +3699,17 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 * mariadb-1-2-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884475
-  * datadisk:5647
+  * disk:1108682
+  * datadisk:5780
   * volume_size:49G
-  * volume_used:5.6G
+  * volume_used:5.7G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3748,7 +3718,7 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796478530
+    * code:1796860667
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MariaDB-1
@@ -3757,8 +3727,8 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 * MariaDB-1: loading values of the volume: script=Schema, indexing=Checks
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796478530-58594b984c-fzzg8: 0
-* bexhoma-sut-mariadb-1-1796478530-97656484b-njwd6: 0
+* bexhoma-sut-mariadb-1-1796860667-78d7c9bdd6-27c7w: 0
+* bexhoma-sut-mariadb-1-1796860667-6dbdb4cf9f-478hw: 0
 
 ### Workflow
 
@@ -3790,8 +3760,8 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |       75.00 |           6.00 |            0.00 |         61.00 |            8.00 |              0 |         8 |             | None           |             0 | False         |              768.00 | True                |
-| MariaDB-1-2 |                2 |   16 |       75.00 |           6.00 |            0.00 |         61.00 |            8.00 |              0 |         8 |             | None           |             0 | False         |              768.00 | True                |
+| MariaDB-1-1 |                1 |   16 |       66.00 |           3.00 |            0.00 |         60.00 |            3.00 |              0 |         8 |             | None           |             0 | False         |              872.73 | True                |
+| MariaDB-1-2 |                2 |   16 |       66.00 |           3.00 |            0.00 |         60.00 |            3.00 |              0 |         8 |             | None           |             0 | False         |              872.73 | True                |
 
 ### Benchmarking
 
@@ -3799,37 +3769,37 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 | 106612 | 247360 |         0.00 |          2 |        0 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |        16 | 150507 | 349389 |         0.00 |          2 |        0 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |        16 | 150248 | 348667 |         0.00 |          2 |        0 |
-| mariadb-1-1-3-1-1 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |         8 | 108021 | 250678 |         0.00 |          2 |        0 |
-| mariadb-1-1-3-1-2 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |         8 | 108084 | 250847 |         0.00 |          2 |        0 |
-| mariadb-1-1-4-1-1 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |         8 | 108455 | 251753 |         0.00 |          2 |        0 |
-| mariadb-1-1-4-1-2 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |         8 | 108843 | 252645 |         0.00 |          2 |        0 |
-| mariadb-1-1-4-1-3 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |         8 | 108693 | 252308 |         0.00 |          2 |        0 |
-| mariadb-1-1-4-1-4 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |         8 | 108444 | 251731 |         0.00 |          2 |        0 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |        16 | 103241 | 239749 |         0.00 |          2 |        0 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |        16 | 147330 | 342331 |         0.00 |          2 |        0 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |        16 | 147218 | 342139 |         0.00 |          2 |        0 |
-| mariadb-1-2-3-1-1 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |         8 |  68315 | 158847 |         0.00 |          2 |        0 |
-| mariadb-1-2-3-1-2 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |         8 |  68811 | 159951 |         0.00 |          2 |        0 |
-| mariadb-1-2-4-1-1 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |         8 |  89781 | 208460 |         0.00 |          2 |        0 |
-| mariadb-1-2-4-1-2 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |         8 |  89343 | 207435 |         0.00 |          2 |        0 |
-| mariadb-1-2-4-1-3 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |         8 |  89477 | 207724 |         0.00 |          2 |        0 |
-| mariadb-1-2-4-1-4 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |         8 |  89781 | 208446 |         0.00 |          2 |        0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        16 |  65719 | 153279 |         0.00 |          2 |        0 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |        16 | 137731 | 320215 |         0.00 |          2 |        0 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |        16 | 137611 | 320008 |         0.00 |          2 |        0 |
+| mariadb-1-1-3-1-1 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |         8 | 109168 | 253193 |         0.00 |          2 |        0 |
+| mariadb-1-1-3-1-2 | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |         8 | 109144 | 253100 |         0.00 |          2 |        0 |
+| mariadb-1-1-4-1-1 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |         8 | 142299 | 330794 |         0.00 |          2 |        0 |
+| mariadb-1-1-4-1-2 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |         8 | 142221 | 330591 |         0.00 |          2 |        0 |
+| mariadb-1-1-4-1-3 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |         8 | 142282 | 330710 |         0.00 |          2 |        0 |
+| mariadb-1-1-4-1-4 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |         8 | 142284 | 330776 |         0.00 |          2 |        0 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |        16 | 108684 | 252834 |         0.00 |          2 |        0 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |        16 | 137773 | 319702 |         0.00 |          2 |        0 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |        16 | 137748 | 319611 |         0.00 |          2 |        0 |
+| mariadb-1-2-3-1-1 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |         8 | 107443 | 249199 |         0.00 |          2 |        0 |
+| mariadb-1-2-3-1-2 | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |         8 | 107391 | 249012 |         0.00 |          2 |        0 |
+| mariadb-1-2-4-1-1 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |         8 | 138405 | 322597 |         0.00 |          2 |        0 |
+| mariadb-1-2-4-1-2 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |         8 | 138159 | 322057 |         0.00 |          2 |        0 |
+| mariadb-1-2-4-1-3 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |         8 | 138285 | 322268 |         0.00 |          2 |        0 |
+| mariadb-1-2-4-1-4 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |         8 | 138428 | 322647 |         0.00 |          2 |        0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   efficiency |      NOPM |       TPM |   duration |   errors |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|-------------:|----------:|----------:|-----------:|---------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 | 106612.00 | 247360.00 |          2 |        0 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |        32 |         0.00 | 150377.50 | 349028.00 |          2 |        0 |
-| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           2 |        16 |         0.00 | 108052.50 | 250762.50 |          2 |        0 |
-| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |           4 |        32 |         0.00 | 108608.75 | 252109.25 |          2 |        0 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |        16 |         0.00 | 103241.00 | 239749.00 |          2 |        0 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |        32 |         0.00 | 147274.00 | 342235.00 |          2 |        0 |
-| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           2 |        16 |         0.00 |  68563.00 | 159399.00 |          2 |        0 |
-| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |           4 |        32 |         0.00 |  89595.50 | 208016.25 |          2 |        0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        16 |         0.00 |  65719.00 | 153279.00 |          2 |        0 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |        32 |         0.00 | 137671.00 | 320111.50 |          2 |        0 |
+| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           2 |        16 |         0.00 | 109156.00 | 253146.50 |          2 |        0 |
+| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |           4 |        32 |         0.00 | 142271.50 | 330717.75 |          2 |        0 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |        16 |         0.00 | 108684.00 | 252834.00 |          2 |        0 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |        32 |         0.00 | 137760.50 | 319656.50 |          2 |        0 |
+| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           2 |        16 |         0.00 | 107417.00 | 249105.50 |          2 |        0 |
+| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |           4 |        32 |         0.00 | 138319.25 | 322392.25 |          2 |        0 |
 
 ### Monitoring
 
@@ -3837,14 +3807,14 @@ HammerDB Workload SF=16 (warehouses for TPC-C)
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1029.91 |      4.55 |           3.35 |                  3.36 |
-| mariadb-1-1-2-1 |      1502.41 |      7.05 |           3.98 |                  3.99 |
-| mariadb-1-1-3-1 |       953.60 |      4.46 |           4.42 |                  4.43 |
-| mariadb-1-1-4-1 |      1252.28 |      6.45 |           4.81 |                  4.81 |
-| mariadb-1-2-1-1 |       929.21 |      4.01 |           5.14 |                  5.15 |
-| mariadb-1-2-2-1 |      1594.12 |      7.26 |           5.77 |                  5.77 |
-| mariadb-1-2-3-1 |       770.72 |      3.95 |           6.08 |                  6.09 |
-| mariadb-1-2-4-1 |      1332.90 |      7.24 |           6.56 |                  6.57 |
+| mariadb-1-1-1-1 |       650.15 |      4.39 |           3.24 |                  3.24 |
+| mariadb-1-1-2-1 |      1719.63 |      7.48 |           3.91 |                  3.92 |
+| mariadb-1-1-3-1 |      1044.28 |      4.43 |           4.35 |                  4.35 |
+| mariadb-1-1-4-1 |      1733.29 |      7.32 |           4.94 |                  4.94 |
+| mariadb-1-2-1-1 |       974.47 |      4.81 |           5.17 |                  5.17 |
+| mariadb-1-2-2-1 |      1678.89 |      8.18 |           5.80 |                  5.81 |
+| mariadb-1-2-3-1 |       957.70 |      4.16 |           6.22 |                  6.22 |
+| mariadb-1-2-4-1 |      1614.71 |      7.31 |           6.82 |                  6.82 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -3931,8 +3901,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 2446s 
-* Code: 1796481389
+* Duration: 2346s 
+* Code: 1796863569
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -3945,7 +3915,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 4 and 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -3968,10 +3938,10 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891606
+  * disk:1151885
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -3981,17 +3951,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796481389
+    * code:1796863569
 * mariadb-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891606
-  * datadisk:1766
+  * disk:1152137
+  * datadisk:1770
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -4001,17 +3971,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796481389
+    * code:1796863569
 * mariadb-3-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891606
+  * disk:1152137
   * datadisk:1794
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -4021,17 +3991,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796481389
+    * code:1796863569
 * mariadb-4-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:891606
+  * disk:1152137
   * datadisk:1770
   * volume_size:1.8T
-  * volume_used:871G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -4041,7 +4011,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796481389
+    * code:1796863569
 
 ### Ingestion
 * MariaDB-1: 4 of 4 units ok
@@ -4050,10 +4020,10 @@ YCSB SF=1
 * MariaDB-4: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796481389-6f5b7b5f4f-vpx8q: 0
-* bexhoma-sut-mariadb-2-1796481389-8568cf4cfc-gvqmc: 0
-* bexhoma-sut-mariadb-3-1796481389-77dc7d9d49-4v4g8: 0
-* bexhoma-sut-mariadb-4-1796481389-5f74f4d497-87plc: 0
+* bexhoma-sut-mariadb-1-1796863569-5fcbc6bcc7-lv652: 0
+* bexhoma-sut-mariadb-2-1796863569-855df6c98f-jjc9d: 0
+* bexhoma-sut-mariadb-3-1796863569-78dfd77945-67xxp: 0
+* bexhoma-sut-mariadb-4-1796863569-5cbc54dffc-rdv4q: 0
 
 ### Workflow
 
@@ -4077,39 +4047,39 @@ YCSB SF=1
 
 | connection        |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.91 |               976892.00 |            250000.00 |                              2605.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2753.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976870.00 |            250000.00 |                              2679.00 | 1.00 |                3.69 |
-| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976879.00 |            250000.00 |                              2603.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976866.00 |            125000.00 |                              2659.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976854.00 |            125000.00 |                              2553.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976828.00 |            125000.00 |                              2731.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976834.00 |            125000.00 |                              2511.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976840.00 |            125000.00 |                              2707.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976847.00 |            125000.00 |                              2559.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976873.00 |            125000.00 |                              2455.00 | 1.00 |                3.69 |
-| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976837.00 |            125000.00 |                              2683.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976930.00 |            250000.00 |                              2777.00 | 1.00 |                3.69 |
-| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976951.00 |            250000.00 |                              2695.00 | 1.00 |                3.68 |
-| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976942.00 |            250000.00 |                              2759.00 | 1.00 |                3.68 |
-| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976929.00 |            250000.00 |                              2833.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976921.00 |            125000.00 |                              2589.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976904.00 |            125000.00 |                              2703.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976931.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976871.00 |            125000.00 |                              2747.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2761.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976898.00 |            125000.00 |                              2783.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976908.00 |            125000.00 |                              2759.00 | 1.00 |                3.69 |
-| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976920.00 |            125000.00 |                              2617.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-1 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976849.00 |            250000.00 |                              4057.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-2 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976868.00 |            250000.00 |                              3831.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-3 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976860.00 |            250000.00 |                              3893.00 | 1.00 |                3.69 |
+| mariadb-1-1-0-1-4 |             1.00 |      8.00 |   256.00 |        4.00 |     0.00 |                          255.92 |               976885.00 |            250000.00 |                              3985.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-1 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976841.00 |            125000.00 |                              4073.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-2 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976848.00 |            125000.00 |                              3957.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-3 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976851.00 |            125000.00 |                              4047.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-4 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976846.00 |            125000.00 |                              3859.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-5 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976827.00 |            125000.00 |                              3859.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-6 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976845.00 |            125000.00 |                              4135.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-7 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976851.00 |            125000.00 |                              3745.00 | 1.00 |                3.69 |
+| mariadb-2-1-0-1-8 |             1.00 |      4.00 |   128.00 |        8.00 |     0.00 |                          127.97 |               976821.00 |            125000.00 |                              4295.00 | 1.00 |                3.69 |
+| mariadb-3-1-0-1-1 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.89 |               976968.00 |            250000.00 |                              4283.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-2 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976942.00 |            250000.00 |                              4303.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-3 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976957.00 |            250000.00 |                              4211.00 | 1.00 |                3.68 |
+| mariadb-3-1-0-1-4 |             1.00 |     16.00 |   256.00 |        4.00 |     0.00 |                          255.90 |               976962.00 |            250000.00 |                              4107.00 | 1.00 |                3.68 |
+| mariadb-4-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976922.00 |            125000.00 |                              3989.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976918.00 |            125000.00 |                              3883.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976892.00 |            125000.00 |                              3999.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976897.00 |            125000.00 |                              3993.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976902.00 |            125000.00 |                              4087.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976886.00 |            125000.00 |                              4271.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.95 |               976922.00 |            125000.00 |                              4031.00 | 1.00 |                3.69 |
+| mariadb-4-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.96 |               976898.00 |            125000.00 |                              4077.00 | 1.00 |                3.69 |
 
 #### Per Run
 
 | DBMS        |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.67 |               976892.00 |           1000000.00 |                              2660.00 |
-| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.70 |               976873.00 |           1000000.00 |                              2607.25 |
-| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.68 |                         1023.61 |               976951.00 |           1000000.00 |                              2766.00 |
-| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.64 |               976931.00 |           1000000.00 |                              2697.00 |
+| MariaDB-1-1 |             1.00 |     32.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.69 |                         1023.68 |               976885.00 |           1000000.00 |                              3941.50 |
+| MariaDB-2-1 |             1.00 |     32.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.71 |               976851.00 |           1000000.00 |                              3996.25 |
+| MariaDB-3-1 |             1.00 |     64.00 |  1024.00 |        4.00 |     0.00 | 1.00 |                3.68 |                         1023.59 |               976968.00 |           1000000.00 |                              4226.00 |
+| MariaDB-4-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.69 |                         1023.64 |               976922.00 |           1000000.00 |                              4041.25 |
 
 ### Benchmarking
 
@@ -4117,19 +4087,19 @@ YCSB SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
-| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
-| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
-| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.38 |               977153.00 |             500055 |                            1143.00 |               499945 |                              2179.00 |
+| mariadb-2-1-1-1-1 | mariadb-2-1-1 | mariadb-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.38 |               977153.00 |             499979 |                            1147.00 |               500021 |                              2199.00 |
+| mariadb-3-1-1-1-1 | mariadb-3-1-1 | mariadb-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.34 |               977193.00 |             499565 |                            1136.00 |               500435 |                              2169.00 |
+| mariadb-4-1-1-1-1 | mariadb-4-1-1 | mariadb-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.35 |               977187.00 |             500169 |                            1148.00 |               499831 |                              2157.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.29 |               977240.00 |             499909 |                            1187.00 |               500091 |                              2579.00 |
-| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.54 |               977004.00 |             500234 |                            1177.00 |               499766 |                              2505.00 |
-| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.23 |               977294.00 |             499612 |                            1185.00 |               500388 |                              2561.00 |
-| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.43 |               977111.00 |             501042 |                            1176.00 |               498958 |                              2523.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.38 |               977153.00 |             500055 |                            1143.00 |               499945 |                              2179.00 |
+| mariadb-2-1-1 | mariadb-2-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.38 |               977153.00 |             499979 |                            1147.00 |               500021 |                              2199.00 |
+| mariadb-3-1-1 | mariadb-3-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.34 |               977193.00 |             499565 |                            1136.00 |               500435 |                              2169.00 |
+| mariadb-4-1-1 | mariadb-4-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.35 |               977187.00 |             500169 |                            1148.00 |               499831 |                              2157.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
@@ -4389,8 +4359,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 6861s 
-* Code: 1796487577
+* Duration: 6728s 
+* Code: 1796869555
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -4403,7 +4373,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -4426,8 +4396,8 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884302
-  * datadisk:1770
+  * disk:1144654
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4438,15 +4408,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-1-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884459
-  * datadisk:1770
+  * disk:1108649
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4457,15 +4427,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-1-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:884392
-  * datadisk:1770
+  * disk:1108651
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4476,15 +4446,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-1-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:887839
-  * datadisk:1770
+  * disk:1108855
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4495,15 +4465,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:888885
-  * datadisk:1770
+  * disk:1108661
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4514,15 +4484,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-2-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:943099
-  * datadisk:1770
+  * disk:1141912
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4533,15 +4503,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-2-3-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:947188
-  * datadisk:1770
+  * disk:1240972
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4552,15 +4522,15 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 * mariadb-1-2-4-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:944767
-  * datadisk:1770
+  * disk:1246671
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4571,7 +4541,7 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796487577
+    * code:1796869555
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MariaDB-1
@@ -4581,8 +4551,8 @@ YCSB SF=1
 * MariaDB-1: loading values of the volume: script=Schema, indexing=Checks, insert_order=hashed
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796487577-548c777f8f-qwcjg: 0
-* bexhoma-sut-mariadb-1-1796487577-d6667774b-c6k68: 0
+* bexhoma-sut-mariadb-1-1796869555-7bfb76568b-j9gvr: 0
+* bexhoma-sut-mariadb-1-1796869555-67c95d78b9-b6mtk: 0
 
 ### Workflow
 
@@ -4614,73 +4584,73 @@ YCSB SF=1
 
 | connection         | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1-1-1  | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.36 |               977169.00 |             500001 |                            1018.00 |               499999 |                              3207.00 |
-| mariadb-1-1-2-1-1  | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |        64 |     1024 |        0 |                         1022.56 |               488970.00 |             250524 |                             563.00 |               249476 |                              3135.00 |
-| mariadb-1-1-2-1-2  | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |        64 |     1024 |        0 |                         1022.48 |               489008.00 |             249682 |                             568.00 |               250318 |                              3131.00 |
-| mariadb-1-1-3-1-1  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |         8 |      128 |        0 |                          127.96 |               976900.00 |              62303 |                            1170.00 |                62697 |                              3587.00 |
-| mariadb-1-1-3-1-2  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |         8 |      128 |        0 |                          127.95 |               976937.00 |              62344 |                            1214.00 |                62656 |                              3865.00 |
-| mariadb-1-1-3-1-3  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       3 |         8 |      128 |        0 |                          127.95 |               976911.00 |              62653 |                            1190.00 |                62347 |                              4099.00 |
-| mariadb-1-1-3-1-4  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       4 |         8 |      128 |        0 |                          127.95 |               976919.00 |              62822 |                            1165.00 |                62178 |                              3419.00 |
-| mariadb-1-1-3-1-5  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       5 |         8 |      128 |        0 |                          127.95 |               976910.00 |              62559 |                            1195.00 |                62441 |                              3463.00 |
-| mariadb-1-1-3-1-6  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       6 |         8 |      128 |        0 |                          127.95 |               976911.00 |              62335 |                            1205.00 |                62665 |                              3937.00 |
-| mariadb-1-1-3-1-7  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       7 |         8 |      128 |        0 |                          127.95 |               976913.00 |              62382 |                            1149.00 |                62618 |                              3789.00 |
-| mariadb-1-1-3-1-8  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       8 |         8 |      128 |        0 |                          127.96 |               976898.00 |              62461 |                            1210.00 |                62539 |                              3673.00 |
-| mariadb-1-1-4-1-1  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |      128 |        0 |                          127.91 |               488638.00 |              31063 |                            1287.00 |                31437 |                              4179.00 |
-| mariadb-1-1-4-1-2  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |      128 |        0 |                          127.89 |               488694.00 |              31168 |                            1275.00 |                31332 |                              4331.00 |
-| mariadb-1-1-4-1-3  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |      128 |        0 |                          127.90 |               488648.00 |              31321 |                            1215.00 |                31179 |                              4077.00 |
-| mariadb-1-1-4-1-4  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |      128 |        0 |                          127.91 |               488637.00 |              31208 |                            1234.00 |                31292 |                              4191.00 |
-| mariadb-1-1-4-1-5  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |      128 |        0 |                          127.90 |               488680.00 |              31138 |                            1249.00 |                31362 |                              4083.00 |
-| mariadb-1-1-4-1-6  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |      128 |        0 |                          127.91 |               488626.00 |              31134 |                            1233.00 |                31366 |                              4055.00 |
-| mariadb-1-1-4-1-7  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |      128 |        0 |                          127.89 |               488687.00 |              31245 |                            1235.00 |                31255 |                              4239.00 |
-| mariadb-1-1-4-1-8  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |      128 |        0 |                          127.90 |               488652.00 |              31212 |                            1261.00 |                31288 |                              4419.00 |
-| mariadb-1-1-4-1-9  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       9 |         8 |      128 |        0 |                          127.91 |               488640.00 |              31299 |                            1262.00 |                31201 |                              4279.00 |
-| mariadb-1-1-4-1-10 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      10 |         8 |      128 |        0 |                          127.90 |               488667.00 |              31396 |                            1241.00 |                31104 |                              4427.00 |
-| mariadb-1-1-4-1-11 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      11 |         8 |      128 |        0 |                          127.91 |               488638.00 |              31244 |                            1260.00 |                31256 |                              4263.00 |
-| mariadb-1-1-4-1-12 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      12 |         8 |      128 |        0 |                          127.90 |               488677.00 |              31206 |                            1229.00 |                31294 |                              4223.00 |
-| mariadb-1-1-4-1-13 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      13 |         8 |      128 |        0 |                          127.89 |               488690.00 |              31387 |                            1235.00 |                31113 |                              4267.00 |
-| mariadb-1-1-4-1-14 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      14 |         8 |      128 |        0 |                          127.89 |               488683.00 |              31104 |                            1225.00 |                31396 |                              4211.00 |
-| mariadb-1-1-4-1-15 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      15 |         8 |      128 |        0 |                          127.89 |               488706.00 |              31220 |                            1267.00 |                31280 |                              4227.00 |
-| mariadb-1-1-4-1-16 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      16 |         8 |      128 |        0 |                          127.89 |               488694.00 |              31210 |                            1255.00 |                31290 |                              4239.00 |
-| mariadb-1-2-1-1-1  | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.46 |               977080.00 |             500037 |                            1291.00 |               499963 |                              3631.00 |
-| mariadb-1-2-2-1-1  | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |        64 |     1024 |        0 |                         1022.44 |               489026.00 |             250159 |                            1017.00 |               249841 |                              4155.00 |
-| mariadb-1-2-2-1-2  | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |        64 |     1024 |        0 |                         1022.52 |               488990.00 |             249866 |                            1019.00 |               250134 |                              4167.00 |
-| mariadb-1-2-3-1-1  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |         8 |      128 |        0 |                          127.95 |               976908.00 |              62583 |                            1595.00 |                62417 |                              4971.00 |
-| mariadb-1-2-3-1-2  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |         8 |      128 |        0 |                          127.96 |               976903.00 |              62588 |                            1549.00 |                62412 |                              4827.00 |
-| mariadb-1-2-3-1-3  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       3 |         8 |      128 |        0 |                          127.95 |               976906.00 |              62691 |                            1599.00 |                62309 |                              4479.00 |
-| mariadb-1-2-3-1-4  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       4 |         8 |      128 |        0 |                          127.96 |               976899.00 |              62497 |                            1523.00 |                62503 |                              4795.00 |
-| mariadb-1-2-3-1-5  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       5 |         8 |      128 |        0 |                          127.96 |               976879.00 |              62457 |                            1551.00 |                62543 |                              5127.00 |
-| mariadb-1-2-3-1-6  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       6 |         8 |      128 |        0 |                          127.95 |               976909.00 |              62562 |                            1556.00 |                62438 |                              4759.00 |
-| mariadb-1-2-3-1-7  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       7 |         8 |      128 |        0 |                          127.96 |               976891.00 |              62373 |                            1554.00 |                62627 |                              4691.00 |
-| mariadb-1-2-3-1-8  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       8 |         8 |      128 |        0 |                          127.96 |               976887.00 |              62735 |                            1519.00 |                62265 |                              4823.00 |
-| mariadb-1-2-4-1-1  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |         8 |      128 |        0 |                          127.90 |               488662.00 |              31302 |                            1864.00 |                31198 |                             10623.00 |
-| mariadb-1-2-4-1-2  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |         8 |      128 |        0 |                          127.90 |               488661.00 |              31116 |                            1912.00 |                31384 |                              9799.00 |
-| mariadb-1-2-4-1-3  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |         8 |      128 |        0 |                          127.90 |               488646.00 |              31326 |                            1857.00 |                31174 |                              9103.00 |
-| mariadb-1-2-4-1-4  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |         8 |      128 |        0 |                          127.90 |               488657.00 |              31118 |                            1843.00 |                31382 |                              9783.00 |
-| mariadb-1-2-4-1-5  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       5 |         8 |      128 |        0 |                          127.90 |               488651.00 |              31307 |                            1897.00 |                31193 |                              9975.00 |
-| mariadb-1-2-4-1-6  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       6 |         8 |      128 |        0 |                          127.90 |               488665.00 |              31001 |                            1902.00 |                31499 |                             10039.00 |
-| mariadb-1-2-4-1-7  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       7 |         8 |      128 |        0 |                          127.89 |               488685.00 |              31362 |                            1906.00 |                31138 |                              9439.00 |
-| mariadb-1-2-4-1-8  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       8 |         8 |      128 |        0 |                          127.91 |               488635.00 |              31182 |                            1933.00 |                31318 |                              9239.00 |
-| mariadb-1-2-4-1-9  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       9 |         8 |      128 |        0 |                          127.91 |               488637.00 |              31181 |                            1796.00 |                31319 |                              9183.00 |
-| mariadb-1-2-4-1-10 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      10 |         8 |      128 |        0 |                          127.90 |               488644.00 |              31165 |                            1921.00 |                31335 |                              8575.00 |
-| mariadb-1-2-4-1-11 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      11 |         8 |      128 |        0 |                          127.91 |               488633.00 |              31197 |                            1945.00 |                31303 |                             10775.00 |
-| mariadb-1-2-4-1-12 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      12 |         8 |      128 |        0 |                          127.89 |               488691.00 |              31341 |                            1898.00 |                31159 |                              9823.00 |
-| mariadb-1-2-4-1-13 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      13 |         8 |      128 |        0 |                          127.90 |               488653.00 |              31335 |                            1927.00 |                31165 |                              9671.00 |
-| mariadb-1-2-4-1-14 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      14 |         8 |      128 |        0 |                          127.90 |               488657.00 |              31227 |                            1845.00 |                31273 |                              8623.00 |
-| mariadb-1-2-4-1-15 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      15 |         8 |      128 |        0 |                          127.90 |               488673.00 |              31443 |                            1848.00 |                31057 |                             10351.00 |
-| mariadb-1-2-4-1-16 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      16 |         8 |      128 |        0 |                          127.91 |               488637.00 |              31033 |                            1979.00 |                31467 |                              9207.00 |
+| mariadb-1-1-1-1-1  | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.51 |               977029.00 |             499565 |                            1255.00 |               500435 |                              4875.00 |
+| mariadb-1-1-2-1-1  | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |        64 |     1024 |        0 |                         1022.53 |               488984.00 |             249697 |                            1228.00 |               250303 |                              4307.00 |
+| mariadb-1-1-2-1-2  | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |        64 |     1024 |        0 |                         1022.49 |               489002.00 |             249953 |                            1223.00 |               250047 |                              4307.00 |
+| mariadb-1-1-3-1-1  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       1 |         8 |      128 |        0 |                          127.96 |               976890.00 |              62703 |                            1222.00 |                62297 |                              3843.00 |
+| mariadb-1-1-3-1-2  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       2 |         8 |      128 |        0 |                          127.96 |               976884.00 |              62325 |                            1174.00 |                62675 |                              3607.00 |
+| mariadb-1-1-3-1-3  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       3 |         8 |      128 |        0 |                          127.96 |               976903.00 |              62015 |                            1229.00 |                62985 |                              3885.00 |
+| mariadb-1-1-3-1-4  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       4 |         8 |      128 |        0 |                          127.95 |               976910.00 |              62386 |                            1195.00 |                62614 |                              3707.00 |
+| mariadb-1-1-3-1-5  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       5 |         8 |      128 |        0 |                          127.95 |               976910.00 |              62614 |                            1221.00 |                62386 |                              3787.00 |
+| mariadb-1-1-3-1-6  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       6 |         8 |      128 |        0 |                          127.95 |               976913.00 |              62178 |                            1231.00 |                62822 |                              3881.00 |
+| mariadb-1-1-3-1-7  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       7 |         8 |      128 |        0 |                          127.96 |               976870.00 |              62125 |                            1205.00 |                62875 |                              3843.00 |
+| mariadb-1-1-3-1-8  | mariadb-1-1-3 | mariadb-1-1-3-1 |                1 |        3 |               1 |       8 |         8 |      128 |        0 |                          127.96 |               976887.00 |              62391 |                            1201.00 |                62609 |                              3575.00 |
+| mariadb-1-1-4-1-1  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       1 |         8 |      128 |        0 |                          127.90 |               488673.00 |              31156 |                            1233.00 |                31344 |                              4287.00 |
+| mariadb-1-1-4-1-2  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       2 |         8 |      128 |        0 |                          127.91 |               488639.00 |              31255 |                            1212.00 |                31245 |                              4259.00 |
+| mariadb-1-1-4-1-3  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       3 |         8 |      128 |        0 |                          127.90 |               488668.00 |              31190 |                            1199.00 |                31310 |                              4343.00 |
+| mariadb-1-1-4-1-4  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       4 |         8 |      128 |        0 |                          127.90 |               488673.00 |              31197 |                            1247.00 |                31303 |                              4231.00 |
+| mariadb-1-1-4-1-5  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       5 |         8 |      128 |        0 |                          127.90 |               488652.00 |              31179 |                            1217.00 |                31321 |                              4187.00 |
+| mariadb-1-1-4-1-6  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       6 |         8 |      128 |        0 |                          127.91 |               488614.00 |              31242 |                            1222.00 |                31258 |                              4211.00 |
+| mariadb-1-1-4-1-7  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       7 |         8 |      128 |        0 |                          127.89 |               488700.00 |              31258 |                            1229.00 |                31242 |                              4207.00 |
+| mariadb-1-1-4-1-8  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       8 |         8 |      128 |        0 |                          127.91 |               488640.00 |              31310 |                            1228.00 |                31190 |                              4255.00 |
+| mariadb-1-1-4-1-9  | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |       9 |         8 |      128 |        0 |                          127.90 |               488644.00 |              31165 |                            1213.00 |                31335 |                              4179.00 |
+| mariadb-1-1-4-1-10 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      10 |         8 |      128 |        0 |                          127.89 |               488700.00 |              31359 |                            1182.00 |                31141 |                              4069.00 |
+| mariadb-1-1-4-1-11 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      11 |         8 |      128 |        0 |                          127.91 |               488641.00 |              31222 |                            1254.00 |                31278 |                              3949.00 |
+| mariadb-1-1-4-1-12 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      12 |         8 |      128 |        0 |                          127.90 |               488667.00 |              31279 |                            1225.00 |                31221 |                              4247.00 |
+| mariadb-1-1-4-1-13 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      13 |         8 |      128 |        0 |                          127.91 |               488633.00 |              31255 |                            1221.00 |                31245 |                              4247.00 |
+| mariadb-1-1-4-1-14 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      14 |         8 |      128 |        0 |                          127.91 |               488635.00 |              31129 |                            1224.00 |                31371 |                              4239.00 |
+| mariadb-1-1-4-1-15 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      15 |         8 |      128 |        0 |                          127.90 |               488655.00 |              31343 |                            1212.00 |                31157 |                              4067.00 |
+| mariadb-1-1-4-1-16 | mariadb-1-1-4 | mariadb-1-1-4-1 |                1 |        4 |               1 |      16 |         8 |      128 |        0 |                          127.91 |               488643.00 |              31113 |                            1241.00 |                31387 |                              4035.00 |
+| mariadb-1-2-1-1-1  | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.30 |               977235.00 |             499672 |                            1217.00 |               500328 |                             31583.00 |
+| mariadb-1-2-2-1-1  | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 |        64 |     1024 |        0 |                         1022.52 |               488987.00 |             249527 |                            2357.00 |               250473 |                            187647.00 |
+| mariadb-1-2-2-1-2  | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 |        64 |     1024 |        0 |                         1022.59 |               488956.00 |             249911 |                            2343.00 |               250089 |                            183551.00 |
+| mariadb-1-2-3-1-1  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       1 |         8 |      128 |        0 |                          127.94 |               976986.00 |              62451 |                            1986.00 |                62549 |                            158975.00 |
+| mariadb-1-2-3-1-2  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       2 |         8 |      128 |        0 |                          127.95 |               976923.00 |              62661 |                            1916.00 |                62339 |                            160511.00 |
+| mariadb-1-2-3-1-3  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       3 |         8 |      128 |        0 |                          127.96 |               976901.00 |              62705 |                            1823.00 |                62295 |                            162815.00 |
+| mariadb-1-2-3-1-4  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       4 |         8 |      128 |        0 |                          127.96 |               976897.00 |              62176 |                            1939.00 |                62824 |                            161663.00 |
+| mariadb-1-2-3-1-5  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       5 |         8 |      128 |        0 |                          127.96 |               976901.00 |              62357 |                            2027.00 |                62643 |                            158463.00 |
+| mariadb-1-2-3-1-6  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       6 |         8 |      128 |        0 |                          127.96 |               976899.00 |              62421 |                            1945.00 |                62579 |                            161919.00 |
+| mariadb-1-2-3-1-7  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       7 |         8 |      128 |        0 |                          127.96 |               976888.00 |              62734 |                            2027.00 |                62266 |                            161407.00 |
+| mariadb-1-2-3-1-8  | mariadb-1-2-3 | mariadb-1-2-3-1 |                2 |        3 |               1 |       8 |         8 |      128 |        0 |                          127.95 |               976919.00 |              62317 |                            1826.00 |                62683 |                            160127.00 |
+| mariadb-1-2-4-1-1  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       1 |         8 |      128 |        0 |                          127.90 |               488652.00 |              31213 |                            1208.00 |                31287 |                             21503.00 |
+| mariadb-1-2-4-1-2  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       2 |         8 |      128 |        0 |                          127.90 |               488655.00 |              31299 |                            1191.00 |                31201 |                             20783.00 |
+| mariadb-1-2-4-1-3  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       3 |         8 |      128 |        0 |                          127.90 |               488671.00 |              31362 |                            1173.00 |                31138 |                             20879.00 |
+| mariadb-1-2-4-1-4  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       4 |         8 |      128 |        0 |                          127.90 |               488676.00 |              31284 |                            1224.00 |                31216 |                             20783.00 |
+| mariadb-1-2-4-1-5  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       5 |         8 |      128 |        0 |                          127.90 |               488665.00 |              31158 |                            1213.00 |                31342 |                             20223.00 |
+| mariadb-1-2-4-1-6  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       6 |         8 |      128 |        0 |                          127.90 |               488669.00 |              31202 |                            1190.00 |                31298 |                             20911.00 |
+| mariadb-1-2-4-1-7  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       7 |         8 |      128 |        0 |                          127.90 |               488671.00 |              31304 |                            1193.00 |                31196 |                             20559.00 |
+| mariadb-1-2-4-1-8  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       8 |         8 |      128 |        0 |                          127.90 |               488668.00 |              31166 |                            1186.00 |                31334 |                             21055.00 |
+| mariadb-1-2-4-1-9  | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |       9 |         8 |      128 |        0 |                          127.90 |               488644.00 |              30926 |                            1203.00 |                31574 |                             21231.00 |
+| mariadb-1-2-4-1-10 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      10 |         8 |      128 |        0 |                          127.90 |               488668.00 |              31393 |                            1183.00 |                31107 |                             20415.00 |
+| mariadb-1-2-4-1-11 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      11 |         8 |      128 |        0 |                          127.91 |               488639.00 |              31433 |                            1179.00 |                31067 |                             21631.00 |
+| mariadb-1-2-4-1-12 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      12 |         8 |      128 |        0 |                          127.90 |               488678.00 |              31213 |                            1194.00 |                31287 |                             21887.00 |
+| mariadb-1-2-4-1-13 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      13 |         8 |      128 |        0 |                          127.90 |               488653.00 |              31333 |                            1202.00 |                31167 |                             19647.00 |
+| mariadb-1-2-4-1-14 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      14 |         8 |      128 |        0 |                          127.90 |               488655.00 |              31219 |                            1184.00 |                31281 |                             20287.00 |
+| mariadb-1-2-4-1-15 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      15 |         8 |      128 |        0 |                          127.90 |               488648.00 |              31320 |                            1181.00 |                31180 |                             20351.00 |
+| mariadb-1-2-4-1-16 | mariadb-1-2-4 | mariadb-1-2-4-1 |                2 |        4 |               1 |      16 |         8 |      128 |        0 |                          127.90 |               488666.00 |              31331 |                            1193.00 |                31169 |                             20671.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.36 |               977169.00 |             500001 |                            1018.00 |               499999 |                              3207.00 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |       128 |     2048 |        0 |                         2045.04 |               489008.00 |             500206 |                             568.00 |               499794 |                              3135.00 |
-| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           8 |        64 |     1024 |        0 |                         1023.63 |               976937.00 |             499859 |                            1214.00 |               500141 |                              4099.00 |
-| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |          16 |       128 |     2048 |        0 |                         2046.39 |               488706.00 |             499555 |                            1287.00 |               500445 |                              4427.00 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.46 |               977080.00 |             500037 |                            1291.00 |               499963 |                              3631.00 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |       128 |     2048 |        0 |                         2044.96 |               489026.00 |             500025 |                            1019.00 |               499975 |                              4167.00 |
-| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           8 |        64 |     1024 |        0 |                         1023.65 |               976909.00 |             500486 |                            1599.00 |               499514 |                              5127.00 |
-| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |          16 |       128 |     2048 |        0 |                         2046.43 |               488691.00 |             499636 |                            1979.00 |               500364 |                             10775.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.51 |               977029.00 |             499565 |                            1255.00 |               500435 |                              4875.00 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 |       128 |     2048 |        0 |                         2045.02 |               489002.00 |             499650 |                            1228.00 |               500350 |                              4307.00 |
+| mariadb-1-1-3 | mariadb-1-1-3 |                1 |        3 |               1 |           8 |        64 |     1024 |        0 |                         1023.65 |               976913.00 |             498737 |                            1231.00 |               501263 |                              3885.00 |
+| mariadb-1-1-4 | mariadb-1-1-4 |                1 |        4 |               1 |          16 |       128 |     2048 |        0 |                         2046.43 |               488700.00 |             499652 |                            1254.00 |               500348 |                              4343.00 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.30 |               977235.00 |             499672 |                            1217.00 |               500328 |                             31583.00 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 |       128 |     2048 |        0 |                         2045.11 |               488987.00 |             499438 |                            2357.00 |               500562 |                            187647.00 |
+| mariadb-1-2-3 | mariadb-1-2-3 |                2 |        3 |               1 |           8 |        64 |     1024 |        0 |                         1023.63 |               976986.00 |             499822 |                            2027.00 |               500178 |                            162815.00 |
+| mariadb-1-2-4 | mariadb-1-2-4 |                2 |        4 |               1 |          16 |       128 |     2048 |        0 |                         2046.41 |               488678.00 |             500156 |                            1224.00 |               499844 |                             21887.00 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: MariaDB-1)
@@ -4738,8 +4708,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 1286s 
-* Code: 1796494495
+* Duration: 1258s 
+* Code: 1796876328
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'E'.
@@ -4752,7 +4722,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -4775,8 +4745,8 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:948398
-  * datadisk:1770
+  * disk:1212090
+  * datadisk:1766
   * volume_size:49G
   * volume_used:1.8G
   * cpu_list:0-223
@@ -4787,7 +4757,7 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796494495
+    * code:1796876328
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MariaDB-1
@@ -4797,7 +4767,7 @@ YCSB SF=1
 * MariaDB-1: loading values of the volume: script=Schema, indexing=Checks, insert_order=hashed
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796494495-6877cd7c7c-k9vpt: 0
+* bexhoma-sut-mariadb-1-1796876328-5b6d94f958-q5c9t: 0
 
 ### Workflow
 
@@ -4815,20 +4785,20 @@ YCSB SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   [SCAN].Return=OK |   [SCAN].99thPercentileLatency(us) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-------------------:|-----------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |      128 |        0 |                          127.96 |               976848.00 |                 6188 |                              4319.00 |             118812 |                            2491.00 |
-| mariadb-1-1-1-1-2 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |      128 |        0 |                          127.96 |               976835.00 |                 6038 |                              4463.00 |             118962 |                            2557.00 |
-| mariadb-1-1-1-1-3 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |      128 |        0 |                          127.96 |               976851.00 |                 6309 |                              4527.00 |             118691 |                            2541.00 |
-| mariadb-1-1-1-1-4 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |      128 |        0 |                          127.96 |               976848.00 |                 6179 |                              4255.00 |             118821 |                            2475.00 |
-| mariadb-1-1-1-1-5 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |      128 |        0 |                          127.96 |               976843.00 |                 6149 |                              4283.00 |             118851 |                            2441.00 |
-| mariadb-1-1-1-1-6 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |      128 |        0 |                          127.96 |               976842.00 |                 6315 |                              4299.00 |             118685 |                            2399.00 |
-| mariadb-1-1-1-1-7 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |      128 |        0 |                          127.96 |               976842.00 |                 6188 |                              4227.00 |             118812 |                            2547.00 |
-| mariadb-1-1-1-1-8 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |      128 |        0 |                          127.96 |               976858.00 |                 6234 |                              4279.00 |             118766 |                            2491.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |         8 |      128 |        0 |                          127.95 |               976921.00 |                 6215 |                            185727.00 |             118785 |                            2771.00 |
+| mariadb-1-1-1-1-2 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       2 |         8 |      128 |        0 |                          127.96 |               976886.00 |                 6270 |                            189951.00 |             118730 |                            2743.00 |
+| mariadb-1-1-1-1-3 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       3 |         8 |      128 |        0 |                          127.96 |               976886.00 |                 6269 |                            183295.00 |             118731 |                            2687.00 |
+| mariadb-1-1-1-1-4 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       4 |         8 |      128 |        0 |                          127.95 |               976925.00 |                 6307 |                            167807.00 |             118693 |                            2761.00 |
+| mariadb-1-1-1-1-5 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       5 |         8 |      128 |        0 |                          127.95 |               976914.00 |                 6176 |                            176127.00 |             118824 |                            2673.00 |
+| mariadb-1-1-1-1-6 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       6 |         8 |      128 |        0 |                          127.95 |               976908.00 |                 6211 |                            201215.00 |             118789 |                            2709.00 |
+| mariadb-1-1-1-1-7 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       7 |         8 |      128 |        0 |                          127.95 |               976909.00 |                 6309 |                            210175.00 |             118691 |                            2727.00 |
+| mariadb-1-1-1-1-8 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       8 |         8 |      128 |        0 |                          127.95 |               976915.00 |                 6227 |                            180991.00 |             118773 |                            2719.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   [SCAN].Return=OK |   [SCAN].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-------------------:|-----------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           8 |        64 |     1024 |        0 |                         1023.70 |               976858.00 |                49600 |                              4527.00 |             950400 |                            2557.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           8 |        64 |     1024 |        0 |                         1023.64 |               976925.00 |                49984 |                            210175.00 |             950016 |                            2771.00 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: MariaDB-1)
@@ -4887,8 +4857,8 @@ bexhoma ycsb \
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 2341s 
-* Code: 1796495814
+* Duration: 2309s 
+* Code: 1796877601
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -4901,7 +4871,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
@@ -4925,7 +4895,7 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:943926
+  * disk:1107899
   * datadisk:1851
   * volume_size:49G
   * volume_used:1.9G
@@ -4937,14 +4907,14 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796495814
+    * code:1796877601
 * mariadb-1-1-2-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:945978
+  * disk:1107903
   * datadisk:1851
   * volume_size:49G
   * volume_used:1.9G
@@ -4956,7 +4926,7 @@ YCSB SF=1
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796495814
+    * code:1796877601
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MariaDB-1
@@ -4966,7 +4936,7 @@ YCSB SF=1
 * MariaDB-1: loading values of the volume: script=Schema, indexing=Checks, insert_order=hashed
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796495814-6f4dd9b59d-lbb6w: 0
+* bexhoma-sut-mariadb-1-1796877601-8464c59c6f-xsxhd: 0
 
 ### Workflow
 
@@ -4986,22 +4956,22 @@ YCSB SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.37 |               977167.00 |             499892 |                            2038.00 |               500108 |                              4951.00 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |      128 |        0 |                          127.96 |               976904.00 |              62504 |                            2753.00 |                62496 |                              7263.00 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |      128 |        0 |                          127.95 |               976914.00 |              62507 |                            2725.00 |                62493 |                              7243.00 |
-| mariadb-1-1-2-1-3 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |      128 |        0 |                          127.95 |               976929.00 |              62506 |                            2845.00 |                62494 |                              7475.00 |
-| mariadb-1-1-2-1-4 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |      128 |        0 |                          127.95 |               976913.00 |              62627 |                            2715.00 |                62373 |                              7167.00 |
-| mariadb-1-1-2-1-5 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |      128 |        0 |                          127.96 |               976892.00 |              62446 |                            2725.00 |                62554 |                              7415.00 |
-| mariadb-1-1-2-1-6 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |      128 |        0 |                          127.95 |               976943.00 |              62442 |                            2761.00 |                62558 |                              7483.00 |
-| mariadb-1-1-2-1-7 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |      128 |        0 |                          127.95 |               976916.00 |              62643 |                            2855.00 |                62357 |                              7135.00 |
-| mariadb-1-1-2-1-8 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |      128 |        0 |                          127.95 |               976906.00 |              62616 |                            2803.00 |                62384 |                              7435.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1023.54 |               976998.00 |             500242 |                            2331.00 |               499758 |                            224639.00 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 |         8 |      128 |        0 |                          127.95 |               976912.00 |              62424 |                            2653.00 |                62576 |                            203775.00 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 |         8 |      128 |        0 |                          127.96 |               976875.00 |              62608 |                            2475.00 |                62392 |                            203391.00 |
+| mariadb-1-1-2-1-3 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       3 |         8 |      128 |        0 |                          127.95 |               976924.00 |              62528 |                            2649.00 |                62472 |                            204799.00 |
+| mariadb-1-1-2-1-4 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       4 |         8 |      128 |        0 |                          127.95 |               976923.00 |              62770 |                            2655.00 |                62230 |                            207487.00 |
+| mariadb-1-1-2-1-5 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       5 |         8 |      128 |        0 |                          127.96 |               976896.00 |              62557 |                            2565.00 |                62443 |                            201599.00 |
+| mariadb-1-1-2-1-6 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       6 |         8 |      128 |        0 |                          127.96 |               976903.00 |              62640 |                            2637.00 |                62360 |                            207103.00 |
+| mariadb-1-1-2-1-7 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       7 |         8 |      128 |        0 |                          127.96 |               976896.00 |              62351 |                            2639.00 |                62649 |                            203647.00 |
+| mariadb-1-1-2-1-8 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       8 |         8 |      128 |        0 |                          127.96 |               976887.00 |              62671 |                            2731.00 |                62329 |                            206463.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.37 |               977167.00 |             499892 |                            2038.00 |               500108 |                              4951.00 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           8 |        64 |     1024 |        0 |                         1023.63 |               976943.00 |             500291 |                            2855.00 |               499709 |                              7483.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1023.54 |               976998.00 |             500242 |                            2331.00 |               499758 |                            224639.00 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           8 |        64 |     1024 |        0 |                         1023.64 |               976924.00 |             500549 |                            2731.00 |               499451 |                            207487.00 |
 
 ### Monitoring
 
@@ -5009,8 +4979,8 @@ YCSB SF=1
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       468.21 |      1.18 |           2.45 |                  2.45 |
-| mariadb-1-1-2-1 |       849.64 |      1.65 |           2.45 |                  2.45 |
+| mariadb-1-1-1-1 |       227.45 |      0.91 |           2.45 |                  2.45 |
+| mariadb-1-1-2-1 |       246.75 |      1.46 |           2.45 |                  2.45 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

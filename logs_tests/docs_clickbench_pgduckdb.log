@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796299339
-Experiment                    : starts at 2026-12-03 13:02:19.388744 (1560780.6625486)
+Experiment                    : has code 1796924159
+Experiment                    : starts at 2026-12-10 18:35:59.791980 (151334.0802898)
 Experiment                    : This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
 Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
 Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
@@ -14,7 +14,7 @@ Timeout per query is 1800.
 Data transfer volume per query is also measured.
 Import sets statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.4.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['PgDuckDB'].
 Import is handled by 4 processes (pods).
 Loading is fixed to cl-worker38.
@@ -34,8 +34,8 @@ PgDuckDB-1                    : will start now
 PgDuckDB-1                    : deployments ['sut']
 PgDuckDB-1                    : stateful sets []
 PgDuckDB-1                    : pvcs ['sut']
-PgDuckDB-1                    : name of SUT pods = bexhoma-sut-pgduckdb-1-1796299339
-PgDuckDB-1                    : name of SUT service = bexhoma-sut-pgduckdb-1-1796299339
+PgDuckDB-1                    : name of SUT pods = bexhoma-sut-pgduckdb-1-1796924159
+PgDuckDB-1                    : name of SUT service = bexhoma-sut-pgduckdb-1-1796924159
 PgDuckDB-1                    : updated deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.force_execution = on
 PgDuckDB-1                    : updated deployment[bexhoma-deployment-pg-duck].container[dbms].duckdb.max_memory = 8GB
 PgDuckDB-1                    : updated deployment[bexhoma-deployment-pg-duck].container[dbms].shared_buffers = 8GB
@@ -45,126 +45,108 @@ PgDuckDB-1                    : deployment[bexhoma-deployment-pg-duck].container
 PgDuckDB-1                    : deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_workers_per_gather already set to desired value
 PgDuckDB-1                    : updated deployment[bexhoma-deployment-pg-duck].container[dbms].max_parallel_maintenance_workers = 8
 PgDuckDB-1                    : updated deployment[bexhoma-deployment-pg-duck].container[dbms].work_mem = 64MB
-Loop pass                     : took 1.8s (1 kubectl calls 0.8s, 9 API requests 0.6s)
+Loop pass                     : took 1.9s (1 kubectl calls 0.6s, 9 API requests 0.8s)
 - waiting 30s -               : done
 PgDuckDB-1                    : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : waits for health check to succeed
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : waits for health check to succeed
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 PgDuckDB-1                    : waits for health check to succeed
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 0.6s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is not loaded yet
 PgDuckDB-1                    : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PgDuckDB-1                    : connect to pod bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4 to load scripts
+PgDuckDB-1                    : connect to pod bexhoma-sut-pgduckdb-1-1796924159-8dff4897-llf9r to load scripts
 PgDuckDB-1                    : start asynch loading scripts of type schema
 PgDuckDB-1                    : waits for the Schema scripts (schema=True) before starting the loading jobs
 PgDuckDB-1                    : Schema scripts done after 4s
 PgDuckDB-1                    : is loading
-Loop pass                     : took 12.1s (10 kubectl calls 7.0s, 39 API requests 2.2s)
+Loop pass                     : took 11.9s (10 kubectl calls 6.2s, 39 API requests 2.6s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 27 API requests 1.4s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 6.3s (0 kubectl calls 0.0s, 28 API requests 1.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 27 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.2s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 27 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
 Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 0.9s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 27 API requests 1.0s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 3.8s (3 kubectl calls 1.9s, 36 API requests 1.5s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 5.5s (0 kubectl calls 0.0s, 28 API requests 1.6s)
 - waiting 30s -               : done
 PgDuckDB-1                    : showing loader times (clickbench-loader)
-PgDuckDB-1                    : generator times (start/end per pod and container) [(1796299511, 1796299518), (1796299514, 1796299518), (1796299512, 1796299517), (1796299517, 1796299517)]
-PgDuckDB-1                    : loader times (start/end per pod and container) [(1796299752, 1796300263), (1796299752, 1796300258), (1796299752, 1796300255), (1796299752, 1796300264)]
-PgDuckDB-1                    : total times (start/end per pod and container) [(1796299511, 1796299518), (1796299514, 1796299518), (1796299512, 1796299517), (1796299517, 1796299517), (1796299752, 1796300263), (1796299752, 1796300258), (1796299752, 1796300255), (1796299752, 1796300264)]
-PgDuckDB-1                    : generator timespan (first to last [s]) = 7
-PgDuckDB-1                    : loader timespan (first to last [s]) = 512
-PgDuckDB-1                    : total timespan (first to last [s]) = 753
-PgDuckDB-1                    : connect to pod bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4 to load scripts
+PgDuckDB-1                    : generator times (start/end per pod and container) [(1796924347, 1796924347), (1796924341, 1796924347), (1796924344, 1796924347), (1796924336, 1796924347)]
+PgDuckDB-1                    : loader times (start/end per pod and container) [(1796924579, 1796925044), (1796924580, 1796925024), (1796924579, 1796925034), (1796924579, 1796925037)]
+PgDuckDB-1                    : total times (start/end per pod and container) [(1796924347, 1796924347), (1796924341, 1796924347), (1796924344, 1796924347), (1796924336, 1796924347), (1796924579, 1796925044), (1796924580, 1796925024), (1796924579, 1796925034), (1796924579, 1796925037)]
+PgDuckDB-1                    : generator timespan (first to last [s]) = 11
+PgDuckDB-1                    : loader timespan (first to last [s]) = 465
+PgDuckDB-1                    : total timespan (first to last [s]) = 708
+PgDuckDB-1                    : connect to pod bexhoma-sut-pgduckdb-1-1796924159-8dff4897-llf9r to load scripts
 PgDuckDB-1                    : start asynch loading scripts of type index
 PgDuckDB-1                    : is loading
-Loop pass                     : took 9.5s (11 kubectl calls 7.9s, 40 API requests 1.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 0.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 15 API requests 0.5s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.5s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+Loop pass                     : took 13.7s (14 kubectl calls 10.6s, 52 API requests 2.4s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
@@ -173,197 +155,65 @@ PgDuckDB-1                    : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 4.8s (0 kubectl calls 0.0s, 16 API requests 1.0s)
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 16 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.8s)
+- waiting 30s -               : done
+PgDuckDB-1                    : is loading
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : is loading
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 15 API requests 0.5s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 0.6s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PgDuckDB-1-1796299339 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PgDuckDB-1-1796924159 initialized to 1.
 PgDuckDB-1                    : benchmarks done 0 of 1. This will be client 1
 pgduckdb-1-1-1-1              : start benchmarking (benchmark_run=1)
-PgDuckDB-1                    : benchmarking results in folder D:\data\benchmarks/1796299339
-PgDuckDB-1                    : submitted benchmarker job in 7.9s (4 kubectl calls 3.1s, 24 API requests 3.4s)
-Loop pass                     : took 9.4s (4 kubectl calls 3.1s, 47 API requests 4.9s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 22 API requests 2.7s)
+PgDuckDB-1                    : benchmarking results in folder D:\data\benchmarks/1796924159
+PgDuckDB-1                    : submitted benchmarker job in 7.1s (4 kubectl calls 2.5s, 24 API requests 3.4s)
+Loop pass                     : took 8.6s (4 kubectl calls 2.5s, 47 API requests 4.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 20 API requests 1.1s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
@@ -375,10 +225,39 @@ PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 20 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.3s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
@@ -387,99 +266,123 @@ PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 20 API requests 1.0s)
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 20 API requests 1.3s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.7s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.4s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
@@ -488,38 +391,70 @@ PgDuckDB-1                    : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 19 API requests 0.6s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 PgDuckDB-1                    : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 0.7s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-pgduckdb-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796299339/pgduckdb-1-1-1-1.config
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 5.3s (0 kubectl calls 0.0s, 20 API requests 1.2s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+PgDuckDB-1                    : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+pgduckdb-1-1-1-1              : wrote benchmarking_timespans to D:/data/benchmarks/1796924159/pgduckdb-1-1-1-1.config
 pgduckdb-1-1-1-1              : showing benchmarker times
-pgduckdb-1-1-1-1              : benchmarker timespan job from 1796300907 to 1796303907
-pgduckdb-1-1-1-1              : benchmarker timespan pods from 1796300917 to 1796303891
-pgduckdb-1-1-1-1              : benchmarker timespan (start to end single container [s]) = 2974
-pgduckdb-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796300917, 1796303891)]
-pgduckdb-1-1-1-1              : found and updated times {'benchmarker': [(1796300917, 1796303891)]}
-Loop pass                     : took 2.8s (3 kubectl calls 1.9s, 25 API requests 0.8s)
+pgduckdb-1-1-1-1              : benchmarker timespan job from 1796925483 to 1796928064
+pgduckdb-1-1-1-1              : benchmarker timespan pods from 1796925486 to 1796928050
+pgduckdb-1-1-1-1              : benchmarker timespan (start to end single container [s]) = 2564
+pgduckdb-1-1-1-1              : benchmarker times (start/end per pod and container) = [(1796925486, 1796928050)]
+pgduckdb-1-1-1-1              : found and updated times {'benchmarker': [(1796925486, 1796928050)]}
+Loop pass                     : took 4.0s (3 kubectl calls 2.2s, 25 API requests 1.2s)
 PgDuckDB-1                    : can be stopped
-PgDuckDB-1                    : had 0 restarts at worker bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4
-Loop pass                     : took 2.0s (1 kubectl calls 0.6s, 33 API requests 1.2s)
-Experiment                    : ends at 2026-12-03 14:18:30.765820 (1565351.9397876) - 4571.28s total
+PgDuckDB-1                    : had 0 restarts at worker bexhoma-sut-pgduckdb-1-1796924159-8dff4897-llf9r
+Loop pass                     : took 2.7s (1 kubectl calls 0.6s, 34 API requests 1.7s)
+Experiment                    : ends at 2026-12-10 19:41:08.806317 (155243.0246049) - 3908.94s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -531,8 +466,8 @@ Experiment                    : uploading workload file
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 4572s 
-* Code: 1796299339
+* Duration: 3909s 
+* Code: 1796924159
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -544,7 +479,7 @@ ClickBench Queries (hits (all rows))
   * Data transfer volume per query is also measured.
   * Import sets statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PgDuckDB'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -567,10 +502,10 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1237812
-  * datadisk:99906
+  * disk:1291717
+  * datadisk:99901
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:1.3T
   * cpu_list:0-223
   * args:['-c', 'shared_preload_libraries=pg_duckdb', '-c', 'max_connections=640', '-c', 'max_worker_processes=31', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=8', '-c', 'shared_buffers=8GB', '-c', 'effective_cache_size=24GB', '-c', 'work_mem=64MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'duckdb.force_execution=on', '-c', 'duckdb.max_memory=8GB']
   * requests_cpu:16
@@ -581,13 +516,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796299339
+    * code:1796924159
 
 ### Ingestion
 * PgDuckDB-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4: 0
+* bexhoma-sut-pgduckdb-1-1796924159-8dff4897-llf9r: 0
 
 ### Workflow
 
@@ -605,7 +540,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS         |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:-------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PgDuckDB-1-1 |                1 |    1 |     1343.00 |           3.00 |            7.00 |        512.00 |          587.00 |              4 |         0 |             | None           |             0 | False         |                2.68 | False               |
+| PgDuckDB-1-1 |                1 |    1 |     1100.00 |           3.00 |           11.00 |        465.00 |          389.00 |              4 |         0 |             | None           |             0 | False         |                3.27 | False               |
 
 ### Benchmarking
 
@@ -613,13 +548,13 @@ ClickBench Queries (hits (all rows))
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1-1-1 | pgduckdb-1-1-1 | pgduckdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+| pgduckdb-1-1-1-1-1 | pgduckdb-1-1-1 | pgduckdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       2564 |           58.62 |               61.42 |             60.37 |          -1 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1 | pgduckdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+| pgduckdb-1-1-1 | pgduckdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       2564 |           58.62 |               61.42 |             60.37 |          -1 |
 
 #### Query Completion per Phase
 
@@ -633,7 +568,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection         |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:-------------------|----------------:|----------------:|----------------:|
-| pgduckdb-1-1-1-1-1 |              43 |        2967.761 |          67.885 |
+| pgduckdb-1-1-1-1-1 |              43 |        2561.935 |          58.614 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -641,96 +576,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   pgduckdb-1-1-1-1-1 run 1 |
 |:---------------------|---------------------------:|
-| Q1 (ClickBench Q0)   |                     79.417 |
-| Q2 (ClickBench Q1)   |                     87.508 |
-| Q3 (ClickBench Q2)   |                     84.208 |
-| Q4 (ClickBench Q3)   |                     77.765 |
-| Q5 (ClickBench Q4)   |                     59.108 |
-| Q6 (ClickBench Q5)   |                     65.744 |
-| Q7 (ClickBench Q6)   |                     66.232 |
-| Q8 (ClickBench Q7)   |                     63.605 |
-| Q9 (ClickBench Q8)   |                     65.279 |
-| Q10 (ClickBench Q9)  |                     65.729 |
-| Q11 (ClickBench Q10) |                     72.374 |
-| Q12 (ClickBench Q11) |                     70.896 |
-| Q13 (ClickBench Q12) |                     70.258 |
-| Q14 (ClickBench Q13) |                     70.014 |
-| Q15 (ClickBench Q14) |                     65.733 |
-| Q16 (ClickBench Q15) |                     62.530 |
-| Q17 (ClickBench Q16) |                     64.795 |
-| Q18 (ClickBench Q17) |                     67.088 |
-| Q19 (ClickBench Q18) |                     64.654 |
-| Q20 (ClickBench Q19) |                     99.415 |
-| Q21 (ClickBench Q20) |                    104.058 |
-| Q22 (ClickBench Q21) |                     99.622 |
-| Q23 (ClickBench Q22) |                     76.739 |
-| Q24 (ClickBench Q23) |                     94.613 |
-| Q25 (ClickBench Q24) |                     62.443 |
-| Q26 (ClickBench Q25) |                     58.031 |
-| Q27 (ClickBench Q26) |                     57.547 |
-| Q28 (ClickBench Q27) |                     58.036 |
-| Q29 (ClickBench Q28) |                     64.592 |
-| Q30 (ClickBench Q29) |                     57.689 |
-| Q31 (ClickBench Q30) |                     56.866 |
-| Q32 (ClickBench Q31) |                     56.490 |
-| Q33 (ClickBench Q32) |                     57.572 |
-| Q34 (ClickBench Q33) |                     56.414 |
-| Q35 (ClickBench Q34) |                     56.865 |
-| Q36 (ClickBench Q35) |                     55.769 |
-| Q37 (ClickBench Q36) |                     55.657 |
-| Q38 (ClickBench Q37) |                     56.164 |
-| Q39 (ClickBench Q38) |                     81.947 |
-| Q40 (ClickBench Q39) |                     57.001 |
-| Q41 (ClickBench Q40) |                     82.007 |
-| Q42 (ClickBench Q41) |                     82.460 |
-| Q43 (ClickBench Q42) |                     56.828 |
+| Q1 (ClickBench Q0)   |                     56.409 |
+| Q2 (ClickBench Q1)   |                     50.554 |
+| Q3 (ClickBench Q2)   |                     50.588 |
+| Q4 (ClickBench Q3)   |                     61.584 |
+| Q5 (ClickBench Q4)   |                     64.938 |
+| Q6 (ClickBench Q5)   |                     56.966 |
+| Q7 (ClickBench Q6)   |                     59.938 |
+| Q8 (ClickBench Q7)   |                     54.123 |
+| Q9 (ClickBench Q8)   |                     57.125 |
+| Q10 (ClickBench Q9)  |                     57.620 |
+| Q11 (ClickBench Q10) |                     71.384 |
+| Q12 (ClickBench Q11) |                     53.772 |
+| Q13 (ClickBench Q12) |                     53.646 |
+| Q14 (ClickBench Q13) |                     52.190 |
+| Q15 (ClickBench Q14) |                     51.739 |
+| Q16 (ClickBench Q15) |                     52.266 |
+| Q17 (ClickBench Q16) |                     56.416 |
+| Q18 (ClickBench Q17) |                     62.766 |
+| Q19 (ClickBench Q18) |                     56.914 |
+| Q20 (ClickBench Q19) |                     67.656 |
+| Q21 (ClickBench Q20) |                     70.624 |
+| Q22 (ClickBench Q21) |                     77.066 |
+| Q23 (ClickBench Q22) |                     87.017 |
+| Q24 (ClickBench Q23) |                     92.002 |
+| Q25 (ClickBench Q24) |                     54.518 |
+| Q26 (ClickBench Q25) |                     43.821 |
+| Q27 (ClickBench Q26) |                     41.387 |
+| Q28 (ClickBench Q27) |                     40.233 |
+| Q29 (ClickBench Q28) |                     56.658 |
+| Q30 (ClickBench Q29) |                     46.843 |
+| Q31 (ClickBench Q30) |                     46.677 |
+| Q32 (ClickBench Q31) |                     54.117 |
+| Q33 (ClickBench Q32) |                     59.211 |
+| Q34 (ClickBench Q33) |                     54.750 |
+| Q35 (ClickBench Q34) |                     57.085 |
+| Q36 (ClickBench Q35) |                     63.712 |
+| Q37 (ClickBench Q36) |                     72.152 |
+| Q38 (ClickBench Q37) |                     66.477 |
+| Q39 (ClickBench Q38) |                     79.759 |
+| Q40 (ClickBench Q39) |                     55.539 |
+| Q41 (ClickBench Q40) |                     77.800 |
+| Q42 (ClickBench Q41) |                     56.690 |
+| Q43 (ClickBench Q42) |                     59.202 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   pgduckdb-1-1-1-1-1 |
 |:---------------------|---------------------:|
-| Q1 (ClickBench Q0)   |             79416.68 |
-| Q2 (ClickBench Q1)   |             87507.99 |
-| Q3 (ClickBench Q2)   |             84208.01 |
-| Q4 (ClickBench Q3)   |             77765.00 |
-| Q5 (ClickBench Q4)   |             59107.87 |
-| Q6 (ClickBench Q5)   |             65744.16 |
-| Q7 (ClickBench Q6)   |             66231.98 |
-| Q8 (ClickBench Q7)   |             63605.16 |
-| Q9 (ClickBench Q8)   |             65279.47 |
-| Q10 (ClickBench Q9)  |             65728.83 |
-| Q11 (ClickBench Q10) |             72373.90 |
-| Q12 (ClickBench Q11) |             70895.75 |
-| Q13 (ClickBench Q12) |             70257.60 |
-| Q14 (ClickBench Q13) |             70013.54 |
-| Q15 (ClickBench Q14) |             65733.09 |
-| Q16 (ClickBench Q15) |             62529.97 |
-| Q17 (ClickBench Q16) |             64795.26 |
-| Q18 (ClickBench Q17) |             67088.15 |
-| Q19 (ClickBench Q18) |             64653.82 |
-| Q20 (ClickBench Q19) |             99414.98 |
-| Q21 (ClickBench Q20) |            104057.86 |
-| Q22 (ClickBench Q21) |             99622.23 |
-| Q23 (ClickBench Q22) |             76739.41 |
-| Q24 (ClickBench Q23) |             94613.23 |
-| Q25 (ClickBench Q24) |             62442.66 |
-| Q26 (ClickBench Q25) |             58031.30 |
-| Q27 (ClickBench Q26) |             57547.08 |
-| Q28 (ClickBench Q27) |             58036.16 |
-| Q29 (ClickBench Q28) |             64592.11 |
-| Q30 (ClickBench Q29) |             57688.77 |
-| Q31 (ClickBench Q30) |             56865.70 |
-| Q32 (ClickBench Q31) |             56489.60 |
-| Q33 (ClickBench Q32) |             57572.36 |
-| Q34 (ClickBench Q33) |             56413.67 |
-| Q35 (ClickBench Q34) |             56864.60 |
-| Q36 (ClickBench Q35) |             55768.67 |
-| Q37 (ClickBench Q36) |             55657.28 |
-| Q38 (ClickBench Q37) |             56164.33 |
-| Q39 (ClickBench Q38) |             81946.54 |
-| Q40 (ClickBench Q39) |             57001.28 |
-| Q41 (ClickBench Q40) |             82006.50 |
-| Q42 (ClickBench Q41) |             82460.41 |
-| Q43 (ClickBench Q42) |             56828.42 |
+| Q1 (ClickBench Q0)   |             56408.88 |
+| Q2 (ClickBench Q1)   |             50554.06 |
+| Q3 (ClickBench Q2)   |             50587.66 |
+| Q4 (ClickBench Q3)   |             61584.11 |
+| Q5 (ClickBench Q4)   |             64937.88 |
+| Q6 (ClickBench Q5)   |             56965.54 |
+| Q7 (ClickBench Q6)   |             59938.31 |
+| Q8 (ClickBench Q7)   |             54123.37 |
+| Q9 (ClickBench Q8)   |             57124.51 |
+| Q10 (ClickBench Q9)  |             57620.25 |
+| Q11 (ClickBench Q10) |             71383.59 |
+| Q12 (ClickBench Q11) |             53771.94 |
+| Q13 (ClickBench Q12) |             53646.44 |
+| Q14 (ClickBench Q13) |             52189.97 |
+| Q15 (ClickBench Q14) |             51738.98 |
+| Q16 (ClickBench Q15) |             52265.64 |
+| Q17 (ClickBench Q16) |             56415.61 |
+| Q18 (ClickBench Q17) |             62765.74 |
+| Q19 (ClickBench Q18) |             56914.27 |
+| Q20 (ClickBench Q19) |             67655.75 |
+| Q21 (ClickBench Q20) |             70624.05 |
+| Q22 (ClickBench Q21) |             77065.56 |
+| Q23 (ClickBench Q22) |             87017.48 |
+| Q24 (ClickBench Q23) |             92002.49 |
+| Q25 (ClickBench Q24) |             54518.37 |
+| Q26 (ClickBench Q25) |             43820.99 |
+| Q27 (ClickBench Q26) |             41387.37 |
+| Q28 (ClickBench Q27) |             40232.88 |
+| Q29 (ClickBench Q28) |             56657.83 |
+| Q30 (ClickBench Q29) |             46843.41 |
+| Q31 (ClickBench Q30) |             46677.20 |
+| Q32 (ClickBench Q31) |             54117.42 |
+| Q33 (ClickBench Q32) |             59211.40 |
+| Q34 (ClickBench Q33) |             54749.90 |
+| Q35 (ClickBench Q34) |             57084.78 |
+| Q36 (ClickBench Q35) |             63711.51 |
+| Q37 (ClickBench Q36) |             72152.34 |
+| Q38 (ClickBench Q37) |             66477.13 |
+| Q39 (ClickBench Q38) |             79759.32 |
+| Q40 (ClickBench Q39) |             55539.18 |
+| Q41 (ClickBench Q40) |             77799.96 |
+| Q42 (ClickBench Q41) |             56689.93 |
+| Q43 (ClickBench Q42) |             59201.97 |
 
 ### Errors (failed queries)
 

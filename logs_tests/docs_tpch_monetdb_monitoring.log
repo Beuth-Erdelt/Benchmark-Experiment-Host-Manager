@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MonetDB                       : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796499272
-Experiment                    : starts at 2026-12-05 20:34:35.328826 (1760712.2539866)
+Experiment                    : has code 1796927720
+Experiment                    : starts at 2026-12-10 19:35:21.999610 (154896.224237)
 Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
 TPC-H (SF=30) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q22.
@@ -13,7 +13,7 @@ Timeout per query is 3600.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 System metrics are monitored by a cluster-wide installation for the SUT.
 Experiment is limited to DBMS ['MonetDB'].
 Import is handled by 8 processes (pods).
@@ -31,460 +31,208 @@ MonetDB-1                     : will start now
 MonetDB-1                     : deployments ['sut']
 MonetDB-1                     : stateful sets []
 MonetDB-1                     : pvcs ['sut']
-MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796499272
-MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796499272
-Loop pass                     : took 4.7s (1 kubectl calls 2.1s, 9 API requests 0.8s)
+MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796927720
+MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796927720
+Loop pass                     : took 1.7s (1 kubectl calls 0.6s, 9 API requests 0.8s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MonetDB-1                     : is not loaded yet
+MonetDB-1                     : will start loading but not before 2026-12-10 18:36:59 (that is in 60 secs)
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 17 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-12-05 19:36:12 (that is in 60 secs)
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.8s)
-- waiting 30s -               : done
-MonetDB-1                     : is not loaded yet
-MonetDB-1                     : will start loading but not before 2026-12-05 19:36:12
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MonetDB-1                     : will start loading but not before 2026-12-10 18:36:59
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MonetDB-1                     : is not loaded yet
 MonetDB-1                     : load durability relaxed, scripts []
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796499272-5576c6d577-qlx9x to load scripts
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796927720-85fb6d5969-xvglq to load scripts
 MonetDB-1                     : start asynch loading scripts of type schema
 MonetDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MonetDB-1                     : Schema scripts done after 6s
+MonetDB-1                     : Schema scripts done after 2s
 MonetDB-1                     : is loading
-Loop pass                     : took 18.4s (7 kubectl calls 11.7s, 37 API requests 3.7s)
+Loop pass                     : took 8.1s (7 kubectl calls 3.9s, 35 API requests 2.6s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 46 API requests 2.1s)
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 46 API requests 2.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 38 API requests 1.9s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 38 API requests 1.8s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.5s (0 kubectl calls 0.0s, 38 API requests 1.7s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 38 API requests 1.8s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 6.7s (0 kubectl calls 0.0s, 35 API requests 6.3s)
 - waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.7s (0 kubectl calls 0.0s, 38 API requests 1.8s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 35 API requests 1.6s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 38 API requests 1.7s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 38 API requests 1.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 38 API requests 2.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling CoreV1Api->read_namespaced_pod, new access token
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
+MonetDB-1                     : is loading
+Loop pass                     : took 5.8s (0 kubectl calls 0.0s, 39 API requests 1.7s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 38 API requests 1.8s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 38 API requests 1.8s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 38 API requests 1.6s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 3.7s (2 kubectl calls 1.2s, 44 API requests 1.9s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MonetDB-1                     : is loading
+Loop pass                     : took 9.7s (6 kubectl calls 3.3s, 52 API requests 2.4s)
+- waiting 30s -               : done
 MonetDB-1                     : showing loader times (tpch-loader)
-MonetDB-1                     : generator times (start/end per pod and container) [(1796499421, 1796499425), (1796499424, 1796499424), (1796499414, 1796499425), (1796499412, 1796499424), (1796499401, 1796499425), (1796499419, 1796499425), (1796499404, 1796499424), (1796499407, 1796499424)]
-MonetDB-1                     : loader times (start/end per pod and container) [(1796499436, 1796499828), (1796499437, 1796499828), (1796499436, 1796499828), (1796499436, 1796499826), (1796499437, 1796499828), (1796499436, 1796499828), (1796499436, 1796499818), (1796499437, 1796499826)]
-MonetDB-1                     : total times (start/end per pod and container) [(1796499421, 1796499425), (1796499424, 1796499424), (1796499414, 1796499425), (1796499412, 1796499424), (1796499401, 1796499425), (1796499419, 1796499425), (1796499404, 1796499424), (1796499407, 1796499424), (1796499436, 1796499828), (1796499437, 1796499828), (1796499436, 1796499828), (1796499436, 1796499826), (1796499437, 1796499828), (1796499436, 1796499828), (1796499436, 1796499818), (1796499437, 1796499826)]
-MonetDB-1                     : generator timespan (first to last [s]) = 24
-MonetDB-1                     : loader timespan (first to last [s]) = 392
-MonetDB-1                     : total timespan (first to last [s]) = 427
-MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796499272-5576c6d577-qlx9x to load scripts
+MonetDB-1                     : generator times (start/end per pod and container) [(1796927843, 1796927862), (1796927861, 1796927861), (1796927852, 1796927861), (1796927860, 1796927861), (1796927850, 1796927862), (1796927849, 1796927861), (1796927855, 1796927862), (1796927845, 1796927862)]
+MonetDB-1                     : loader times (start/end per pod and container) [(1796927870, 1796928311), (1796927870, 1796928344), (1796927871, 1796928322), (1796927871, 1796928329), (1796927871, 1796928317), (1796927871, 1796928318), (1796927871, 1796928311), (1796927870, 1796928351)]
+MonetDB-1                     : total times (start/end per pod and container) [(1796927843, 1796927862), (1796927861, 1796927861), (1796927852, 1796927861), (1796927860, 1796927861), (1796927850, 1796927862), (1796927849, 1796927861), (1796927855, 1796927862), (1796927845, 1796927862), (1796927870, 1796928311), (1796927870, 1796928344), (1796927871, 1796928322), (1796927871, 1796928329), (1796927871, 1796928317), (1796927871, 1796928318), (1796927871, 1796928311), (1796927870, 1796928351)]
+MonetDB-1                     : generator timespan (first to last [s]) = 19
+MonetDB-1                     : loader timespan (first to last [s]) = 481
+MonetDB-1                     : total timespan (first to last [s]) = 508
+MonetDB-1                     : connect to pod bexhoma-sut-monetdb-1-1796927720-85fb6d5969-xvglq to load scripts
 MonetDB-1                     : start asynch loading scripts of type index
 MonetDB-1                     : is loading
-Loop pass                     : took 53.0s (21 kubectl calls 38.7s, 84 API requests 4.3s)
+Loop pass                     : took 11.3s (14 kubectl calls 9.2s, 51 API requests 2.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 13.0s (0 kubectl calls 0.0s, 19 API requests 2.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 12.8s (0 kubectl calls 0.0s, 16 API requests 1.3s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 15 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 12.1s (0 kubectl calls 0.0s, 19 API requests 2.4s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.5s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 12.6s (0 kubectl calls 0.0s, 16 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 15 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MonetDB-1                     : is loading
-Loop pass                     : took 11.7s (0 kubectl calls 0.0s, 19 API requests 1.4s)
+Loop pass                     : took 5.4s (0 kubectl calls 0.0s, 19 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.3s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.6s (0 kubectl calls 0.0s, 18 API requests 1.4s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 18 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 18 API requests 1.4s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : is loading
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 4.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 18 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 11.4s (0 kubectl calls 0.0s, 16 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 15 API requests 0.8s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : is loading
-Loop pass                     : took 11.6s (0 kubectl calls 0.0s, 19 API requests 1.5s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 18 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : is loading
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : is loading
-Loop pass                     : took 4.3s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796499272 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796927720 initialized to 1.
 MonetDB-1                     : benchmarks done 0 of 1. This will be client 1
 monetdb-1-1-1-1               : start benchmarking (benchmark_run=1)
 monetdb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796499272
-MonetDB-1                     : submitted benchmarker job in 12.5s (4 kubectl calls 8.3s, 24 API requests 2.7s)
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796927720
+MonetDB-1                     : submitted benchmarker job in 5.7s (4 kubectl calls 2.4s, 24 API requests 2.4s)
 monetdb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 monetdb-1-1-1-1               : collecting loading metrics of SUT at connection monetdb-1-1-1-1
-monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796499272)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796499272)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-Experiment                    : fetched 1 metric sets in 11s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 11.3s, 0 API requests 0.0s)
-Loop pass                     : took 27.1s (7 kubectl calls 19.7s, 47 API requests 4.8s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 14.7s (0 kubectl calls 0.0s, 22 API requests 3.5s)
+monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796927720)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796927720)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 3s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 2.9s, 0 API requests 0.0s)
+Loop pass                     : took 10.5s (7 kubectl calls 5.3s, 47 API requests 4.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 4.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 0.8s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 11.3s (0 kubectl calls 0.0s, 20 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796499272/monetdb-1-1-1-1.config
+monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796927720/monetdb-1-1-1-1.config
 monetdb-1-1-1-1               : showing benchmarker times
-monetdb-1-1-1-1               : benchmarker timespan job from 1796503160 to 1796503650
-monetdb-1-1-1-1               : benchmarker timespan pods from 1796503165 to 1796503612
-monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 447
-monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796503165, 1796503612)]
-monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796503165, 1796503612)]}
+monetdb-1-1-1-1               : benchmarker timespan job from 1796929224 to 1796929354
+monetdb-1-1-1-1               : benchmarker timespan pods from 1796929226 to 1796929339
+monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 113
+monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796929226, 1796929339)]
+monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796929226, 1796929339)]}
 monetdb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 monetdb-1-1-1-1               : collecting execution metrics of SUT at connection monetdb-1-1-1-1
-monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796499272)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796499272)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
-Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.8s, 0 API requests 0.0s)
-Loop pass                     : took 20.9s (6 kubectl calls 16.3s, 25 API requests 1.3s)
+monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796927720)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796927720)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+Experiment                    : fetched 1 metric sets in 2s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 2.4s, 0 API requests 0.0s)
+Loop pass                     : took 6.1s (6 kubectl calls 4.2s, 25 API requests 1.3s)
 MonetDB-1                     : can be stopped
-MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796499272-5576c6d577-qlx9x
-Loop pass                     : took 4.1s (1 kubectl calls 1.6s, 34 API requests 1.7s)
-Experiment                    : ends at 2026-12-05 21:47:49.398498 (1765106.2335345) - 4393.98s total
+MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796927720-85fb6d5969-xvglq
+Loop pass                     : took 3.4s (2 kubectl calls 1.1s, 35 API requests 1.8s)
+Experiment                    : ends at 2026-12-10 20:02:41.726449 (156535.9216464) - 1639.70s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -496,8 +244,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-H Queries SF=30
 * Type: tpch
-* Duration: 4394s 
-* Code: 1796499272
+* Duration: 1640s 
+* Code: 1796927720
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=30) data is loaded and benchmark is executed.
@@ -507,7 +255,7 @@ TPC-H Queries SF=30
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
@@ -523,14 +271,14 @@ TPC-H Queries SF=30
 
 ### Connections
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:554329
-  * datadisk:57620
-  * cpu_list:0-255
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:307930
+  * datadisk:57523
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -539,13 +287,13 @@ TPC-H Queries SF=30
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796499272
+    * code:1796927720
 
 ### Ingestion
 * MonetDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796499272-5576c6d577-qlx9x: 0
+* bexhoma-sut-monetdb-1-1796927720-85fb6d5969-xvglq: 0
 
 ### Workflow
 
@@ -563,7 +311,7 @@ TPC-H Queries SF=30
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |   30 |     3645.00 |           3.00 |           24.00 |        392.00 |         3215.00 |              8 |         0 |             | None           |             0 | False         |               29.63 | False               |
+| MonetDB-1-1 |                1 |   30 |     1301.00 |           1.00 |           19.00 |        481.00 |          792.00 |              8 |         0 |             | None           |             0 | False         |               83.01 | False               |
 
 ### Benchmarking
 
@@ -571,13 +319,13 @@ TPC-H Queries SF=30
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               22 |                  22 |        447 |            2.72 |            42331.10 |           5315.44 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               22 |                  22 |        113 |            2.01 |            57337.34 |          21026.55 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               22 |                  22 |        447 |            2.72 |            42331.10 |           5315.44 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               22 |                  22 |        113 |            2.01 |            57337.34 |          21026.55 |          -1 |
 
 #### Query Completion per Phase
 
@@ -590,28 +338,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   monetdb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |            19923.01 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              383.14 |
-| Shipping Priority (TPC-H Q3)                        |             2252.73 |
-| Order Priority Checking Query (TPC-H Q4)            |             3006.99 |
-| Local Supplier Volume (TPC-H Q5)                    |             1880.26 |
-| Forecasting Revenue Change (TPC-H Q6)               |             1438.37 |
-| Volume Shipping Query (TPC-H Q7)                    |             2901.86 |
-| National Market Share (TPC-H Q8)                    |            11699.35 |
-| Product Type Profit Measure (TPC-H Q9)              |             1905.79 |
-| Returned Item Reporting Query (TPC-H Q10)           |             5468.06 |
-| Important Stock Identification (TPC-H Q11)          |              442.12 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |              743.69 |
-| Customer Distribution (TPC-H Q13)                   |            12169.61 |
-| Promotion Effect Query (TPC-H Q14)                  |              476.70 |
-| Top Supplier Query (TPC-H Q15)                      |              823.80 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             1663.69 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |             1812.06 |
-| Large Volume Customer (TPC-H Q18)                   |             3934.31 |
-| Discounted Revenue (TPC-H Q19)                      |             3032.71 |
-| Potential Part Promotion (TPC-H Q20)                |             1129.26 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           356150.68 |
-| Global Sales Opportunity Query (TPC-H Q22)          |              790.28 |
+| Pricing Summary Report (TPC-H Q1)                   |            21310.56 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              304.77 |
+| Shipping Priority (TPC-H Q3)                        |             2157.25 |
+| Order Priority Checking Query (TPC-H Q4)            |             3061.47 |
+| Local Supplier Volume (TPC-H Q5)                    |             1277.14 |
+| Forecasting Revenue Change (TPC-H Q6)               |              532.75 |
+| Volume Shipping Query (TPC-H Q7)                    |             2279.05 |
+| National Market Share (TPC-H Q8)                    |             8176.14 |
+| Product Type Profit Measure (TPC-H Q9)              |             1978.17 |
+| Returned Item Reporting Query (TPC-H Q10)           |             6099.08 |
+| Important Stock Identification (TPC-H Q11)          |              348.70 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |              662.60 |
+| Customer Distribution (TPC-H Q13)                   |            12724.66 |
+| Promotion Effect Query (TPC-H Q14)                  |              663.81 |
+| Top Supplier Query (TPC-H Q15)                      |              834.17 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             1747.85 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |             1026.60 |
+| Large Volume Customer (TPC-H Q18)                   |             3038.44 |
+| Discounted Revenue (TPC-H Q19)                      |              533.68 |
+| Potential Part Promotion (TPC-H Q20)                |             1015.78 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            35755.83 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              993.27 |
 
 ### Errors (failed queries)
 
@@ -627,13 +375,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |      3534.79 |     12.10 |          58.03 |                 58.04 |
+| monetdb-1-1-1-1 |      4740.24 |     14.97 |          57.01 |                 57.01 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |       774.10 |      7.00 |          80.69 |                 80.69 |
+| monetdb-1-1-1-1 |       289.82 |      4.20 |          72.08 |                 72.09 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment
