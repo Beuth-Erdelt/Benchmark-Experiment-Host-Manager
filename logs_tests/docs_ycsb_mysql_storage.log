@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796513867
-Experiment                    : starts at 2026-12-06 00:37:57.109542 (1775313.7181666)
+Experiment                    : has code 1796877032
+Experiment                    : starts at 2026-12-10 05:30:32.409837 (104207.8304912)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 1000000.
@@ -15,7 +15,7 @@ Factors for loading are [1].
 Factors for benchmarking are [1].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['MySQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -36,221 +36,297 @@ MySQL-1                       : deployments ['sut']
 MySQL-1                       : stateful sets []
 MySQL-1                       : pvcs ['sut']
 MySQL-1                       : found labels on pvc = []
-MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796513867
-MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796513867
-MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796513867
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796877032
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796877032
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796877032
 MySQL-1                       : name of SUT PVC name = bexhoma-storage-my-nvme-ycsb-1
 MySQL-1                       : updated deployment[bexhoma-deployment-mysql].container[dbms].innodb_buffer_pool_size = 32G
 MySQL-1                       : storage bexhoma-storage-my-nvme-ycsb-1 should be removed
 - waiting 10s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_persistent_volume_claim, new access token
-- waiting 2s -                : done
-MySQL-1                       : storage bexhoma-storage-my-nvme-ycsb-1 still exists
-- waiting 10s -               : done
 MySQL-1                       : storage bexhoma-storage-my-nvme-ycsb-1 is gone
-Loop pass                     : took 37.4s (1 kubectl calls 1.8s, 15 API requests 1.3s)
+Loop pass                     : took 12.3s (1 kubectl calls 0.6s, 13 API requests 0.9s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MySQL-1                       : waits for health check to succeed
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 17 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
-- waiting 30s -               : done
-MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 23:43:15 (that is in 120 secs)
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+MySQL-1                       : will start loading but not before 2026-12-10 04:35:24 (that is in 120 secs)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 23:43:15
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 13 API requests 0.8s)
-- waiting 30s -               : done
-MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 23:43:15
+MySQL-1                       : will start loading but not before 2026-12-10 04:35:24
 Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 23:43:15
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MySQL-1                       : will start loading but not before 2026-12-10 04:35:24
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
-- waiting 2s -                : done
+MySQL-1                       : is not loaded yet
+MySQL-1                       : will start loading but not before 2026-12-10 04:35:24
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+- waiting 30s -               : done
 MySQL-1                       : is not loaded yet
 MySQL-1                       : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7 to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6 to load scripts
 MySQL-1                       : list of pvcs ['bexhoma-storage-my-nvme-ycsb-1']
 MySQL-1                       : will be labeling bexhoma-storage-my-nvme-ycsb-1
 MySQL-1                       : start asynch loading scripts of type schema
 MySQL-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
-MySQL-1                       : Schema scripts done after 10s
+MySQL-1                       : Schema scripts done after 4s
 MySQL-1                       : is loading
-Loop pass                     : took 39.0s (12 kubectl calls 22.0s, 40 API requests 3.7s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 35 API requests 1.6s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.4s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 35 API requests 1.3s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
-- waiting 2s -                : done
-Loop pass                     : took 11.3s (0 kubectl calls 0.0s, 36 API requests 1.6s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.4s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.4s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+Loop pass                     : took 12.8s (12 kubectl calls 7.2s, 36 API requests 3.2s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MySQL-1                       : is loading
-Loop pass                     : took 13.5s (0 kubectl calls 0.0s, 36 API requests 2.8s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.4s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 6.6s (0 kubectl calls 0.0s, 36 API requests 2.7s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
 Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 35 API requests 1.9s)
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
 Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
 Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MySQL-1                       : is loading
-Loop pass                     : took 12.8s (0 kubectl calls 0.0s, 36 API requests 1.7s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
 Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.3s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 35 API requests 1.7s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 2.0s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 35 API requests 1.4s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 35 API requests 1.5s)
 - waiting 30s -               : done
 MySQL-1                       : showing loader times (ycsb-loader)
 MySQL-1                       : generator times (start/end per pod and container) []
-MySQL-1                       : loader times (start/end per pod and container) [(1796514248, 1796515226), (1796514249, 1796515227), (1796514248, 1796515226), (1796514249, 1796515227), (1796514248, 1796515227), (1796514248, 1796515226), (1796514248, 1796515227), (1796514248, 1796515226)]
-MySQL-1                       : total times (start/end per pod and container) [(1796514248, 1796515226), (1796514249, 1796515227), (1796514248, 1796515226), (1796514249, 1796515227), (1796514248, 1796515227), (1796514248, 1796515226), (1796514248, 1796515227), (1796514248, 1796515226)]
+MySQL-1                       : loader times (start/end per pod and container) [(1796877349, 1796878327), (1796877348, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327)]
+MySQL-1                       : total times (start/end per pod and container) [(1796877349, 1796878327), (1796877348, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327), (1796877348, 1796878327), (1796877349, 1796878327)]
 MySQL-1                       : loader timespan (first to last [s]) = 979
 MySQL-1                       : list of pvcs ['bexhoma-storage-my-nvme-ycsb-1']
 MySQL-1                       : will be labeling bexhoma-storage-my-nvme-ycsb-1
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7 to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6 to load scripts
 MySQL-1                       : list of pvcs ['bexhoma-storage-my-nvme-ycsb-1']
 MySQL-1                       : will be labeling bexhoma-storage-my-nvme-ycsb-1
 MySQL-1                       : start asynch loading scripts of type index
 MySQL-1                       : is loading
-Loop pass                     : took 32.4s (15 kubectl calls 26.6s, 73 API requests 3.4s)
+Loop pass                     : took 12.0s (15 kubectl calls 8.5s, 73 API requests 3.4s)
 - waiting 30s -               : done
 MySQL-1                       : list of pvcs ['bexhoma-storage-my-nvme-ycsb-1']
 MySQL-1                       : will be labeling bexhoma-storage-my-nvme-ycsb-1
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796513867 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796877032 initialized to 1.
 MySQL-1                       : benchmarks done 0 of 2. This will be client 1
 mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
-MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7 and write to pvc bexhoma-storage-my-nvme-ycsb-1
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796513867
-MySQL-1                       : submitted benchmarker job in 11.4s (4 kubectl calls 8.0s, 26 API requests 3.2s)
-Loop pass                     : took 15.2s (4 kubectl calls 8.0s, 50 API requests 5.4s)
+MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6 and write to pvc bexhoma-storage-my-nvme-ycsb-1
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796877032
+MySQL-1                       : submitted benchmarker job in 4.9s (4 kubectl calls 2.3s, 26 API requests 2.5s)
+Loop pass                     : took 6.8s (4 kubectl calls 2.3s, 50 API requests 4.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 21 API requests 1.5s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-bexhoma : ERROR:root:exec: process returned 1. error: get-token: authentication error: authcode-browser error: authentication 
-error: authorization code flow error: oauth2 error: authorization error: authorization error: context deadline exceeded
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-mysql.ps1:459 Zeichen:1
-+ bexhoma ycsb `
-+ ~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (ERROR:root:exec...adline exceeded:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-Error: exit status 1
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
-mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796513867/mysql-1-1-1-1.config
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 20 API requests 1.3s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 19 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796877032/mysql-1-1-1-1.config
 mysql-1-1-1-1                 : showing benchmarker times
-mysql-1-1-1-1                 : benchmarker timespan job from 1796515314 to 1796516469
-mysql-1-1-1-1                 : benchmarker timespan pods from 1796515318 to 1796516297
-mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 979
-mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796515318, 1796516297)]
-mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796515318, 1796516297)]}
-MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7 and write to pvc bexhoma-storage-my-nvme-ycsb-1
-Loop pass                     : took 1063.3s (3 kubectl calls 6.0s, 28 API requests 2.6s)
+mysql-1-1-1-1                 : benchmarker timespan job from 1796878407 to 1796879417
+mysql-1-1-1-1                 : benchmarker timespan pods from 1796878410 to 1796879390
+mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 980
+mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796878410, 1796879390)]
+mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796878410, 1796879390)]}
+MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6 and write to pvc bexhoma-storage-my-nvme-ycsb-1
+Loop pass                     : took 3.6s (3 kubectl calls 1.8s, 27 API requests 1.7s)
 MySQL-1                       : can be stopped
-MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7
-Loop pass                     : took 6.3s (2 kubectl calls 3.8s, 34 API requests 1.4s)
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6
+Loop pass                     : took 2.7s (1 kubectl calls 0.5s, 35 API requests 1.8s)
 - waiting 30s -               : done
 MySQL-1                       : starts again
-Loop pass                     : took 0.2s (0 kubectl calls 0.0s, 7 API requests 0.2s)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 7 API requests 0.5s)
 MySQL-1                       : will start now
 MySQL-1                       : deployments ['sut']
 MySQL-1                       : stateful sets []
 MySQL-1                       : pvcs ['sut']
 MySQL-1                       : list of pvcs ['bexhoma-storage-my-nvme-ycsb-1']
 MySQL-1                       : storage bexhoma-storage-my-nvme-ycsb-1 exists
-MySQL-1                       : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '0', 'time_index': '9', 'time_ingested': '979', 'time_initschema': '2', 'time_loading': '995', 'time_loading_end': '1796515280', 'time_loading_start': '1796514226', 'time_schema': '7'}
-MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796513867
-MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796513867
-MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796513867
+MySQL-1                       : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '0', 'time_index': '3', 'time_ingested': '979', 'time_initschema': '1', 'time_loading': '985', 'time_loading_end': '1796878374', 'time_loading_start': '1796877333', 'time_schema': '3'}
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796877032
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796877032
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796877032
 MySQL-1                       : name of SUT PVC name = bexhoma-storage-my-nvme-ycsb-1
 MySQL-1                       : updated deployment[bexhoma-deployment-mysql].container[dbms].innodb_buffer_pool_size = 32G
 MySQL-1                       : DDL values taken from the volume: row_format=DYNAMIC, collation=utf8mb4_0900_ai_ci
@@ -260,161 +336,156 @@ MySQL-1                       : copied label index = True
 MySQL-1                       : copied label loaded = True
 MySQL-1                       : copied label schema = True
 MySQL-1                       : copied label time_generated = 0
-MySQL-1                       : copied label time_index = 9
+MySQL-1                       : copied label time_index = 3
 MySQL-1                       : copied label time_ingested = 979
-MySQL-1                       : copied label time_initschema = 2
-MySQL-1                       : copied label time_loading = 995
-MySQL-1                       : copied label time_loading_end = 1796515280
-MySQL-1                       : copied label time_loading_start = 1796514226
-MySQL-1                       : copied label time_schema = 7
+MySQL-1                       : copied label time_initschema = 1
+MySQL-1                       : copied label time_loading = 985
+MySQL-1                       : copied label time_loading_end = 1796878374
+MySQL-1                       : copied label time_loading_start = 1796877333
+MySQL-1                       : copied label time_schema = 3
 MySQL-1                       : loading is set to finished
-Loop pass                     : took 3.0s (1 kubectl calls 2.1s, 13 API requests 0.7s)
+Loop pass                     : took 1.8s (1 kubectl calls 0.6s, 13 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.4s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 16 API requests 1.1s)
 - waiting 30s -               : done
-MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 15 API requests 0.6s)
-- waiting 30s -               : done
-MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 0.8s)
-- waiting 30s -               : done
-MySQL-1                       : will start benchmarking but not before 2026-12-06 00:27:05 (that is in 120 secs)
+MySQL-1                       : will start benchmarking but not before 2026-12-10 05:15:02 (that is in 120 secs)
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
-MySQL-1                       : will start benchmarking but not before 2026-12-06 00:27:05
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 12 API requests 0.5s)
+MySQL-1                       : will start benchmarking but not before 2026-12-10 05:15:02
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 12 API requests 0.8s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MySQL-1                       : will start benchmarking but not before 2026-12-06 00:27:05
-Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MySQL-1                       : will start benchmarking but not before 2026-12-10 05:15:02
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 12 API requests 0.8s)
 - waiting 30s -               : done
-MySQL-1                       : will start benchmarking but not before 2026-12-06 00:27:05
-Loop pass                     : took 0.6s (0 kubectl calls 0.0s, 12 API requests 0.6s)
+MySQL-1                       : will start benchmarking but not before 2026-12-10 05:15:02
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 12 API requests 0.9s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MySQL-1-1796513867 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-MySQL-1-1796877032 initialized to 1.
 MySQL-1                       : benchmarks done 1 of 2. This will be client 1
 mysql-1-2-1-1                 : start benchmarking (benchmark_run=1)
-MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796513867-746cfdfddf-5bmkf and write to pvc bexhoma-storage-my-nvme-ycsb-1
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796513867
-MySQL-1                       : submitted benchmarker job in 9.8s (3 kubectl calls 5.8s, 24 API requests 3.8s)
-Loop pass                     : took 13.8s (3 kubectl calls 5.8s, 43 API requests 5.8s)
+MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796877032-b75c85f4b-pmmsg and write to pvc bexhoma-storage-my-nvme-ycsb-1
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796877032
+MySQL-1                       : submitted benchmarker job in 7.4s (3 kubectl calls 1.8s, 24 API requests 4.5s)
+Loop pass                     : took 8.8s (3 kubectl calls 1.8s, 43 API requests 5.9s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.1s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.2s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 11.5s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.8s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 11.8s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 17 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.8s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
-mysql-1-2-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796513867/mysql-1-2-1-1.config
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+mysql-1-2-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796877032/mysql-1-2-1-1.config
 mysql-1-2-1-1                 : showing benchmarker times
-mysql-1-2-1-1                 : benchmarker timespan job from 1796516852 to 1796517864
-mysql-1-2-1-1                 : benchmarker timespan pods from 1796516855 to 1796517835
+mysql-1-2-1-1                 : benchmarker timespan job from 1796879714 to 1796880719
+mysql-1-2-1-1                 : benchmarker timespan pods from 1796879716 to 1796880696
 mysql-1-2-1-1                 : benchmarker timespan (start to end single container [s]) = 980
-mysql-1-2-1-1                 : benchmarker times (start/end per pod and container) = [(1796516855, 1796517835)]
-mysql-1-2-1-1                 : found and updated times {'benchmarker': [(1796516855, 1796517835)]}
-MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796513867-746cfdfddf-5bmkf and write to pvc bexhoma-storage-my-nvme-ycsb-1
-Loop pass                     : took 8.1s (3 kubectl calls 5.8s, 25 API requests 2.3s)
+mysql-1-2-1-1                 : benchmarker times (start/end per pod and container) = [(1796879716, 1796880696)]
+mysql-1-2-1-1                 : found and updated times {'benchmarker': [(1796879716, 1796880696)]}
+MySQL-1                       : get size via pod bexhoma-sut-mysql-1-1796877032-b75c85f4b-pmmsg and write to pvc bexhoma-storage-my-nvme-ycsb-1
+Loop pass                     : took 4.7s (3 kubectl calls 1.7s, 25 API requests 1.6s)
 MySQL-1                       : can be stopped
-MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796513867-746cfdfddf-5bmkf
-Loop pass                     : took 5.7s (2 kubectl calls 3.3s, 32 API requests 1.6s)
-Experiment                    : ends at 2026-12-06 01:44:35.858117 (1779312.381684) - 3998.66s total
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796877032-b75c85f4b-pmmsg
+Loop pass                     : took 2.5s (1 kubectl calls 0.5s, 33 API requests 1.5s)
+Experiment                    : ends at 2026-12-10 06:32:04.149025 (107899.5106589) - 3691.68s total
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -424,8 +495,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 3999s 
-* Code: 1796513867
+* Duration: 3692s 
+* Code: 1796877032
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -438,7 +509,7 @@ YCSB SF=1
   * Factors for benchmarking are [1].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -461,8 +532,8 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:965605
-  * datadisk:34726
+  * disk:1107901
+  * datadisk:34718
   * volume_size:49G
   * volume_used:34G
   * cpu_list:0-223
@@ -474,15 +545,15 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796513867
+    * code:1796877032
 * mysql-1-2-1-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:960354
-  * datadisk:34727
+  * disk:1107907
+  * datadisk:34719
   * volume_size:49G
   * volume_used:34G
   * cpu_list:0-223
@@ -494,7 +565,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796513867
+    * code:1796877032
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MySQL-1-2
@@ -507,8 +578,8 @@ YCSB SF=1
 * MySQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796513867-84f4cc887b-lv8v7: 0
-* bexhoma-sut-mysql-1-1796513867-746cfdfddf-5bmkf: 0
+* bexhoma-sut-mysql-1-1796877032-84766f6f5b-2bcc6: 0
+* bexhoma-sut-mysql-1-1796877032-b75c85f4b-pmmsg: 0
 
 ### Workflow
 
@@ -528,20 +599,20 @@ YCSB SF=1
 
 | connection      |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:----------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| mysql-1-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.82 |               977915.00 |            125000.00 |                              1557.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.84 |               977747.00 |            125000.00 |                              1567.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977842.00 |            125000.00 |                              1516.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.84 |               977808.00 |            125000.00 |                              1493.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.82 |               977929.00 |            125000.00 |                              1536.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.84 |               977803.00 |            125000.00 |                              1518.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.82 |               977962.00 |            125000.00 |                              1489.00 | 1.00 |                3.68 |
-| mysql-1-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977890.00 |            125000.00 |                              1542.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-1 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.84 |               977819.00 |            125000.00 |                              4667.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-2 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977842.00 |            125000.00 |                              4579.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-3 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977874.00 |            125000.00 |                              4299.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-4 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977834.00 |            125000.00 |                              4463.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-5 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977877.00 |            125000.00 |                              4759.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-6 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977828.00 |            125000.00 |                              4555.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-7 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.83 |               977853.00 |            125000.00 |                              4255.00 | 1.00 |                3.68 |
+| mysql-1-1-0-1-8 |             1.00 |      8.00 |   128.00 |        8.00 |     0.00 |                          127.81 |               977976.00 |            125000.00 |                              4511.00 | 1.00 |                3.68 |
 
 #### Per Run
 
 | DBMS      |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:----------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| MySQL-1-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.68 |                         1022.64 |               977962.00 |           1000000.00 |                              1527.25 |
+| MySQL-1-1 |             1.00 |     64.00 |  1024.00 |        8.00 |     0.00 | 1.00 |                3.68 |                         1022.64 |               977976.00 |           1000000.00 |                              4511.00 |
 
 ### Benchmarking
 
@@ -549,15 +620,15 @@ YCSB SF=1
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1021.95 |               978520.00 |             499996 |                            1410.00 |               500004 |                              9311.00 |
-| mysql-1-2-1-1-1 | mysql-1-2-1 | mysql-1-2-1-1 |                2 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1020.41 |               980003.00 |             499645 |                            2059.00 |               500355 |                              6959.00 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1020.62 |               979797.00 |             500684 |                            2737.00 |               499316 |                            283647.00 |
+| mysql-1-2-1-1-1 | mysql-1-2-1 | mysql-1-2-1-1 |                2 |        1 |               1 |       1 |        64 |     1024 |        0 |                         1020.49 |               979923.00 |             499188 |                           21583.00 |               500812 |                            274943.00 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1021.95 |               978520.00 |             499996 |                            1410.00 |               500004 |                              9311.00 |
-| mysql-1-2-1 | mysql-1-2-1 |                2 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1020.41 |               980003.00 |             499645 |                            2059.00 |               500355 |                              6959.00 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1020.62 |               979797.00 |             500684 |                            2737.00 |               499316 |                            283647.00 |
+| mysql-1-2-1 | mysql-1-2-1 |                2 |        1 |               1 |           1 |        64 |     1024 |        0 |                         1020.49 |               979923.00 |             499188 |                           21583.00 |               500812 |                            274943.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

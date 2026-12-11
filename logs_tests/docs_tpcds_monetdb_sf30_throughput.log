@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MonetDB                       : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796530098
-Experiment                    : starts at 2026-12-06 05:08:21.981409 (1791538.2382446)
+Experiment                    : has code 1796878483
+Experiment                    : starts at 2026-12-10 05:54:44.268370 (105659.6655103)
 Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
 TPC-DS (SF=30) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q99.
@@ -13,7 +13,7 @@ Timeout per query is 14400.
 Data transfer volume per query is also measured.
 Import sets indexes and constraints after loading and recomputes statistics.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 System metrics are monitored by a cluster-wide installation for the SUT.
 Experiment is limited to DBMS ['MonetDB'].
 Import is handled by 8 processes (pods).
@@ -32,9 +32,9 @@ MonetDB-1                     : stateful sets []
 MonetDB-1                     : pvcs ['sut']
 MonetDB-1                     : list of pvcs ['bexhoma-storage-mo-nvme-tpcds-30']
 MonetDB-1                     : storage bexhoma-storage-mo-nvme-tpcds-30 exists
-MonetDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '1', 'time_index': '516', 'time_ingested': '476', 'time_initconstraints': '377', 'time_initindexes': '21', 'time_initschema': '3', 'time_initstatistics': '113', 'time_loading': '1031', 'time_loading_end': '1796525371', 'time_loading_start': '1796524239', 'time_schema': '7'}
-MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796530098
-MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796530098
+MonetDB-1                     : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '1', 'time_index': '484', 'time_ingested': '421', 'time_initconstraints': '357', 'time_initindexes': '18', 'time_initschema': '2', 'time_initstatistics': '109', 'time_loading': '931', 'time_loading_end': '1796874034', 'time_loading_start': '1796873046', 'time_schema': '3'}
+MonetDB-1                     : name of SUT pods = bexhoma-sut-monetdb-1-1796878483
+MonetDB-1                     : name of SUT service = bexhoma-sut-monetdb-1-1796878483
 MonetDB-1                     : name of SUT PVC name = bexhoma-storage-mo-nvme-tpcds-30
 MonetDB-1                     : loading values taken from the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 MonetDB-1                     : copied label data = True
@@ -42,485 +42,453 @@ MonetDB-1                     : copied label index = True
 MonetDB-1                     : copied label loaded = True
 MonetDB-1                     : copied label schema = True
 MonetDB-1                     : copied label time_generated = 1
-MonetDB-1                     : copied label time_index = 516
-MonetDB-1                     : copied label time_ingested = 476
-MonetDB-1                     : copied label time_initconstraints = 377
-MonetDB-1                     : copied label time_initindexes = 21
-MonetDB-1                     : copied label time_initschema = 3
-MonetDB-1                     : copied label time_initstatistics = 113
-MonetDB-1                     : copied label time_loading = 1031
-MonetDB-1                     : copied label time_loading_end = 1796525371
-MonetDB-1                     : copied label time_loading_start = 1796524239
-MonetDB-1                     : copied label time_schema = 7
+MonetDB-1                     : copied label time_index = 484
+MonetDB-1                     : copied label time_ingested = 421
+MonetDB-1                     : copied label time_initconstraints = 357
+MonetDB-1                     : copied label time_initindexes = 18
+MonetDB-1                     : copied label time_initschema = 2
+MonetDB-1                     : copied label time_initstatistics = 109
+MonetDB-1                     : copied label time_loading = 931
+MonetDB-1                     : copied label time_loading_end = 1796874034
+MonetDB-1                     : copied label time_loading_start = 1796873046
+MonetDB-1                     : copied label time_schema = 3
 MonetDB-1                     : loading is set to finished
-Loop pass                     : took 4.5s (1 kubectl calls 1.6s, 12 API requests 1.0s)
+Loop pass                     : took 2.0s (1 kubectl calls 0.6s, 12 API requests 0.9s)
 - waiting 30s -               : done
-MonetDB-1                     : will start benchmarking but not before 2026-12-06 04:09:59 (that is in 60 secs)
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+MonetDB-1                     : will start benchmarking but not before 2026-12-10 04:56:17 (that is in 60 secs)
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
-MonetDB-1                     : will start benchmarking but not before 2026-12-06 04:09:59
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 12 API requests 0.7s)
+MonetDB-1                     : will start benchmarking but not before 2026-12-10 04:56:17
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 12 API requests 0.8s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796530098 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MonetDB-1-1796878483 initialized to 1.
 MonetDB-1                     : benchmarks done 0 of 1. This will be client 1
 monetdb-1-1-1-1               : start benchmarking (benchmark_run=1)
 monetdb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796530098
-MonetDB-1                     : submitted benchmarker job in 50.1s (4 kubectl calls 8.2s, 31 API requests 6.7s)
-Loop pass                     : took 63.9s (4 kubectl calls 8.2s, 51 API requests 8.9s)
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796878483
+MonetDB-1                     : submitted benchmarker job in 14.8s (4 kubectl calls 3.3s, 31 API requests 2.6s)
+Loop pass                     : took 16.2s (4 kubectl calls 3.3s, 50 API requests 4.0s)
 - waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.9s (0 kubectl calls 0.0s, 19 API requests 2.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 3.8s (0 kubectl calls 0.0s, 20 API requests 3.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 0.9s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 11.1s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.8s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.8s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 18 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 17 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 11.6s (0 kubectl calls 0.0s, 18 API requests 1.3s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
-monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796530098/monetdb-1-1-1-1.config
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+monetdb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796878483/monetdb-1-1-1-1.config
 monetdb-1-1-1-1               : showing benchmarker times
-monetdb-1-1-1-1               : benchmarker timespan job from 1796530263 to 1796531194
-monetdb-1-1-1-1               : benchmarker timespan pods from 1796530313 to 1796531154
-monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 841
-monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796530313, 1796531154)]
-monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796530313, 1796531154)]}
+monetdb-1-1-1-1               : benchmarker timespan job from 1796878594 to 1796879380
+monetdb-1-1-1-1               : benchmarker timespan pods from 1796878606 to 1796879365
+monetdb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 759
+monetdb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796878606, 1796879365)]
+monetdb-1-1-1-1               : found and updated times {'benchmarker': [(1796878606, 1796879365)]}
 monetdb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 monetdb-1-1-1-1               : collecting execution metrics of SUT at connection monetdb-1-1-1-1
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+monetdb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 monetdb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 monetdb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.8s, 0 API requests 0.0s)
-Loop pass                     : took 18.7s (6 kubectl calls 14.4s, 25 API requests 2.5s)
+Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.9s, 0 API requests 0.0s)
+Loop pass                     : took 9.7s (6 kubectl calls 6.7s, 25 API requests 1.6s)
 Experiment                    : Reset experiment counter. This is first run of client number 2.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MonetDB-1-1796530098 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-2-MonetDB-1-1796878483 initialized to 1.
 MonetDB-1                     : benchmarks done 0 of 1. This will be client 2
 monetdb-1-1-2-1               : start benchmarking (benchmark_run=1)
 monetdb-1-1-2-1               : needs monitoring (common metrics) for deployment sut
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796530098
-MonetDB-1                     : submitted benchmarker job in 45.2s (3 kubectl calls 5.8s, 14 API requests 1.2s)
-Loop pass                     : took 47.2s (3 kubectl calls 5.8s, 33 API requests 2.4s)
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796878483
+MonetDB-1                     : submitted benchmarker job in 11.5s (3 kubectl calls 2.2s, 14 API requests 1.1s)
+Loop pass                     : took 12.6s (3 kubectl calls 2.2s, 33 API requests 2.2s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 19 API requests 2.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.4s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 17 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 17 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 0.9s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling CoreV1Api->read_namespaced_pod, new access token
 - waiting 2s -                : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 11.7s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 17 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-monetdb-1-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796530098/monetdb-1-1-2-1.config
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 17 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 17 API requests 0.9s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 17 API requests 0.8s)
+- waiting 30s -               : done
+monetdb-1-1-2-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796878483/monetdb-1-1-2-1.config
 monetdb-1-1-2-1               : showing benchmarker times
-monetdb-1-1-2-1               : benchmarker timespan job from 1796531252 to 1796532045
-monetdb-1-1-2-1               : benchmarker timespan pods from 1796531262 to 1796532002
-monetdb-1-1-2-1               : benchmarker timespan (start to end single container [s]) = 740
-monetdb-1-1-2-1               : benchmarker times (start/end per pod and container) = [(1796531262, 1796532002)]
-monetdb-1-1-2-1               : found and updated times {'benchmarker': [(1796531262, 1796532002)]}
+monetdb-1-1-2-1               : benchmarker timespan job from 1796879398 to 1796880160
+monetdb-1-1-2-1               : benchmarker timespan pods from 1796879404 to 1796880125
+monetdb-1-1-2-1               : benchmarker timespan (start to end single container [s]) = 721
+monetdb-1-1-2-1               : benchmarker times (start/end per pod and container) = [(1796879404, 1796880125)]
+monetdb-1-1-2-1               : found and updated times {'benchmarker': [(1796879404, 1796880125)]}
 monetdb-1-1-2-1               : needs monitoring (common metrics) for deployment sut
 monetdb-1-1-2-1               : collecting execution metrics of SUT at connection monetdb-1-1-2-1
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-monetdb-1-1-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+monetdb-1-1-2-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 monetdb-1-1-2-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 monetdb-1-1-2-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 8.3s, 0 API requests 0.0s)
-Loop pass                     : took 29.0s (6 kubectl calls 14.8s, 26 API requests 2.6s)
+Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 5.3s, 0 API requests 0.0s)
+Loop pass                     : took 12.4s (6 kubectl calls 7.3s, 25 API requests 1.7s)
 Experiment                    : Reset experiment counter. This is first run of client number 3.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-MonetDB-1-1796530098 initialized to 3.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-3-MonetDB-1-1796878483 initialized to 3.
 MonetDB-1                     : benchmarks done 0 of 1. This will be client 3
 monetdb-1-1-3-1               : start benchmarking (benchmark_run=1)
 monetdb-1-1-3-1               : needs monitoring (common metrics) for deployment sut
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796530098
-MonetDB-1                     : submitted benchmarker job in 38.9s (3 kubectl calls 5.5s, 14 API requests 1.5s)
-Loop pass                     : took 41.2s (3 kubectl calls 5.5s, 35 API requests 3.0s)
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+MonetDB-1                     : benchmarking results in folder D:\data\benchmarks/1796878483
+MonetDB-1                     : submitted benchmarker job in 12.5s (3 kubectl calls 1.9s, 14 API requests 2.2s)
+Loop pass                     : took 13.8s (3 kubectl calls 1.9s, 35 API requests 3.3s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 21 API requests 2.1s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 21 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_job, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 20 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 19 API requests 3.5s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 12.5s (0 kubectl calls 0.0s, 20 API requests 1.3s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 12.8s (0 kubectl calls 0.0s, 19 API requests 11.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 10.7s (0 kubectl calls 0.0s, 20 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 19 API requests 1.3s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.3s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.8s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.5s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 12.0s (0 kubectl calls 0.0s, 20 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 4.7s (1 kubectl calls 1.6s, 21 API requests 1.4s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 11.6s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+Loop pass                     : took 5.0s (0 kubectl calls 0.0s, 20 API requests 1.2s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 19 API requests 0.9s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 2.1s (1 kubectl calls 0.5s, 21 API requests 1.2s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 17.4s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 18 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MonetDB-1                     : has running benchmarks
-Loop pass                     : took 13.3s (0 kubectl calls 0.0s, 19 API requests 1.3s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 18 API requests 0.8s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MonetDB-1                     : has running benchmarks
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
-monetdb-1-1-3-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796530098/monetdb-1-1-3-1.config
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+- waiting 30s -               : done
+MonetDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+monetdb-1-1-3-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796878483/monetdb-1-1-3-1.config
 monetdb-1-1-3-1               : showing benchmarker times
-monetdb-1-1-3-1               : benchmarker timespan job from 1796532097 to 1796534284
-monetdb-1-1-3-1               : benchmarker timespan pods from 1796532112 to 1796534259
-monetdb-1-1-3-1               : benchmarker timespan (start to end single container [s]) = 2147
-monetdb-1-1-3-1               : benchmarker times (start/end per pod and container) = [(1796532112, 1796533454), (1796532113, 1796534259), (1796532113, 1796534253)]
-monetdb-1-1-3-1               : found and updated times {'benchmarker': [(1796532112, 1796533454), (1796532113, 1796534259), (1796532113, 1796534253)]}
+monetdb-1-1-3-1               : benchmarker timespan job from 1796880181 to 1796882259
+monetdb-1-1-3-1               : benchmarker timespan pods from 1796880194 to 1796882230
+monetdb-1-1-3-1               : benchmarker timespan (start to end single container [s]) = 2036
+monetdb-1-1-3-1               : benchmarker times (start/end per pod and container) = [(1796880195, 1796882230), (1796880194, 1796881557), (1796880195, 1796882228)]
+monetdb-1-1-3-1               : found and updated times {'benchmarker': [(1796880195, 1796882230), (1796880194, 1796881557), (1796880195, 1796882228)]}
 monetdb-1-1-3-1               : needs monitoring (common metrics) for deployment sut
 monetdb-1-1-3-1               : collecting execution metrics of SUT at connection monetdb-1-1-3-1
-MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p and write to pvc bexhoma-storage-mo-nvme-tpcds-30
-monetdb-1-1-3-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796530098)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+MonetDB-1                     : get size via pod bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz and write to pvc bexhoma-storage-mo-nvme-tpcds-30
+monetdb-1-1-3-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-monetdb-1-1796878483)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 monetdb-1-1-3-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 monetdb-1-1-3-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 9s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 9.1s, 0 API requests 0.0s)
-Loop pass                     : took 19.1s (7 kubectl calls 16.1s, 32 API requests 2.8s)
+Experiment                    : fetched 1 metric sets in 5s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 4.6s, 0 API requests 0.0s)
+Loop pass                     : took 10.3s (7 kubectl calls 7.1s, 32 API requests 2.0s)
 MonetDB-1                     : can be stopped
-MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p
-Loop pass                     : took 6.0s (2 kubectl calls 3.6s, 32 API requests 1.6s)
-Experiment                    : ends at 2026-12-06 06:18:24.880552 (1795741.0477618) - 4202.81s total
+MonetDB-1                     : had 0 restarts at worker bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz
+Loop pass                     : took 3.4s (2 kubectl calls 1.1s, 33 API requests 1.8s)
+Experiment                    : ends at 2026-12-10 06:57:49.573082 (109444.9101406) - 3785.24s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
-PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has 
-poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use 
-`newframe = frame.copy()`
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-monetdb.ps1:337 Zeichen:1
-+ bexhoma tpcds `
-+ ~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (C:\Users\Patric...= frame.copy()`:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+Experiment                    : build evaluation cube...C:\Users\Patrick\eclipse-workspace\BEHM-image-size\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})
-Experiment                    : build evaluation cube...done!
+done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -530,8 +498,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-DS Queries SF=30
 * Type: tpcds
-* Duration: 4203s 
-* Code: 1796530098
+* Duration: 3786s 
+* Code: 1796878483
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=30) data is loaded and benchmark is executed.
@@ -541,7 +509,7 @@ TPC-DS Queries SF=30
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
@@ -561,8 +529,8 @@ TPC-DS Queries SF=30
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:936012
-  * datadisk:75419
+  * disk:1107902
+  * datadisk:75444
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -572,15 +540,15 @@ TPC-DS Queries SF=30
   * resources_total: 4.0 CPU, 900.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * eval_parameters
-    * code:1796530098
+    * code:1796878483
 * monetdb-1-1-2-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:964566
-  * datadisk:75419
+  * disk:1107906
+  * datadisk:75445
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -590,15 +558,15 @@ TPC-DS Queries SF=30
   * resources_total: 4.0 CPU, 900.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * eval_parameters
-    * code:1796530098
+    * code:1796878483
 * monetdb-1-1-3-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:967671
-  * datadisk:75419
+  * disk:1108071
+  * datadisk:75445
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -608,15 +576,15 @@ TPC-DS Queries SF=30
   * resources_total: 4.0 CPU, 900.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * eval_parameters
-    * code:1796530098
+    * code:1796878483
 * monetdb-1-1-3-1-2 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:967671
-  * datadisk:75419
+  * disk:1108071
+  * datadisk:75445
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -626,15 +594,15 @@ TPC-DS Queries SF=30
   * resources_total: 4.0 CPU, 900.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * eval_parameters
-    * code:1796530098
+    * code:1796878483
 * monetdb-1-1-3-1-3 uses docker image monetdb/monetdb:Dec2025-SP3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:967671
-  * datadisk:75419
+  * disk:1108071
+  * datadisk:75445
   * volume_size:2.9T
   * volume_used:74G
   * cpu_list:0-223
@@ -644,7 +612,7 @@ TPC-DS Queries SF=30
   * resources_total: 4.0 CPU, 900.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 900.0 GiB RAM
   * eval_parameters
-    * code:1796530098
+    * code:1796878483
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MonetDB-1
@@ -653,7 +621,7 @@ TPC-DS Queries SF=30
 * MonetDB-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796530098-6b4f78588b-6j99p: 0
+* bexhoma-sut-monetdb-1-1796878483-bc7f446b8-8k5fz: 0
 
 ### Workflow
 
@@ -675,7 +643,7 @@ TPC-DS Queries SF=30
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |   30 |     1031.00 |           7.00 |            1.00 |        476.00 |          516.00 |              0 |         0 |             | None           |             0 | False         |              104.75 | True                |
+| MonetDB-1-1 |                1 |   30 |      931.00 |           3.00 |            1.00 |        421.00 |          484.00 |              0 |         0 |             | None           |             0 | False         |              116.00 | True                |
 
 ### Benchmarking
 
@@ -683,19 +651,19 @@ TPC-DS Queries SF=30
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               99 |                  99 |        841 |            0.97 |           114373.24 |          12713.44 |          -1 |
-| monetdb-1-1-2-1-1 | monetdb-1-1-2 | monetdb-1-1-2-1 |                1 |        2 |               1 |       1 | 30.00 |               99 |                  99 |        740 |            0.72 |           154329.36 |          14448.65 |          -1 |
-| monetdb-1-1-3-1-1 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       1 | 30.00 |               99 |                  99 |       1342 |            1.15 |            95061.63 |           7967.21 |          -1 |
-| monetdb-1-1-3-1-2 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       2 | 30.00 |               99 |                  99 |       2146 |            0.98 |           115382.20 |           4982.29 |          -1 |
-| monetdb-1-1-3-1-3 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       3 | 30.00 |               99 |                  99 |       2140 |            0.95 |           118138.40 |           4996.26 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 30.00 |               99 |                  99 |        759 |            0.87 |           128400.58 |          14086.96 |          -1 |
+| monetdb-1-1-2-1-1 | monetdb-1-1-2 | monetdb-1-1-2-1 |                1 |        2 |               1 |       1 | 30.00 |               99 |                  99 |        721 |            0.77 |           144558.23 |          14829.40 |          -1 |
+| monetdb-1-1-3-1-1 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       1 | 30.00 |               99 |                  99 |       1363 |            1.26 |            87760.51 |           7844.46 |          -1 |
+| monetdb-1-1-3-1-2 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       2 | 30.00 |               99 |                  99 |       2035 |            0.89 |           127368.40 |           5254.05 |          -1 |
+| monetdb-1-1-3-1-3 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       3 | 30.00 |               99 |                  99 |       2033 |            0.78 |           144448.78 |           5259.22 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               99 |                  99 |        841 |            0.97 |           114373.24 |          12713.44 |          -1 |
-| monetdb-1-1-2 | monetdb-1-1-2 |                1 |        2 |               1 |           1 | 30.00 |               99 |                  99 |        740 |            0.72 |           154329.36 |          14448.65 |          -1 |
-| monetdb-1-1-3 | monetdb-1-1-3 |                1 |        3 |               1 |           3 | 30.00 |              297 |                 297 |       2146 |            1.02 |           109021.39 |          14946.88 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 30.00 |               99 |                  99 |        759 |            0.87 |           128400.58 |          14086.96 |          -1 |
+| monetdb-1-1-2 | monetdb-1-1-2 |                1 |        2 |               1 |           1 | 30.00 |               99 |                  99 |        721 |            0.77 |           144558.23 |          14829.40 |          -1 |
+| monetdb-1-1-3 | monetdb-1-1-3 |                1 |        3 |               1 |           3 | 30.00 |              297 |                 297 |       2035 |            0.96 |           117316.27 |          15762.16 |          -1 |
 
 #### Query Completion per Phase
 
@@ -710,105 +678,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   monetdb-1-1-1-1-1 |   monetdb-1-1-2-1-1 |   monetdb-1-1-3-1-1 |   monetdb-1-1-3-1-2 |   monetdb-1-1-3-1-3 |
 |:--------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| TPC-DS Q1     |             1556.38 |              212.46 |              353.42 |              327.64 |              348.39 |
-| TPC-DS Q2     |             3666.73 |             1638.29 |             3654.42 |             2774.03 |             2973.51 |
-| TPC-DS Q3     |             2908.30 |              189.00 |              173.50 |              637.07 |              380.28 |
-| TPC-DS Q4     |            27704.13 |            16555.43 |            19969.90 |            18121.77 |            21690.20 |
-| TPC-DS Q5     |            19888.93 |             2296.78 |             2400.70 |             4384.49 |             1608.41 |
-| TPC-DS Q6     |              648.23 |              355.65 |             1688.16 |             1672.95 |             2069.77 |
-| TPC-DS Q7     |             5435.35 |             1258.17 |             1403.67 |             1429.12 |              618.16 |
-| TPC-DS Q8     |             3973.80 |              389.44 |              542.47 |              545.66 |              554.05 |
-| TPC-DS Q9     |             1285.91 |              582.92 |             1145.60 |             1422.04 |             1551.13 |
-| TPC-DS Q10    |            21354.80 |              479.32 |              702.83 |              698.95 |              493.10 |
-| TPC-DS Q11    |             7555.41 |             6542.60 |             8555.31 |             9269.01 |             9482.90 |
-| TPC-DS Q12    |              367.84 |              154.67 |              244.41 |              192.46 |              639.36 |
-| TPC-DS Q13    |              473.30 |              523.68 |             1535.80 |             1078.94 |              645.27 |
-| TPC-DS Q14a+b |            32175.24 |            33705.40 |            36853.87 |            39527.68 |            38356.75 |
-| TPC-DS Q15    |              178.76 |              124.91 |              211.32 |              125.66 |              297.85 |
-| TPC-DS Q16    |            49357.28 |            40123.36 |            42966.28 |           163324.21 |           137412.33 |
-| TPC-DS Q17    |             3764.79 |             3367.30 |             4328.56 |             3083.44 |            10126.43 |
-| TPC-DS Q18    |             2252.91 |             2015.15 |             6090.37 |             2575.72 |             7004.05 |
-| TPC-DS Q19    |              178.77 |              172.16 |             9703.12 |              907.38 |             8251.61 |
-| TPC-DS Q20    |              135.83 |              112.34 |             7184.99 |              281.22 |              737.66 |
-| TPC-DS Q21    |             2498.14 |              166.66 |             7002.52 |              164.63 |              189.96 |
-| TPC-DS Q22    |             1810.33 |             1681.23 |             5146.15 |             2462.57 |             1732.82 |
-| TPC-DS Q23a+b |            52593.33 |            49257.76 |            83881.55 |            63632.26 |            83898.09 |
-| TPC-DS Q24a+b |             5806.69 |             5560.40 |             6847.22 |             4742.39 |             6068.62 |
-| TPC-DS Q25    |             2324.37 |             2277.19 |             3241.73 |             3424.65 |             3611.71 |
-| TPC-DS Q26    |              218.89 |              204.87 |              210.18 |              184.33 |              297.36 |
-| TPC-DS Q27    |             1480.42 |             1337.93 |             1593.42 |             1942.27 |             1640.21 |
-| TPC-DS Q28    |              703.62 |              593.45 |              769.00 |             1990.59 |              720.67 |
-| TPC-DS Q29    |             2834.51 |             2333.09 |             3085.34 |             4894.82 |             2586.36 |
-| TPC-DS Q30    |              127.94 |              108.72 |              121.18 |               95.22 |               80.72 |
-| TPC-DS Q31    |             2166.75 |             2315.56 |             2728.91 |             2866.33 |             2684.77 |
-| TPC-DS Q32    |              172.75 |              179.42 |              112.18 |              163.98 |              124.37 |
-| TPC-DS Q33    |              139.42 |              130.87 |              143.20 |              193.71 |              158.64 |
-| TPC-DS Q34    |              327.90 |              115.19 |              132.38 |              370.60 |              116.58 |
-| TPC-DS Q35    |              742.19 |              804.96 |             1258.98 |             1317.48 |              898.47 |
-| TPC-DS Q36    |             1848.81 |             1410.63 |             1433.43 |             1703.47 |             1798.25 |
-| TPC-DS Q37    |              421.80 |              435.70 |              703.22 |              902.49 |              535.37 |
-| TPC-DS Q38    |             2815.77 |             2692.34 |             3986.47 |             3687.83 |             5415.57 |
-| TPC-DS Q39a+b |             1286.36 |             1154.14 |             1404.29 |              959.60 |             1034.52 |
-| TPC-DS Q40    |              480.26 |              591.58 |              650.05 |              387.87 |             1064.52 |
-| TPC-DS Q41    |                6.97 |                5.82 |                6.28 |                9.83 |                6.64 |
-| TPC-DS Q42    |               81.37 |               73.91 |              100.66 |               75.13 |              157.25 |
-| TPC-DS Q43    |              439.10 |              290.03 |              368.69 |              434.38 |              443.52 |
-| TPC-DS Q44    |            13540.58 |             6091.32 |            10242.58 |              713.86 |              689.87 |
-| TPC-DS Q45    |              118.83 |              138.56 |              170.12 |              389.41 |              177.67 |
-| TPC-DS Q46    |              215.42 |              270.81 |              242.21 |              218.78 |              374.32 |
-| TPC-DS Q47    |              858.45 |              830.30 |             1398.71 |             1766.31 |              899.70 |
-| TPC-DS Q48    |              218.56 |              215.90 |              256.27 |             4262.96 |              233.29 |
-| TPC-DS Q49    |             4367.29 |             1807.41 |             1387.88 |             2806.11 |             1190.06 |
-| TPC-DS Q50    |              599.91 |              620.71 |              639.29 |              956.22 |             1698.41 |
-| TPC-DS Q51    |             2630.16 |             2359.31 |             3521.56 |             2906.26 |             2919.39 |
-| TPC-DS Q52    |              113.76 |              112.39 |               76.29 |              144.28 |               93.53 |
-| TPC-DS Q53    |              168.27 |               94.07 |               93.02 |               94.46 |               92.57 |
-| TPC-DS Q54    |              159.96 |               93.47 |               99.01 |              112.03 |              100.64 |
-| TPC-DS Q55    |               63.77 |               84.81 |               88.32 |               81.87 |               83.48 |
-| TPC-DS Q56    |              211.98 |              153.93 |              143.76 |              175.37 |              105.13 |
-| TPC-DS Q57    |              148.52 |              138.67 |              156.00 |              154.65 |              175.92 |
-| TPC-DS Q58    |              593.72 |              566.63 |              434.43 |             1420.15 |              740.28 |
-| TPC-DS Q59    |             1156.92 |             1389.43 |             1394.50 |              841.72 |             1179.18 |
-| TPC-DS Q60    |              170.79 |              155.65 |              171.79 |              138.46 |              158.17 |
-| TPC-DS Q61    |              374.99 |              290.96 |              466.02 |              253.76 |              206.56 |
-| TPC-DS Q62    |              431.74 |              437.52 |             1330.37 |              290.68 |              281.92 |
-| TPC-DS Q63    |              116.64 |               93.26 |               97.65 |              101.77 |              119.41 |
-| TPC-DS Q64    |             5512.87 |             5289.44 |             5451.46 |             2454.42 |             2473.21 |
-| TPC-DS Q65    |             1131.13 |             1160.22 |             1227.73 |             1268.98 |             1325.79 |
-| TPC-DS Q66    |             1377.60 |             1099.57 |             1783.41 |              626.22 |              324.03 |
-| TPC-DS Q67    |             6882.37 |             5241.11 |             9632.85 |             6556.54 |             6443.41 |
-| TPC-DS Q68    |              173.20 |              222.75 |              249.12 |              224.05 |              225.44 |
-| TPC-DS Q69    |              122.60 |               97.09 |              101.38 |              116.72 |              133.60 |
-| TPC-DS Q70    |             1766.13 |             1506.56 |             2949.56 |             2533.90 |             1844.66 |
-| TPC-DS Q71    |              368.06 |              517.43 |             1438.37 |              210.57 |              264.60 |
-| TPC-DS Q72    |             2440.92 |             2374.36 |             3836.22 |             1220.99 |             1569.78 |
-| TPC-DS Q73    |               93.40 |               95.48 |              251.57 |              103.97 |              170.55 |
-| TPC-DS Q74    |             2630.16 |             2244.42 |             2831.08 |             2279.26 |             2026.76 |
-| TPC-DS Q75    |             7585.96 |             7110.78 |             9680.67 |             7138.73 |             8153.49 |
-| TPC-DS Q76    |             8776.53 |             9602.62 |            12139.84 |             6681.83 |             1381.97 |
-| TPC-DS Q77    |             1275.45 |             1242.25 |             1522.36 |              993.86 |              874.70 |
-| TPC-DS Q78    |            13959.19 |            12603.61 |            16025.03 |            24159.20 |            21338.81 |
-| TPC-DS Q79    |              214.57 |              222.01 |              233.69 |            11395.04 |             9483.29 |
-| TPC-DS Q80    |             8340.75 |             6827.99 |            10100.91 |            36010.49 |            36431.93 |
-| TPC-DS Q81    |              155.60 |              195.02 |              166.05 |              311.16 |              231.82 |
-| TPC-DS Q82    |              471.30 |              447.16 |              473.04 |              661.62 |              598.52 |
-| TPC-DS Q83    |              264.25 |              246.54 |              385.64 |               59.71 |               55.39 |
-| TPC-DS Q84    |               62.04 |               67.49 |               61.68 |               71.60 |               37.11 |
-| TPC-DS Q85    |              313.61 |              276.81 |              391.58 |              844.27 |             1249.45 |
-| TPC-DS Q86    |              654.41 |              320.51 |              290.36 |              378.36 |              511.23 |
-| TPC-DS Q87    |             2998.75 |             3020.85 |             3757.12 |             3982.57 |             4477.79 |
-| TPC-DS Q88    |              644.96 |              423.33 |              489.26 |             3140.13 |              793.70 |
-| TPC-DS Q89    |              274.09 |              158.14 |              181.59 |              459.01 |              192.15 |
-| TPC-DS Q90    |               80.66 |              135.97 |              146.29 |               96.00 |              144.79 |
-| TPC-DS Q91    |               51.14 |               36.85 |               36.74 |               41.68 |               30.54 |
-| TPC-DS Q92    |              154.85 |              155.34 |              158.62 |              173.20 |              200.77 |
-| TPC-DS Q93    |             1979.10 |             2030.37 |             2092.74 |             4357.41 |             4168.53 |
-| TPC-DS Q94    |            42161.55 |            38563.52 |            45600.25 |            90188.16 |            53548.71 |
-| TPC-DS Q95    |           393584.19 |           399588.34 |           807215.16 |          1529894.09 |          1564534.25 |
-| TPC-DS Q96    |              756.05 |              787.66 |            22464.16 |               35.16 |              756.43 |
-| TPC-DS Q97    |             3952.19 |             4114.20 |            21364.29 |             3803.27 |             4736.55 |
-| TPC-DS Q98    |              508.42 |              527.54 |            12307.25 |              214.47 |              582.50 |
-| TPC-DS Q99    |              421.37 |              407.49 |            13327.08 |              257.97 |              457.43 |
+| TPC-DS Q1     |             1302.55 |              477.27 |              268.90 |              234.39 |              179.62 |
+| TPC-DS Q2     |             3790.16 |             1607.64 |             3208.50 |             3851.41 |             2837.22 |
+| TPC-DS Q3     |             2406.19 |              156.56 |              299.02 |             1241.64 |              263.52 |
+| TPC-DS Q4     |            24017.59 |            16624.75 |            23629.70 |            19641.30 |            22367.30 |
+| TPC-DS Q5     |            18676.19 |             2316.99 |             1749.08 |             3919.03 |             2989.88 |
+| TPC-DS Q6     |              569.47 |              584.78 |             1607.55 |             1059.98 |             1171.56 |
+| TPC-DS Q7     |             5019.99 |             1112.68 |             1023.45 |             1469.84 |             1935.54 |
+| TPC-DS Q8     |             3708.04 |              325.65 |              664.01 |              698.10 |              428.40 |
+| TPC-DS Q9     |             2010.79 |              701.10 |             1610.99 |             1755.60 |             1518.31 |
+| TPC-DS Q10    |            19406.01 |              459.85 |              618.87 |              453.56 |              574.69 |
+| TPC-DS Q11    |             6457.77 |             7038.05 |             9133.98 |             8115.96 |             8861.49 |
+| TPC-DS Q12    |              222.94 |              159.56 |              187.18 |              333.63 |              160.48 |
+| TPC-DS Q13    |              448.72 |              542.21 |             1014.49 |             1199.63 |              671.53 |
+| TPC-DS Q14a+b |            31740.57 |            34544.15 |            39901.48 |            39089.75 |            38699.46 |
+| TPC-DS Q15    |              159.25 |              121.53 |              127.89 |              396.45 |              694.65 |
+| TPC-DS Q16    |            48594.54 |            47365.29 |            42045.31 |            70777.40 |           109248.22 |
+| TPC-DS Q17    |             3814.40 |             3827.10 |             3818.00 |             4432.29 |             2193.15 |
+| TPC-DS Q18    |             1973.56 |             2032.33 |             3626.70 |             3051.01 |             1194.22 |
+| TPC-DS Q19    |              168.52 |              144.28 |             4462.50 |             7573.49 |              172.16 |
+| TPC-DS Q20    |              109.08 |               95.02 |            15789.55 |             3515.42 |              105.21 |
+| TPC-DS Q21    |             2121.09 |              164.82 |             6632.88 |             8048.90 |              111.61 |
+| TPC-DS Q22    |             1763.00 |             2042.09 |             6502.80 |             4518.45 |             1160.80 |
+| TPC-DS Q23a+b |            38044.81 |            37378.07 |            44211.40 |            49452.07 |            49779.75 |
+| TPC-DS Q24a+b |             5388.79 |             5970.64 |             4672.87 |             3667.89 |             5227.90 |
+| TPC-DS Q25    |             2398.45 |             2630.67 |             3563.26 |             2324.02 |             3218.59 |
+| TPC-DS Q26    |              194.42 |              166.40 |              483.16 |              178.03 |              184.69 |
+| TPC-DS Q27    |             1477.87 |             1401.34 |             1458.75 |             2397.93 |             1907.75 |
+| TPC-DS Q28    |              633.27 |              780.85 |              718.00 |              623.59 |              603.01 |
+| TPC-DS Q29    |             2125.96 |             2586.13 |             3125.49 |             4807.37 |             3456.68 |
+| TPC-DS Q30    |              105.24 |              123.59 |              106.30 |              215.40 |               71.97 |
+| TPC-DS Q31    |             2354.17 |             2375.25 |             2339.44 |             3097.56 |             1832.78 |
+| TPC-DS Q32    |              151.04 |              126.26 |              161.05 |              714.88 |              259.73 |
+| TPC-DS Q33    |              158.15 |              252.04 |              147.73 |              281.25 |              140.85 |
+| TPC-DS Q34    |              317.73 |              184.18 |              129.53 |             1282.56 |              110.95 |
+| TPC-DS Q35    |              761.28 |             1143.04 |              656.04 |              921.47 |              794.55 |
+| TPC-DS Q36    |             1402.51 |             1460.37 |             1644.75 |             1499.19 |             1639.53 |
+| TPC-DS Q37    |             1957.60 |             2798.55 |             2032.71 |              705.48 |              508.91 |
+| TPC-DS Q38    |             2596.02 |             2537.41 |             4309.38 |             4056.61 |             2572.36 |
+| TPC-DS Q39a+b |             1408.51 |             1416.21 |             2769.38 |             1321.63 |             1350.94 |
+| TPC-DS Q40    |              418.94 |              599.09 |             1396.77 |              375.00 |              374.60 |
+| TPC-DS Q41    |                5.56 |                6.48 |                7.00 |                4.98 |                4.58 |
+| TPC-DS Q42    |              111.63 |               67.98 |              119.12 |              125.07 |              206.92 |
+| TPC-DS Q43    |              302.74 |              295.11 |              698.92 |              411.94 |              818.52 |
+| TPC-DS Q44    |              199.11 |              213.90 |              219.06 |              268.86 |              272.34 |
+| TPC-DS Q45    |              128.64 |              132.66 |              198.32 |              139.26 |              135.86 |
+| TPC-DS Q46    |              190.41 |              178.55 |              211.79 |              209.31 |              251.33 |
+| TPC-DS Q47    |              844.46 |             2003.51 |             2269.44 |              817.79 |              760.85 |
+| TPC-DS Q48    |              216.31 |              245.07 |             1017.47 |              222.78 |              263.48 |
+| TPC-DS Q49    |             4291.80 |             1672.00 |             3939.31 |             1203.01 |             1038.79 |
+| TPC-DS Q50    |              554.74 |              981.66 |             1259.62 |              607.88 |              694.66 |
+| TPC-DS Q51    |             2637.23 |             2438.86 |             3605.19 |             2432.81 |             2810.68 |
+| TPC-DS Q52    |              115.25 |              125.42 |               76.81 |               74.69 |              126.90 |
+| TPC-DS Q53    |               96.42 |              176.05 |              181.84 |               99.18 |              149.69 |
+| TPC-DS Q54    |               85.62 |               89.69 |              132.15 |               89.43 |               96.38 |
+| TPC-DS Q55    |               71.48 |               86.03 |               94.95 |               78.51 |               79.93 |
+| TPC-DS Q56    |              141.87 |              148.49 |              130.39 |              109.20 |              128.24 |
+| TPC-DS Q57    |              145.69 |              135.93 |              177.86 |              140.92 |              140.96 |
+| TPC-DS Q58    |              548.58 |              563.70 |              698.73 |              886.78 |              654.63 |
+| TPC-DS Q59    |             1218.79 |             1187.82 |              609.20 |             1018.01 |              646.92 |
+| TPC-DS Q60    |              187.40 |              180.65 |              278.26 |              191.16 |              172.54 |
+| TPC-DS Q61    |              275.89 |              309.42 |             1451.75 |              217.42 |              207.94 |
+| TPC-DS Q62    |              404.97 |              583.58 |              479.75 |              313.09 |              263.53 |
+| TPC-DS Q63    |               86.31 |              145.14 |              287.14 |               84.20 |               91.60 |
+| TPC-DS Q64    |             5002.73 |             5317.85 |             5179.86 |             2281.40 |             2709.56 |
+| TPC-DS Q65    |             1216.74 |             1420.93 |             1040.79 |             1091.34 |             1050.40 |
+| TPC-DS Q66    |             1250.12 |             1088.44 |             1264.82 |              318.85 |              392.26 |
+| TPC-DS Q67    |             5443.77 |             6529.29 |             6819.23 |             6088.94 |             6543.87 |
+| TPC-DS Q68    |              237.58 |              198.16 |              204.74 |              260.70 |             1083.95 |
+| TPC-DS Q69    |              416.04 |              460.99 |              500.24 |              410.65 |             1052.95 |
+| TPC-DS Q70    |             1899.42 |             1473.08 |             1782.96 |             1666.20 |             5448.67 |
+| TPC-DS Q71    |              358.27 |              497.82 |              565.63 |              183.40 |              174.06 |
+| TPC-DS Q72    |             2373.82 |             2661.77 |             2948.32 |             1059.13 |             1806.82 |
+| TPC-DS Q73    |               94.44 |              153.13 |              111.61 |               95.92 |              625.40 |
+| TPC-DS Q74    |             1830.38 |             1849.79 |             2113.29 |             1897.93 |             2627.89 |
+| TPC-DS Q75    |             5688.10 |             6319.54 |             6232.16 |             6618.14 |             5462.01 |
+| TPC-DS Q76    |             9483.01 |            11681.69 |            10505.10 |             4883.69 |             6927.91 |
+| TPC-DS Q77    |             1184.65 |             1266.17 |             1316.25 |             1236.50 |             1314.43 |
+| TPC-DS Q78    |            12913.10 |            14440.06 |            20176.81 |            21120.27 |            14015.92 |
+| TPC-DS Q79    |              213.95 |              219.98 |              560.21 |              224.10 |              307.50 |
+| TPC-DS Q80    |             7036.92 |             7816.05 |             8158.87 |             8488.73 |             9527.96 |
+| TPC-DS Q81    |               84.55 |               87.32 |              467.48 |               95.43 |               74.86 |
+| TPC-DS Q82    |              635.58 |              464.97 |              500.40 |              596.91 |              445.24 |
+| TPC-DS Q83    |              227.29 |              275.31 |              438.91 |               35.87 |               37.79 |
+| TPC-DS Q84    |               45.44 |               48.67 |               82.55 |               33.02 |               33.93 |
+| TPC-DS Q85    |              296.34 |              469.86 |              916.40 |              738.00 |              313.67 |
+| TPC-DS Q86    |              313.58 |              527.98 |              405.55 |              551.97 |              264.10 |
+| TPC-DS Q87    |             2981.01 |             2830.06 |             2770.47 |             2931.88 |             2778.95 |
+| TPC-DS Q88    |              628.84 |              429.67 |              534.48 |              478.57 |              422.76 |
+| TPC-DS Q89    |              123.77 |              128.65 |              140.49 |              139.24 |              119.40 |
+| TPC-DS Q90    |               76.52 |              120.99 |              158.91 |               68.38 |               67.96 |
+| TPC-DS Q91    |               29.65 |               64.24 |               43.40 |               24.63 |               27.35 |
+| TPC-DS Q92    |              134.50 |              129.24 |              157.18 |              156.40 |              148.43 |
+| TPC-DS Q93    |             1987.24 |             2378.04 |             3165.14 |             3132.35 |             2047.73 |
+| TPC-DS Q94    |            39189.52 |            41411.28 |            99468.25 |           138054.15 |           170304.97 |
+| TPC-DS Q95    |           382759.45 |           381340.83 |           749261.28 |          1539634.17 |          1492746.04 |
+| TPC-DS Q96    |              749.92 |              754.07 |            77817.40 |               34.08 |              760.80 |
+| TPC-DS Q97    |             4179.62 |             4190.14 |            32304.83 |             4238.68 |             5305.22 |
+| TPC-DS Q98    |              485.15 |              483.78 |            33893.85 |              156.63 |              510.13 |
+| TPC-DS Q99    |              418.49 |              410.50 |            17432.88 |              236.83 |              420.15 |
 
 ### Errors (failed queries)
 
@@ -824,9 +792,9 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |     13844.13 |    176.13 |        1015.99 |               1023.99 |
-| monetdb-1-1-2-1 |     11996.72 |    150.23 |         957.97 |               1023.88 |
-| monetdb-1-1-3-1 |     39963.18 |    124.37 |        1018.27 |               1024.00 |
+| monetdb-1-1-1-1 |     11482.57 |    113.28 |         990.19 |               1023.97 |
+| monetdb-1-1-2-1 |     10890.82 |    140.24 |         974.67 |               1023.69 |
+| monetdb-1-1-3-1 |     45290.85 |    170.05 |        1021.01 |               1024.00 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection monetdb-1-1-1-1 (bexhoma-metrics-monetdb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

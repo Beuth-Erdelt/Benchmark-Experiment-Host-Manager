@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796580012
-Experiment                    : starts at 2026-12-06 19:00:12.733229 (1841447.9125124)
+Experiment                    : has code 1796914953
+Experiment                    : starts at 2026-12-10 16:02:33.487142 (142128.036646)
 Experiment                    : This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
 Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
 Each loading pod sends its rows in load commands of 10,000,000 rows, each committed on its own (-xbatch).
@@ -13,7 +13,7 @@ Each query runs 3 times in one stream (upstream: 3). Run 1 is the first run of a
 Timeout per query is 1800.
 Data transfer volume per query is also measured.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['ClickHouse'].
 Import is handled by 4 processes (pods).
 Loading is fixed to cl-worker38.
@@ -33,108 +33,116 @@ ClickHouse-1                  : will start now
 ClickHouse-1                  : deployments ['sut']
 ClickHouse-1                  : stateful sets []
 ClickHouse-1                  : pvcs ['sut']
-ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1796580012
-ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1796580012
-Loop pass                     : took 4.9s (1 kubectl calls 2.7s, 9 API requests 0.9s)
+ClickHouse-1                  : name of SUT pods = bexhoma-sut-clickhouse-1-1796914953
+ClickHouse-1                  : name of SUT service = bexhoma-sut-clickhouse-1-1796914953
+Loop pass                     : took 2.3s (1 kubectl calls 1.2s, 9 API requests 0.8s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+ClickHouse-1                  : is not loaded yet
+ClickHouse-1                  : will start loading but not before 2026-12-10 15:04:11 (that is in 60 secs)
+Loop pass                     : took 4.9s (0 kubectl calls 0.0s, 17 API requests 1.0s)
 - waiting 30s -               : done
 ClickHouse-1                  : is not loaded yet
-ClickHouse-1                  : will start loading but not before 2026-12-06 18:01:50 (that is in 60 secs)
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-ClickHouse-1                  : is not loaded yet
-ClickHouse-1                  : will start loading but not before 2026-12-06 18:01:50
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 13 API requests 0.7s)
+ClickHouse-1                  : will start loading but not before 2026-12-10 15:04:11
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 ClickHouse-1                  : is not loaded yet
 ClickHouse-1                  : load durability relaxed, scripts []
-ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796580012-77dcb8865f-ls4qj to load scripts
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796914953-79d445c457-xl4s6 to load scripts
 ClickHouse-1                  : start asynch loading scripts of type schema
 ClickHouse-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-ClickHouse-1                  : Schema scripts done after 4s
+ClickHouse-1                  : Schema scripts done after 2s
 ClickHouse-1                  : is loading
-Loop pass                     : took 13.0s (7 kubectl calls 8.0s, 36 API requests 3.2s)
+Loop pass                     : took 7.6s (7 kubectl calls 3.8s, 35 API requests 2.3s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 31 API requests 1.4s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 9.3s (0 kubectl calls 0.0s, 28 API requests 1.4s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 27 API requests 1.1s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
-- waiting 30s -               : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
-- waiting 30s -               : done
-ClickHouse-1                  : is loading
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 ClickHouse-1                  : is loading
-Loop pass                     : took 9.5s (0 kubectl calls 0.0s, 28 API requests 1.5s)
+Loop pass                     : took 5.3s (0 kubectl calls 0.0s, 28 API requests 1.5s)
 - waiting 30s -               : done
 ClickHouse-1                  : is loading
 Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 27 API requests 1.3s)
+- waiting 30s -               : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 27 API requests 1.2s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+ClickHouse-1                  : is loading
+Loop pass                     : took 8.7s (4 kubectl calls 2.3s, 40 API requests 2.5s)
 - waiting 30s -               : done
 ClickHouse-1                  : showing loader times (clickbench-loader)
-ClickHouse-1                  : generator times (start/end per pod and container) [(1796580138, 1796580142), (1796580141, 1796580141), (1796580132, 1796580142), (1796580131, 1796580142)]
-ClickHouse-1                  : loader times (start/end per pod and container) [(1796580362, 1796580597), (1796580362, 1796580591), (1796580363, 1796580596), (1796580363, 1796580594)]
-ClickHouse-1                  : total times (start/end per pod and container) [(1796580138, 1796580142), (1796580141, 1796580141), (1796580132, 1796580142), (1796580131, 1796580142), (1796580362, 1796580597), (1796580362, 1796580591), (1796580363, 1796580596), (1796580363, 1796580594)]
-ClickHouse-1                  : generator timespan (first to last [s]) = 11
-ClickHouse-1                  : loader timespan (first to last [s]) = 235
-ClickHouse-1                  : total timespan (first to last [s]) = 466
-ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796580012-77dcb8865f-ls4qj to load scripts
+ClickHouse-1                  : generator times (start/end per pod and container) [(1796915082, 1796915082), (1796915074, 1796915083), (1796915075, 1796915083), (1796915080, 1796915083)]
+ClickHouse-1                  : loader times (start/end per pod and container) [(1796915328, 1796915558), (1796915328, 1796915554), (1796915329, 1796915558), (1796915328, 1796915562)]
+ClickHouse-1                  : total times (start/end per pod and container) [(1796915082, 1796915082), (1796915074, 1796915083), (1796915075, 1796915083), (1796915080, 1796915083), (1796915328, 1796915558), (1796915328, 1796915554), (1796915329, 1796915558), (1796915328, 1796915562)]
+ClickHouse-1                  : generator timespan (first to last [s]) = 9
+ClickHouse-1                  : loader timespan (first to last [s]) = 234
+ClickHouse-1                  : total timespan (first to last [s]) = 488
+ClickHouse-1                  : connect to pod bexhoma-sut-clickhouse-1-1796914953-79d445c457-xl4s6 to load scripts
 ClickHouse-1                  : start asynch loading scripts of type index
 ClickHouse-1                  : is loading
-Loop pass                     : took 14.4s (8 kubectl calls 9.4s, 52 API requests 3.7s)
+Loop pass                     : took 4.2s (4 kubectl calls 2.4s, 36 API requests 1.8s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-1-1796580012 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-ClickHouse-1-1796914953 initialized to 1.
 ClickHouse-1                  : benchmarks done 0 of 1. This will be client 1
 clickhouse-1-1-1-1            : start benchmarking (benchmark_run=1)
-ClickHouse-1                  : benchmarking results in folder D:\data\benchmarks/1796580012
-ClickHouse-1                  : submitted benchmarker job in 9.9s (4 kubectl calls 5.7s, 24 API requests 2.8s)
-Loop pass                     : took 12.4s (4 kubectl calls 5.7s, 47 API requests 5.3s)
+ClickHouse-1                  : benchmarking results in folder D:\data\benchmarks/1796914953
+ClickHouse-1                  : submitted benchmarker job in 8.1s (4 kubectl calls 3.2s, 24 API requests 3.8s)
+Loop pass                     : took 9.8s (4 kubectl calls 3.2s, 47 API requests 5.1s)
 - waiting 30s -               : done
 ClickHouse-1                  : has running benchmarks
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 21 API requests 1.2s)
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 21 API requests 1.0s)
 - waiting 30s -               : done
-clickhouse-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796580012/clickhouse-1-1-1-1.config
+clickhouse-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796914953/clickhouse-1-1-1-1.config
 clickhouse-1-1-1-1            : showing benchmarker times
-clickhouse-1-1-1-1            : benchmarker timespan job from 1796580673 to 1796580739
-clickhouse-1-1-1-1            : benchmarker timespan pods from 1796580683 to 1796580717
-clickhouse-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 34
-clickhouse-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796580683, 1796580717)]
-clickhouse-1-1-1-1            : found and updated times {'benchmarker': [(1796580683, 1796580717)]}
-Loop pass                     : took 5.4s (3 kubectl calls 3.8s, 25 API requests 1.6s)
+clickhouse-1-1-1-1            : benchmarker timespan job from 1796915648 to 1796915712
+clickhouse-1-1-1-1            : benchmarker timespan pods from 1796915651 to 1796915679
+clickhouse-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 28
+clickhouse-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796915651, 1796915679)]
+clickhouse-1-1-1-1            : found and updated times {'benchmarker': [(1796915651, 1796915679)]}
+Loop pass                     : took 3.4s (3 kubectl calls 1.8s, 25 API requests 1.2s)
 ClickHouse-1                  : can be stopped
-ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1796580012-77dcb8865f-ls4qj
-Loop pass                     : took 5.3s (2 kubectl calls 2.3s, 33 API requests 1.8s)
-Experiment                    : ends at 2026-12-06 19:12:27.875896 (1842183.0388212) - 735.13s total
+ClickHouse-1                  : had 0 restarts at worker bexhoma-sut-clickhouse-1-1796914953-79d445c457-xl4s6
+Loop pass                     : took 4.2s (2 kubectl calls 1.1s, 33 API requests 2.6s)
+Experiment                    : ends at 2026-12-10 16:15:17.674780 (142892.2108382) - 764.17s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -146,8 +154,8 @@ Experiment                    : uploading workload file
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 736s 
-* Code: 1796580012
+* Duration: 765s 
+* Code: 1796914953
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -158,7 +166,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['ClickHouse'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -181,10 +189,10 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:978190
-  * datadisk:49284
+  * disk:1200969
+  * datadisk:49336
   * volume_size:1.8T
-  * volume_used:956G
+  * volume_used:1.2T
   * cpu_list:0-223
   * requests_cpu:16
   * requests_memory:32Gi
@@ -194,13 +202,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796580012
+    * code:1796914953
 
 ### Ingestion
 * ClickHouse-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-clickhouse-1-1796580012-77dcb8865f-ls4qj: 0
+* bexhoma-sut-clickhouse-1-1796914953-79d445c457-xl4s6: 0
 
 ### Workflow
 
@@ -218,7 +226,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| ClickHouse-1-1 |                1 |    1 |      471.00 |           3.00 |           11.00 |        235.00 |            2.00 |              4 |         0 |             | None           |             0 | False         |                7.64 | False               |
+| ClickHouse-1-1 |                1 |    1 |      490.00 |           1.00 |            9.00 |        234.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                7.35 | False               |
 
 ### Benchmarking
 
@@ -226,13 +234,13 @@ ClickBench Queries (hits (all rows))
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         34 |            0.08 |            49244.87 |          13658.82 |          -1 |
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         28 |            0.08 |            46762.47 |          16585.71 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         34 |            0.08 |            49244.87 |          13658.82 |          -1 |
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         28 |            0.08 |            46762.47 |          16585.71 |          -1 |
 
 #### Query Completion per Phase
 
@@ -246,7 +254,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
 |:---------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
-| clickhouse-1-1-1-1-1 |              43 |           9.487 |           0.101 |            43 |         6.848 |         0.067 |
+| clickhouse-1-1-1-1-1 |              43 |           9.809 |           0.104 |            43 |         7.372 |         0.072 |
 
 Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -254,96 +262,96 @@ Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless b
 
 | Queries              |   clickhouse-1-1-1-1-1 run 1 |   clickhouse-1-1-1-1-1 hot |
 |:---------------------|-----------------------------:|---------------------------:|
-| Q1 (ClickBench Q0)   |                        0.049 |                      0.004 |
-| Q2 (ClickBench Q1)   |                        0.007 |                      0.004 |
-| Q3 (ClickBench Q2)   |                        0.031 |                      0.019 |
-| Q4 (ClickBench Q3)   |                        0.042 |                      0.024 |
-| Q5 (ClickBench Q4)   |                        0.209 |                      0.135 |
-| Q6 (ClickBench Q5)   |                        0.219 |                      0.170 |
-| Q7 (ClickBench Q6)   |                        0.024 |                      0.015 |
-| Q8 (ClickBench Q7)   |                        0.017 |                      0.016 |
-| Q9 (ClickBench Q8)   |                        0.306 |                      0.248 |
-| Q10 (ClickBench Q9)  |                        0.292 |                      0.251 |
-| Q11 (ClickBench Q10) |                        0.095 |                      0.085 |
-| Q12 (ClickBench Q11) |                        0.096 |                      0.085 |
-| Q13 (ClickBench Q12) |                        0.204 |                      0.153 |
-| Q14 (ClickBench Q13) |                        0.229 |                      0.209 |
-| Q15 (ClickBench Q14) |                        0.181 |                      0.175 |
-| Q16 (ClickBench Q15) |                        0.109 |                      0.109 |
-| Q17 (ClickBench Q16) |                        0.469 |                      0.356 |
-| Q18 (ClickBench Q17) |                        0.174 |                      0.147 |
-| Q19 (ClickBench Q18) |                        0.753 |                      0.637 |
-| Q20 (ClickBench Q19) |                        0.015 |                      0.005 |
-| Q21 (ClickBench Q20) |                        0.494 |                      0.128 |
-| Q22 (ClickBench Q21) |                        0.345 |                      0.050 |
-| Q23 (ClickBench Q22) |                        0.528 |                      0.200 |
-| Q24 (ClickBench Q23) |                        0.258 |                      0.043 |
-| Q25 (ClickBench Q24) |                        0.025 |                      0.024 |
-| Q26 (ClickBench Q25) |                        0.068 |                      0.068 |
-| Q27 (ClickBench Q26) |                        0.025 |                      0.023 |
-| Q28 (ClickBench Q27) |                        0.050 |                      0.047 |
-| Q29 (ClickBench Q28) |                        0.883 |                      0.635 |
-| Q30 (ClickBench Q29) |                        0.029 |                      0.027 |
-| Q31 (ClickBench Q30) |                        0.122 |                      0.104 |
-| Q32 (ClickBench Q31) |                        0.217 |                      0.128 |
-| Q33 (ClickBench Q32) |                        0.715 |                      0.622 |
-| Q34 (ClickBench Q33) |                        0.889 |                      0.792 |
-| Q35 (ClickBench Q34) |                        0.886 |                      0.740 |
-| Q36 (ClickBench Q35) |                        0.229 |                      0.221 |
-| Q37 (ClickBench Q36) |                        0.039 |                      0.028 |
-| Q38 (ClickBench Q37) |                        0.026 |                      0.019 |
-| Q39 (ClickBench Q38) |                        0.022 |                      0.017 |
-| Q40 (ClickBench Q39) |                        0.063 |                      0.049 |
-| Q41 (ClickBench Q40) |                        0.018 |                      0.014 |
-| Q42 (ClickBench Q41) |                        0.016 |                      0.013 |
-| Q43 (ClickBench Q42) |                        0.018 |                      0.011 |
+| Q1 (ClickBench Q0)   |                        0.057 |                      0.004 |
+| Q2 (ClickBench Q1)   |                        0.008 |                      0.004 |
+| Q3 (ClickBench Q2)   |                        0.038 |                      0.030 |
+| Q4 (ClickBench Q3)   |                        0.041 |                      0.026 |
+| Q5 (ClickBench Q4)   |                        0.256 |                      0.152 |
+| Q6 (ClickBench Q5)   |                        0.219 |                      0.196 |
+| Q7 (ClickBench Q6)   |                        0.021 |                      0.012 |
+| Q8 (ClickBench Q7)   |                        0.014 |                      0.013 |
+| Q9 (ClickBench Q8)   |                        0.255 |                      0.226 |
+| Q10 (ClickBench Q9)  |                        0.283 |                      0.253 |
+| Q11 (ClickBench Q10) |                        0.091 |                      0.099 |
+| Q12 (ClickBench Q11) |                        0.139 |                      0.096 |
+| Q13 (ClickBench Q12) |                        0.155 |                      0.165 |
+| Q14 (ClickBench Q13) |                        0.266 |                      0.240 |
+| Q15 (ClickBench Q14) |                        0.220 |                      0.209 |
+| Q16 (ClickBench Q15) |                        0.129 |                      0.126 |
+| Q17 (ClickBench Q16) |                        0.451 |                      0.439 |
+| Q18 (ClickBench Q17) |                        0.176 |                      0.178 |
+| Q19 (ClickBench Q18) |                        0.855 |                      0.706 |
+| Q20 (ClickBench Q19) |                        0.020 |                      0.005 |
+| Q21 (ClickBench Q20) |                        0.575 |                      0.157 |
+| Q22 (ClickBench Q21) |                        0.414 |                      0.058 |
+| Q23 (ClickBench Q22) |                        0.589 |                      0.250 |
+| Q24 (ClickBench Q23) |                        0.140 |                      0.043 |
+| Q25 (ClickBench Q24) |                        0.028 |                      0.026 |
+| Q26 (ClickBench Q25) |                        0.084 |                      0.079 |
+| Q27 (ClickBench Q26) |                        0.027 |                      0.025 |
+| Q28 (ClickBench Q27) |                        0.057 |                      0.054 |
+| Q29 (ClickBench Q28) |                        0.963 |                      0.769 |
+| Q30 (ClickBench Q29) |                        0.031 |                      0.030 |
+| Q31 (ClickBench Q30) |                        0.133 |                      0.113 |
+| Q32 (ClickBench Q31) |                        0.228 |                      0.129 |
+| Q33 (ClickBench Q32) |                        0.752 |                      0.630 |
+| Q34 (ClickBench Q33) |                        0.862 |                      0.723 |
+| Q35 (ClickBench Q34) |                        0.791 |                      0.710 |
+| Q36 (ClickBench Q35) |                        0.245 |                      0.229 |
+| Q37 (ClickBench Q36) |                        0.030 |                      0.024 |
+| Q38 (ClickBench Q37) |                        0.019 |                      0.018 |
+| Q39 (ClickBench Q38) |                        0.017 |                      0.016 |
+| Q40 (ClickBench Q39) |                        0.084 |                      0.068 |
+| Q41 (ClickBench Q40) |                        0.018 |                      0.020 |
+| Q42 (ClickBench Q41) |                        0.013 |                      0.012 |
+| Q43 (ClickBench Q42) |                        0.018 |                      0.010 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   clickhouse-1-1-1-1-1 |
 |:---------------------|-----------------------:|
-| Q1 (ClickBench Q0)   |                  19.26 |
-| Q2 (ClickBench Q1)   |                   5.67 |
-| Q3 (ClickBench Q2)   |                  23.17 |
-| Q4 (ClickBench Q3)   |                  29.96 |
-| Q5 (ClickBench Q4)   |                 167.90 |
-| Q6 (ClickBench Q5)   |                 186.48 |
-| Q7 (ClickBench Q6)   |                  19.55 |
-| Q8 (ClickBench Q7)   |                  16.58 |
-| Q9 (ClickBench Q8)   |                 274.89 |
-| Q10 (ClickBench Q9)  |                 276.81 |
-| Q11 (ClickBench Q10) |                  91.69 |
-| Q12 (ClickBench Q11) |                  92.58 |
-| Q13 (ClickBench Q12) |                 187.22 |
-| Q14 (ClickBench Q13) |                 215.63 |
-| Q15 (ClickBench Q14) |                 179.23 |
-| Q16 (ClickBench Q15) |                 109.42 |
-| Q17 (ClickBench Q16) |                 437.15 |
-| Q18 (ClickBench Q17) |                 158.59 |
-| Q19 (ClickBench Q18) |                 679.72 |
-| Q20 (ClickBench Q19) |                   9.05 |
-| Q21 (ClickBench Q20) |                 252.27 |
-| Q22 (ClickBench Q21) |                 148.28 |
-| Q23 (ClickBench Q22) |                 311.18 |
-| Q24 (ClickBench Q23) |                 115.41 |
-| Q25 (ClickBench Q24) |                  24.24 |
-| Q26 (ClickBench Q25) |                  68.44 |
-| Q27 (ClickBench Q26) |                  25.35 |
-| Q28 (ClickBench Q27) |                  48.16 |
-| Q29 (ClickBench Q28) |                 745.55 |
-| Q30 (ClickBench Q29) |                  28.21 |
-| Q31 (ClickBench Q30) |                 110.85 |
-| Q32 (ClickBench Q31) |                 158.78 |
-| Q33 (ClickBench Q32) |                 662.82 |
-| Q34 (ClickBench Q33) |                 918.25 |
-| Q35 (ClickBench Q34) |                 801.34 |
-| Q36 (ClickBench Q35) |                 224.89 |
-| Q37 (ClickBench Q36) |                  31.72 |
-| Q38 (ClickBench Q37) |                  21.45 |
-| Q39 (ClickBench Q38) |                  19.22 |
-| Q40 (ClickBench Q39) |                  54.32 |
-| Q41 (ClickBench Q40) |                  16.96 |
-| Q42 (ClickBench Q41) |                  15.20 |
-| Q43 (ClickBench Q42) |                  14.22 |
+| Q1 (ClickBench Q0)   |                  21.87 |
+| Q2 (ClickBench Q1)   |                   5.47 |
+| Q3 (ClickBench Q2)   |                  32.73 |
+| Q4 (ClickBench Q3)   |                  32.88 |
+| Q5 (ClickBench Q4)   |                 197.00 |
+| Q6 (ClickBench Q5)   |                 204.39 |
+| Q7 (ClickBench Q6)   |                  15.60 |
+| Q8 (ClickBench Q7)   |                  13.58 |
+| Q9 (ClickBench Q8)   |                 251.92 |
+| Q10 (ClickBench Q9)  |                 275.77 |
+| Q11 (ClickBench Q10) |                  99.40 |
+| Q12 (ClickBench Q11) |                 113.12 |
+| Q13 (ClickBench Q12) |                 174.98 |
+| Q14 (ClickBench Q13) |                 252.65 |
+| Q15 (ClickBench Q14) |                 214.97 |
+| Q16 (ClickBench Q15) |                 127.33 |
+| Q17 (ClickBench Q16) |                 443.15 |
+| Q18 (ClickBench Q17) |                 177.79 |
+| Q19 (ClickBench Q18) |                 782.93 |
+| Q20 (ClickBench Q19) |                  10.76 |
+| Q21 (ClickBench Q20) |                 301.10 |
+| Q22 (ClickBench Q21) |                 176.86 |
+| Q23 (ClickBench Q22) |                 364.82 |
+| Q24 (ClickBench Q23) |                  78.00 |
+| Q25 (ClickBench Q24) |                  26.58 |
+| Q26 (ClickBench Q25) |                  80.86 |
+| Q27 (ClickBench Q26) |                  27.58 |
+| Q28 (ClickBench Q27) |                  55.50 |
+| Q29 (ClickBench Q28) |                 839.16 |
+| Q30 (ClickBench Q29) |                  30.24 |
+| Q31 (ClickBench Q30) |                 122.86 |
+| Q32 (ClickBench Q31) |                 166.23 |
+| Q33 (ClickBench Q32) |                 679.66 |
+| Q34 (ClickBench Q33) |                 843.70 |
+| Q35 (ClickBench Q34) |                 762.31 |
+| Q36 (ClickBench Q35) |                 234.92 |
+| Q37 (ClickBench Q36) |                  26.34 |
+| Q38 (ClickBench Q37) |                  18.17 |
+| Q39 (ClickBench Q38) |                  16.85 |
+| Q40 (ClickBench Q39) |                  75.51 |
+| Q41 (ClickBench Q40) |                  20.56 |
+| Q42 (ClickBench Q41) |                  12.35 |
+| Q43 (ClickBench Q42) |                  13.28 |
 
 ### Errors (failed queries)
 

@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 3989s 
-* Code: 1796717966
+* Duration: 4068s 
+* Code: 1796851536
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
@@ -14,7 +14,7 @@ TPC-H Queries SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
@@ -38,8 +38,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1188941
-  * datadisk:51298
+  * disk:1221482
+  * datadisk:51278
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -51,15 +51,15 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 * mysql-1-1-2-1-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1188945
-  * datadisk:51298
+  * disk:1107401
+  * datadisk:51278
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -71,15 +71,15 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 * mysql-1-1-2-1-2 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1188945
-  * datadisk:51298
+  * disk:1107401
+  * datadisk:51278
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -91,15 +91,15 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 * mysql-1-2-1-1-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1188949
-  * datadisk:51300
+  * disk:1207611
+  * datadisk:51280
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -111,15 +111,15 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 * mysql-1-2-2-1-1 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1187500
-  * datadisk:51300
+  * disk:1209489
+  * datadisk:51280
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -131,15 +131,15 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 * mysql-1-2-2-1-2 uses docker image mysql:9.7.2
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1187500
-  * datadisk:51300
+  * disk:1209489
+  * datadisk:51280
   * volume_size:147G
   * volume_used:51G
   * cpu_list:0-223
@@ -151,7 +151,7 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796717966
+    * code:1796851536
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MySQL-1-2
@@ -164,8 +164,8 @@ TPC-H Queries SF=10
 * MySQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796717966-85cd8f7d99-c5qcd: 0
-* bexhoma-sut-mysql-1-1796717966-7b9684468b-v4lnp: 0
+* bexhoma-sut-mysql-1-1796851536-7f84c95db7-9zjpb: 0
+* bexhoma-sut-mysql-1-1796851536-7665ddbff6-2sxgb: 0
 
 ### Workflow
 
@@ -189,8 +189,8 @@ TPC-H Queries SF=10
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   10 |      670.00 |           3.00 |           21.00 |        164.00 |          475.00 |              8 |         0 |             |                |             0 | False         |               53.73 | False               |
-| MySQL-1-2 |                2 |   10 |      670.00 |           3.00 |           21.00 |        164.00 |          475.00 |              8 |         0 |             |                |             0 | False         |               53.73 | True                |
+| MySQL-1-1 |                1 |   10 |      667.00 |           4.00 |           21.00 |        152.00 |          481.00 |              8 |         0 |             |                |             0 | False         |               53.97 | False               |
+| MySQL-1-2 |                2 |   10 |      667.00 |           4.00 |           21.00 |        152.00 |          481.00 |              8 |         0 |             |                |             0 | False         |               53.97 | True                |
 
 ### Benchmarking
 
@@ -198,21 +198,21 @@ TPC-H Queries SF=10
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        577 |            9.63 |             3794.47 |           1372.62 |           0 |
-| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |               22 |                  22 |        532 |            8.55 |             4304.38 |           1488.72 |           0 |
-| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 | 10.00 |               22 |                  22 |        522 |            8.86 |             4124.27 |           1517.24 |           0 |
-| mysql-1-2-1-1-1 | mysql-1-2-1 | mysql-1-2-1-1 |                2 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        807 |           14.17 |             2559.36 |            981.41 |           0 |
-| mysql-1-2-2-1-1 | mysql-1-2-2 | mysql-1-2-2-1 |                2 |        2 |               1 |       1 | 10.00 |               22 |                  22 |        488 |            8.70 |             4196.17 |           1622.95 |           0 |
-| mysql-1-2-2-1-2 | mysql-1-2-2 | mysql-1-2-2-1 |                2 |        2 |               1 |       2 | 10.00 |               22 |                  22 |        499 |            8.58 |             4256.60 |           1587.17 |           0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        553 |            9.55 |             3821.71 |           1432.19 |           0 |
+| mysql-1-1-2-1-1 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |               22 |                  22 |        487 |            8.53 |             4283.17 |           1626.28 |           0 |
+| mysql-1-1-2-1-2 | mysql-1-1-2 | mysql-1-1-2-1 |                1 |        2 |               1 |       2 | 10.00 |               22 |                  22 |        472 |            8.51 |             4289.96 |           1677.97 |           0 |
+| mysql-1-2-1-1-1 | mysql-1-2-1 | mysql-1-2-1-1 |                2 |        1 |               1 |       1 | 10.00 |               22 |                  22 |        864 |           15.27 |             2373.60 |            916.67 |           0 |
+| mysql-1-2-2-1-1 | mysql-1-2-2 | mysql-1-2-2-1 |                2 |        2 |               1 |       1 | 10.00 |               22 |                  22 |        596 |            9.90 |             3682.04 |           1328.86 |           0 |
+| mysql-1-2-2-1-2 | mysql-1-2-2 | mysql-1-2-2-1 |                2 |        2 |               1 |       2 | 10.00 |               22 |                  22 |        594 |            9.75 |             3746.07 |           1333.33 |           0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        577 |            9.63 |             3794.47 |           1372.62 |           0 |
-| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 | 10.00 |               44 |                  44 |        532 |            8.70 |             4213.36 |           2977.44 |           0 |
-| mysql-1-2-1 | mysql-1-2-1 |                2 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        807 |           14.17 |             2559.36 |            981.41 |           0 |
-| mysql-1-2-2 | mysql-1-2-2 |                2 |        2 |               1 |           2 | 10.00 |               44 |                  44 |        499 |            8.64 |             4226.28 |           3174.35 |           0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        553 |            9.55 |             3821.71 |           1432.19 |           0 |
+| mysql-1-1-2 | mysql-1-1-2 |                1 |        2 |               1 |           2 | 10.00 |               44 |                  44 |        487 |            8.52 |             4286.57 |           3252.57 |           0 |
+| mysql-1-2-1 | mysql-1-2-1 |                2 |        1 |               1 |           1 | 10.00 |               22 |                  22 |        864 |           15.27 |             2373.60 |            916.67 |           0 |
+| mysql-1-2-2 | mysql-1-2-2 |                2 |        2 |               1 |           2 | 10.00 |               44 |                  44 |        596 |            9.82 |             3713.92 |           2657.72 |           0 |
 
 #### Query Completion per Phase
 
@@ -228,28 +228,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mysql-1-1-1-1-1 |   mysql-1-1-2-1-1 |   mysql-1-1-2-1-2 |   mysql-1-2-1-1-1 |   mysql-1-2-2-1-1 |   mysql-1-2-2-1-2 |
 |:----------------------------------------------------|------------------:|------------------:|------------------:|------------------:|------------------:|------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |          69791.70 |          65032.87 |          63845.54 |         192353.24 |          61515.45 |          60642.90 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |            645.47 |            562.42 |            657.57 |          14456.11 |            729.50 |            738.77 |
-| Shipping Priority (TPC-H Q3)                        |          15636.92 |          13054.45 |          13772.77 |          94757.07 |          17140.41 |          17141.33 |
-| Order Priority Checking Query (TPC-H Q4)            |           3595.97 |           3778.10 |           3777.91 |           4247.28 |           3485.04 |           3483.29 |
-| Local Supplier Volume (TPC-H Q5)                    |          10198.60 |          12050.76 |          11451.78 |          11952.00 |          12806.71 |          12806.80 |
-| Forecasting Revenue Change (TPC-H Q6)               |           8559.70 |           9147.55 |           8614.45 |          11086.96 |           8050.41 |           8051.44 |
-| Volume Shipping Query (TPC-H Q7)                    |           6843.83 |           7623.44 |           7881.26 |           8087.02 |           8642.12 |           8642.62 |
-| National Market Share (TPC-H Q8)                    |          27192.33 |          29009.02 |          29783.96 |          26169.26 |          32764.63 |          32765.22 |
-| Product Type Profit Measure (TPC-H Q9)              |          61294.30 |          24453.05 |          24452.67 |          90113.18 |          25352.56 |          25353.17 |
-| Returned Item Reporting Query (TPC-H Q10)           |          13259.76 |          12517.23 |          13175.99 |          13317.65 |          11612.96 |          11733.70 |
-| Important Stock Identification (TPC-H Q11)          |           1699.89 |           2050.19 |           1996.15 |          15176.45 |           2088.39 |           1969.04 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |          14432.19 |          14011.66 |          14405.21 |          13517.46 |          12002.53 |          11938.97 |
-| Customer Distribution (TPC-H Q13)                   |          62401.97 |          70289.79 |          69539.46 |          55418.49 |          60003.21 |          60792.04 |
-| Promotion Effect Query (TPC-H Q14)                  |          11815.07 |          11169.86 |          11910.80 |          11466.31 |          11107.67 |          10332.05 |
-| Top Supplier Query (TPC-H Q15)                      |         193890.76 |         178817.48 |         169816.33 |         176443.61 |         152501.12 |         160843.18 |
-| Parts/Supplier Relationship (TPC-H Q16)             |           2258.24 |           1712.35 |           2120.09 |           3610.78 |           2085.88 |           2125.57 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |           2399.94 |           2142.95 |           2671.57 |           2425.37 |           2608.67 |           2194.98 |
-| Large Volume Customer (TPC-H Q18)                   |          14315.37 |          13556.64 |          13149.43 |          12354.86 |          12183.09 |          12617.16 |
-| Discounted Revenue (TPC-H Q19)                      |           1715.94 |            823.46 |            869.76 |           1602.94 |            809.78 |            896.11 |
-| Potential Part Promotion (TPC-H Q20)                |           5594.44 |           2610.84 |           2448.88 |           4094.83 |           2373.19 |           2424.32 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          41908.92 |          44978.10 |          44208.56 |          34926.97 |          39238.75 |          43415.94 |
-| Global Sales Opportunity Query (TPC-H Q22)          |            858.43 |            751.17 |           1086.75 |            846.34 |           1170.49 |            818.42 |
+| Pricing Summary Report (TPC-H Q1)                   |          66046.49 |          59265.61 |          59293.23 |         203417.12 |          61403.29 |          60517.14 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            686.78 |            724.22 |            741.94 |          11991.65 |            653.84 |            577.46 |
+| Shipping Priority (TPC-H Q3)                        |          14443.62 |          15973.14 |          15972.90 |         100424.68 |          17656.20 |          17270.59 |
+| Order Priority Checking Query (TPC-H Q4)            |           3517.66 |           3575.73 |           3575.69 |           3999.14 |           4192.94 |           4025.98 |
+| Local Supplier Volume (TPC-H Q5)                    |          11502.97 |          13832.79 |          13832.95 |          11666.75 |          13721.97 |          13850.59 |
+| Forecasting Revenue Change (TPC-H Q6)               |           9689.47 |           8414.25 |           8415.26 |           9339.67 |           9030.58 |           9065.06 |
+| Volume Shipping Query (TPC-H Q7)                    |           6901.05 |           9254.04 |           9259.63 |           7678.28 |           8176.81 |           7862.65 |
+| National Market Share (TPC-H Q8)                    |          28680.33 |          30165.29 |          29933.34 |          30480.82 |          33252.07 |          33563.72 |
+| Product Type Profit Measure (TPC-H Q9)              |          62930.97 |          24639.52 |          24870.74 |          94258.34 |          28355.53 |          28444.85 |
+| Returned Item Reporting Query (TPC-H Q10)           |          13371.87 |          12262.95 |          11807.62 |          14540.89 |          14108.71 |          14463.32 |
+| Important Stock Identification (TPC-H Q11)          |           1835.73 |           1808.52 |           1807.71 |          13855.56 |           2036.62 |           1795.65 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |          14873.68 |          12389.71 |          11706.45 |          14611.13 |          13794.01 |          13594.40 |
+| Customer Distribution (TPC-H Q13)                   |          61013.20 |          63381.34 |          59190.01 |          65556.88 |          67236.87 |          67711.77 |
+| Promotion Effect Query (TPC-H Q14)                  |          11809.32 |          10920.08 |          11198.82 |          12313.17 |          12693.04 |          12220.20 |
+| Top Supplier Query (TPC-H Q15)                      |         180096.28 |         155661.41 |         146571.46 |         191360.83 |         215724.91 |         215724.07 |
+| Parts/Supplier Relationship (TPC-H Q16)             |           2207.82 |           2101.98 |           2272.06 |           3767.28 |           2733.61 |           2730.75 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |           2472.69 |           2290.41 |           2633.59 |           2776.58 |           3038.88 |           3139.93 |
+| Large Volume Customer (TPC-H Q18)                   |          12089.74 |          12656.32 |          11972.71 |          14537.23 |          15126.32 |          14579.44 |
+| Discounted Revenue (TPC-H Q19)                      |           1531.28 |            877.04 |            841.70 |           2589.95 |            985.02 |            963.60 |
+| Potential Part Promotion (TPC-H Q20)                |           5061.94 |           2429.12 |           2207.58 |           6370.04 |           3535.99 |           3535.35 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |          35311.35 |          38470.44 |          37589.99 |          42458.15 |          61521.91 |          61477.46 |
+| Global Sales Opportunity Query (TPC-H Q22)          |            980.65 |            753.70 |            862.28 |            836.69 |           1091.78 |           1103.15 |
 
 ### Errors (failed queries)
 
@@ -265,17 +265,17 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1205.43 |      5.60 |          20.09 |                 38.22 |
-| mysql-1-1-2-1 |      1205.43 |      5.60 |          20.09 |                 38.22 |
+| mysql-1-1-1-1 |      1031.22 |      5.49 |          20.06 |                 38.19 |
+| mysql-1-1-2-1 |      1031.22 |      5.49 |          20.06 |                 38.19 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       494.50 |      1.02 |          21.17 |                 39.31 |
-| mysql-1-1-2-1 |      1011.85 |      2.02 |          22.00 |                 40.13 |
-| mysql-1-2-1-1 |       491.28 |      1.00 |          18.51 |                 18.51 |
-| mysql-1-2-2-1 |       916.77 |      2.02 |          19.11 |                 19.11 |
+| mysql-1-1-1-1 |       463.98 |      1.02 |          21.17 |                 39.30 |
+| mysql-1-1-2-1 |       944.17 |      2.02 |          21.52 |                 39.65 |
+| mysql-1-2-1-1 |       504.48 |      1.01 |          18.41 |                 18.41 |
+| mysql-1-2-2-1 |      1117.58 |      2.01 |          19.32 |                 19.33 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

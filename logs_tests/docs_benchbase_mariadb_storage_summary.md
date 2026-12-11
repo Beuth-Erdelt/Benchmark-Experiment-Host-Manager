@@ -3,14 +3,14 @@
 ### Workload
 Benchbase Workload tpcc SF=16
 * Type: benchbase
-* Duration: 926s 
-* Code: 1796473036
+* Duration: 879s 
+* Code: 1796855644
 * Benchbase runs a TPC-C experiment.
 * This experiment compares run time and resource consumption of Benchbase queries in different DBMS.
   * Benchbase data is generated and loaded using several threads. Loading uses a batch size of 128 rows per INSERT.
   * Benchmark is 'tpcc'. Scaling factor is 16. Target is based on multiples of '1024'. Factors for benchmarking are [8]. Benchmarking runs for 1 minutes.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 1 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -34,8 +34,8 @@ Benchbase Workload tpcc SF=16
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883731
-  * datadisk:1892
+  * disk:1108043
+  * datadisk:1884
   * volume_size:49G
   * volume_used:1.9G
   * cpu_list:0-223
@@ -47,17 +47,17 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796473036
+    * code:1796855644
 * mariadb-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:883653
-  * datadisk:2296
+  * disk:1108364
+  * datadisk:2361
   * volume_size:49G
-  * volume_used:2.3G
+  * volume_used:2.4G
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=32G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -67,7 +67,7 @@ Benchbase Workload tpcc SF=16
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796473036
+    * code:1796855644
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -79,8 +79,8 @@ Benchbase Workload tpcc SF=16
 * MariaDB-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796473036-c6c64b6c6-2czfs: 0
-* bexhoma-sut-mariadb-1-1796473036-7f66b658d7-pnqnd: 0
+* bexhoma-sut-mariadb-1-1796855644-84ff7b7c68-pfsnq: 0
+* bexhoma-sut-mariadb-1-1796855644-669d6bf9c9-zgqlb: 0
 
 ### Workflow
 
@@ -100,8 +100,8 @@ Benchbase Workload tpcc SF=16
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | False               |
-| MariaDB-1-2 |                2 |   16 |      104.00 |           7.00 |            0.00 |         90.00 |            7.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | True                |
+| MariaDB-1-1 |                1 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | False               |
+| MariaDB-1-2 |                2 |   16 |      104.00 |           3.00 |            0.00 |         98.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |              553.85 | True                |
 
 ### Benchmarking
 
@@ -109,15 +109,15 @@ Benchbase Workload tpcc SF=16
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        5413.89 |                     5331.38 |         0.00 |                                                     117021.00 |                                              28571.00 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6789.63 |                     6676.90 |         0.00 |                                                      80898.00 |                                              22527.00 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6657.07 |                     6554.00 |         0.00 |                                                      84753.00 |                                              23080.00 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6210.02 |                     6110.85 |         0.00 |                                                      87043.00 |                                              24596.00 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   tenant_id |   time |   errors |   Throughput (requests/second) |   Goodput (requests/second) |   efficiency |   Latency Distribution.95th Percentile Latency (microseconds) |   Latency Distribution.Average Latency (microseconds) |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|------------:|-------:|---------:|-------------------------------:|----------------------------:|-------------:|--------------------------------------------------------------:|------------------------------------------------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        5413.89 |                     5331.38 |         0.00 |                                                     117021.00 |                                              28571.00 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6789.63 |                     6676.90 |         0.00 |                                                      80898.00 |                                              22527.00 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6657.07 |                     6554.00 |         0.00 |                                                      84753.00 |                                              23080.00 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 |       160 |     8192 |          -1 |  60.00 |        0 |                        6210.02 |                     6110.85 |         0.00 |                                                      87043.00 |                                              24596.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

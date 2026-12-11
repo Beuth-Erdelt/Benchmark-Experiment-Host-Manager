@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 564s 
-* Code: 1796462169
+* Duration: 514s 
+* Code: 1796846290
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -14,7 +14,7 @@ TPC-H Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -36,10 +36,10 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:882585
-  * datadisk:1970
+  * disk:1189376
+  * datadisk:1958
   * volume_size:1.8T
-  * volume_used:862G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -49,13 +49,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796462169
+    * code:1796846290
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796462169-74988546db-6nmdt: 0
+* bexhoma-sut-mariadb-1-1796846290-d9b6767b6-fnbwh: 0
 
 ### Workflow
 
@@ -73,7 +73,7 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       72.00 |           5.00 |           15.00 |         16.00 |           26.00 |              8 |         0 |             |                |             0 | False         |               50.00 | False               |
+| MariaDB-1-1 |                1 |    1 |       71.00 |           2.00 |           17.00 |         17.00 |           25.00 |              8 |         0 |             |                |             0 | False         |               50.70 | False               |
 
 ### Benchmarking
 
@@ -81,13 +81,13 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         81 |            0.80 |             4785.18 |            977.78 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        103 |            1.00 |             3830.66 |            768.93 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         81 |            0.80 |             4785.18 |            977.78 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |        103 |            1.00 |             3830.66 |            768.93 |           0 |
 
 #### Query Completion per Phase
 
@@ -100,28 +100,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             5538.00 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              305.48 |
-| Shipping Priority (TPC-H Q3)                        |             1248.80 |
-| Order Priority Checking Query (TPC-H Q4)            |              283.33 |
-| Local Supplier Volume (TPC-H Q5)                    |              733.95 |
-| Forecasting Revenue Change (TPC-H Q6)               |              731.18 |
-| Volume Shipping Query (TPC-H Q7)                    |              801.70 |
-| National Market Share (TPC-H Q8)                    |             1377.65 |
-| Product Type Profit Measure (TPC-H Q9)              |             1332.66 |
-| Returned Item Reporting Query (TPC-H Q10)           |              652.80 |
-| Important Stock Identification (TPC-H Q11)          |               98.26 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2355.96 |
-| Customer Distribution (TPC-H Q13)                   |             2460.15 |
-| Promotion Effect Query (TPC-H Q14)                  |             8252.54 |
-| Top Supplier Query (TPC-H Q15)                      |             1628.57 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              151.35 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               45.00 |
-| Large Volume Customer (TPC-H Q18)                   |             2515.42 |
-| Discounted Revenue (TPC-H Q19)                      |               70.45 |
-| Potential Part Promotion (TPC-H Q20)                |              162.30 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            44504.35 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               92.71 |
+| Pricing Summary Report (TPC-H Q1)                   |             6935.06 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              366.23 |
+| Shipping Priority (TPC-H Q3)                        |             1571.37 |
+| Order Priority Checking Query (TPC-H Q4)            |              381.07 |
+| Local Supplier Volume (TPC-H Q5)                    |             1284.19 |
+| Forecasting Revenue Change (TPC-H Q6)               |              895.83 |
+| Volume Shipping Query (TPC-H Q7)                    |             1096.19 |
+| National Market Share (TPC-H Q8)                    |             1672.02 |
+| Product Type Profit Measure (TPC-H Q9)              |             1786.08 |
+| Returned Item Reporting Query (TPC-H Q10)           |              700.30 |
+| Important Stock Identification (TPC-H Q11)          |              126.39 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             2565.14 |
+| Customer Distribution (TPC-H Q13)                   |             3593.36 |
+| Promotion Effect Query (TPC-H Q14)                  |            10155.51 |
+| Top Supplier Query (TPC-H Q15)                      |             1951.18 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              161.61 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               53.70 |
+| Large Volume Customer (TPC-H Q18)                   |             3471.96 |
+| Discounted Revenue (TPC-H Q19)                      |               83.18 |
+| Potential Part Promotion (TPC-H Q20)                |              176.66 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            59124.55 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              105.23 |
 
 ### Errors (failed queries)
 
