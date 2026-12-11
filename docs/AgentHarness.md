@@ -82,8 +82,19 @@ bexhoma agent interpret --run <resultfolder>/agent/<run-id> --followups 1
 bexhoma agent interpret --report <resultfolder>/<code>/report/index.md --followups 0
 ```
 
-A `--report` interpretation can only read that one result and the files its
-report links to.
+An interpretation reads its result and the files its report links to. When
+the result's `experiment.yml` sets `follow_up_of`, it also reads the reports of
+that chain, and the harness writes their deployment differences to
+`lineage.yml` in the phase directory. The design phase reads no result folder.
+
+### `agent.harness.study`
+
+```sh
+bexhoma agent study list [--trajectories DIR] [--model TEXT] [--status STATUS]
+```
+
+One line per study under `<resultfolder>/agent/`: ID, model, scale factors,
+status, number of experiments, and whether a baseline exists.
 
 ### `agent.harness.validate`
 
@@ -300,7 +311,9 @@ harness lets the model do with them.
     the incomplete phases; every other failed check counts against the whole
     result.
 - The record is checked: verdict status and conclusion; every cited path read
-  and inside this result; a validity scope when checks failed, naming every
+  and inside this result or its `follow_up_of` chain, at least one inside this
+  result, and a file cited from every earlier experiment a conclusion names by
+  its code; a validity scope when checks failed, naming every
   incomplete phase when complete-phase claims are used; one assessment per
   explicit question ("settled" needs supported evidence and nothing missing);
   a consistent finish-or-follow-up decision.
@@ -314,19 +327,24 @@ harness lets the model do with them.
   throughput, and an incomplete record.
 - It writes `agent_summary.yml` into the result folder: code, parent,
   hypothesis, verdict, technical validity, unresolved question, any
-  qualification, and the harness version.
+  qualification, the study, the design (workload, scale factor, systems,
+  levels per factor), and the harness version.
+- When the study ends, `answer.md` lists the study's experiments from their
+  summaries, then the model's answer unchanged.
 
 ### What a run writes
 
 ```
 <resultfolder>/agent/
-  <timestamp>-sf<scale>-<model>/       one investigation; renamed once a design validates
+  <timestamp>/                         one study, named by its start time
+    study.yml                          model, status, experiments with role, parent, standing
     task.txt                           the question
     trajectory.jsonl                   every prompt, reply, tool call, budget and outcome
     phases/<n>-<phase>/                submitted specification, validation inputs, bexhoma.log
+    phases/<n>-interpret/lineage.yml   deployment differences to the follow_up_of chain
     reports/<n>-<phase>.md             each phase's account
     reports/<n>-<phase>-reasoning.md   the model's reasoning, verbatim
-    answer.md                          the final answer
+    answer.md                          the study's experiments, then the final answer
   inbox/                               drafts
   status/<code>.json                   running | finished | failed, for resume
 <resultfolder>/<code>/agent_summary.yml
@@ -349,8 +367,13 @@ in the `harness` field of the trajectory's `meta` record, and
 `agent_summary.yml` carries `harness_version`:
 
 - `version`: `HARNESS_VERSION` in `agent/harness/revision.py`, the label to
-  compare runs by. Major: a tool, contract or phase changes. Minor: anything
-  the model reads changes. Patch: nothing the model sees changes.
+  compare runs by. Major: a tool or a phase changes, or the harness starts or
+  stops reading a contract. Minor: text the model reads from the harness
+  changes. Patch: nothing the model sees changes. A change inside a contract
+  does not bump it: contracts have their own versions, and each phase's
+  `meta` record carries the digests of the contracts it used
+  (`catalog_sha256`, `result_contract_sha256`, `method_sha256`). Runs are
+  compared by the harness version together with those.
 - `text_sha256`: a digest of the text the harness can show the model. A test
   fails when it changes and `HARNESS_VERSION` does not.
 - `sources_sha256`: a digest of the harness modules and the bexhoma validation

@@ -22,7 +22,6 @@ from agent.harness import _runlock, agent as agent_module, prompts, revision, su
 from agent.harness.agent import (
     Trajectory,
     _carry_forward,
-    _fallback_summary,
     _phase_account,
     _phase_number,
     _write_reasoning_trace,
@@ -350,6 +349,9 @@ class WorkspaceTest(unittest.TestCase):
             environment_path="environment.yml",
             results_root=str(self.root / "results"), run_directory=self.run,
         )
+        # These tests read and assess result pages directly. Which result files a
+        # context may read is tested on its own in ResultReadScopeTest.
+        self.workspace._readable_roots.append((self.root / "results").resolve())
         self.path = "inbox/followup.yml"
 
     def tearDown(self) -> None:
@@ -2532,9 +2534,17 @@ resources:
 
         summary_path = self.root / "results" / "old" / "agent_summary.yml"
         summary = yaml.safe_load(summary_path.read_text())
-        self.assertEqual(summary["agent_summary_version"], "1.0.0")
+        self.assertEqual(summary["agent_summary_version"], "1.1.0")
         self.assertEqual(summary["experiment_code"], "old")
         self.assertIsNone(summary["follow_up_of"])
+        # Interpreted outside a study; the design block comes from the spec.
+        self.assertIsNone(summary["study"])
+        self.assertEqual(summary["design"], {
+            "workload": "tpch", "scaling_factor": 1,
+            "systems": ["PostgreSQL", "PgDuckDB"],
+            "discriminates": ["system", "concurrency"],
+            "levels": {"system": ["PgDuckDB", "PostgreSQL"], "concurrency": [1, 2]},
+        })
         self.assertEqual(
             summary["hypothesis"], "one system is faster under concurrency",
         )
@@ -4636,8 +4646,8 @@ class PhaseTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 agent_module._parse_extra_body(text)
 
-    def test_completed_design_labels_investigation_with_scale_and_model(self) -> None:
-        """A validated design gains readable metadata without breaking resume."""
+    def test_completed_design_keeps_its_timestamp_directory(self) -> None:
+        """The investigation keeps its timestamp name; model and scale stay in the trajectory."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "contracts").mkdir()
@@ -4692,14 +4702,13 @@ class PhaseTest(unittest.TestCase):
                 self.assertEqual(agent_main(), 0)
 
             investigation = _only_investigation(root / "investigations")
-            self.assertTrue(
-                investigation.name.endswith("-sf1-Qwen-Qwen3.8-27B-FP8")
-            )
+            self.assertRegex(investigation.name, r"^\d{8}T\d{12}(-\d{2})?$")
             events = [
                 json.loads(line)
                 for line in (investigation / "trajectory.jsonl").read_text().splitlines()
             ]
-            self.assertEqual(events[-2]["type"], "investigation_relocated")
+            self.assertFalse(any(event["type"].startswith("investigation_")
+                                 for event in events))
             task, specification, code, followups = _carry_forward(
                 investigation, root
             )
@@ -4718,63 +4727,6 @@ class PhaseTest(unittest.TestCase):
                 Path(status["provenance"]["contract_catalog.yml"]).is_relative_to(
                     investigation
                 )
-            )
-
-    def test_a_denied_directory_rename_does_not_fail_the_design_phase(self) -> None:
-        """On Windows the running Bexhoma child locks the directory; skip the label."""
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "contracts").mkdir()
-            (root / "contracts" / "contract_catalog.yml").write_text("version: 1\n")
-            results = root / "results"
-            results.mkdir()
-
-            def design_phase(**kwargs):
-                trajectory = kwargs["trajectory"]
-                submitted = kwargs["workspace"].run_directory / "submitted-experiment.yml"
-                submitted.write_text(_SPEC)
-                trajectory.record(
-                    "meta", phase="design", model="claude-sonnet-4-6",
-                    budgets={"followups": 1},
-                )
-                trajectory.record("task", text="question")
-                outcome = {
-                    "summary": "design account", "code": "42",
-                    "submitted_spec": str(submitted), "followups_remaining": 1,
-                }
-                trajectory.record("outcome", **outcome)
-                return outcome
-
-            argv = [
-                "agent", "--model", "claude-sonnet-4-6",
-                "--root", str(root), "--trajectories", "investigations",
-                "--results", str(results), "--environment", "", "--method", "",
-                "--status", "durable-status", "--task", "question",
-            ]
-            with (
-                mock.patch("sys.argv", argv),
-                mock.patch(
-                    "agent.harness.agent.model_client.ChatModel"
-                ) as model_class,
-                mock.patch(
-                    "agent.harness.agent.run_design", side_effect=design_phase
-                ),
-                mock.patch.object(
-                    Path, "rename",
-                    side_effect=PermissionError("[WinError 5] Zugriff verweigert"),
-                ),
-            ):
-                model_class.return_value.model = "claude-sonnet-4-6"
-                self.assertEqual(agent_main(), 0)
-
-            investigation = _only_investigation(root / "investigations")
-            self.assertNotIn("-sf", investigation.name)
-            events = [
-                json.loads(line)
-                for line in (investigation / "trajectory.jsonl").read_text().splitlines()
-            ]
-            self.assertTrue(
-                any(event["type"] == "investigation_label_skipped" for event in events)
             )
 
     def test_a_submitted_design_without_a_summary_still_succeeds(self) -> None:
@@ -4824,7 +4776,7 @@ class PhaseTest(unittest.TestCase):
             self.assertIn("no closing answer", stderr.getvalue())
             self.assertNotIn("submitted no experiment", stderr.getvalue())
             investigation = _only_investigation(root / "investigations")
-            self.assertTrue(investigation.name.endswith("-sf1-qwen3.5-9b"))
+            self.assertNotIn("-sf", investigation.name)
             phase_report = (
                 investigation / "reports" / "01-design.md"
             ).read_text()
@@ -4993,11 +4945,22 @@ class PhaseTest(unittest.TestCase):
                 if (path / "trajectory.jsonl").is_file()
             ], [investigation])
             self.assertTrue((investigation / "reports" / "01-design.md").is_file())
-            self.assertTrue((investigation / "reports" / "02-interpret.md").is_file())
-            self.assertTrue(
-                (investigation / "answer.md").read_text().startswith(
-                    "# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: ")
-            )
+            self.assertTrue((investigation / "reports" / "02-interpret.md").read_text().startswith(
+                "# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: "))
+            # The answer lists the study's experiments, then the model's answer unchanged.
+            answer = (investigation / "answer.md").read_text()
+            self.assertTrue(answer.startswith(f"# Study {investigation.name}\n"), answer)
+            self.assertIn("### 1. Experiment 42 (initial)", answer)
+            self.assertIn("No `agent_summary.yml`", answer)
+            self.assertIn(
+                "## Answer\n\n# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: ",
+                answer)
+            record = yaml.safe_load((investigation / "study.yml").read_text())
+            self.assertEqual(record["status"], "answered")
+            self.assertEqual(record["study_id"], investigation.name)
+            self.assertEqual(record["experiments"], [{
+                "code": "42", "role": "initial", "follow_up_of": None,
+                "scaling_factor": None, "standing": "failed", "failure": "not interpreted"}])
             phases = [
                 json.loads(line).get("phase")
                 for line in (investigation / "trajectory.jsonl").read_text().splitlines()
@@ -5252,8 +5215,10 @@ class PhaseTest(unittest.TestCase):
         system = messages[0]["content"]
         self.assertIn("read this one result", system)
         self.assertIn("answer_contract", system)
-        self.assertIn("Discuss only this experiment", system)
+        self.assertIn("Discuss this experiment", system)
         self.assertNotIn("previous experiment", messages[1]["content"])
+        # An initial experiment has no lineage, so its prompt names none.
+        self.assertNotIn("Earlier experiments of this investigation", system)
 
     def test_interpret_prompt_names_the_chapters_without_their_lessons(self) -> None:
         """Naming which mistakes to avoid would move the guidance into the prompt,
@@ -6061,6 +6026,244 @@ class ChatModelTest(unittest.TestCase):
         model.reply([{"role": "user", "content": "question"}])
 
         self.assertEqual(model._counted_prompt_tokens, 3000)
+
+
+_LINEAGE_CONNECTIONS = """\
+### Shared by All Connections
+
+* host_CPU: CPU A
+* host_host: 6.8.0
+* host_node: {node}
+* dockerimage: postgres:18.6
+"""
+
+
+class LineageTest(unittest.TestCase):
+    """A follow-up is read against the experiments it follows up.
+
+    Three result folders: 101 is the initial experiment, 102 follows it up, and
+    999 is unrelated. The interpreter of 102 may read 101's report and cite it;
+    999 stays closed to every context, and design reads no result at all.
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve()
+        (self.root / "contracts").mkdir()
+        shutil.copyfile(Path("contracts") / "contract_catalog.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
+        shutil.copyfile(Path("contracts") / "contract_result.yml",
+                        self.root / "contracts" / "contract_result.yml")
+        self.results = self.root / "results"
+        self._result("101", None, node="node-a")
+        self._result("102", "101", node="node-a")
+        self._result("999", None, node="node-a")
+        self.run = self.root / "trajectory"
+        self.run.mkdir()
+        self.workspace = Workspace(
+            root=str(self.root), inbox="inbox",
+            catalog_path="contracts/contract_catalog.yml",
+            results_root=str(self.results), run_directory=self.run,
+        )
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _result(self, code: str, parent: str | None, node: str) -> Path:
+        directory = self.results / code
+        (directory / "report").mkdir(parents=True)
+        (directory / "report" / "index.md").write_text(
+            "---\nbexhoma_version: 0.13.6\ngenerated_at: '2026-12-11'\n"
+            + _REPORT.split("---\n", 2)[1] + "---\n" + _REPORT.split("---\n", 2)[2]
+            + "[Connections](connections.md)\n[Outside](../999/report/index.md)\n")
+        # No benchmarking page, so no assessment is owed before recording.
+        (directory / "report" / "connections.md").write_text(
+            _LINEAGE_CONNECTIONS.format(node=node))
+        (directory / "contract_catalog.yml").write_text("catalog\n")
+        specification = _SPEC if parent is None else _followup_spec(code=parent)
+        (directory / "experiment.yml").write_text(specification)
+        return directory
+
+    def _report(self, code: str) -> str:
+        return str(self.results / code / "report" / "index.md")
+
+    def test_design_reads_no_result(self) -> None:
+        """M0: the result root is not part of the design read scope."""
+        refused = self.workspace.call("read_file", {"path": self._report("101")})
+        self.assertEqual(refused["kind"], "outside_read_scope")
+
+    def test_a_follow_up_author_reads_its_lineage_and_nothing_else(self) -> None:
+        self.workspace.restore_design_reads([self._report("101")])
+
+        self.assertIn("text", self.workspace.read_file(self._report("101")))
+        # A linked page of the admitted result becomes readable ...
+        connections = str(self.results / "101" / "report" / "connections.md")
+        self.assertIn("text", self.workspace.read_file(connections))
+        # ... but neither a link into another result folder nor an unlinked file.
+        unlinked = self.results / "101" / "unlinked.md"
+        unlinked.write_text("# not linked\n")
+        for path in (self._report("999"), str(unlinked)):
+            with self.subTest(path):
+                self.assertEqual(self.workspace.call("read_file", {"path": path})["kind"],
+                                 "outside_read_scope")
+        self.workspace.restore_design_reads()
+        self.assertEqual(
+            self.workspace.call("read_file", {"path": self._report("101")})["kind"],
+            "outside_read_scope")
+
+    def test_an_interpreter_reads_this_result_and_its_lineage(self) -> None:
+        self.workspace.restrict_to_result(
+            self._report("102"), _RESULT_CONTRACT_PATH, lineage_reports=[self._report("101")])
+
+        for code in ("101", "102"):
+            with self.subTest(code):
+                self.assertIn("text", self.workspace.read_file(self._report(code)))
+                self.assertIn("text", self.workspace.read_file(
+                    str(self.results / code / "experiment.yml")))
+        self.assertEqual(
+            self.workspace.call("read_file", {"path": self._report("999")})["kind"],
+            "not_reachable")
+
+    def test_the_lineage_follows_the_archived_follow_up_of(self) -> None:
+        self._result("103", "102", node="node-a")
+        lineage = agent_module._result_lineage(self.results / "103")
+        self.assertEqual([directory.name for directory in lineage], ["101", "102"])
+        self.assertEqual(agent_module._result_lineage(self.results / "101"), [])
+
+    def test_a_cycle_or_a_missing_parent_ends_the_lineage(self) -> None:
+        (self.results / "101" / "experiment.yml").write_text(_followup_spec(code="102"))
+        self.assertEqual(
+            [directory.name for directory in agent_module._result_lineage(self.results / "102")],
+            ["101"])
+        self._result("104", "777", node="node-a")
+        self.assertEqual(agent_module._result_lineage(self.results / "104"), [])
+
+    def test_the_facts_file_names_each_deployment_difference(self) -> None:
+        facts = agent_module._write_lineage_facts(
+            self.run, self.results / "102", [self.results / "101"])
+        identical = yaml.safe_load(facts.read_text(encoding="utf-8"))["lineage"][0]
+        self.assertEqual(identical["relation"], "parent")
+        self.assertTrue(identical["deployment_identical"], identical)
+
+        (self.results / "101" / "report" / "connections.md").write_text(
+            _LINEAGE_CONNECTIONS.format(node="node-b"))
+        facts = agent_module._write_lineage_facts(
+            self.run, self.results / "102", [self.results / "101"])
+        moved = yaml.safe_load(facts.read_text(encoding="utf-8"))["lineage"][0]
+        self.assertFalse(moved["deployment_identical"])
+        self.assertEqual(moved["differences"],
+                         [{"field": "nodes", "this": ["node-a"], "earlier": ["node-b"]}])
+        self.assertIsNone(agent_module._write_lineage_facts(
+            self.run, self.results / "101", []))
+
+    def _gate(self):
+        self.workspace.restrict_to_result(
+            self._report("102"), _RESULT_CONTRACT_PATH, lineage_reports=[self._report("101")])
+        gate = agent_module._InterpretationGate(
+            self.workspace, self._report("102"), _RESULT_CONTRACT_PATH,
+            lineage=[self.results / "101"])
+        for path in (self._report("102"), _RESULT_CONTRACT_PATH, self._report("101")):
+            self.assertIn("text", gate.read_file({"path": path}))
+        return gate
+
+    def _verdict(self, conclusion: str, paths: list[str]) -> dict[str, Any]:
+        return _record_arguments([], hypothesis_verdict={
+            "status": "supported", "conclusion": conclusion, "evidence_paths": paths})
+
+    def test_a_verdict_may_cite_its_parent_beside_this_result(self) -> None:
+        gate = self._gate()
+        accepted = gate._evidence_error(self._verdict(
+            "From 1 to 32 cores (101 and this run) throughput rises.",
+            ["report/index.md", "../101/report/index.md"]))
+        self.assertIsNone(accepted)
+
+    def test_a_verdict_rests_on_this_result(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict("Throughput rises.",
+                                                     ["../101/report/index.md"]))
+        self.assertEqual(refused["kind"], "no_evidence_from_this_result")
+
+    def test_naming_an_earlier_experiment_requires_citing_it(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict(
+            "Experiment 101 saturated earlier.", ["report/index.md"]))
+        self.assertEqual(refused["kind"], "lineage_code_uncited")
+        self.assertEqual(refused["codes"], ["101"])
+        question = {"question": "q", "status": "settled", "validity": "supported",
+                    "conclusion": "as in 101", "evidence": "e", "missing": "",
+                    "evidence_paths": ["report/index.md"]}
+        self.assertEqual(gate._questions_error({"questions": [question]})["kind"],
+                         "lineage_code_uncited")
+
+    def test_an_unrelated_result_is_never_evidence(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict(
+            "Throughput rises.", ["report/index.md", "../999/report/index.md"]))
+        self.assertEqual(refused["kind"], "unread_evidence")
+
+    def test_the_summary_cites_a_parent_file_beside_this_result(self) -> None:
+        self.assertEqual(
+            agent_module._result_relative(
+                "101/report/index.md", self.results / "102", self.root,
+                [self.results / "101"]),
+            "../101/report/index.md")
+        self.assertEqual(
+            agent_module._result_relative(
+                "report/index.md", self.results / "102", self.root, [self.results / "101"]),
+            "report/index.md")
+
+    def test_interpreting_a_follow_up_offers_its_lineage(self) -> None:
+        arguments = self._verdict(
+            "Joined with 101, throughput rises.",
+            ["report/index.md", "../101/report/index.md"])
+        arguments["validity"]["evidence_paths"] = ["report/index.md"]
+        arguments["questions"] = [{
+            "question": "Does throughput rise?", "status": "settled",
+            "validity": "supported", "conclusion": "yes", "evidence": "the reports",
+            "missing": "", "evidence_paths": ["report/index.md"]}]
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": self._report("102")}),
+                ToolCall("parent", "read_file", {"path": self._report("101")}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=self._report("102"),
+            specification=_followup_spec(code="101"),
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        system = model.messages[0][0]["content"]
+        self.assertIn("Earlier experiments of this investigation", system)
+        self.assertIn(f"- 101 (parent): {self._report('101')}", system)
+        self.assertIn(str(self.run / "lineage.yml"), system)
+        summary = yaml.safe_load(
+            (self.results / "102" / "agent_summary.yml").read_text(encoding="utf-8"))
+        self.assertEqual(summary["verdict"]["evidence_paths"],
+                         ["report/index.md", "../101/report/index.md"])
+        meta = [json.loads(line) for line in
+                (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertEqual(
+            [event["lineage"] for event in meta if event.get("type") == "meta"], [["101"]])
+
+    def test_the_follow_up_author_is_told_which_reports_it_may_read(self) -> None:
+        messages = prompts.followup_author_messages(
+            task="q", specification=_SPEC, interpretation="i", decision={},
+            ancestor_summaries=[], experiment_code="102",
+            catalog_path="contracts/contract_catalog.yml", environment_path=None,
+            method_path=None, inbox="inbox", attempts=1,
+            lineage_reports=agent_module._lineage_entries(
+                [self.results / "101", self.results / "102"]))
+        system = messages[0]["content"]
+        self.assertIn(f"- 101 (2 generations back): {self._report('101')}", system)
+        self.assertIn(f"- 102 (parent): {self._report('102')}", system)
 
 
 if __name__ == "__main__":

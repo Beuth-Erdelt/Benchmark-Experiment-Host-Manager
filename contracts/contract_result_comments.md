@@ -29,6 +29,64 @@ directly, or a `contract_catalog.yml` + `experiment.yml` pair resolved by
 decode its filenames, without needing a live cluster connection or the
 bexhoma source tree.
 
+## `answer_contract.follow_up` decided on the merits (2026-12-11, 1.18.0)
+
+The instruction made a follow-up mandatory whenever the verdict did not fully
+resolve the hypothesis, or `discriminates` named a factor not yet varied, and
+asked for a new `experiment.yml` in the answer. Three parts disagreed with the
+agent harness, which the model reads beside this contract:
+
+- the harness weighs `finish` against `followup` on the merits, measured
+  against the user's question, and the handbook (M8) asks to finish with a
+  limited conclusion when no affordable experiment would resolve useful
+  uncertainty;
+- the agent's validator requires `discriminates` to name exactly the varied
+  factors (M2.6), so "a factor not yet varied" never occurs in its runs;
+- the interpretation must not write YAML; the follow-up is authored in a
+  separate, bounded context.
+
+The instruction now follows the harness: neither choice is the default, a
+proposal names the open question, the intervention and its cost, and the
+`experiment.yml` is written in a separate step. `validity.
+cross_experiment_comparison.why` also mentions that an unchanged rerun
+(`independent_repeat`) is a follow-up without a treatment change.
+
+Minor bump: the result folder is unchanged; only the answer shape changes.
+
+## `answer_contract.lineage`: a follow-up is read against its chain (2026-12-11, 1.19.0)
+
+1.18.0 said a follow-up's numbers are never compared with its parent's. That
+made a follow-up useless for the most common case, extending a sweep (cpu 1, 4,
+8, then 16, 32): its interpretation saw only its own levels, and the answer to
+"how does it scale from 1 to 32" needed both runs. The alternative, rerunning
+the whole range, turns every first run into a pilot.
+
+The agent harness now lets the interpretation of a follow-up read the full
+reports of its `follow_up_of` chain, not a merged table: errors, restarts,
+loading and the deployment matter as much as the performance numbers. The new
+`lineage` step says when levels may be joined: a shared level that agrees within
+its repetitions, or identical deployments. The harness supports the second with
+a list of deployment differences (`lineage.yml`); it does not check the first.
+The `follow_up` step asks a follow-up that extends a range to repeat one level.
+
+Experiments outside the chain stay out: a cited or archived experiment needs
+the anchor check of the study plan, which is not implemented.
+
+`agent_summary_contract.interpretation_scope` and the `evidence_paths`
+semantics follow: a verdict rests on this result and may cite a lineage file as
+`../<code>/<path>`.
+
+The agent summary itself goes to 1.1.0 in the same release, for the study plan
+(`dev/plan-studies.md`, M2): optional `study` and `design` fields, the design
+block holding the levels each factor had, so a study answer and a later
+follow-up see which range an experiment covered. `version_rule` replaces the
+former `const: "1.0.0"`: a reader accepts every summary of the same major
+version, because a summary is written by the harness that interprets a result,
+later than the archived contract that describes it.
+
+Minor bump: the result folder is unchanged; only the answer shape and the
+optional summary fields change.
+
 ## See also
 
 - `docs/Agent.md` — the end-to-end agent loop this file is the

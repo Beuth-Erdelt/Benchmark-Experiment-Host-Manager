@@ -1,0 +1,279 @@
+"""Tests for the study record, the summary's design block and the study answer."""
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+from agent.harness import agent as agent_module, study
+from agent.harness.agent import main as agent_main
+
+
+_CPU_SWEEP = """\
+mode: run
+title: cores
+hypothesis: throughput rises with cores
+discriminates: [cpu, concurrency]
+workload:
+  name: tpch
+  params: {scaling_factor: 10}
+  rounds: [1, 4]
+systems:
+  - {name: PostgreSQL, profile: analytical-ssd}
+resources:
+  cpu: [{request: 1, limit: 1}, {request: 4, limit: 4}, {request: 8, limit: 8}]
+  memory: {request: 8Gi, limit: 8Gi}
+"""
+
+
+def _summary(code: str, failed: int = 0, follow_up_of: str | None = None,
+             version: str = "1.1.0", **extra) -> dict:
+    return {
+        "agent_summary_version": version, "experiment_code": code,
+        "follow_up_of": follow_up_of, "hypothesis": f"hypothesis {code}",
+        "verdict": {"status": "supported", "conclusion": f"conclusion {code}",
+                    "evidence_paths": ["report/index.md"]},
+        "technical_validity": {"failed_checks": failed, "scope": "monitoring" if failed else ""},
+        "unresolved_question": "", **extra,
+    }
+
+
+class StudyTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.results = self.root / "results"
+        self.directory = self.root / "agent" / "20261211T101500123456"
+        self.directory.mkdir(parents=True)
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _result(self, code: str, summary: dict | None = None, report: bool = True) -> Path:
+        directory = self.results / code
+        (directory / "report").mkdir(parents=True)
+        if report:
+            (directory / "report" / "index.md").write_text("report\n")
+        if summary is not None:
+            (directory / "agent_summary.yml").write_text(yaml.safe_dump(summary))
+        return directory
+
+    def test_a_study_keeps_its_timestamp_id_and_records_its_model(self) -> None:
+        record = study.create(self.directory, "model@abc123")
+        self.assertEqual(study.load(self.directory), record)
+        self.assertEqual(record["study_id"], "20261211T101500123456")
+        self.assertEqual(record["model"], "model@abc123")
+        self.assertEqual(record["status"], "running")
+        # An investigation directory from before the rename was removed.
+        self.assertEqual(study.study_id(Path("20261010T101500-sf10-model")), "20261010T101500")
+        self.assertIsNone(study.load(self.root))
+
+    def test_experiments_are_listed_once_in_order(self) -> None:
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.add_experiment(record, "102", "follow_up", "101", 10)
+        study.add_experiment(record, "101", "initial", None, 10)
+        self.assertEqual([entry["code"] for entry in record["experiments"]], ["101", "102"])
+        with self.assertRaises(ValueError):
+            study.add_experiment(record, "103", "series", None, 10)
+
+    def test_finishing_checks_status_and_reason(self) -> None:
+        record = study.create(self.directory, "m")
+        for status, reason in (("running", None), ("answered", "refused"),
+                               ("no_experiment", None), ("no_experiment", "bored")):
+            with self.subTest(status=status, reason=reason), self.assertRaises(ValueError):
+                study.finish(record, status, reason)
+        study.finish(record, "no_experiment", "refused", answer="answer.md")
+        self.assertEqual(record["no_experiment_reason"], "refused")
+
+    def test_every_derived_standing(self) -> None:
+        cases = {
+            "no report": (self._result("1", _summary("1"), report=False), ("failed", "no report")),
+            "not interpreted": (self._result("2"), ("failed", "not interpreted")),
+            "failed checks": (self._result("3", _summary("3", failed=2)), ("qualified", None)),
+            "restriction": (self._result("4", _summary("4", measurement_restriction="x")),
+                            ("qualified", None)),
+            "incomplete": (self._result("5", _summary("5", incomplete_record={"omitted": {}})),
+                           ("qualified", None)),
+            "sound": (self._result("6", _summary("6")), ("sound", None)),
+        }
+        for name, (directory, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(study.derive_standing(directory), expected)
+
+    def test_the_answer_lists_the_experiments_then_the_model_answer(self) -> None:
+        self._result("101", _summary("101", failed=1, design={
+            "levels": {"cpu": [1, 4, 8]}}))
+        self._result("102")
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.add_experiment(record, "102", "follow_up", "101", 10)
+        study.set_standing(record, "101", *study.derive_standing(self.results / "101"))
+        study.set_standing(record, "102", *study.derive_standing(self.results / "102"))
+        study.finish(record, "answered", answer="answer.md")
+
+        answer = study.render_answer(self.directory, record, self.results, "MODEL ANSWER\n")
+
+        first = answer.index("### 1. Experiment 101 (initial)")
+        second = answer.index("### 2. Experiment 102 (follow_up)")
+        self.assertLess(first, second)
+        self.assertIn("- Standing: qualified", answer)
+        self.assertIn("- Validity checks: 1 failed; monitoring", answer)
+        self.assertIn("- Levels: cpu [1, 4, 8]", answer)
+        self.assertIn("- Follow-up of: 101", answer)
+        self.assertIn("- Standing: failed (not interpreted)", answer)
+        # A missing summary is reported, never filled in.
+        self.assertIn("No `agent_summary.yml`", answer[second:])
+        self.assertTrue(answer.endswith("## Answer\n\nMODEL ANSWER\n"))
+
+    def test_a_study_without_an_experiment_gives_its_reason(self) -> None:
+        record = study.create(self.directory, "m")
+        study.finish(record, "no_experiment", "refused", answer="answer.md")
+        answer = study.render_answer(self.directory, record, self.results, "I will not.")
+        self.assertIn("The study ended without an experiment: refused.", answer)
+        self.assertTrue(answer.endswith("## Design account\n\nI will not.\n"))
+
+    def test_list_prints_one_line_per_study(self) -> None:
+        record = study.create(self.directory, "qwen@1")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.save(self.directory, record)
+        other = self.root / "agent" / "20261212T000000000000"
+        other.mkdir()
+        study.create(other, "llama")
+        (self.root / "agent" / "inbox").mkdir()
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exit_code = study.main(["list", "--trajectories", str(self.root / "agent"),
+                                    "--model", "qwen"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(output.getvalue().splitlines(), [
+            "20261211T101500123456\tqwen@1\tsf 10\trunning\t1 experiment(s)\tbaseline no"])
+
+
+class DesignOutcomeTest(unittest.TestCase):
+    def test_each_no_experiment_reason(self) -> None:
+        limit = agent_module._TURNS_PER_ATTEMPT * 3 + agent_module._CLOSING_TURNS
+        cases = [
+            ("refused", {"attempts_used": 0, "summary": "I will not.", "turns": 2}, "refused"),
+            ("failed", {"attempts_used": 3, "summary": "", "turns": 9}, "design_failed"),
+            ("out of turns", {"attempts_used": 1, "validated_path": "inbox/a.yml",
+                              "turns": limit}, "budget_exhausted"),
+            ("submitted", {"code": "42", "turns": 3}, None),
+            ("validated, not submitted", {"attempts_used": 1, "validated_path": "inbox/a.yml",
+                                          "turns": 4}, None),
+            ("silent", {"attempts_used": 0, "summary": "", "turns": 2}, None),
+        ]
+        for name, outcome, reason in cases:
+            with self.subTest(name):
+                self.assertEqual(agent_module._no_experiment_reason(outcome, 3, False), reason)
+        self.assertIsNone(agent_module._no_experiment_reason(
+            {"attempts_used": 0, "summary": "x", "turns": 1}, 3, True))
+
+    def test_a_refused_design_ends_the_study_with_an_answer(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "contracts").mkdir()
+            (root / "contracts" / "contract_catalog.yml").write_text("catalog\n")
+            results = root / "results"
+            results.mkdir()
+
+            def design_phase(**kwargs):
+                return {"summary": "I will not design this.", "code": None,
+                        "attempts_used": 0, "turns": 2, "phase_complete": False}
+
+            argv = ["agent", "--model", "fake", "--root", str(root),
+                    "--trajectories", "investigations", "--results", str(results),
+                    "--environment", "", "--method", "", "--task", "question"]
+            with (
+                mock.patch("sys.argv", argv),
+                mock.patch("agent.harness.agent.model_client.ChatModel"),
+                mock.patch("agent.harness.agent.run_design", side_effect=design_phase),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                agent_main()
+
+            investigation = next(path for path in (root / "investigations").iterdir()
+                                 if (path / study.STUDY_FILE).is_file())
+            record = study.load(investigation)
+            self.assertEqual(record["status"], "no_experiment")
+            self.assertEqual(record["no_experiment_reason"], "refused")
+            answer = (investigation / "answer.md").read_text()
+            self.assertIn("ended without an experiment: refused", answer)
+            self.assertIn("I will not design this.", answer)
+
+
+class RecordInterpretationTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.directory = self.root / "study"
+        self.directory.mkdir()
+        self.result = self.root / "results" / "101"
+        (self.result / "report").mkdir(parents=True)
+        (self.result / "report" / "index.md").write_text("report\n")
+        (self.result / "agent_summary.yml").write_text(yaml.safe_dump(_summary("101")))
+        self.spec = self.root / "next.yml"
+        self.spec.write_text(_CPU_SWEEP.replace("scaling_factor: 10", "scaling_factor: 30"))
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def test_a_follow_up_and_a_repeat_are_appended_with_their_role(self) -> None:
+        for repeat, role in ((False, "follow_up"), (True, "repeat")):
+            with self.subTest(role):
+                record = study.create(self.directory, "m")
+                study.add_experiment(record, "101", "initial", None, 10)
+                agent_module._record_interpretation(
+                    record, self.directory, self.result, _CPU_SWEEP,
+                    {"code": "102", "submitted_spec": str(self.spec),
+                     "followup_decision": {"independent_repeat": repeat}})
+                self.assertEqual(study.load(self.directory)["experiments"], [
+                    {"code": "101", "role": "initial", "follow_up_of": None,
+                     "scaling_factor": 10, "standing": "sound"},
+                    {"code": "102", "role": role, "follow_up_of": "101", "scaling_factor": 30},
+                ])
+
+
+class DesignBlockTest(unittest.TestCase):
+    def test_a_resource_and_a_concurrency_sweep(self) -> None:
+        design = agent_module._design_block(yaml.safe_load(_CPU_SWEEP))
+        self.assertEqual(design, {
+            "workload": "tpch", "scaling_factor": 10, "systems": ["PostgreSQL"],
+            "discriminates": ["cpu", "concurrency"],
+            "levels": {"cpu": [1, 4, 8], "concurrency": [1, 4]},
+        })
+
+    def test_an_unreadable_factor_is_unknown_not_guessed(self) -> None:
+        experiment = yaml.safe_load(_CPU_SWEEP)
+        experiment["discriminates"] = ["scaling_factor", "cpu"]
+        del experiment["resources"]
+        self.assertEqual(agent_module._design_block(experiment)["levels"],
+                         {"scaling_factor": None, "cpu": None})
+
+
+class AncestorVersionTest(unittest.TestCase):
+    def test_older_minor_versions_load_and_another_major_version_stops(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            results = Path(temporary)
+            for code, parent, version in (("1", None, "2.0.0"), ("2", "1", "1.0.0"),
+                                          ("3", "2", "1.1.0")):
+                (results / code).mkdir()
+                (results / code / "agent_summary.yml").write_text(
+                    yaml.safe_dump(_summary(code, follow_up_of=parent, version=version)))
+            (results / "4").mkdir()
+
+            loaded = agent_module._load_ancestor_summaries(results / "4", "3")
+
+        self.assertEqual([summary["experiment_code"] for summary in loaded], ["2", "3"])
+
+
+if __name__ == "__main__":
+    unittest.main()

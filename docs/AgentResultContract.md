@@ -100,18 +100,34 @@ Benchbase `Throughput (requests/second)`.
    pass/fail/skip counts. Start from the first failure in the report's Failure
    Timeline; the order is evidence, not a diagnosis.
 3. **Evidence**: cite the file and value behind every claim.
-4. **Follow-up**: if unresolved, propose an `experiment.yml` with
-   `follow_up_of` set to this code.
+4. **Lineage**: for a follow-up whose `follow_up_of` chain was read, join levels
+   of an earlier experiment with this run's only when both share a level that
+   agrees within its repetitions, or their deployments are identical (Bexhoma
+   version, catalog, nodes, CPU models, kernel, images). Otherwise report each
+   run separately and say why they cannot be joined. Quote every number with
+   its experiment code. Never join with an experiment outside the chain.
+5. **Follow-up**: decided on the merits, neither is the default. Propose one
+   follow-up when a single affordable experiment would settle an open part of
+   the question or tell apart the explanations this result leaves open;
+   otherwise finish with a limited conclusion. A proposal names the open
+   question, the intervention (or an unchanged rerun, for reproducibility)
+   and its cost. A follow-up that extends a range repeats one of this run's
+   levels. Its `experiment.yml`, with `follow_up_of` set to this code, is
+   written in a separate step.
 
 `agent_summary.yml` holds the agent's compact verdict for lineage: code,
 `follow_up_of`, hypothesis, verdict with evidence paths, failed-check count
-and scope, unresolved question. A later follow-up reads only these summaries
-of its ancestors, never their reports.
+and scope, unresolved question, and since summary version 1.1.0 the study and
+a design block (workload, scale factor, systems, `discriminates`, levels per
+factor). A reader accepts every summary of the same major version. Evidence paths are relative to the result
+folder; a file of an earlier experiment of the chain is `../<code>/<path>`.
+Summaries are never evidence.
 
 ## Known gaps
 
 - Image tags are recorded, digests are not; dbmsbenchmarker's own version is not.
-- No check compares experiments; compare only within one code.
+- No check compares experiments; compare only within one code, or within one
+  `follow_up_of` chain under the lineage step.
 - Nothing reads the loaded tables. Completeness rests on the loaders' own
   replies (`BEXHOMA_INGEST` lines, test `Loader pods without errors`) where a
   loader image prints them; older images and results show a table that failed

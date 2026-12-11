@@ -10,10 +10,17 @@ Three values answer it:
 
 * ``HARNESS_VERSION`` is the label to compare runs by. Bump it as follows:
 
-  - **major**: a tool, a contract the harness reads, or a phase changes;
-  - **minor**: anything the model reads changes -- a system prompt, a tool
-    description, a refusal or error text, a ``kind`` of refusal;
+  - **major**: a tool or a phase changes, or the harness starts or stops
+    reading a contract;
+  - **minor**: text the model reads from the harness changes -- a system
+    prompt, a tool description, a refusal or error text, a ``kind`` of
+    refusal;
   - **patch**: nothing the model sees changes.
+
+  A change inside a contract does not bump it: each contract has its own
+  version, and every phase records the digests of the contracts it used
+  (``catalog_sha256``, ``result_contract_sha256``, ``method_sha256``). Runs
+  are compared by the harness version together with those.
 
 * :func:`text_fingerprint` digests every string literal in the harness, which
   is where all of its model-visible text lives. Comments, docstrings and code
@@ -48,11 +55,11 @@ __all__ = [
 
 #: The harness version recorded with every run; see the module docstring for
 #: when to bump which part.
-HARNESS_VERSION = "1.0.0"
+HARNESS_VERSION = "1.1.0"
 
 #: :func:`text_fingerprint` of ``HARNESS_VERSION``. Update it only together
 #: with ``HARNESS_VERSION``.
-TEXT_FINGERPRINT = "4f15560cba3c0113b9c987b4fd2afff1905187d07d2aa70df330296c641bdaf9"
+TEXT_FINGERPRINT = "92c06b63d479367ddb3510551ea7ca102ffaf41ebd3c8570fac82bbad6659d29"
 
 _PACKAGE = Path(__file__).resolve().parent
 

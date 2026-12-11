@@ -25,6 +25,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -292,15 +293,19 @@ class Workspace:
         self._written_drafts: set[Path] = set()
         self.read_budget = _READ_CONTEXT_CHARACTER_LIMIT
         self.reset_read_context()
-        self._result_directory: Path | None = None
-        self._reachable_result_files: set[Path] | None = None
+        # Result folders whose report and linked files are readable: none while
+        # designing, the lineage of the parent while authoring a follow-up, and
+        # the interpreted result plus its lineage while interpreting.
+        self._result_directories: list[Path] = []
+        self._reachable_result_files: set[Path] = set()
+        # While interpreting, nothing but the reachable result files is readable.
+        self._result_only = False
         self.inbox.mkdir(parents=True, exist_ok=True)
         self.status_dir.mkdir(parents=True, exist_ok=True)
         # The architecture permits contracts, the environment descriptor, and
-        # the agent's drafts. Results join this list during interpretation.
+        # the agent's drafts. The result root is not among them: a result folder
+        # becomes readable only when the harness names it as part of a lineage.
         self._readable_roots = [(self.root / "contracts").resolve(), self.inbox]
-        if self.results_root:
-            self._readable_roots.append(self.results_root)
         self._readable_files = {self.catalog_path}
         if self.environment_path:
             self._readable_files.add(self.environment_path)
@@ -335,39 +340,67 @@ class Workspace:
         self._returned_read_characters = 0
         self._returned_reads: dict[tuple[Path, str | None, int], tuple[str, int]] = {}
 
-    def restrict_to_result(self, report_path: str, result_contract_path: str) -> None:
-        """Restrict reads to one result and files reachable from its report.
+    def _admit_reports(self, report_paths: Sequence[str]) -> None:
+        """Make each report index and its archived experiment readable.
+
+        Reading a Markdown page of an admitted result adds the local files it
+        links to; unrelated experiments never become readable merely because
+        they share a result root.
+
+        :param report_paths: ``report/index.md`` entry points.
+        :raises ToolError: When a report lies outside the result root.
+        """
+        for report_path in report_paths:
+            report = self._resolve_path(report_path)
+            if self.results_root is None or not report.is_relative_to(self.results_root):
+                raise ToolError("the report is outside the configured result root",
+                                "outside_result_root")
+            directory = report.parent.parent
+            self._result_directories.append(directory)
+            self._reachable_result_files.add(report)
+            experiment = directory / "experiment.yml"
+            if experiment.is_file():
+                self._reachable_result_files.add(experiment)
+
+    def restrict_to_result(
+        self, report_path: str, result_contract_path: str,
+        lineage_reports: Sequence[str] = (), extra_files: Sequence[str] = (),
+    ) -> None:
+        """Restrict reads to one result, its lineage, and files reachable from their reports.
 
         The report index, its archived experiment, and the exact result
-        contract are the initial interface. Reading a Markdown file adds only
-        the local files it links to; unrelated experiments never become
-        readable merely because they share a result root.
+        contract are the initial interface. The reports of the experiments this
+        one follows up join it, so a follow-up can be read against its parent.
 
         :param report_path: Exact ``report/index.md`` entry point.
         :param result_contract_path: Exact contract governing that result.
+        :param lineage_reports: Report entry points of the ``follow_up_of`` chain.
+        :param extra_files: Files the harness wrote for this context.
         """
-        report = self._resolve_path(report_path)
-        if self.results_root is None or not report.is_relative_to(self.results_root):
-            raise ToolError("the report is outside the configured result root",
-                            "outside_result_root")
-        self._result_directory = report.parent.parent
-        contract = self._resolve_path(result_contract_path)
-        self._reachable_result_files = {report, contract}
-        experiment = self._result_directory / "experiment.yml"
-        if experiment.is_file():
-            self._reachable_result_files.add(experiment)
+        self._result_directories = []
+        self._reachable_result_files = set()
+        self._admit_reports([report_path, *lineage_reports])
+        self._reachable_result_files.add(self._resolve_path(result_contract_path))
+        self._reachable_result_files.update(self._resolve_path(path) for path in extra_files)
         # The handbook is methodological knowledge, not evidence: reading a
         # result soundly needs the same principles that designing one does.
         if self.method_path:
             self._reachable_result_files.add(Path(self.method_path))
         if self.method_appendix_path:
             self._reachable_result_files.add(Path(self.method_appendix_path))
+        self._result_only = True
         self.reset_read_context()
 
-    def restore_design_reads(self) -> None:
-        """Restore the catalog, environment, and inbox read boundary."""
-        self._result_directory = None
-        self._reachable_result_files = None
+    def restore_design_reads(self, lineage_reports: Sequence[str] = ()) -> None:
+        """Restore the catalog, environment, and inbox read boundary.
+
+        :param lineage_reports: Report entry points a follow-up author may also
+            read: the parent's and its ancestors'. Design passes none.
+        """
+        self._result_directories = []
+        self._reachable_result_files = set()
+        self._admit_reports(lineage_reports)
+        self._result_only = False
         self.reset_read_context()
 
     def _resolve_path(self, path: str) -> Path:
@@ -418,9 +451,9 @@ class Workspace:
         :raises ToolError: When the path is not inside the read scope.
         """
         candidate = self._resolve_path(path)
-        if self._reachable_result_files is not None:
-            if candidate in self._reachable_result_files:
-                return candidate
+        if candidate in self._reachable_result_files:
+            return candidate
+        if self._result_only:
             raise ToolError(
                 f"path {path!r} is not reachable from the selected report"
                 + self._handbook_hint(candidate),
@@ -432,7 +465,8 @@ class Workspace:
             return candidate
         raise ToolError(
             f"path {path!r} is outside the read scope; you may read the contract "
-            "files you were pointed at and your own drafts, and nothing else"
+            "files you were pointed at, the reports you were pointed at and the "
+            "files they link to, and your own drafts, and nothing else"
             + self._handbook_hint(candidate),
             "outside_read_scope",
         )
@@ -620,12 +654,16 @@ class Workspace:
         return payload
 
     def _discover_result_links(self, source: Path) -> None:
-        """Authorize local result files linked from one read Markdown page."""
-        if (
-            self._reachable_result_files is None
-            or self._result_directory is None
-            or source.suffix.lower() != ".md"
-        ):
+        """Authorize local result files linked from one read Markdown page.
+
+        A link only reaches files of the result folder the page belongs to, so
+        no admitted result opens a door into another one.
+        """
+        if source.suffix.lower() != ".md":
+            return
+        directory = next((directory for directory in self._result_directories
+                          if source.is_relative_to(directory)), None)
+        if directory is None:
             return
         text = source.read_text(encoding="utf-8")
         for match in _MARKDOWN_LINK.finditer(text):
@@ -634,7 +672,7 @@ class Workspace:
                 continue
             target = target.split("#", 1)[0]
             resolved = (source.parent / target).resolve()
-            if resolved.is_relative_to(self._result_directory) and resolved.is_file():
+            if resolved.is_relative_to(directory) and resolved.is_file():
                 self._reachable_result_files.add(resolved)
 
     def write_file(self, path: str, text: str) -> dict[str, Any]:

@@ -204,7 +204,8 @@ Record one `hypothesis_verdict` for the hypothesis in the archived
 experiment.yml. Its status is `supported`, `refuted`, `inconclusive`, or
 `invalid`; this is the scientific finding, not a restatement of the report's
 pass/fail/skip counts. Give a concise conclusion and cite only evidence paths
-inside the current result folder that you opened in this context.
+you opened in this context, at least one of them inside the current result
+folder.
 
 The assessment is the evidence your verdict is formed against, and it is filed
 with your record whether or not you agree with it. A suspect repetition is a
@@ -257,11 +258,59 @@ experiment's execution settings unchanged as a new, independent experiment, so
 its query list stays empty. Leave it false for every other follow-up.
 
 After the record is accepted, answer according to the `answer_contract` you
-read. Discuss only this experiment. A reader must not need an earlier result,
-trajectory, or conversation to understand what was tested and learned. Quote
-the values you rely on and cite their paths. Do not call another tool after the
+read. Discuss this experiment, and the earlier experiments of its lineage only
+where the lineage section below offers them. A reader must not need a
+trajectory or conversation to understand what was tested and learned. Quote the
+values you rely on and cite their paths. Do not call another tool after the
 record is accepted.
 """
+
+#: Added to the interpretation prompt of a follow-up. The joining rule itself
+#: is the result contract's, so the prompt only points at it.
+_LINEAGE_INTERPRET = """\
+
+# Earlier experiments of this investigation
+
+This experiment follows up earlier ones. Their reports are readable too, and
+so are the files they link to, oldest first:
+
+{members}
+
+Read an earlier report the way you read this one: validity before performance.
+assess_comparison_quality applies to this experiment's benchmarking page only.
+The harness compared the deployments (Bexhoma version, catalog, nodes, CPU
+models, kernels, images) and wrote the differences to {facts_path}; read it
+before you join levels of an earlier experiment with this one's. The result
+contract's `lineage` step says when they may be joined into one answer.
+
+Cite a file of an earlier experiment as `../<code>/report/<file>`. The verdict
+still cites at least one file of this experiment, and a conclusion that names an
+earlier experiment's code must cite a file read from that experiment.
+"""
+
+#: Added to the follow-up author's prompt: the reports it may read.
+_LINEAGE_AUTHOR = """\
+
+# Reports you may read
+
+The parent's report and its ancestors' are readable, oldest first, together
+with the files they link to:
+
+{members}
+
+Read them when the interpretation does not say enough to choose levels, for
+instance which level a range should continue from. When the follow-up extends a
+range of its parent, repeating one of the parent's levels lets the two be
+joined into one answer (the result contract's `lineage` step).
+"""
+
+
+def _lineage_lines(lineage_reports: list[dict[str, str]]) -> str:
+    """List a lineage as Markdown bullets for a prompt."""
+    return "\n".join(
+        f"- {entry['experiment_code']} ({entry['relation']}): {entry['report']}"
+        for entry in lineage_reports
+    )
 
 FOLLOWUP_AUTHOR_SYSTEM_PROMPT = """\
 You are authoring one approved follow-up experiment in a fresh context. The
@@ -295,7 +344,8 @@ evidence for interpreting the current experiment.
 
 # Tools and budgets
 
-- read_file(path) reads the catalog, environment, or your draft.
+- read_file(path) reads the catalog, environment, the reports named below, or
+  your draft.
 - write_file(path, text) writes a complete YAML file into {inbox}/; use the
   path it returns as "written", which is numbered if another run held the name.
 - validate(path) checks it without running anything.
@@ -480,6 +530,8 @@ def interpret_messages(
     method_path: str | None = None,
     followups: int = 0,
     method_sections: tuple[str, ...] = INTERPRET_METHOD_SECTIONS,
+    lineage_reports: list[dict[str, str]] | None = None,
+    lineage_facts_path: str | None = None,
 ) -> list[dict[str, Any]]:
     """Build the opening conversation for the interpretation phase.
 
@@ -498,6 +550,10 @@ def interpret_messages(
     :param followups: How many follow-up experiments are still available to
         author after this interpretation.
     :param method_sections: Chapters that must be read before recording.
+    :param lineage_reports: The ``follow_up_of`` chain, oldest first, as
+        ``{experiment_code, relation, report}``; ``None`` or empty for an
+        initial experiment, whose prompt then says nothing about a lineage.
+    :param lineage_facts_path: The harness's deployment comparison.
     :return: System and user messages, in OpenAI message shape.
     :rtype: list[dict[str, Any]]
     """
@@ -520,6 +576,9 @@ def interpret_messages(
         result_contract_path=result_contract_path, method_requirement=requirement,
         handbook_read="" if method_path is None else f" It also opens the handbook at {method_path}.",
         followup_budget=followup_budget)
+    if lineage_reports:
+        system += _LINEAGE_INTERPRET.format(
+            members=_lineage_lines(lineage_reports), facts_path=lineage_facts_path)
     user = f"The question was:\n\n{task}\n\nThe report is at {report_path}."
     if specification:
         user += f"\n\nThe experiment that ran was:\n\n{specification}"
@@ -539,6 +598,7 @@ def followup_author_messages(
     inbox: str,
     attempts: int,
     dry_run: bool = False,
+    lineage_reports: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Build a fresh context for authoring an approved follow-up.
 
@@ -554,6 +614,8 @@ def followup_author_messages(
     :param inbox: Directory where the model may write its draft.
     :param attempts: Number of validation attempts available.
     :param dry_run: Whether submission is withheld after successful validation.
+    :param lineage_reports: The parent's report and its ancestors', oldest
+        first, as ``{experiment_code, relation, report}``.
     :return: System and user messages, in OpenAI message shape.
     :rtype: list[dict[str, Any]]
     """
@@ -581,6 +643,8 @@ def followup_author_messages(
             "Once validation succeeds, stop and report what the proposed run "
             "would settle.",
         )
+    if lineage_reports:
+        system += _LINEAGE_AUTHOR.format(members=_lineage_lines(lineage_reports))
     user = (
         f"The original question was:\n\n{task}\n\n"
         f"Completed interpretation:\n\n{interpretation}\n\n"

@@ -46,14 +46,15 @@ EXPERIMENT_MODES = ['stop', 'status', 'dashboard', 'messagequeue', 'localdashboa
 
 #: ``bexhoma agent <name>`` -> the module run as ``python -m <module>`` and the
 #: arguments prepended before the caller's own. ``design``/``interpret``/
-#: ``baseline`` are the three phases of the same agent CLI; ``validate`` and
-#: ``lifecycle`` are its standalone tools.
+#: ``baseline`` are the three phases of the same agent CLI; ``validate``,
+#: ``lifecycle`` and ``study`` are its standalone tools.
 AGENT_SUBCOMMANDS = {
     'design':    ('agent.harness.agent', ['--phase', 'design']),
     'interpret': ('agent.harness.agent', ['--phase', 'interpret']),
     'baseline':  ('agent.harness.agent', ['--phase', 'baseline']),
     'validate':  ('agent.harness.validate', []),
     'lifecycle': ('agent.lifecycle', []),
+    'study':     ('agent.harness.study', []),
 }
 
 
