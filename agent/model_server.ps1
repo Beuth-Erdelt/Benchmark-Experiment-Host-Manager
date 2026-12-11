@@ -48,6 +48,12 @@ $STOP_TIMEOUT  = if ($env:MODEL_SERVER_STOP_TIMEOUT_SECONDS)  { [int] $env:MODEL
 $manifestGeneration = Select-String -Path $MANIFEST -Pattern '^\s*bexhoma\.local/model-server-generation:\s*(\S+)' |
     Select-Object -First 1 | ForEach-Object { $_.Matches[0].Groups[1].Value }
 $GENERATION    = if ($env:MODEL_SERVER_GENERATION) { $env:MODEL_SERVER_GENERATION } elseif ($manifestGeneration) { $manifestGeneration } else { 'idle-watchdog-v3' }
+# Replaces the manifest's IDLE_SHUTDOWN_SECONDS: how long the idle watchdog
+# waits without a request before it releases the GPU (0 never releases it).
+# It is part of the generation, so a running server with another window is
+# replaced on `up` instead of reused.
+$IDLE_SECONDS  = if ($env:MODEL_SERVER_IDLE_SECONDS) { $env:MODEL_SERVER_IDLE_SECONDS } else { '' }
+if ($IDLE_SECONDS) { $GENERATION = "$GENERATION-idle$IDLE_SECONDS" }
 # Set by agent/lifecycle.py when several lifecycles share this server.
 $SHARED        = $env:MODEL_SERVER_SHARED -eq '1'
 
@@ -269,7 +275,60 @@ function Remove-FinishedJob {
     }
 }
 
+$idleNamePattern = '^\s*- name: IDLE_SHUTDOWN_SECONDS\s*$'
+
+function Assert-IdleSeconds {
+    <# Refuse a MODEL_SERVER_IDLE_SECONDS that cannot be filled in, before `up` replaces anything. #>
+    if (-not $IDLE_SECONDS) { return }
+    if ($IDLE_SECONDS -notmatch '^[0-9]+$') {
+        [Console]::Error.WriteLine("error: MODEL_SERVER_IDLE_SECONDS must be a whole number of seconds, not '$IDLE_SECONDS'")
+        exit 2
+    }
+    if (-not (Select-String -Path $MANIFEST -Pattern $idleNamePattern -Quiet)) {
+        [Console]::Error.WriteLine("error: MODEL_SERVER_IDLE_SECONDS is set, but $MANIFEST has no IDLE_SHUTDOWN_SECONDS to replace")
+        exit 2
+    }
+}
+
+function Get-RenderedManifest {
+    <# The manifest's lines, with MODEL_SERVER_IDLE_SECONDS and the matching generation filled in. #>
+    $replaceValue = $false
+    foreach ($line in Get-Content -Path $MANIFEST -Encoding UTF8) {
+        if ($line -match '^\s*bexhoma\.local/model-server-generation:') {
+            $line = $line -replace 'model-server-generation:.*', "model-server-generation: $GENERATION"
+        } elseif ($replaceValue -and $line -match '^\s*value:') {
+            $line = $line -replace 'value:.*', "value: `"$IDLE_SECONDS`""
+            $replaceValue = $false
+        }
+        if ($line -match $idleNamePattern) { $replaceValue = $true }
+        $line
+    }
+}
+
+function Invoke-ApplyManifest {
+    <# Apply the manifest, rendered when MODEL_SERVER_IDLE_SECONDS is set. #>
+    $manifest = $MANIFEST
+    if ($IDLE_SECONDS) {
+        $manifest = Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.yml"
+        [IO.File]::WriteAllLines($manifest, [string[]] @(Get-RenderedManifest))
+    }
+    try {
+        # The manifest names no namespace, so this flag is what places the objects.
+        # Lifecycles sharing the server may both have deleted the finished Job, and
+        # the one that loses the race to create its replacement fails AlreadyExists;
+        # applied again, it finds that replacement and keeps it.
+        kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $manifest
+        if ($LASTEXITCODE -ne 0) {
+            kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $manifest
+        }
+        Assert-LastExitCode 'kubectl apply'
+    } finally {
+        if ($manifest -ne $MANIFEST) { Remove-Item -LiteralPath $manifest -ErrorAction SilentlyContinue }
+    }
+}
+
 function Invoke-Up {
+    Assert-IdleSeconds
     Invoke-EnsureLogin
     Remove-LegacyPod
 
@@ -301,15 +360,7 @@ function Invoke-Up {
             --ignore-not-found --cascade=foreground --wait=true --timeout="${STOP_TIMEOUT}s"
     }
 
-    # The manifest names no namespace, so this flag is what places the objects.
-    # Lifecycles sharing the server may both have deleted the finished Job, and
-    # the one that loses the race to create its replacement fails AlreadyExists;
-    # applied again, it finds that replacement and keeps it.
-    kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $MANIFEST
-    if ($LASTEXITCODE -ne 0) {
-        kubectl --context $CONTEXT --namespace $NAMESPACE apply -f $MANIFEST
-    }
-    Assert-LastExitCode 'kubectl apply'
+    Invoke-ApplyManifest
     # The Job's pod has a generated name, so readiness is read off the Job. The
     # start timeout only runs once the pod is scheduled: waiting for a free GPU
     # took 2.5 hours on 2026-09-30 and is bounded by SCHEDULE_TIMEOUT instead.

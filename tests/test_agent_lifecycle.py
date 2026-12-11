@@ -1560,6 +1560,7 @@ class ModelServerFactsTest(unittest.TestCase):
             "containers": [
                 {"name": "watchdog", "image": "busybox"},
                 {"name": "vllm-container", "image": "vllm/vllm-openai@sha256:abc",
+                 "env": [{"name": "IDLE_SHUTDOWN_SECONDS", "value": "600"}],
                  "resources": {"limits": {"nvidia.com/gpu": "1"}}},
             ],
         },
@@ -1596,6 +1597,7 @@ class ModelServerFactsTest(unittest.TestCase):
         self.assertEqual(facts["image"], "vllm/vllm-openai@sha256:abc")
         self.assertEqual(facts["image_id"], "docker.io/vllm/vllm-openai@sha256:abc")
         self.assertEqual(facts["gpus_requested"], 1)
+        self.assertEqual(facts["idle_shutdown_seconds"], 600)
         self.assertEqual(facts["pod_scheduled_at"], "2026-12-10T09:00:00Z")
         self.assertEqual(facts["pod_ready_at"], "2026-12-10T09:20:00Z")
         self.assertEqual(facts["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
@@ -1631,6 +1633,86 @@ class ModelServerFactsTest(unittest.TestCase):
                                side_effect=OSError("refused")):
             self.assertIsNone(lifecycle_module._vllm_version("http://host:8001/v1"))
         self.assertIsNone(lifecycle_module._vllm_version(None))
+
+
+
+_MANIFEST = Path("agent/k8s/vllm-qwen38-27b.yml")
+
+
+def _differences(rendered: str) -> list[tuple[str, str]]:
+    """Pair each changed line of the rendered manifest with the original line."""
+    original = _MANIFEST.read_text(encoding="utf-8").splitlines()
+    lines = rendered.splitlines()
+    assert len(lines) == len(original), "rendering added or removed lines"
+    return [(before.strip(), after.strip())
+            for before, after in zip(original, lines) if before != after]
+
+
+class ModelServerIdleSecondsTest(unittest.TestCase):
+    """MODEL_SERVER_IDLE_SECONDS replaces the watchdog window of the applied manifest."""
+
+    _EXPECTED = [
+        ("bexhoma.local/model-server-generation: idle-watchdog-v4",
+         "bexhoma.local/model-server-generation: idle-watchdog-v4-idle600"),
+        ('value: "1200"', 'value: "600"'),
+    ]
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_bash_renders_the_window_and_the_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            applied = Path(directory) / "applied.yml"
+            # The script's own apply_manifest, with kubectl keeping the file it gets.
+            program = (
+                'eval "$(sed -n \'/^apply_manifest() {/,/^}/p\' agent/model_server.sh)"\n'
+                f'kubectl() {{ while [ "$1" != "-f" ]; do shift; done; cp "$2" "{applied.as_posix()}"; }}\n'
+                f'MANIFEST={_MANIFEST.as_posix()}; IDLE_SECONDS=600; '
+                'GENERATION=idle-watchdog-v4-idle600; apply_manifest\n')
+            subprocess.run(["bash", "-c", program], check=True)
+            self.assertEqual(_differences(applied.read_text(encoding="utf-8")), self._EXPECTED)
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_bash_refuses_a_value_that_is_no_number_before_touching_the_cluster(self) -> None:
+        result = subprocess.run(
+            ["bash", "agent/model_server.sh", "up"], capture_output=True, text=True,
+            env={**os.environ, "MODEL_SERVER_IDLE_SECONDS": "10m", "PATH": "/usr/bin:/bin"})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("whole number of seconds", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
+    def test_powershell_renders_the_window_and_the_generation(self) -> None:
+        program = (
+            "$path = (Resolve-Path agent\\model_server.ps1).Path; "
+            "$ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null); "
+            "$ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] "
+            "-and $n.Name -eq 'Get-RenderedManifest' }, $true) | "
+            "ForEach-Object { . ([scriptblock]::Create($_.Extent.Text)) }; "
+            "$idleNamePattern = '^\\s*- name: IDLE_SHUTDOWN_SECONDS\\s*$'; "
+            f"$MANIFEST = '{_MANIFEST}'; $IDLE_SECONDS = '600'; "
+            "$GENERATION = 'idle-watchdog-v4-idle600'; "
+            "(Get-RenderedManifest) -join \"`n\"")
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", program],
+            capture_output=True, text=True, check=True)
+        self.assertEqual(_differences(result.stdout), self._EXPECTED)
+
+    @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
+    def test_powershell_refuses_a_value_that_is_no_number_before_touching_the_cluster(self) -> None:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+             "-File", "agent/model_server.ps1", "up"], capture_output=True, text=True,
+            env={**os.environ, "MODEL_SERVER_IDLE_SECONDS": "10m"})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("whole number of seconds", result.stderr)
+
+    def test_every_manifest_has_a_window_to_replace(self) -> None:
+        """Both scripts look for this exact line, followed by its value."""
+        for manifest in sorted(Path("agent/k8s").glob("vllm-*.yml")):
+            with self.subTest(manifest=manifest.name):
+                lines = manifest.read_text(encoding="utf-8").splitlines()
+                names = [index for index, line in enumerate(lines)
+                         if line.strip() == "- name: IDLE_SHUTDOWN_SECONDS"]
+                self.assertEqual(len(names), 1)
+                self.assertTrue(lines[names[0] + 1].strip().startswith("value:"))
 
 
 if __name__ == "__main__":

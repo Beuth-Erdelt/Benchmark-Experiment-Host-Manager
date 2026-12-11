@@ -138,11 +138,15 @@ manifest for your cluster.
 | `MODEL_SERVER_BASE_URL` | `http://localhost:$PORT/v1` | endpoint |
 | `MODEL_SERVER_IN_CLUSTER` | 0 | 1 inside the cluster (no port forward) |
 | `MODEL_SERVER_SHARED` | 0 | 1 never stops; set by `AGENT_MODEL_SERVER=shared` |
+| `MODEL_SERVER_IDLE_SECONDS` | the manifest's, 1200 | seconds without a request until the watchdog releases the GPU; 0 never |
 | `MODEL_SERVER_STOP_TIMEOUT_SECONDS` | 300 | wait for the Job to go |
 | `KUBE_LOGIN_SCRIPT` | – | login refresh before kubectl calls |
 
-`agent/model_server.sh down` releases the GPU at once. `IDLE_SHUTDOWN_SECONDS`
-in the manifest changes the watchdog window (0 disables it).
+`agent/model_server.sh down` releases the GPU at once. The watchdog checks
+once a minute, so it releases the GPU up to a minute after the window has
+passed. `MODEL_SERVER_IDLE_SECONDS` replaces the manifest's
+`IDLE_SHUTDOWN_SECONDS` and is part of the server's generation: `up` replaces
+a running server with another window, and refuses to when the server is shared.
 
 **Hosted APIs.** `.env.example` has blocks for OpenRouter, OpenAI, Mistral,
 local Ollama and the BHT API. For OpenRouter, pin one full-precision provider

@@ -231,6 +231,21 @@ def _condition_time(pod: dict[str, Any], condition_type: str) -> str | None:
     return None
 
 
+def _idle_shutdown_seconds(containers: list[dict[str, Any]]) -> int | None:
+    """Return the idle watchdog's window the pod was started with, or ``None``.
+
+    :param containers: The pod's containers.
+    :return: ``IDLE_SHUTDOWN_SECONDS`` of the first container that sets it.
+    :rtype: int | None
+    """
+    for container in containers:
+        for variable in container.get("env", []):
+            if variable.get("name") == "IDLE_SHUTDOWN_SECONDS":
+                value = str(variable.get("value", ""))
+                return int(value) if value.isdigit() else None
+    return None
+
+
 def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
     """Describe the running model server: pod, node, GPU, image and times.
 
@@ -242,7 +257,8 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
         it out when the server may not answer (e.g. before stopping it).
     :return: ``pod`` (``None`` when no pod runs), ``node``,
         ``pod_scheduled_at``, ``pod_ready_at``, ``gpus_requested``, ``image``,
-        ``image_id``, ``gpu`` (see :data:`_GPU_LABELS`) and ``vllm_version``.
+        ``image_id``, ``idle_shutdown_seconds`` (the idle watchdog's window),
+        ``gpu`` (see :data:`_GPU_LABELS`) and ``vllm_version``.
     :rtype: dict[str, Any]
     """
     job = os.environ.get("MODEL_SERVER_JOB", _DEFAULT_MODEL_SERVER_JOB)
@@ -272,6 +288,7 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
         "gpus_requested": int(gpus) if str(gpus or "").isdigit() else gpus,
         "image": server.get("image"),
         "image_id": status.get("imageID"),
+        "idle_shutdown_seconds": _idle_shutdown_seconds(containers),
         "gpu": None,
     }
     if node:

@@ -524,10 +524,14 @@ the model-facing agent interface.
 
 If you run phases by hand instead of through the wrapper, nothing shuts the
 model server down at the end. The pod covers that case itself: it releases the
-GPU once twenty minutes pass without a request. Set `IDLE_SHUTDOWN_SECONDS` in
-the manifest to change that window, or to `0` to keep the server up until
-something deletes it. Running `agent/model_server.sh down` is still the quickest
-way to hand the GPU back.
+GPU once twenty minutes pass without a request (checked once a minute). Set
+`MODEL_SERVER_IDLE_SECONDS` (e.g. `600` in `.env`) to change that window, or to
+`0` to keep the server up until something deletes it. It replaces
+`IDLE_SHUTDOWN_SECONDS` in the manifest that is applied, and it is part of the
+server's generation (`bexhoma.local/model-server-generation` gets `-idle<seconds>`),
+so `up` replaces a running server with another window instead of reusing it; a
+shared server is left alone and `up` fails. Running `agent/model_server.sh down`
+is still the quickest way to hand the GPU back.
 
 The server runs as a Kubernetes Job, so what the watchdog leaves behind cleans
 itself up too: ten minutes after the pod ends as `Completed`, Kubernetes deletes
@@ -818,7 +822,8 @@ created the investigation, so it is written once the design phase has.
   `pod_ready_at` to the stop. A shared server is left to its idle watchdog
   (`stopped: false`).
 - The facts: `pod`, `node`, `pod_scheduled_at`, `pod_ready_at`,
-  `gpus_requested`, `image` and `image_id` of the server container, `gpu`
+  `gpus_requested`, `image` and `image_id` of the server container,
+  `idle_shutdown_seconds` (the watchdog window it was started with), `gpu`
   from the node's GPU feature discovery labels (`product`, `memory_mib`,
   `family`, `count_on_node`, `driver`, `cuda`), and `vllm_version` from the
   server's `GET /version` (on `up` only). `pod: null` means no server pod was
