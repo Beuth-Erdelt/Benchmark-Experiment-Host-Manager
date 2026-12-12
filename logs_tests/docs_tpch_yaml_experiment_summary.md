@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 496s 
-* Code: 1796844870
+* Duration: 517s 
+* Code: 1796919578
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -31,7 +31,7 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1109686
+  * disk:1124585
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -45,14 +45,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-2-1-1 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1110495
+  * disk:1125058
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -66,14 +66,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-2-1-2 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1110495
+  * disk:1125058
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -87,14 +87,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-3-1-1 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111250
+  * disk:1125595
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -108,14 +108,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-3-1-2 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111250
+  * disk:1125595
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -129,14 +129,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-3-1-3 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111250
+  * disk:1125595
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -150,14 +150,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * pgduckdb-1-1-3-1-4 uses docker image pgduckdb/pgduckdb:18-v1.1.1
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111250
+  * disk:1125595
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -171,14 +171,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1109679
+  * disk:1124580
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -192,14 +192,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1110299
+  * disk:1125058
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -213,14 +213,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1110299
+  * disk:1125058
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -234,14 +234,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-3-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111078
+  * disk:1125487
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -255,14 +255,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-3-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111078
+  * disk:1125487
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -276,14 +276,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-3-1-3 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111078
+  * disk:1125487
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -297,14 +297,14 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 * postgresql-1-1-3-1-4 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1111078
+  * disk:1125487
   * datadisk:2758
   * volume_size:1.8T
   * volume_used:1.1T
@@ -318,15 +318,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796844870
+    * code:1796919578
 
 ### Ingestion
 * PgDuckDB-1: 8 of 8 units ok
 * PostgreSQL-1: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-pgduckdb-1-1796844870-656c866f77-rr8v8: 0
-* bexhoma-sut-postgresql-1-1796844870-76f58bb47b-78xr8: 0
+* bexhoma-sut-pgduckdb-1-1796919578-f6557c8d9-xdpqc: 0
+* bexhoma-sut-postgresql-1-1796919578-5cd855fb8-2jgvx: 0
 
 ### Workflow
 
@@ -354,8 +354,8 @@ TPC-H Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PgDuckDB-1-1   |                1 |    1 |       44.00 |           3.00 |            0.00 |         22.00 |           16.00 |              1 |         0 |             | None           |             0 | False         |               81.82 | False               |
-| PostgreSQL-1-1 |                1 |    1 |       50.00 |           2.00 |            0.00 |         27.00 |           17.00 |              1 |         0 |             | None           |             0 | False         |               72.00 | False               |
+| PgDuckDB-1-1   |                1 |    1 |       46.00 |           3.00 |            0.00 |         25.00 |           16.00 |              1 |         0 |             | None           |             0 | False         |               78.26 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       51.00 |           3.00 |            0.00 |         28.00 |           16.00 |              1 |         0 |             | None           |             0 | False         |               70.59 | False               |
 
 ### Benchmarking
 
@@ -363,31 +363,31 @@ TPC-H Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1-1-1   | pgduckdb-1-1-1   | pgduckdb-1-1-1-1   |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         19 |            0.68 |             5280.29 |           4168.42 |          -1 |
-| pgduckdb-1-1-2-1-1   | pgduckdb-1-1-2   | pgduckdb-1-1-2-1   |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         26 |            0.89 |             4039.95 |           3046.15 |          -1 |
-| pgduckdb-1-1-2-1-2   | pgduckdb-1-1-2   | pgduckdb-1-1-2-1   |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         27 |            0.88 |             4086.60 |           2933.33 |          -1 |
-| pgduckdb-1-1-3-1-1   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       1 | 1.00 |               22 |                  22 |         49 |            1.76 |             2046.93 |           1616.33 |          -1 |
-| pgduckdb-1-1-3-1-2   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       2 | 1.00 |               22 |                  22 |         49 |            1.78 |             2022.01 |           1616.33 |          -1 |
-| pgduckdb-1-1-3-1-3   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       3 | 1.00 |               22 |                  22 |         50 |            1.75 |             2061.81 |           1584.00 |          -1 |
-| pgduckdb-1-1-3-1-4   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       4 | 1.00 |               22 |                  22 |         50 |            1.77 |             2032.15 |           1584.00 |          -1 |
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         11 |            0.24 |            15042.46 |           7200.00 |          -1 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         18 |            0.32 |            11392.77 |           4400.00 |          -1 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         17 |            0.32 |            11325.18 |           4658.82 |          -1 |
-| postgresql-1-1-3-1-1 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       1 | 1.00 |               22 |                  22 |         29 |            0.60 |             5981.15 |           2731.03 |          -1 |
-| postgresql-1-1-3-1-2 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       2 | 1.00 |               22 |                  22 |         26 |            0.60 |             6050.40 |           3046.15 |          -1 |
-| postgresql-1-1-3-1-3 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       3 | 1.00 |               22 |                  22 |         25 |            0.62 |             5840.38 |           3168.00 |          -1 |
-| postgresql-1-1-3-1-4 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       4 | 1.00 |               22 |                  22 |         24 |            0.63 |             5752.92 |           3300.00 |          -1 |
+| pgduckdb-1-1-1-1-1   | pgduckdb-1-1-1   | pgduckdb-1-1-1-1   |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         17 |            0.55 |             6534.23 |           4658.82 |          -1 |
+| pgduckdb-1-1-2-1-1   | pgduckdb-1-1-2   | pgduckdb-1-1-2-1   |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         24 |            0.87 |             4142.84 |           3300.00 |          -1 |
+| pgduckdb-1-1-2-1-2   | pgduckdb-1-1-2   | pgduckdb-1-1-2-1   |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         25 |            0.87 |             4150.32 |           3168.00 |          -1 |
+| pgduckdb-1-1-3-1-1   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       1 | 1.00 |               22 |                  22 |         47 |            1.66 |             2162.93 |           1685.11 |          -1 |
+| pgduckdb-1-1-3-1-2   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       2 | 1.00 |               22 |                  22 |         47 |            1.70 |             2122.00 |           1685.11 |          -1 |
+| pgduckdb-1-1-3-1-3   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       3 | 1.00 |               22 |                  22 |         46 |            1.65 |             2184.42 |           1721.74 |          -1 |
+| pgduckdb-1-1-3-1-4   | pgduckdb-1-1-3   | pgduckdb-1-1-3-1   |                1 |        3 |               1 |       4 | 1.00 |               22 |                  22 |         45 |            1.69 |             2125.74 |           1760.00 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |          9 |            0.20 |            17755.22 |           8800.00 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         13 |            0.30 |            12063.60 |           6092.31 |          -1 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         13 |            0.29 |            12558.45 |           6092.31 |          -1 |
+| postgresql-1-1-3-1-1 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       1 | 1.00 |               22 |                  22 |         22 |            0.51 |             7020.44 |           3600.00 |          -1 |
+| postgresql-1-1-3-1-2 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       2 | 1.00 |               22 |                  22 |         23 |            0.54 |             6629.83 |           3443.48 |          -1 |
+| postgresql-1-1-3-1-3 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       3 | 1.00 |               22 |                  22 |         22 |            0.51 |             6993.95 |           3600.00 |          -1 |
+| postgresql-1-1-3-1-4 | postgresql-1-1-3 | postgresql-1-1-3-1 |                1 |        3 |               1 |       4 | 1.00 |               22 |                  22 |         25 |            0.51 |             7021.47 |           3168.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1   | pgduckdb-1-1-1   |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         19 |            0.68 |             5280.29 |           4168.42 |          -1 |
-| pgduckdb-1-1-2   | pgduckdb-1-1-2   |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         27 |            0.89 |             4063.21 |           5866.67 |          -1 |
-| pgduckdb-1-1-3   | pgduckdb-1-1-3   |                1 |        3 |               1 |           4 | 1.00 |               88 |                  88 |         50 |            1.76 |             2040.67 |           6336.00 |          -1 |
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         11 |            0.24 |            15042.46 |           7200.00 |          -1 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         18 |            0.32 |            11358.92 |           8800.00 |          -1 |
-| postgresql-1-1-3 | postgresql-1-1-3 |                1 |        3 |               1 |           4 | 1.00 |               88 |                  88 |         29 |            0.61 |             5905.06 |          10924.14 |          -1 |
+| pgduckdb-1-1-1   | pgduckdb-1-1-1   |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         17 |            0.55 |             6534.23 |           4658.82 |          -1 |
+| pgduckdb-1-1-2   | pgduckdb-1-1-2   |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         25 |            0.87 |             4146.58 |           6336.00 |          -1 |
+| pgduckdb-1-1-3   | pgduckdb-1-1-3   |                1 |        3 |               1 |           4 | 1.00 |               88 |                  88 |         47 |            1.68 |             2148.61 |           6740.43 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |          9 |            0.20 |            17755.22 |           8800.00 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         13 |            0.29 |            12308.54 |          12184.62 |          -1 |
+| postgresql-1-1-3 | postgresql-1-1-3 |                1 |        3 |               1 |           4 | 1.00 |               88 |                  88 |         25 |            0.52 |             6914.40 |          12672.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -405,28 +405,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   pgduckdb-1-1-1-1-1 |   pgduckdb-1-1-2-1-1 |   pgduckdb-1-1-2-1-2 |   pgduckdb-1-1-3-1-1 |   pgduckdb-1-1-3-1-2 |   pgduckdb-1-1-3-1-3 |   pgduckdb-1-1-3-1-4 |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |   postgresql-1-1-2-1-2 |   postgresql-1-1-3-1-1 |   postgresql-1-1-3-1-2 |   postgresql-1-1-3-1-3 |   postgresql-1-1-3-1-4 |
 |:----------------------------------------------------|---------------------:|---------------------:|---------------------:|---------------------:|---------------------:|---------------------:|---------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|-----------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |              1115.72 |              2181.76 |              2037.19 |              3032.53 |              3817.64 |              5132.20 |              5036.58 |                 979.57 |                1809.27 |                1770.02 |               10476.94 |                2709.29 |                3560.60 |                3522.94 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |               326.71 |               598.34 |               654.50 |               944.01 |               837.48 |               856.44 |               934.36 |                 162.56 |                 377.86 |                 225.22 |                 317.16 |                 631.17 |                 176.13 |                 369.96 |
-| Shipping Priority (TPC-H Q3)                        |               683.55 |              1227.34 |              1306.20 |              1814.75 |              1988.57 |              1970.76 |              1971.27 |                 249.71 |                 630.12 |                 624.63 |                 783.48 |                 743.27 |                 981.79 |                 746.31 |
-| Order Priority Checking Query (TPC-H Q4)            |               668.30 |               914.96 |               925.75 |              2060.75 |              2343.33 |              2251.67 |              2052.85 |                 116.96 |                 115.27 |                 118.71 |                 639.11 |                 238.23 |                 459.74 |                 553.59 |
-| Local Supplier Volume (TPC-H Q5)                    |              1053.54 |              1284.94 |              1331.18 |              3912.68 |              3699.24 |              3894.69 |              3977.65 |                 233.36 |                 265.64 |                 265.62 |                1112.40 |                1185.53 |                 677.79 |                 664.52 |
-| Forecasting Revenue Change (TPC-H Q6)               |               512.88 |               850.19 |               863.92 |              1588.79 |              1582.51 |              1679.34 |              1809.94 |                 160.55 |                 283.55 |                 283.62 |                 364.56 |                 395.54 |                 473.96 |                 399.97 |
-| Volume Shipping Query (TPC-H Q7)                    |              1085.05 |               851.57 |               922.66 |              2067.67 |              2104.07 |              1886.46 |              1873.18 |                 262.42 |                 353.46 |                 349.26 |                 443.23 |                 800.46 |                 604.89 |                 700.77 |
-| National Market Share (TPC-H Q8)                    |              1447.93 |              1381.39 |              1381.43 |              3015.89 |              2782.03 |              3011.89 |              3021.33 |                 144.19 |                 165.40 |                 175.33 |                 405.42 |                 294.61 |                 279.40 |                 289.68 |
-| Product Type Profit Measure (TPC-H Q9)              |              1264.52 |              1720.17 |              2024.65 |              3370.22 |              3387.59 |              3469.65 |              3467.51 |                 579.16 |                 838.65 |                 840.83 |                2869.79 |                1361.10 |                1277.48 |                1371.46 |
-| Returned Item Reporting Query (TPC-H Q10)           |               695.14 |              1191.21 |              1207.43 |              1914.07 |              1898.96 |              1704.68 |              1693.92 |                 185.34 |                 304.35 |                 308.75 |                 805.11 |                 508.92 |                 579.20 |                 497.25 |
-| Important Stock Identification (TPC-H Q11)          |               199.67 |               287.56 |               318.00 |               578.52 |               608.55 |               506.87 |               596.54 |                  54.74 |                  62.58 |                  63.73 |                 280.75 |                 168.41 |                 194.97 |                 193.90 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |               716.14 |               946.75 |               909.03 |              1792.34 |              1771.71 |              1865.00 |              1843.60 |                 260.92 |                 541.02 |                 540.32 |                 967.01 |                 599.46 |                 656.45 |                 610.69 |
-| Customer Distribution (TPC-H Q13)                   |               294.09 |               389.17 |               386.59 |               786.70 |               790.37 |               790.51 |               812.80 |                 633.55 |                 638.29 |                 638.48 |                2112.61 |                1191.09 |                1086.31 |                 905.80 |
-| Promotion Effect Query (TPC-H Q14)                  |               921.34 |               697.13 |               746.67 |              1679.89 |              1693.97 |              1683.69 |              1672.45 |                 207.00 |                 374.90 |                 375.01 |                 470.65 |                 292.31 |                1214.36 |                 578.33 |
-| Top Supplier Query (TPC-H Q15)                      |               614.23 |               562.63 |               430.87 |              1188.70 |              1109.73 |              1090.42 |              1100.04 |                 187.27 |                 434.35 |                 434.61 |                 505.75 |                 665.97 |                 978.72 |                 789.23 |
-| Parts/Supplier Relationship (TPC-H Q16)             |               374.27 |               244.38 |               236.54 |               465.96 |               483.58 |               583.12 |               782.45 |                 296.04 |                 154.42 |                 149.35 |                 222.28 |                 628.42 |                 328.53 |                 776.28 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |              1477.76 |              1898.61 |              2491.46 |              3859.69 |              3870.57 |              4009.32 |              4389.07 |                1098.91 |                 570.07 |                 570.26 |                1073.62 |                1990.64 |                1165.86 |                1223.94 |
-| Large Volume Customer (TPC-H Q18)                   |               591.53 |              1018.72 |              1069.56 |              1799.12 |              1998.69 |              2654.82 |              2226.44 |                2417.45 |                4781.56 |                4565.01 |                2412.34 |                9078.63 |                7982.16 |                7968.98 |
-| Discounted Revenue (TPC-H Q19)                      |               614.70 |              1108.58 |              1162.14 |              2584.61 |              2197.36 |              2198.68 |              2278.46 |                  49.04 |                  40.60 |                  40.64 |                  90.30 |                  84.42 |                 186.76 |                 171.54 |
-| Potential Part Promotion (TPC-H Q20)                |               901.19 |              1175.69 |               711.62 |              1780.17 |              1772.29 |              1576.97 |              1559.43 |                 110.75 |                  88.36 |                 104.80 |                 232.30 |                 196.60 |                 200.92 |                 281.43 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |              1872.37 |              2693.15 |              2615.66 |              6290.16 |              6212.30 |              5713.89 |              5557.39 |                 282.00 |                 422.52 |                 286.28 |                 396.07 |                 663.65 |                 664.52 |                 605.32 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               218.12 |               297.33 |               217.05 |               607.16 |               681.86 |               292.34 |               257.01 |                  72.76 |                  78.48 |                 186.48 |                  77.10 |                 161.23 |                 166.28 |                 154.69 |
+| Pricing Summary Report (TPC-H Q1)                   |              1083.60 |              1710.13 |              1675.22 |              2987.05 |              2755.61 |              3122.12 |              2757.51 |                 968.40 |                1278.56 |                1627.54 |                2940.74 |                2876.56 |                2874.90 |                9744.13 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |               320.33 |               354.89 |               427.77 |               677.90 |               847.40 |               853.93 |               714.01 |                 166.18 |                 298.77 |                 169.26 |                 198.09 |                 276.20 |                 286.26 |                 165.18 |
+| Shipping Priority (TPC-H Q3)                        |               649.95 |               978.81 |              1034.14 |              2083.38 |              1679.34 |              2254.88 |              1658.66 |                 240.67 |                 541.78 |                 439.86 |                 763.54 |                 759.85 |                 762.06 |                 765.47 |
+| Order Priority Checking Query (TPC-H Q4)            |               621.18 |              1099.90 |               990.45 |              2293.90 |              2369.79 |              1994.33 |              2292.90 |                 101.54 |                 115.10 |                 181.64 |                 378.49 |                 384.24 |                 380.00 |                 478.42 |
+| Local Supplier Volume (TPC-H Q5)                    |               754.64 |              1496.51 |              1460.69 |              3167.98 |              2919.19 |              3100.70 |              2695.29 |                 196.31 |                 223.74 |                 280.73 |                 500.88 |                 498.26 |                 501.43 |                 693.88 |
+| Forecasting Revenue Change (TPC-H Q6)               |               363.92 |               549.58 |               583.30 |              1012.35 |              1362.76 |              1088.37 |              1275.34 |                 124.49 |                 247.98 |                 299.05 |                 585.89 |                 589.70 |                 585.24 |                 303.94 |
+| Volume Shipping Query (TPC-H Q7)                    |               624.21 |               892.85 |               879.92 |              1981.97 |              1701.34 |              1875.96 |              1889.01 |                 230.46 |                 440.97 |                 419.06 |                 606.04 |                 605.79 |                 608.73 |                 426.46 |
+| National Market Share (TPC-H Q8)                    |               848.29 |              1712.33 |              1611.74 |              2769.92 |              3183.20 |              3222.72 |              2702.71 |                 116.01 |                 172.22 |                 158.73 |                 290.31 |                 288.11 |                 283.33 |                 324.16 |
+| Product Type Profit Measure (TPC-H Q9)              |               855.24 |              2297.40 |              2093.29 |              3212.89 |              3593.39 |              3770.31 |              3389.95 |                 374.51 |                 737.24 |                 649.86 |                1076.32 |                1086.94 |                1091.29 |                1311.57 |
+| Returned Item Reporting Query (TPC-H Q10)           |               658.40 |               867.52 |               900.27 |              1889.17 |              1905.76 |              1800.24 |              1795.00 |                 184.36 |                 239.39 |                 216.88 |                 587.26 |                 578.56 |                 577.14 |                 765.88 |
+| Important Stock Identification (TPC-H Q11)          |               189.23 |               300.82 |               297.67 |               672.91 |               669.75 |               671.56 |               773.15 |                  55.61 |                  60.73 |                  56.03 |                  57.14 |                  52.28 |                  53.42 |                 210.83 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |               725.22 |               993.80 |               992.41 |              1918.45 |              1899.07 |              1703.67 |              2010.30 |                 251.27 |                 475.77 |                 290.97 |                 835.16 |                 908.65 |                 908.01 |                 876.02 |
+| Customer Distribution (TPC-H Q13)                   |               263.58 |               436.48 |               443.28 |               701.40 |               774.62 |               770.80 |               766.04 |                 586.20 |                 723.61 |                 764.83 |                 870.10 |                 790.75 |                 793.59 |                1983.40 |
+| Promotion Effect Query (TPC-H Q14)                  |               514.52 |               943.78 |               915.47 |              1481.27 |              1484.12 |              1521.85 |              1406.81 |                 173.78 |                 235.26 |                 214.52 |                 686.12 |                 986.57 |                 689.13 |                 691.74 |
+| Top Supplier Query (TPC-H Q15)                      |               540.27 |               777.70 |               804.18 |              1408.84 |              1423.00 |              1086.46 |              1459.72 |                 181.54 |                 217.23 |                 259.06 |                 595.61 |                 805.16 |                 593.32 |                 700.30 |
+| Parts/Supplier Relationship (TPC-H Q16)             |               246.54 |               214.34 |               210.99 |               505.25 |               481.77 |               593.31 |               726.31 |                 153.33 |                 149.89 |                 180.59 |                 424.27 |                 324.57 |                 423.73 |                 585.84 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |              1038.75 |              1848.81 |              2162.94 |              3297.89 |              3413.05 |              3841.06 |              2618.03 |                 501.68 |                 666.32 |                 609.06 |                 927.37 |                 864.87 |                 925.40 |                1208.48 |
+| Large Volume Customer (TPC-H Q18)                   |               524.27 |               964.46 |               992.74 |              1912.56 |              2277.45 |              2115.24 |              1806.93 |                2072.07 |                4400.48 |                3900.58 |                7521.28 |                7874.59 |                7532.11 |                2677.78 |
+| Discounted Revenue (TPC-H Q19)                      |               555.85 |              1011.18 |              1056.73 |              2181.23 |              1999.21 |              1790.61 |              2269.38 |                  41.79 |                  72.56 |                  55.80 |                  82.25 |                 186.78 |                  72.10 |                  38.63 |
+| Potential Part Promotion (TPC-H Q20)                |               640.03 |               905.44 |              1070.47 |              2178.41 |              2184.51 |              3165.02 |              2203.98 |                  91.12 |                 101.95 |                 142.25 |                 199.11 |                 244.54 |                 199.00 |                  94.45 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |              1704.04 |              2704.76 |              2549.58 |              6084.34 |              5899.68 |              4189.20 |              6267.17 |                 281.14 |                 369.79 |                 411.45 |                 753.78 |                 592.83 |                 757.90 |                 285.21 |
+| Global Sales Opportunity Query (TPC-H Q22)          |               214.60 |               306.61 |               207.74 |               409.56 |               407.87 |               214.14 |               512.90 |                  72.46 |                 122.76 |                  68.58 |                 122.01 |                 109.60 |                 117.61 |                  68.54 |
 
 ### Errors (failed queries)
 
@@ -442,23 +442,23 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| pgduckdb-1-1-1-1   |        13.47 |      0.30 |           0.51 |                  1.72 |
-| pgduckdb-1-1-2-1   |        13.47 |      0.30 |           0.51 |                  1.72 |
-| pgduckdb-1-1-3-1   |        13.47 |      0.30 |           0.51 |                  1.72 |
-| postgresql-1-1-1-1 |        24.94 |      0.51 |           1.73 |                  3.28 |
-| postgresql-1-1-2-1 |        24.94 |      0.51 |           1.73 |                  3.28 |
-| postgresql-1-1-3-1 |        24.94 |      0.51 |           1.73 |                  3.28 |
+| pgduckdb-1-1-1-1   |        31.88 |      0.41 |           1.76 |                  3.31 |
+| pgduckdb-1-1-2-1   |        31.88 |      0.41 |           1.76 |                  3.31 |
+| pgduckdb-1-1-3-1   |        31.88 |      0.41 |           1.76 |                  3.31 |
+| postgresql-1-1-1-1 |        29.17 |      0.59 |           1.71 |                  3.31 |
+| postgresql-1-1-2-1 |        29.17 |      0.59 |           1.71 |                  3.31 |
+| postgresql-1-1-3-1 |        29.17 |      0.59 |           1.71 |                  3.31 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               | CPU [CPUs]   |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|:-------------|----------:|---------------:|----------------------:|
-| pgduckdb-1-1-1-1   | n/a          |      0.98 |           1.86 |                  3.50 |
-| pgduckdb-1-1-2-1   | n/a          |      0.98 |           1.86 |                  3.50 |
-| pgduckdb-1-1-3-1   | 172.09       |      4.00 |           2.04 |                  3.73 |
+| pgduckdb-1-1-1-1   | n/a          |      0.56 |           1.91 |                  3.56 |
+| pgduckdb-1-1-2-1   | n/a          |      2.44 |           1.94 |                  3.59 |
+| pgduckdb-1-1-3-1   | 170.99       |      3.99 |           2.09 |                  3.74 |
 | postgresql-1-1-1-1 | n/a          |      0.00 |           1.71 |                  3.34 |
-| postgresql-1-1-2-1 | n/a          |      0.98 |           1.89 |                  3.52 |
-| postgresql-1-1-3-1 | n/a          |      1.52 |           2.10 |                  3.73 |
+| postgresql-1-1-2-1 | n/a          |      0.69 |           1.89 |                  3.52 |
+| postgresql-1-1-3-1 | n/a          |      1.59 |           1.89 |                  3.52 |
 Experiment                    : cleaning up per-connection artefacts
 Experiment                    : cleaning up per-connection artefacts completed
 

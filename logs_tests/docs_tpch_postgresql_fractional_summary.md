@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=0.1
 * Type: tpch
-* Duration: 653s 
-* Code: 1796842632
+* Duration: 612s 
+* Code: 1796917309
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=0.1) data is loaded and benchmark is executed.
@@ -36,7 +36,7 @@ TPC-H Queries SF=0.1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1120073
+  * disk:1135860
   * datadisk:316
   * volume_size:49G
   * volume_used:316M
@@ -48,14 +48,14 @@ TPC-H Queries SF=0.1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796842632
+    * code:1796917309
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1122427
+  * disk:1130111
   * datadisk:316
   * volume_size:49G
   * volume_used:316M
@@ -67,7 +67,7 @@ TPC-H Queries SF=0.1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796842632
+    * code:1796917309
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
@@ -80,8 +80,8 @@ TPC-H Queries SF=0.1
 * PostgreSQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796842632-7b9cdf57dc-8jm4t: 0
-* bexhoma-sut-postgresql-1-1796842632-86d577cb9-xvjr7: 0
+* bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv: 0
+* bexhoma-sut-postgresql-1-1796917309-b78cd9df6-2znlb: 0
 
 ### Workflow
 
@@ -101,8 +101,8 @@ TPC-H Queries SF=0.1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 0.10 |       57.00 |           3.00 |           31.00 |          2.00 |            8.00 |              8 |         0 |             |                |             0 | False         |                6.32 | False               |
-| PostgreSQL-1-2 |                2 | 0.10 |       57.00 |           3.00 |           31.00 |          2.00 |            8.00 |              8 |         0 |             |                |             0 | False         |                6.32 | True                |
+| PostgreSQL-1-1 |                1 | 0.10 |       50.00 |           3.00 |           20.00 |          1.00 |            7.00 |              8 |         0 |             |                |             0 | False         |                7.20 | False               |
+| PostgreSQL-1-2 |                2 | 0.10 |       50.00 |           3.00 |           20.00 |          1.00 |            7.00 |              8 |         0 |             |                |             0 | False         |                7.20 | True                |
 
 ### Benchmarking
 
@@ -110,15 +110,15 @@ TPC-H Queries SF=0.1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          4 |            0.06 |             7098.59 |           1980.00 |           0 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          4 |            0.06 |             6774.40 |           1980.00 |           0 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          4 |            0.04 |             9691.10 |           1980.00 |           0 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          3 |            0.05 |             7557.12 |           2640.00 |           0 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          4 |            0.06 |             7098.59 |           1980.00 |           0 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          4 |            0.06 |             6774.40 |           1980.00 |           0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          4 |            0.04 |             9691.10 |           1980.00 |           0 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          3 |            0.05 |             7557.12 |           2640.00 |           0 |
 
 #### Query Completion per Phase
 
@@ -132,28 +132,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   postgresql-1-1-1-1-1 |   postgresql-1-2-1-1-1 |
 |:----------------------------------------------------|-----------------------:|-----------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |                 177.40 |                 367.79 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |                  21.79 |                 261.38 |
-| Shipping Priority (TPC-H Q3)                        |                 106.62 |                 115.87 |
-| Order Priority Checking Query (TPC-H Q4)            |                 186.63 |                  84.58 |
-| Local Supplier Volume (TPC-H Q5)                    |                  49.27 |                  31.65 |
-| Forecasting Revenue Change (TPC-H Q6)               |                  48.66 |                  23.94 |
-| Volume Shipping Query (TPC-H Q7)                    |                  91.17 |                  39.92 |
-| National Market Share (TPC-H Q8)                    |                  71.32 |                  36.68 |
-| Product Type Profit Measure (TPC-H Q9)              |                 148.00 |                 119.40 |
-| Returned Item Reporting Query (TPC-H Q10)           |                  86.23 |                  52.94 |
-| Important Stock Identification (TPC-H Q11)          |                  18.50 |                   8.96 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |                  81.34 |                  53.38 |
-| Customer Distribution (TPC-H Q13)                   |                 107.84 |                 148.99 |
-| Promotion Effect Query (TPC-H Q14)                  |                  32.60 |                  40.28 |
-| Top Supplier Query (TPC-H Q15)                      |                  27.37 |                  37.77 |
-| Parts/Supplier Relationship (TPC-H Q16)             |                  33.11 |                  33.20 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |                  55.23 |                  91.63 |
-| Large Volume Customer (TPC-H Q18)                   |                 232.64 |                 330.59 |
-| Discounted Revenue (TPC-H Q19)                      |                   6.60 |                   7.95 |
-| Potential Part Promotion (TPC-H Q20)                |                  10.12 |                  16.85 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  40.72 |                  41.50 |
-| Global Sales Opportunity Query (TPC-H Q22)          |                  12.70 |                  22.75 |
+| Pricing Summary Report (TPC-H Q1)                   |                 178.29 |                 375.18 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                  23.72 |                 256.82 |
+| Shipping Priority (TPC-H Q3)                        |                  48.41 |                 114.67 |
+| Order Priority Checking Query (TPC-H Q4)            |                  69.74 |                  71.39 |
+| Local Supplier Volume (TPC-H Q5)                    |                  28.84 |                  30.69 |
+| Forecasting Revenue Change (TPC-H Q6)               |                  26.38 |                  25.52 |
+| Volume Shipping Query (TPC-H Q7)                    |                  36.06 |                  38.57 |
+| National Market Share (TPC-H Q8)                    |                  38.07 |                  41.12 |
+| Product Type Profit Measure (TPC-H Q9)              |                  80.29 |                 114.68 |
+| Returned Item Reporting Query (TPC-H Q10)           |                  46.81 |                  48.36 |
+| Important Stock Identification (TPC-H Q11)          |                   8.54 |                   7.46 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                  36.83 |                  56.67 |
+| Customer Distribution (TPC-H Q13)                   |                  91.22 |                  57.79 |
+| Promotion Effect Query (TPC-H Q14)                  |                  27.99 |                  28.69 |
+| Top Supplier Query (TPC-H Q15)                      |                  29.17 |                  27.45 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                  34.89 |                  31.79 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                  60.78 |                  48.53 |
+| Large Volume Customer (TPC-H Q18)                   |                 285.80 |                 192.06 |
+| Discounted Revenue (TPC-H Q19)                      |                   6.65 |                   6.65 |
+| Potential Part Promotion (TPC-H Q20)                |                  11.47 |                  29.47 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  39.92 |                  38.98 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                  14.24 |                  34.74 |
 
 ### Errors (failed queries)
 

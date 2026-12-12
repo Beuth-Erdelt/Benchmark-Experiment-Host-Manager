@@ -3,8 +3,8 @@
 ### Workload
 HammerDB Workload SF=1 (warehouses for TPC-C)
 * Type: hammerdb
-* Duration: 697s 
-* Code: 1796838796
+* Duration: 676s 
+* Code: 1796913485
 * HammerDB runs the benchmark.
 * This experiment compares run time and resource consumption of TPC-C queries in different DBMS.
   * TPC-C data is generated and loaded using several threads.
@@ -29,7 +29,7 @@ HammerDB Workload SF=1 (warehouses for TPC-C)
 
 ### Services
 PostgreSQL-1
-* kubectl --context oidc_ds_cluster port-forward service/bexhoma-sut-postgresql-1-1796838796 9091:port-dbms
+* kubectl --context oidc_ds_cluster port-forward service/bexhoma-sut-postgresql-1-1796913485 9091:port-dbms
 
 ### Connections
 * postgresql-1-1-1-1 uses docker image postgres:18.6
@@ -38,7 +38,7 @@ PostgreSQL-1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1099433
+  * disk:1114296
   * datadisk:278
   * volume_size:1.8T
   * volume_used:1.1T
@@ -51,7 +51,7 @@ PostgreSQL-1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796838796
+    * code:1796913485
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
@@ -72,7 +72,7 @@ PostgreSQL-1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       23.00 |           3.00 |            0.00 |         16.00 |            4.00 |              1 |         1 |             | None           |             0 | False         |              156.52 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       31.00 |           4.00 |            0.00 |         21.00 |            6.00 |              1 |         1 |             | None           |             0 | False         |              116.13 | False               |
 
 ### Benchmarking
 
@@ -80,13 +80,13 @@ PostgreSQL-1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   NOPM |    TPM |   efficiency |   duration |   errors |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|-------:|-------:|-------------:|-----------:|---------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |  59323 | 136397 |         0.00 |          5 |        0 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |  58381 | 134316 |         0.00 |          5 |        0 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   efficiency |     NOPM |       TPM |   duration |   errors |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|-------------:|---------:|----------:|-----------:|---------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |         0.00 | 59323.00 | 136397.00 |          5 |        0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |         0.00 | 58381.00 | 134316.00 |          5 |        0 |
 
 ### Monitoring
 
@@ -94,13 +94,13 @@ PostgreSQL-1
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |         2.86 |      0.05 |           0.49 |                  0.57 |
+| postgresql-1-1-1-1 |         3.37 |      0.11 |           0.49 |                  0.57 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |      1898.45 |      5.90 |           1.98 |                  3.01 |
+| postgresql-1-1-1-1 |      2076.13 |      6.17 |           1.92 |                  2.92 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

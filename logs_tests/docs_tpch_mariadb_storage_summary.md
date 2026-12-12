@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 1191s 
-* Code: 1796847408
+* Duration: 1250s 
+* Code: 1796922225
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -37,8 +37,8 @@ TPC-H Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1172267
-  * datadisk:1962
+  * disk:1163427
+  * datadisk:1966
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -50,15 +50,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 * mariadb-1-1-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1148152
-  * datadisk:1962
+  * disk:1164082
+  * datadisk:1966
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -70,15 +70,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 * mariadb-1-1-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1148152
-  * datadisk:1962
+  * disk:1164082
+  * datadisk:1966
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -90,15 +90,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 * mariadb-1-2-1-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1171026
-  * datadisk:1963
+  * disk:1228855
+  * datadisk:1967
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -110,15 +110,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 * mariadb-1-2-2-1-1 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1171758
-  * datadisk:1963
+  * disk:1187269
+  * datadisk:1967
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -130,15 +130,15 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 * mariadb-1-2-2-1-2 uses docker image mariadb:12.3.3
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1171758
-  * datadisk:1963
+  * disk:1187269
+  * datadisk:1967
   * volume_size:49G
   * volume_used:2.0G
   * cpu_list:0-223
@@ -150,7 +150,7 @@ TPC-H Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796847408
+    * code:1796922225
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: MariaDB-1-2
@@ -163,8 +163,8 @@ TPC-H Queries SF=1
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796847408-545496b578-jshhs: 0
-* bexhoma-sut-mariadb-1-1796847408-577b59d8b-pjbrl: 0
+* bexhoma-sut-mariadb-1-1796922225-86bc4c6db6-p26wq: 0
+* bexhoma-sut-mariadb-1-1796922225-55b4c5f87b-mx2vt: 0
 
 ### Workflow
 
@@ -188,8 +188,8 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |       80.00 |           2.00 |           23.00 |         20.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               45.00 | False               |
-| MariaDB-1-2 |                2 |    1 |       80.00 |           2.00 |           23.00 |         20.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               45.00 | True                |
+| MariaDB-1-1 |                1 |    1 |       71.00 |           2.00 |           21.00 |         19.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               50.70 | False               |
+| MariaDB-1-2 |                2 |    1 |       71.00 |           2.00 |           21.00 |         19.00 |           22.00 |              8 |         0 |             |                |             0 | False         |               50.70 | True                |
 
 ### Benchmarking
 
@@ -197,21 +197,21 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         83 |            0.84 |             4586.66 |            954.22 |           0 |
-| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         98 |            0.95 |             3996.99 |            808.16 |           0 |
-| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         99 |            0.95 |             3999.04 |            800.00 |           0 |
-| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         83 |            0.88 |             4314.58 |            954.22 |           0 |
-| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         95 |            0.93 |             4124.84 |            833.68 |           0 |
-| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         90 |            0.88 |             4331.53 |            880.00 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |         93 |            0.96 |             3996.52 |            851.61 |           0 |
+| mariadb-1-1-2-1-1 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               22 |                  22 |        114 |            1.16 |             3289.11 |            694.74 |           0 |
+| mariadb-1-1-2-1-2 | mariadb-1-1-2 | mariadb-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               22 |                  22 |        114 |            1.16 |             3303.29 |            694.74 |           0 |
+| mariadb-1-2-1-1-1 | mariadb-1-2-1 | mariadb-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               22 |                  22 |        102 |            1.04 |             3662.42 |            776.47 |           0 |
+| mariadb-1-2-2-1-1 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       1 | 1.00 |               22 |                  22 |         96 |            1.06 |             3631.45 |            825.00 |           0 |
+| mariadb-1-2-2-1-2 | mariadb-1-2-2 | mariadb-1-2-2-1 |                2 |        2 |               1 |       2 | 1.00 |               22 |                  22 |         96 |            1.07 |             3605.11 |            825.00 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         83 |            0.84 |             4586.66 |            954.22 |           0 |
-| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         99 |            0.95 |             3998.02 |           1600.00 |           0 |
-| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         83 |            0.88 |             4314.58 |            954.22 |           0 |
-| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         95 |            0.91 |             4226.92 |           1667.37 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |         93 |            0.96 |             3996.52 |            851.61 |           0 |
+| mariadb-1-1-2 | mariadb-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |               44 |                  44 |        114 |            1.16 |             3296.19 |           1389.47 |           0 |
+| mariadb-1-2-1 | mariadb-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               22 |                  22 |        102 |            1.04 |             3662.42 |            776.47 |           0 |
+| mariadb-1-2-2 | mariadb-1-2-2 |                2 |        2 |               1 |           2 | 1.00 |               44 |                  44 |         96 |            1.06 |             3618.26 |           1650.00 |           0 |
 
 #### Query Completion per Phase
 
@@ -227,28 +227,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |   mariadb-1-1-2-1-1 |   mariadb-1-1-2-1-2 |   mariadb-1-2-1-1-1 |   mariadb-1-2-2-1-1 |   mariadb-1-2-2-1-2 |
 |:----------------------------------------------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |             5836.96 |             5686.43 |             5841.70 |             6101.00 |             5675.63 |             5557.56 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |              352.57 |              392.82 |              333.63 |              333.36 |              317.96 |              255.78 |
-| Shipping Priority (TPC-H Q3)                        |             1176.05 |             1715.38 |             1671.29 |             1249.75 |             1537.84 |             1336.67 |
-| Order Priority Checking Query (TPC-H Q4)            |              306.14 |              305.30 |              321.47 |              277.59 |              307.10 |              269.87 |
-| Local Supplier Volume (TPC-H Q5)                    |              758.34 |              959.86 |              959.40 |              723.65 |              925.39 |              857.81 |
-| Forecasting Revenue Change (TPC-H Q6)               |              714.97 |              759.21 |              794.61 |              717.15 |              744.08 |              699.90 |
-| Volume Shipping Query (TPC-H Q7)                    |              856.35 |              989.26 |              998.77 |              963.18 |             1178.59 |             1095.34 |
-| National Market Share (TPC-H Q8)                    |             1403.88 |             1831.99 |             1858.66 |             1481.70 |             1757.10 |             1634.50 |
-| Product Type Profit Measure (TPC-H Q9)              |             1427.07 |             1805.85 |             1781.04 |             2025.59 |             1540.08 |             1510.12 |
-| Returned Item Reporting Query (TPC-H Q10)           |              695.31 |              718.05 |              738.32 |              735.17 |              735.61 |              734.49 |
-| Important Stock Identification (TPC-H Q11)          |               97.31 |              120.82 |              121.02 |              113.43 |               85.57 |              108.29 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2421.88 |             3200.51 |             3200.41 |             2631.26 |             2756.00 |             2663.98 |
-| Customer Distribution (TPC-H Q13)                   |             2409.37 |             2973.57 |             2996.46 |             2336.13 |             3082.16 |             2892.43 |
-| Promotion Effect Query (TPC-H Q14)                  |             8910.78 |            11961.28 |            11939.37 |             8478.50 |            10335.03 |             9831.05 |
-| Top Supplier Query (TPC-H Q15)                      |             1765.51 |             1813.01 |             1815.09 |             1926.34 |             1880.77 |             1665.64 |
-| Parts/Supplier Relationship (TPC-H Q16)             |              174.16 |              208.95 |              210.13 |              205.22 |              169.58 |              188.44 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               47.36 |               44.68 |               46.11 |               51.07 |               51.66 |               45.63 |
-| Large Volume Customer (TPC-H Q18)                   |             2514.68 |             2833.82 |             2840.67 |             2446.50 |             2858.63 |             2653.11 |
-| Discounted Revenue (TPC-H Q19)                      |               75.73 |               70.85 |               72.78 |               93.86 |               76.41 |               75.73 |
-| Potential Part Promotion (TPC-H Q20)                |              169.14 |              161.74 |              160.87 |              207.30 |              257.12 |              156.77 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            46060.73 |            55619.40 |            56184.57 |            45194.97 |            55113.96 |            51221.58 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               92.58 |              118.86 |              111.58 |               93.19 |               94.96 |              147.38 |
+| Pricing Summary Report (TPC-H Q1)                   |             6380.96 |             7803.22 |             7751.91 |             6464.95 |             6202.90 |             7924.91 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |              346.95 |              528.16 |              529.50 |              436.50 |              452.14 |              862.45 |
+| Shipping Priority (TPC-H Q3)                        |             1116.40 |             1747.14 |             1710.14 |             1742.83 |             2162.54 |             1677.72 |
+| Order Priority Checking Query (TPC-H Q4)            |              319.40 |              384.86 |              380.51 |              394.62 |              488.66 |              394.31 |
+| Local Supplier Volume (TPC-H Q5)                    |              729.52 |             1061.95 |             1057.19 |              860.20 |             1074.79 |             1014.41 |
+| Forecasting Revenue Change (TPC-H Q6)               |             1103.65 |              859.32 |              863.00 |              765.00 |              979.61 |             1075.50 |
+| Volume Shipping Query (TPC-H Q7)                    |              832.07 |             1053.91 |             1049.35 |              883.58 |             1177.34 |             1184.14 |
+| National Market Share (TPC-H Q8)                    |             1537.75 |             2155.69 |             2195.91 |             1586.54 |             1896.14 |             1845.99 |
+| Product Type Profit Measure (TPC-H Q9)              |             2007.56 |             1869.60 |             1870.73 |             2010.36 |             1858.03 |             1682.90 |
+| Returned Item Reporting Query (TPC-H Q10)           |              767.81 |              936.26 |              935.06 |              895.15 |              879.99 |              904.93 |
+| Important Stock Identification (TPC-H Q11)          |               98.30 |              143.95 |              134.59 |              146.58 |              136.35 |              120.94 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             2866.43 |             4177.45 |             4178.50 |             3250.37 |             3349.78 |             3200.55 |
+| Customer Distribution (TPC-H Q13)                   |             2804.50 |             3698.74 |             3679.11 |             3116.94 |             3190.65 |             3066.00 |
+| Promotion Effect Query (TPC-H Q14)                  |             8791.23 |            11855.55 |            11872.98 |            10965.88 |            10221.00 |             9451.67 |
+| Top Supplier Query (TPC-H Q15)                      |             2683.70 |             2349.87 |             2365.57 |             2452.72 |             1739.44 |             1734.16 |
+| Parts/Supplier Relationship (TPC-H Q16)             |              155.09 |              205.47 |              197.61 |              212.04 |              146.55 |              142.56 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               47.02 |               57.04 |               76.65 |               63.94 |               89.26 |              136.82 |
+| Large Volume Customer (TPC-H Q18)                   |             2787.23 |             3961.17 |             4065.35 |             3133.13 |             3255.25 |             2701.85 |
+| Discounted Revenue (TPC-H Q19)                      |               80.69 |              101.70 |               86.91 |               89.69 |               80.56 |               76.02 |
+| Potential Part Promotion (TPC-H Q20)                |              176.65 |              278.71 |              278.90 |              200.62 |              189.46 |              155.49 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |            52099.82 |            63875.25 |            63967.09 |            58254.20 |            52386.16 |            52310.21 |
+| Global Sales Opportunity Query (TPC-H Q22)          |              284.55 |              139.25 |              121.73 |              119.58 |               82.19 |               93.13 |
 
 ### Errors (failed queries)
 
@@ -264,17 +264,17 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        95.27 |      1.62 |           1.85 |                  1.95 |
-| mariadb-1-1-2-1 |        95.27 |      1.62 |           1.85 |                  1.95 |
+| mariadb-1-1-1-1 |        85.94 |      2.83 |           1.79 |                  1.85 |
+| mariadb-1-1-2-1 |        85.94 |      2.83 |           1.79 |                  1.85 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |        71.62 |      1.00 |           2.07 |                  2.09 |
-| mariadb-1-1-2-1 |       144.32 |      1.99 |           2.08 |                  2.09 |
-| mariadb-1-2-1-1 |        74.03 |      1.00 |           1.88 |                  1.88 |
-| mariadb-1-2-2-1 |       152.56 |      2.00 |           1.89 |                  1.89 |
+| mariadb-1-1-1-1 |        76.49 |      1.00 |           2.09 |                  2.10 |
+| mariadb-1-1-2-1 |       184.46 |      2.00 |           2.10 |                  2.11 |
+| mariadb-1-2-1-1 |        93.15 |      1.00 |           1.88 |                  1.88 |
+| mariadb-1-2-2-1 |       169.75 |      2.00 |           1.89 |                  1.89 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

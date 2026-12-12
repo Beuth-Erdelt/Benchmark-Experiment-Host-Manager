@@ -3,14 +3,14 @@
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 5306s 
-* Code: 1796891982
+* Duration: 5735s 
+* Code: 1796920708
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
   * Query ordering is Q1 - Q22.
   * All instances use the same query parameters.
-  * Timeout per query is 1800.
+  * Timeout per query is 3600.
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
@@ -37,8 +37,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1155391
-  * datadisk:51310
+  * disk:1212152
+  * datadisk:51290
   * volume_size:1.8T
   * volume_used:1.2T
   * cpu_list:0-223
@@ -50,13 +50,13 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796891982
+    * code:1796920708
 
 ### Ingestion
 * MySQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796891982-bf959b586-gkxfb: 0
+* bexhoma-sut-mysql-1-1796920708-65b6fd75fd-dkj8b: 0
 
 ### Workflow
 
@@ -74,7 +74,7 @@ TPC-H Queries SF=10
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |   10 |      599.00 |           2.00 |           23.00 |        164.00 |          401.00 |              8 |         0 |             |                |             0 | False         |               60.10 | False               |
+| MySQL-1-1 |                1 |   10 |      612.00 |           2.00 |           23.00 |        165.00 |          414.00 |              8 |         0 |             |                |             0 | False         |               58.82 | False               |
 
 ### Benchmarking
 
@@ -82,13 +82,13 @@ TPC-H Queries SF=10
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       4282 |           81.05 |              444.66 |            184.96 |           0 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       4738 |           81.57 |              442.05 |            167.16 |           0 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       4282 |           81.05 |              444.66 |            184.96 |           0 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       4738 |           81.57 |              442.05 |            167.16 |           0 |
 
 #### Query Completion per Phase
 
@@ -101,28 +101,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mysql-1-1-1-1-1 |
 |:----------------------------------------------------|------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |         211284.94 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |            787.20 |
-| Shipping Priority (TPC-H Q3)                        |         252896.19 |
-| Order Priority Checking Query (TPC-H Q4)            |          64902.30 |
-| Local Supplier Volume (TPC-H Q5)                    |          69889.52 |
-| Forecasting Revenue Change (TPC-H Q6)               |         127180.89 |
-| Volume Shipping Query (TPC-H Q7)                    |         104995.46 |
-| National Market Share (TPC-H Q8)                    |         140898.91 |
-| Product Type Profit Measure (TPC-H Q9)              |         506888.10 |
-| Returned Item Reporting Query (TPC-H Q10)           |          95204.44 |
-| Important Stock Identification (TPC-H Q11)          |          29226.59 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |         152996.44 |
-| Customer Distribution (TPC-H Q13)                   |          69237.70 |
-| Promotion Effect Query (TPC-H Q14)                  |         148785.60 |
-| Top Supplier Query (TPC-H Q15)                      |        1708476.24 |
-| Parts/Supplier Relationship (TPC-H Q16)             |          75124.08 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |          14297.93 |
-| Large Volume Customer (TPC-H Q18)                   |         179548.22 |
-| Discounted Revenue (TPC-H Q19)                      |          23746.30 |
-| Potential Part Promotion (TPC-H Q20)                |          73185.13 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |         218006.68 |
-| Global Sales Opportunity Query (TPC-H Q22)          |           9632.15 |
+| Pricing Summary Report (TPC-H Q1)                   |         211154.32 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |            700.78 |
+| Shipping Priority (TPC-H Q3)                        |         291145.81 |
+| Order Priority Checking Query (TPC-H Q4)            |          68978.32 |
+| Local Supplier Volume (TPC-H Q5)                    |          78717.57 |
+| Forecasting Revenue Change (TPC-H Q6)               |         127495.68 |
+| Volume Shipping Query (TPC-H Q7)                    |         113442.66 |
+| National Market Share (TPC-H Q8)                    |         156049.50 |
+| Product Type Profit Measure (TPC-H Q9)              |         536455.15 |
+| Returned Item Reporting Query (TPC-H Q10)           |          93498.16 |
+| Important Stock Identification (TPC-H Q11)          |          32787.77 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |         163092.08 |
+| Customer Distribution (TPC-H Q13)                   |          71442.94 |
+| Promotion Effect Query (TPC-H Q14)                  |         170628.79 |
+| Top Supplier Query (TPC-H Q15)                      |        2067609.90 |
+| Parts/Supplier Relationship (TPC-H Q16)             |          41767.50 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |           8990.78 |
+| Large Volume Customer (TPC-H Q18)                   |         149219.97 |
+| Discounted Revenue (TPC-H Q19)                      |          24562.72 |
+| Potential Part Promotion (TPC-H Q20)                |          91644.77 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |         221100.39 |
+| Global Sales Opportunity Query (TPC-H Q22)          |          10972.85 |
 
 ### Errors (failed queries)
 
@@ -138,13 +138,13 @@ No warnings
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |      1257.77 |      5.97 |          10.77 |                 28.89 |
+| mysql-1-1-1-1 |      1136.82 |      5.94 |          10.78 |                 28.93 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS          |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:--------------|-------------:|----------:|---------------:|----------------------:|
-| mysql-1-1-1-1 |       993.77 |      0.87 |          10.24 |                 28.36 |
+| mysql-1-1-1-1 |      1002.06 |      0.85 |          10.24 |                 28.40 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mysql-1-1-1-1 (bexhoma-metrics-mysql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

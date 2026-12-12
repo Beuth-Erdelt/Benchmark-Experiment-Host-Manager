@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=1
 * Type: tpch
-* Duration: 294s 
-* Code: 1796852690
+* Duration: 293s 
+* Code: 1796927405
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=1) data is loaded and benchmark is executed.
@@ -34,7 +34,7 @@ TPC-H Queries SF=1
   * Cores:128
   * host:6.8.0-146-generic
   * node:cl-worker29
-  * disk:1387216
+  * disk:254398
   * datadisk:2937
   * cpu_list:0-127
   * requests_cpu:16
@@ -45,13 +45,13 @@ TPC-H Queries SF=1
     * sut: 1 x, 16.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796852690
+    * code:1796927405
 
 ### Ingestion
 * MonetDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796852690-5ddf9bf9ff-859rx: 0
+* bexhoma-sut-monetdb-1-1796927405-7944b8b469-tf42z: 0
 
 ### Workflow
 
@@ -69,7 +69,7 @@ TPC-H Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |    1 |       64.00 |           1.00 |           21.00 |         15.00 |           19.00 |              8 |         0 |             | None           |             0 | False         |               56.25 | False               |
+| MonetDB-1-1 |                1 |    1 |       65.00 |           2.00 |           20.00 |         17.00 |           17.00 |              8 |         0 |             | None           |             0 | False         |               55.38 | False               |
 
 ### Benchmarking
 
@@ -77,13 +77,13 @@ TPC-H Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |          8 |            0.11 |            37064.42 |           9900.00 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               22 |                  22 |          8 |            0.10 |            41543.26 |           9900.00 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |          8 |            0.11 |            37064.42 |           9900.00 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               22 |                  22 |          8 |            0.10 |            41543.26 |           9900.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -96,28 +96,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   monetdb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |              952.93 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |               31.47 |
-| Shipping Priority (TPC-H Q3)                        |              125.50 |
-| Order Priority Checking Query (TPC-H Q4)            |              149.58 |
-| Local Supplier Volume (TPC-H Q5)                    |               61.97 |
-| Forecasting Revenue Change (TPC-H Q6)               |               26.92 |
-| Volume Shipping Query (TPC-H Q7)                    |               66.42 |
-| National Market Share (TPC-H Q8)                    |              294.77 |
-| Product Type Profit Measure (TPC-H Q9)              |               82.59 |
-| Returned Item Reporting Query (TPC-H Q10)           |              158.34 |
-| Important Stock Identification (TPC-H Q11)          |               18.80 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |               52.04 |
-| Customer Distribution (TPC-H Q13)                   |              369.69 |
-| Promotion Effect Query (TPC-H Q14)                  |               44.20 |
-| Top Supplier Query (TPC-H Q15)                      |               30.28 |
-| Parts/Supplier Relationship (TPC-H Q16)             |               92.00 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |               55.12 |
-| Large Volume Customer (TPC-H Q18)                   |              214.79 |
-| Discounted Revenue (TPC-H Q19)                      |               89.54 |
-| Potential Part Promotion (TPC-H Q20)                |               64.17 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |             1637.25 |
-| Global Sales Opportunity Query (TPC-H Q22)          |               44.17 |
+| Pricing Summary Report (TPC-H Q1)                   |              970.25 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |               30.84 |
+| Shipping Priority (TPC-H Q3)                        |               93.12 |
+| Order Priority Checking Query (TPC-H Q4)            |              144.32 |
+| Local Supplier Volume (TPC-H Q5)                    |               67.29 |
+| Forecasting Revenue Change (TPC-H Q6)               |               24.34 |
+| Volume Shipping Query (TPC-H Q7)                    |               68.64 |
+| National Market Share (TPC-H Q8)                    |              220.13 |
+| Product Type Profit Measure (TPC-H Q9)              |               77.56 |
+| Returned Item Reporting Query (TPC-H Q10)           |              102.57 |
+| Important Stock Identification (TPC-H Q11)          |               17.56 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |               50.72 |
+| Customer Distribution (TPC-H Q13)                   |              341.12 |
+| Promotion Effect Query (TPC-H Q14)                  |               33.03 |
+| Top Supplier Query (TPC-H Q15)                      |               36.45 |
+| Parts/Supplier Relationship (TPC-H Q16)             |               88.83 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |               58.00 |
+| Large Volume Customer (TPC-H Q18)                   |              211.30 |
+| Discounted Revenue (TPC-H Q19)                      |               72.24 |
+| Potential Part Promotion (TPC-H Q20)                |               29.97 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |             1398.01 |
+| Global Sales Opportunity Query (TPC-H Q22)          |               44.88 |
 
 ### Errors (failed queries)
 

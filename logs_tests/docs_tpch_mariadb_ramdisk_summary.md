@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 1899s 
-* Code: 1796848679
+* Duration: 1852s 
+* Code: 1796923536
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
@@ -38,8 +38,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1172312
-  * datadisk:17611
+  * disk:1163578
+  * datadisk:17649
   * volume_size:128G
   * volume_used:18G
   * cpu_list:0-223
@@ -51,13 +51,13 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796848679
+    * code:1796923536
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796848679-59d9c47b6c-7w6f5: 0
+* bexhoma-sut-mariadb-1-1796923536-57885ff459-q8h9z: 0
 
 ### Workflow
 
@@ -75,7 +75,7 @@ TPC-H Queries SF=10
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   10 |      401.00 |           2.00 |           19.00 |        139.00 |          230.00 |              8 |         0 |             |                |             0 | False         |               89.78 | False               |
+| MariaDB-1-1 |                1 |   10 |      380.00 |           2.00 |           20.00 |        135.00 |          213.00 |              8 |         0 |             |                |             0 | False         |               94.74 | False               |
 
 ### Benchmarking
 
@@ -83,13 +83,13 @@ TPC-H Queries SF=10
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1140 |           12.98 |             2809.88 |            694.74 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1134 |           12.78 |             2857.77 |            698.41 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1140 |           12.98 |             2809.88 |            694.74 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1134 |           12.78 |             2857.77 |            698.41 |           0 |
 
 #### Query Completion per Phase
 
@@ -102,28 +102,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |            72289.80 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             5495.78 |
-| Shipping Priority (TPC-H Q3)                        |            23732.68 |
-| Order Priority Checking Query (TPC-H Q4)            |             6203.23 |
-| Local Supplier Volume (TPC-H Q5)                    |            14312.97 |
-| Forecasting Revenue Change (TPC-H Q6)               |            13278.08 |
-| Volume Shipping Query (TPC-H Q7)                    |            15694.06 |
-| National Market Share (TPC-H Q8)                    |            27165.69 |
-| Product Type Profit Measure (TPC-H Q9)              |            32747.73 |
-| Returned Item Reporting Query (TPC-H Q10)           |             9409.96 |
-| Important Stock Identification (TPC-H Q11)          |             1987.88 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |            30105.04 |
-| Customer Distribution (TPC-H Q13)                   |            35855.40 |
-| Promotion Effect Query (TPC-H Q14)                  |           166302.04 |
-| Top Supplier Query (TPC-H Q15)                      |            21971.41 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             2624.41 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |              602.46 |
-| Large Volume Customer (TPC-H Q18)                   |            36690.59 |
-| Discounted Revenue (TPC-H Q19)                      |             1509.67 |
-| Potential Part Promotion (TPC-H Q20)                |             3317.89 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           611462.22 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             1145.74 |
+| Pricing Summary Report (TPC-H Q1)                   |            67090.27 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |             5336.39 |
+| Shipping Priority (TPC-H Q3)                        |            21645.05 |
+| Order Priority Checking Query (TPC-H Q4)            |             5634.44 |
+| Local Supplier Volume (TPC-H Q5)                    |            13061.75 |
+| Forecasting Revenue Change (TPC-H Q6)               |            13313.53 |
+| Volume Shipping Query (TPC-H Q7)                    |            16482.03 |
+| National Market Share (TPC-H Q8)                    |            24569.15 |
+| Product Type Profit Measure (TPC-H Q9)              |            29740.08 |
+| Returned Item Reporting Query (TPC-H Q10)           |             8651.36 |
+| Important Stock Identification (TPC-H Q11)          |             1643.69 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |            26978.13 |
+| Customer Distribution (TPC-H Q13)                   |            29896.51 |
+| Promotion Effect Query (TPC-H Q14)                  |           169621.20 |
+| Top Supplier Query (TPC-H Q15)                      |            24043.59 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             2739.94 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |              657.31 |
+| Large Volume Customer (TPC-H Q18)                   |            42165.59 |
+| Discounted Revenue (TPC-H Q19)                      |             1471.51 |
+| Potential Part Promotion (TPC-H Q20)                |             4308.14 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           618309.92 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             1262.28 |
 
 ### Errors (failed queries)
 
@@ -139,13 +139,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1117.60 |      7.61 |          24.77 |                 25.50 |
+| mariadb-1-1-1-1 |      1124.61 |      7.64 |          25.75 |                 25.75 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1166.06 |      1.18 |          25.83 |                 25.83 |
+| mariadb-1-1-1-1 |      1157.08 |      1.25 |          25.83 |                 25.83 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
