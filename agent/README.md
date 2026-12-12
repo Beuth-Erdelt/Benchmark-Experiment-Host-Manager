@@ -524,10 +524,14 @@ the model-facing agent interface.
 
 If you run phases by hand instead of through the wrapper, nothing shuts the
 model server down at the end. The pod covers that case itself: it releases the
-GPU once twenty minutes pass without a request. Set `IDLE_SHUTDOWN_SECONDS` in
-the manifest to change that window, or to `0` to keep the server up until
-something deletes it. Running `agent/model_server.sh down` is still the quickest
-way to hand the GPU back.
+GPU once twenty minutes pass without a request (checked once a minute). Set
+`MODEL_SERVER_IDLE_SECONDS` (e.g. `600` in `.env`) to change that window, or to
+`0` to keep the server up until something deletes it. It replaces
+`IDLE_SHUTDOWN_SECONDS` in the manifest that is applied, and it is part of the
+server's generation (`bexhoma.local/model-server-generation` gets `-idle<seconds>`),
+so `up` replaces a running server with another window instead of reusing it; a
+shared server is left alone and `up` fails. Running `agent/model_server.sh down`
+is still the quickest way to hand the GPU back.
 
 The server runs as a Kubernetes Job, so what the watchdog leaves behind cleans
 itself up too: ten minutes after the pod ends as `Completed`, Kubernetes deletes
@@ -680,9 +684,14 @@ of the supervisor's one-result workflow:
 ```
 
 When `--task` is omitted, the harness uses the archived experiment's hypothesis
-or title. Interpretation starts from that one report, follows only its local
-links, and cannot read another experiment merely because it shares the same
-result root.
+or title. Interpretation starts from that one report and follows only its local
+links. When the archived `experiment.yml` sets `follow_up_of`, the reports of
+that chain are readable as well, and the harness writes their deployment
+differences (Bexhoma version, catalog hash, nodes, CPU models, kernels, images)
+to `lineage.yml` in the phase directory. The result contract's `lineage` step
+says when levels of two experiments may be joined into one answer. No other
+experiment is readable merely because it shares the same result root, and the
+design phase reads no result folder at all.
 
 Design and `--run` continuation take the result root from `cluster.config`
 unless `--results` or `AGENT_RESULTS` overrides it. Standalone `--report`
@@ -691,12 +700,12 @@ configured.
 
 If interpretation submits a follow-up, wait for that report and invoke the same
 command with the same investigation path. Otherwise the investigation's
-top-level `answer.md` contains the interpretation of the current result only.
-Earlier result interpretations remain separate phase reports and are not
-aggregated. Follow-up authoring receives only each ancestor's compact
-`agent_summary.yml`, which records its hypothesis and bottom-line verdict; it
-does not receive the earlier reports or their metrics. Use `--dry-run` to
-design and validate without submission.
+top-level `answer.md` contains the interpretation of the current result, which
+may join it with the earlier results of its chain. Earlier interpretations
+remain separate phase reports. Follow-up authoring receives each ancestor's
+compact `agent_summary.yml` in its prompt and may read the reports of the
+chain, the just-interpreted result included. Use `--dry-run` to design and
+validate without submission.
 
 To validate a specification you already have, without running the design model
 at all, call the validator directly:
@@ -765,16 +774,18 @@ without one, when it becomes `failed`. A benchmark the lifecycle gives up on
 or stops waiting for keeps `running`, because its bexhoma process may still
 be using the cluster.
 
-The design invocation first creates a timestamp-only working directory there.
-After the design produces a valid experiment, the harness renames it to
-`<result-folder>/agent/<timestamp>-sf<scale>-<model>/`, with characters that are
-unsafe in a directory name replaced by hyphens. For example,
-`20260827T111847490995-sf2-Qwen-Qwen3.8-27B-FP8-a1b2c3d4e5f6` identifies the
-experiment scale and the exact served model, commit included, without opening
-the trajectory. An incomplete design remains
-timestamp-only because it has no trustworthy scale factor. Every
-interpretation and follow-up appends to the same directory:
+The design invocation creates the investigation directory there, named by
+its start time only, e.g. `<result-folder>/agent/20260827T111847490995/`
+(`-NN` is appended when two start in the same microsecond). The name never
+changes and is the study ID. Every interpretation and follow-up appends to the
+same directory:
 
+- `study.yml`: the study record, written only by the harness: the design
+  model, the status (`running`, `answered`, `incomplete`, or `no_experiment`
+  with its reason `refused`, `design_failed` or `budget_exhausted`), and each
+  experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
+  parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
+  from the result folder);
 - `trajectory.jsonl`: the append-only record of all phases, prompts, reasoning,
   tool calls, stages, hashes, budgets, and outcomes;
 - `task.txt`: the original question;
@@ -784,8 +795,15 @@ interpretation and follow-up appends to the same directory:
   model of that phase (see [Which model answered](#which-model-answered));
 - `reports/<number>-<phase>-reasoning.md`: that phase's model-authored
   turn-by-turn reasoning trace, rendered verbatim from the trajectory;
-- `answer.md`: created only after the final interpretation and containing its
-  one-result answer according to the archived result contract.
+- `answer.md`: created when the study ends. It lists the study's experiments,
+  built by the harness from each one's `agent_summary.yml`, followed by the
+  final interpretation's answer according to the archived result contract,
+  unchanged. A study without an experiment states its reason and the design
+  phase's account.
+
+`bexhoma agent study list [--model TEXT] [--status STATUS]` prints one line per
+study: ID, model, scale factors, status, number of experiments, and whether a
+baseline exists.
 
 ### Which model answered
 
@@ -804,12 +822,66 @@ records which one it used, in the `meta` record of the trajectory
   provider may serve other weights under this name._ Only the host of a public
   endpoint is named; local and cluster endpoints are not.
 
+### Where the model ran
+
+`agent/lifecycle.py` appends a `model_server` event to the trajectory each
+time it starts or stops a server it owns (`AGENT_MODEL_SERVER` `bundled` or
+`shared`, not `external`). The first start comes before the design phase has
+created the investigation, so it is written once the design phase has.
+
+- `action: up`: `requested_at`, `answered_at` and `startup_seconds` (waiting
+  for a GPU and loading the model), `attempts`, and the server's facts.
+- `action: down`: `requested_at` and the facts read just before the stop.
+  `stopped: true` adds `stopped_at` and `online_seconds`, the time from
+  `pod_ready_at` to the stop. A shared server is left to its idle watchdog
+  (`stopped: false`).
+- The facts: `pod`, `node`, `pod_scheduled_at`, `pod_ready_at`,
+  `gpus_requested`, `image` and `image_id` of the server container,
+  `idle_shutdown_seconds` (the watchdog window it was started with), `gpu`
+  from the node's GPU feature discovery labels (`product`, `memory_mib`,
+  `family`, `count_on_node`, `driver`, `cuda`), and `vllm_version` from the
+  server's `GET /version` (on `up` only). `pod: null` means no server pod was
+  running. When Kubernetes could not be read, `facts_error` says what was
+  missing; the run goes on.
+
+### Which harness drove it
+
+The prompts, the tool descriptions and the refusal messages are what the model
+reads, so they are part of what a run measures. Each phase records the harness
+in the `harness` field of the trajectory's `meta` record, and
+`agent_summary.yml` carries `harness_version`:
+
+- `version`: `HARNESS_VERSION` in `agent/harness/revision.py`, the label to
+  compare runs by. Major: a tool or a phase changes, or the harness starts or
+  stops reading a contract. Minor: text the model reads from the harness
+  changes. Patch: nothing the model sees changes. A change inside a contract
+  does not bump it: contracts have their own versions, and each phase's
+  `meta` record carries the digests of the contracts it used
+  (`catalog_sha256`, `result_contract_sha256`, `method_sha256`). Runs are
+  compared by the harness version together with those.
+- `text_sha256`: a digest of the text the harness can show the model. A test
+  fails when it changes and `HARNESS_VERSION` does not.
+- `sources_sha256`: a digest of the harness modules and the bexhoma validation
+  modules, uncommitted edits included.
+- `bexhoma_version`.
+
+Nothing is read from git, so the record is complete in an installed package or
+an image as well.
+
+Every refusal carries a stable `kind` beside its message, e.g.
+`changed_since_validate` or `below_minimum`; the wording may change between
+versions, the kinds do not.
+
 Each submitted result folder archives the exact experiment, input catalog,
-result contract, and environment descriptor used for validation.
+result contract, and environment descriptor used for validation, and the
+`handbook.md` and `handbook_appendix.md` the design was written under (none
+when it ran without a handbook). The interpretation reads the current handbook;
+the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
 validity, and unresolved next question. Its evidence paths are relative to that
-result folder so the lineage remains portable to another machine. An
+result folder, a file of an earlier experiment of the chain as
+`../<code>/<path>`, so the lineage remains portable to another machine. An
 interpretation the harness accepted incomplete, after repeated refusals of its
 record, also carries `incomplete_record`, naming the parts that were left out.
 A result whose summed throughput the harness could not vouch for also carries

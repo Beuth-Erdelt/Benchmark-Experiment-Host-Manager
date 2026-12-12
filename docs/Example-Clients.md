@@ -347,7 +347,7 @@ bexhoma tpcds \
   -lr 1024Gi \
   -rr 900Gi \
   -rsr \
-  -rss 3000Gi \
+  -rss 4000Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpcds_monetdb_clients.log

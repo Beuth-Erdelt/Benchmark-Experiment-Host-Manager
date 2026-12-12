@@ -22,6 +22,7 @@ from bexhoma.clusters import Kubernetes
 from bexhoma.configurations.loading import script_failed
 from bexhoma.evaluators.base import natural_sort_rows
 from bexhoma.evaluators.logger import LogEvaluator
+from bexhoma.benchmarks.base import render_stdout
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.loading_checks import check_benchmarker_pods
 from bexhoma.experiments.main_loop import MainLoop
@@ -233,11 +234,11 @@ class BenchmarkerPodsTest(unittest.TestCase):
             self.assertEqual(len(checks['PgDuckDB-1'].failures), 1)
             self.assertIn('exit 137', checks['PgDuckDB-1'].failures[0])
             e = experiment(folder)
-            e._show_benchmarker_pod_checks([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
+            e._benchmarker_pod_sections([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
             self.assertFalse(e._test_results[0][0])
             # a loader check does not read benchmarker pods
             e = experiment(folder)
-            e._show_loader_pod_checks([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
+            e._loader_pod_sections([{'name': 'PgDuckDB-1-2-3', 'configuration': 'PgDuckDB-1'}])
             self.assertEqual(e._test_results, [])
 
 
@@ -422,6 +423,26 @@ class SutPodsTest(unittest.TestCase):
             uids = sut_restarts.read_snapshot_uids(folder, '42')
         self.assertEqual(uids, {('pg-1', '2'): {'sut-a': 'u1'}})
 
+    def test_job_pod_in_snapshot_is_not_a_replacement(self) -> None:
+        # a cluster's init job runs at every start of the SUT; its pod may still
+        # exist at the end of the repetition (before ttlSecondsAfterFinished)
+        import json
+        from bexhoma import sut_restarts
+        snapshot = {
+            'sut-a': sut_restarts.restart_snapshot_entry('0', {'dbms': 0}, uid='u1'),
+            'init-x1y2z': sut_restarts.restart_snapshot_entry('0', {'cluster-init': 0}, uid='j1', job='init'),
+        }
+        self.assertEqual(snapshot['init-x1y2z']['job'], 'init')
+        self.assertNotIn('job', snapshot['sut-a'])
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, 'bexhoma-sut-pg-1-42-1-restarts.json'), 'w') as file:
+                json.dump(snapshot, file)
+            uids = sut_restarts.read_snapshot_uids(folder, '42')
+        self.assertEqual(uids, {('pg-1', '1'): {'sut-a': 'u1'}})
+        e = experiment()
+        e._test_sut_pods_not_replaced([self.connection('u1')], uids)
+        self.assertEqual(e._test_results, [(True, 'SUT pods not replaced')])
+
     def test_host_info(self) -> None:
         e = experiment()
         e._test_host_info_complete([self.connection('u1')])
@@ -456,7 +477,7 @@ class SutPodsTest(unittest.TestCase):
             e = experiment()
             e.cluster = mock.Mock(config={'benchmarker': {'resultfolder': folder}})
             with mock.patch('builtins.print') as printed:
-                e.show_summary_header()
+                render_stdout(e.build_summary_header()[0])
         lines = [str(call.args[0]) for call in printed.call_args_list if call.args]
         self.assertIn('  * volume_size:100G', lines)
         self.assertIn('    * node:n2', lines)

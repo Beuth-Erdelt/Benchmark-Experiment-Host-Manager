@@ -12,8 +12,8 @@ across multiple experiment codes.
 ```
 BenchbaseEvaluator(code, path)
     ├── log_to_df()           ← parse pod log files into DataFrames
-    ├── get_df_benchmarking() ← read combined benchmarking pickle
-    ├── get_df_loading()      ← read combined loading pickle
+    ├── get_df_benchmarking() ← read combined benchmarking DataFrame (Parquet)
+    ├── get_df_loading()      ← read combined loading DataFrame (Parquet)
     └── get_connections_of_experiment()  ← connection/pod metadata
 ```
 
@@ -46,7 +46,7 @@ EvaluatorBase
 ```
 
 `EvaluatorBase` provides connection metadata and loading throughput helpers.
-`LogEvaluator` adds the log-file → DataFrame → pickle pipeline used by all
+`LogEvaluator` adds the log-file → DataFrame → Parquet pipeline used by all
 benchmark-specific subclasses, and declares what such a subclass implements: the
 two summary tables are required, the rest has defaults.
 
@@ -189,7 +189,7 @@ Like `get_loading_per_run()` but groups by
 
 ## Class `LogEvaluator`
 
-`logger` extends `base` with the log-file parsing and pickle-caching pipeline.
+`logger` extends `base` with the log-file parsing and Parquet-caching pipeline.
 All benchmark-specific evaluators inherit from `logger`.
 
 ### Log-file pipeline
@@ -199,23 +199,25 @@ When results have not yet been cached:
 ```
 evaluate_results()
   ├── transform_all_logs_benchmarking()
-  │     └── end_benchmarking(jobname)   ← log_to_df → .df.pickle
+  │     └── end_benchmarking(jobname)   ← log_to_df → .df.parquet
   ├── transform_all_logs_loading()
-  │     └── end_loading(jobname)        ← log_to_df → .df.pickle
-  └── _collect_dfs()                    ← merges .df.pickle → .all.df.pickle
+  │     └── end_loading(jobname)        ← log_to_df → .df.parquet
+  └── _collect_dfs()                    ← merges .df.parquet → .all.df.parquet
 ```
 
 `get_df_benchmarking()` and `get_df_loading()` trigger this pipeline on first
-call if the combined pickle does not yet exist.
+call if the combined file does not yet exist. The files are caches of the logs,
+so a result folder without them is parsed again.
 
 ### `get_df_benchmarking()`
 
-Returns the combined benchmarking DataFrame from `bexhoma-benchmarker.all.df.pickle`,
+Returns the combined benchmarking DataFrame from `bexhoma-benchmarker.{N}.all.df.parquet`,
 running the log pipeline first if the file is absent.
 
 ### `get_df_loading()`
 
-Returns the combined loading DataFrame from `bexhoma-loading.all.df.pickle`.
+Returns the combined loading DataFrame from `bexhoma-loading.all.df.parquet`,
+running the loading part of the log pipeline first if the file is absent.
 
 ### `get_monitoring_metrics()`
 
@@ -231,6 +233,8 @@ Rows are timestamps; columns are connection names, prefixed with `{code}-`.
 Convenience matplotlib wrapper.  With `plot_by=None` produces a single chart
 with one line per value of `column`.  With `plot_by` set, produces a grid of
 sub-plots — one per group — with lines split by `column` within each sub-plot.
+It needs matplotlib, which bexhoma does not install: `pip install matplotlib`, or
+`pip install "dbmsbenchmarker[notebooks]"`; the evaluator image contains it.
 
 ---
 
@@ -431,7 +435,8 @@ Same reduction logic for loading pods.
 
 ### `get_df_loading()`
 
-Returns the combined loading DataFrame from `bexhoma-loading.all.df.pickle`.
+Returns the combined loading DataFrame from `bexhoma-loading.all.df.parquet`,
+running the loading part of the log pipeline first if the file is absent.
 
 ### `get_loading_per_connection()`
 

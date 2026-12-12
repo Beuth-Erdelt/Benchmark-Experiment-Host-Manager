@@ -9,6 +9,6 @@ experiment.tenant_per = 'schema'
 experiment.multi_tenant_volume = False
 experiment.evaluate_results(){}
 experiment.store_workflow_results(){}
-experiment.show_summary(){'write_report': False}
+experiment.show_summary(){'write_report': False, 'exports': []}
 experiment.tests_outcome(){}
 --- exit 1

@@ -7,7 +7,7 @@
 # not comments. Design rationale and provenance (not needed to read this
 # file): contracts/contract_result_comments.md
 
-result_contract_version: "1.15.0"  # == bexhoma.report_writer.SCHEMA_VERSION
+result_contract_version: "1.19.0"  # == bexhoma.export.report.SCHEMA_VERSION
 
 entry_point:
   with_report: "report/index.md"
@@ -65,20 +65,21 @@ tiers:
 
 provenance:
   agent_inputs:
+    "bexhoma-call.json": "every call of an entry script that ran into this folder, oldest first: entry script, arguments as given, parsed options, mode, Bexhoma version, start time, rerun_of (the code a rerun repeats); `bexhoma run -e <code>` runs them again as a new experiment"
     "experiment.yml": "immutable copy of the exact validated specification submitted"
     "contract_catalog.yml": "input contract used to validate and resolve the specification"
     "contract_result.yml": "output contract in force when the experiment was submitted"
     "environment.yml": "cluster descriptor used for validation; absent only when none was available"
   connections:
-    "connections.config": "repr() list of every connection dict (identity, params, timings)"
+    "connections.config": "JSON list of every connection dict (identity, params, timings); a Python literal (repr) in result folders before 1.17.0"
     "{job}.config": "durable single-connection backup, survives dashboard rewrites; named by the job identifier (<configuration>-<experiment_run>-<client>-<benchmark_run>), so every driver pod of that job shares it"
-    "queries.config": "SF/type/duration/defaultParameters/benchmark_sequence/workflow_planned"
+    "queries.config": "JSON (a Python literal before 1.17.0): SF/type/duration/defaultParameters/benchmark_sequence/workflow_planned"
   workflow:
     "bexhoma-experiment-dict-{configuration}-{code}.json": "the loader/benchmarker plan submitted for that configuration — the exact round/entry layout, written once at experiment start"
     "*.yml": "rendered K8s Job/Deployment/Service manifests actually submitted; every image: field is a concrete tag, BEXHOMA_PACKAGE_VERSION already substituted"
     "*.yaml": "same as *.yml"
     "*.describe.log": "kubectl describe pod: scheduling/image-pull/restart/OOMKill and node-readiness events (a NodeNotReady on the SUT's node withdraws its service endpoint, so new connections are refused while the process itself keeps running)"
-    "experiment.yml, experiment.yaml, contract_catalog.yml, contract_result.yml, catalog.yaml, environment.yml (whichever exist)": "the input(s) this run was actually built from, not a K8s manifest — a YAML-driven run (experiment.py) copies the experiment.yml/.yaml it was given, plus (catalog-driven only) the contract_catalog.yml/contract_result.yml pair that governed it, or (self-specified only) any catalog:/environment: pointer files the spec named; a hand-typed `python tpch.py ...` invocation writes none of these — see answer_contract.hypothesis below for what that means for an agent"
+    "experiment.yml, experiment.yaml, contract_catalog.yml, contract_result.yml, catalog.yaml, environment.yml, handbook.md, handbook_appendix.md (whichever exist)": "the input(s) this run was actually built from, not a K8s manifest — a YAML-driven run (experiment.py) copies the experiment.yml/.yaml it was given, plus (catalog-driven only) the contract_catalog.yml/contract_result.yml pair that governed it, or (self-specified only) any catalog:/environment: pointer files the spec named; an agent-designed run also carries the handbook.md and handbook_appendix.md its design was written under (none when the design had no handbook); a hand-typed `python tpch.py ...` invocation writes none of these, only bexhoma-call.json — see answer_contract.hypothesis below for what that means for an agent"
   loading:
     "*-loading-*.sql.log": "rendered SQL script SOURCE, despite the .log suffix"
     "*-loading-*.sh.log": "rendered bash script SOURCE, despite the .log suffix"
@@ -88,7 +89,7 @@ provenance:
     "*-loading-*.sensor.log": "stdout of one loading pod's loading container: the per-table client command actually issued and what it returned (a row count on success, a client error otherwise), one file per pod"
   benchmarking:
     "bexhoma-benchmarker-*.log": "raw per-pod benchmarker/driver stdout"
-    "bexhoma-benchmarker.*.all.df.pickle": "cached parsed+aggregated DataFrame"
+    "bexhoma-benchmarker.*.all.df.parquet": "cached parsed+aggregated DataFrame (Parquet; a pickle in result folders before 1.17.0); rebuilt from the logs when missing"
     "queries.config": "literal SQL text — DBMSBenchmarker-family (TPC-H/TPC-DS) only"
   monitoring:
     "query_{component}_metric_{key}.csv": "wide format: one column per connection, one row per Prometheus scrape; {component} is a fixed vocabulary owned by the vendored dbmsbenchmarker dependency (e.g. loading, benchmarking, loader, benchmarker, datagenerator) plus any registered application component"
@@ -105,7 +106,7 @@ versions:
   images: recorded_as_tag_not_digest
   images_why: "every submitted manifest's image: field is a concrete tag (provenance.workflow *.yml); connections.config's dockerimage field mirrors the SUT's resolved tag too; no sha256 digest either way, so a re-pushed tag is invisible"
   bexhoma: recorded_directly_and_via_image_tag
-  bexhoma_why: "report/index.md frontmatter's bexhoma_version field records the installed bexhoma.__version__ at report-generation time (report_writer.py::_write_index_md()); this can differ from the version that actually ran the experiment when -rp/--report is applied later (e.g. `bexhoma summary -e <code> -rp`) after an upgrade. For the version that actually submitted the workflow, BEXHOMA_PACKAGE_VERSION in every bexhoma/* image tag is substituted with the real installed version before the manifest is written (clusters.py::create_object_from_file()) and can't drift on a later report regeneration -- prefer that source when submission-time accuracy matters more than convenience"
+  bexhoma_why: "report/index.md frontmatter's bexhoma_version field records the installed bexhoma.__version__ at report-generation time (export/report.py::_write_index_md()); this can differ from the version that actually ran the experiment when -rp/--report is applied later (e.g. `bexhoma summary -e <code> -rp`) after an upgrade. For the version that actually submitted the workflow, BEXHOMA_PACKAGE_VERSION in every bexhoma/* image tag is substituted with the real installed version before the manifest is written (clusters.py::create_object_from_file()) and can't drift on a later report regeneration -- prefer that source when submission-time accuracy matters more than convenience"
   dbmsbenchmarker: not_recorded
   dbmsbenchmarker_why: "baked into the bexhoma/benchmarker_dbmsbenchmarker image, whose own tag tracks bexhoma's version, not dbmsbenchmarker's"
 
@@ -220,8 +221,11 @@ validity:
     kind: comparative
     implemented: false
     why: "BeXhoma does not validate comparisons across result folders — see known_gaps.
-      The optional agent harness enforces follow_up_of lineage and a material treatment
-      change while authoring a follow-up, but still interprets each result independently"
+      The optional agent harness enforces follow_up_of lineage while authoring a follow-up,
+      and a change of at least one execution setting against the parent (none for an
+      unchanged rerun). It lets the interpretation of a follow-up read the reports of its
+      follow_up_of chain and lists their deployment differences; whether levels may be
+      joined is answer_contract.steps.lineage, a judgement, not a check"
 
 verdict_shape:
   fields: {passed: int, failed: int, skipped: int, warning: int}
@@ -230,14 +234,15 @@ verdict_shape:
   since: "warning since 1.13.0; a report of an earlier version has no warning field (count it as 0)"
 
 agent_summary_contract:
-  version: "1.0.0"
+  version: "1.1.0"
+  version_rule: "a reader accepts every summary of the same major version; a minor version only adds optional fields, so a 1.0.0 summary has no study or design"
   output_file: "<result_dir>/agent_summary.yml"
   present_when: "the optional agent harness has successfully interpreted this result"
   absent_when: "the result has not been interpreted by the agent harness; BeXhoma alone does not create this file"
-  purpose: "portable, compact lineage memory for authoring a later follow-up without loading ancestor reports or trajectories"
-  interpretation_scope: "the verdict is derived from this experiment alone; ancestor summaries are never evidence for interpreting it"
+  purpose: "portable, compact lineage memory for authoring a later follow-up without loading trajectories"
+  interpretation_scope: "the verdict rests on this experiment and may also cite the reports of its follow_up_of chain (answer_contract.steps.lineage); ancestor summaries are never evidence"
   fields:
-    agent_summary_version: {type: str, const: "1.0.0"}
+    agent_summary_version: {type: str, semantics: "MAJOR.MINOR.PATCH of this summary's own format, authoritative for reading it"}
     experiment_code: {type: str, source: structure.experiment_code}
     follow_up_of: {type: "str|null", source: "experiment.yml.follow_up_of"}
     hypothesis: {type: "str|null", source: "experiment.yml.hypothesis"}
@@ -249,7 +254,7 @@ agent_summary_contract:
           values: [supported, refuted, inconclusive, invalid]
           semantics: "scientific disposition of the recorded hypothesis, distinct from verdict_shape's mechanical validity counts"
         conclusion: {type: str, semantics: "compact finding produced by the one-result interpretation"}
-        evidence_paths: {type: "list[str]", semantics: "paths relative to this result directory"}
+        evidence_paths: {type: "list[str]", semantics: "paths relative to this result directory; a file of an earlier experiment of the lineage is ../<code>/<path>"}
     technical_validity:
       type: object
       fields:
@@ -258,6 +263,17 @@ agent_summary_contract:
     unresolved_question:
       type: str
       semantics: "the one question selected for a follow-up; empty when interpretation finishes"
+    study: {type: "str|null", since: "1.1.0", semantics: "ID of the agent study (investigation directory name) that interpreted this result; null outside a study"}
+    design:
+      type: "object|null"
+      since: "1.1.0"
+      source: "experiment.yml"
+      fields:
+        workload: {type: "str|null", source: "workload.name"}
+        scaling_factor: {type: "number|null", source: "workload.params.scaling_factor"}
+        systems: {type: "list[str]", source: "systems[].name"}
+        discriminates: {type: "list[str]", source: discriminates}
+        levels: {type: "map[str, list|null]", semantics: "the levels of each factor in discriminates: concurrency from the rounds (times the declared client threads), cpu/memory/storage_class from resources, system from systems; null when they cannot be read"}
   lineage_use: "follow follow_up_of through sibling result directories and read only agent_summary.yml from each ancestor, oldest first; stop at a missing, malformed, mismatched, or cyclic record"
 
 answer_contract:
@@ -267,8 +283,8 @@ answer_contract:
     source_fields: [title, hypothesis, discriminates, follow_up_of]
     present_when: "the run was launched via `python experiment.py run <file>.yml` (catalog-driven) — copied verbatim at run start; see provenance.workflow above"
     absent_when: "a direct entry-script run (e.g. `python tpch.py run -dbms ...`) never had a catalog file to copy — state 'no hypothesis recorded' rather than reconstructing one from workload params"
-    also_copied: [contract_catalog.yml, contract_result.yml]
-    also_copied_why: "the exact contracts that governed this run, frozen at run time — may differ from the repo's current copies of the same files if bexhoma was upgraded since"
+    also_copied: [contract_catalog.yml, contract_result.yml, handbook.md, handbook_appendix.md]
+    also_copied_why: "the exact contracts (and, for an agent-designed run, the handbook) that governed this run, frozen at run time — may differ from the repo's current copies of the same files if bexhoma was upgraded since"
   steps:
     - id: hypothesis
       instruction: "Restate the question being tested, quoting experiment.yml's hypothesis field verbatim when present; otherwise state plainly that this run carries no recorded hypothesis."
@@ -286,14 +302,19 @@ answer_contract:
     - id: evidence
       instruction: "Cite the specific tier-1 or tier-2 file and value backing every claim in the verdict."
       source: tiers
+    - id: lineage
+      applies_when: "experiment.yml sets follow_up_of and the reports of that chain were read"
+      instruction: "Levels of an earlier experiment of the follow_up_of chain may be joined with this run's into one answer only when both runs share a level whose values agree within the spread of its repetitions, or when their deployments are identical (Bexhoma version, catalog, nodes, CPU models, kernel, images). Otherwise report each run's levels separately and say that joining them is not supported, and why. Quote every number with its experiment code and cite a file of that experiment. Never join with an experiment outside the chain."
+      source: "the reports of the follow_up_of chain; the agent harness lists their deployment differences in its lineage.yml"
+      why: "two runs differ in time, placement and loaded data; a shared level shows whether that moved the numbers, identical deployments make it unlikely"
     - id: follow_up
-      instruction: "If the verdict does not fully resolve the hypothesis, or discriminates names a factor not yet varied, propose one new experiment.yml with follow_up_of set to this run's experiment_code."
-      source: "experiment.yml's discriminates/follow_up_of fields when present; otherwise known_gaps.cross_experiment_comparison applies"
+      instruction: "Decide on the merits whether to propose one follow-up experiment; neither is the default. Propose one when a single affordable experiment would settle a part of the user's question this result left partial or unresolved, or would tell apart explanations it leaves open. Otherwise finish with a limited conclusion that names what stays open. A proposal names the unresolved question, the intervention (what changes against this run, or an unchanged rerun when the question is whether the result reproduces) and its cost. A follow-up that extends a range of this run repeats one of its levels, so that the lineage step can join them. Its experiment.yml, with follow_up_of set to this run's experiment_code, is written in a separate step, not in the answer."
+      source: "the user's question and this run's verdict"
 
 known_gaps:
   - "no sha256 image digest is recorded (a re-pushed tag is invisible to this contract)"
   - "dbmsbenchmarker's own package version is not recorded separately from bexhoma's"
-  - "no comparative/historical (cross-experiment) validity check exists in a result folder; 'compare only within one experiment code' remains the interpretation rule. contract_catalog.yml's follow_up_of field records the intended prior-run lineage when an experiment.yml sets it. After one-result interpretation, the optional agent harness writes agent_summary.yml and supplies compact ancestor summaries only to follow-up authoring; it does not treat them as evidence or synthesize their metrics. The harness also validates that a newly authored follow-up names the current result code and changes at least one execution-relevant field, but BeXhoma itself does not enforce these conditions"
+  - "no comparative/historical (cross-experiment) validity check exists in a result folder; 'compare only within one experiment code, or within one follow_up_of chain under answer_contract.steps.lineage' is the interpretation rule. contract_catalog.yml's follow_up_of field records the intended prior-run lineage when an experiment.yml sets it. The optional agent harness writes agent_summary.yml after an interpretation and supplies compact ancestor summaries to follow-up authoring, never as evidence. It lets the interpretation of a follow-up and the follow-up author read the reports of the chain, and lists deployment differences, but it does not check that joined levels agree. The harness also validates that a newly authored follow-up names the current result code and changes at least one execution-relevant field, but BeXhoma itself does not enforce these conditions"
   - "since 1.14.0 every loader image checks the reply of its own load statements and exits 1 on an error or a short count (BEXHOMA_INGEST lines, test loader_pods_without_errors; ClickHouse: exit code only, Benchbase: no counts); nothing reads the loaded tables. Results of older loader images: loading is verified only by the loading Job exiting successfully — the per-table loader scripts reported success unconditionally. A database missing whole tables — e.g. because a node or service blip refused new connections part-way through the load — therefore passes every check: metric columns stay non-zero, a query over an empty table returns an empty result quickly instead of erroring, and no_sql_warnings cannot see it. Detect it in tier-3 provenance.loading: every loading pod's *.sensor.log records what the client returned for each table — a row count on success, an error otherwise — and, where the workload runs a post-load statistics step, that script's *.stderr.log carries the engine's live row count per table (0 = empty table) and its *.stdout.log prints the reference-table counts the script already selects (TPC-H on PostgreSQL expects nation=25, region=5). Corroborate in benchmarking.md: a repetition whose per-query latency collapses by orders of magnitude on exactly the queries touching the missing tables, while queries that avoid them keep their usual timings"
   - "no_sql_warnings compares result sets only inside one driver process (see validity.no_sql_warnings), and bexhoma runs one process per benchmarking pod with a single connection; nothing in the result folder certifies that two configurations, two phases or two experiment_runs returned the same rows"
   - "per-system post_load selection (indexes/constraints/statistics, chosen via contract_catalog.yml's systems[].post_load) is not surfaced as a tier-1/2 field anywhere — connections.config/queries.config record which SUT ran, not which post-load steps it received; reconstruct it from tier-3 provenance.loading's *-loading-*.sql.log (rendered DDL source) per configuration"

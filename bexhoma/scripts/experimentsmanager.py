@@ -12,7 +12,10 @@ See LICENSE for details.
 """
 from bexhoma import clusters, evaluators, experiments
 from bexhoma.benchmarks import registry
-from bexhoma.scripts.cli import EXPERIMENT_MODES
+from bexhoma.cli_args import export_names
+from bexhoma.experiments import call as run_call
+from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
+from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
 import logging
 import urllib3
@@ -147,11 +150,12 @@ def _parse_args() -> argparse.Namespace:
     """
     print(description)
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard', choices=EXPERIMENT_MODES)
+    parser.add_argument('mode', help='manage experiments: stop, get status, connect to dbms or connect to dashboard, summarize or run again (run -e)', choices=EXPERIMENT_MODES)
     parser.add_argument('action', help='for mode dashboard/messagequeue: start or shut down the component; omit to port-forward the dashboard', nargs='?', choices=['start', 'shutdown'], default=None)
     parser.add_argument('-db', '--debug', help='dump debug informations', action='store_true')
     parser.add_argument('-fe', '--force-evaluate', help='force a re-evaluation of the results', action='store_true')
-    parser.add_argument('-rp', '--report', help='write a tiered Markdown summary report (report/index.md + detail files) to the result folder', action='store_true')
+    parser.add_argument('-rp', '--report', help='write a tiered Markdown summary report (report/index.md + detail files) to the result folder; short form of -ex report', action='store_true')
+    parser.add_argument('-ex', '--export', help='also write the summary in these formats, comma-separated (report: Markdown report for agents, rocrate: RO-Crate metadata of the folder); they describe the result folder after its per-connection files are cleaned up', type=export_names, default=[])
     parser.add_argument('-e', '--experiment', help='code of experiment', default=None)
     parser.add_argument('-c', '--connection', help='name of DBMS', default=None)
     parser.add_argument('-v', '--verbose', help='gives more details about Kubernetes objects', action='store_true')
@@ -224,13 +228,15 @@ def _experiment_of_result(cluster, code: str, workload_properties: dict):
     # component types to re-transform on the dashboard pod (the 4 hardcoded
     # ones there don't include 'benchmarking', the SUT-during-benchmarking
     # component) - without restoring the persisted dict first, -fe silently
-    # skips re-transforming it and show_summary_monitoring() then has nothing
+    # skips re-transforming it and build_summary_monitoring() then has nothing
     # to iterate for that phase, even though the raw per-connection metric
     # files are still on disk.
     experiment.workload.update(workload_properties)
     experiment.num_tenants = workload_properties.get('num_tenants', 0)
     experiment.tenant_per = workload_properties.get('tenant_per', '')
     experiment.multi_tenant_volume = workload_properties.get('multi_tenant_volume', False)
+    # options the folder records only in the call of the run, e.g. whether -m was given
+    run_call.restore_options(experiment, run_call.read_calls(cluster.resultfolder+"/"+code))
     return experiment
 
 
@@ -252,9 +258,23 @@ def _summary(args) -> None:
             # evaluate_results() itself; without it show_summary() raises KeyError
             # if the original run crashed before reaching this point.
             experiment.store_workflow_results()
-        experiment.show_summary(write_report=args.report)
+        experiment.show_summary(write_report=args.report, exports=args.export)
         # exit 1 when a test of the summary failed, like a run
         sys.exit(experiment.tests_outcome())
+
+
+def _run(args) -> None:
+    """Run the experiment ``-e`` again, from the call recorded in its result folder; exit with its exit code."""
+    if args.experiment is None:
+        print("bexhoma run: name the experiment to run again with -e <code>")
+        sys.exit(1)
+    cluster = _cluster(args, connect=False)
+    try:
+        returncode = rerun(cluster.resultfolder, args.experiment, _find_script, context=args.context)
+    except RerunError as error:
+        print(f"bexhoma run: {error}")
+        sys.exit(1)
+    sys.exit(returncode)
 
 
 def _dashboard(args) -> None:
@@ -552,6 +572,7 @@ def _status(args) -> None:
 MODES = {
     'stop': _stop,
     'summary': _summary,
+    'run': _run,
     'dashboard': _dashboard,
     'messagequeue': _messagequeue,
     'localdashboard': _localdashboard,

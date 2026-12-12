@@ -165,6 +165,8 @@ CASES = {
     'summary-registered-type': (['summary', '-e', '42', '-rp'], {}, {'type': 'tpch', 'sf': '10'}),
     'summary-force-evaluate-failed': (['summary', '-e', '42', '-fe', '-db'], {}, {'outcome': 1}),
     'summary-without-experiment': (['summary'], {}, {}),
+    'summary-export': (['summary', '-e', '42', '-ex', 'report,report'], {}, {}),
+    'summary-export-unknown': (['summary', '-e', '42', '-ex', 'report,pdf'], {}, {}),
     'dashboard': (['dashboard'], {}, {}),
     'dashboard-start': (['dashboard', 'start'], {}, {}),
     'dashboard-shutdown': (['dashboard', 'shutdown'], {}, {}),

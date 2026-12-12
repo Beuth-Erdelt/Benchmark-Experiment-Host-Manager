@@ -36,6 +36,14 @@ STOP_TIMEOUT="${MODEL_SERVER_STOP_TIMEOUT_SECONDS:-300}"
 # model's live Job outdated and replace it on each `up`.
 MANIFEST_GENERATION=$(sed -n 's/^ *bexhoma\.local\/model-server-generation: *//p' "$MANIFEST" | head -n 1)
 GENERATION="${MODEL_SERVER_GENERATION:-${MANIFEST_GENERATION:-idle-watchdog-v3}}"
+# Replaces the manifest's IDLE_SHUTDOWN_SECONDS: how long the idle watchdog
+# waits without a request before it releases the GPU (0 never releases it).
+# It is part of the generation, so a running server with another window is
+# replaced on `up` instead of reused.
+IDLE_SECONDS="${MODEL_SERVER_IDLE_SECONDS:-}"
+if [ -n "$IDLE_SECONDS" ]; then
+    GENERATION="$GENERATION-idle$IDLE_SECONDS"
+fi
 # Set by agent/lifecycle.py when several lifecycles share this server.
 SHARED="${MODEL_SERVER_SHARED:-0}"
 
@@ -182,7 +190,56 @@ delete_finished_job() {
     done
 }
 
+# Refuse a MODEL_SERVER_IDLE_SECONDS that cannot be filled in, before `up`
+# replaces anything.
+check_idle_seconds() {
+    [ -n "$IDLE_SECONDS" ] || return 0
+    case "$IDLE_SECONDS" in
+        *[!0-9]*)
+            echo "error: MODEL_SERVER_IDLE_SECONDS must be a whole number of seconds," \
+                 "not '$IDLE_SECONDS'" >&2
+            exit 2 ;;
+    esac
+    if ! grep -qE '^[[:space:]]*- name: IDLE_SHUTDOWN_SECONDS[[:space:]]*$' "$MANIFEST"; then
+        echo "error: MODEL_SERVER_IDLE_SECONDS is set, but $MANIFEST has no" \
+             "IDLE_SHUTDOWN_SECONDS to replace" >&2
+        exit 2
+    fi
+}
+
+# Apply the manifest, with MODEL_SERVER_IDLE_SECONDS and the matching
+# generation filled in when it is set.
+apply_manifest() {
+    local manifest="$MANIFEST" status=0
+    if [ -n "$IDLE_SECONDS" ]; then
+        manifest=$(mktemp "${TMPDIR:-/tmp}/bexhoma-model-server-XXXXXX.yml")
+        awk -v idle="$IDLE_SECONDS" -v generation="$GENERATION" '
+            /^[[:space:]]*bexhoma\.local\/model-server-generation:/ {
+                sub(/model-server-generation:.*/, "model-server-generation: " generation)
+            }
+            replace_value && /^[[:space:]]*value:/ {
+                sub(/value:.*/, "value: \"" idle "\"")
+                replace_value = 0
+            }
+            /^[[:space:]]*- name: IDLE_SHUTDOWN_SECONDS[[:space:]]*$/ { replace_value = 1 }
+            { print }
+        ' "$MANIFEST" >"$manifest"
+    fi
+    # The manifest names no namespace, so this flag is what places the objects.
+    # Lifecycles sharing the server may both have deleted the finished Job, and
+    # the one that loses the race to create its replacement fails AlreadyExists;
+    # applied again, it finds that replacement and keeps it.
+    kubectl --context "$CONTEXT" --namespace "$NAMESPACE" apply -f "$manifest" \
+        || kubectl --context "$CONTEXT" --namespace "$NAMESPACE" apply -f "$manifest" \
+        || status=$?
+    if [ "$manifest" != "$MANIFEST" ]; then
+        rm -f "$manifest"
+    fi
+    return "$status"
+}
+
 up() {
+    check_idle_seconds
     ensure_login
     delete_legacy_pod
     # A finished Job keeps its name until its TTL runs out, and Kubernetes
@@ -213,11 +270,7 @@ up() {
         kubectl --context "$CONTEXT" --namespace "$NAMESPACE" delete job "$JOB" \
             --ignore-not-found --cascade=foreground --wait=true --timeout="${STOP_TIMEOUT}s"
     fi
-    # The manifest names no namespace, so this flag is what places the objects.
-    # Lifecycles sharing the server may both have deleted the finished Job, and
-    # the one that loses the race to create its replacement fails AlreadyExists;
-    # applied again, it finds that replacement and keeps it.
-    kubectl --context "$CONTEXT" --namespace "$NAMESPACE" apply -f "$MANIFEST"         || kubectl --context "$CONTEXT" --namespace "$NAMESPACE" apply -f "$MANIFEST"
+    apply_manifest
     # The Job's pod has a generated name, so readiness is read off the Job. The
     # start timeout only runs once the pod is scheduled: waiting for a free GPU
     # took 2.5 hours on 2026-09-30 and is bounded by SCHEDULE_TIMEOUT instead.

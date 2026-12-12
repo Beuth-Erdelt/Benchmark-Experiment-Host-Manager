@@ -7,7 +7,7 @@ It also dispatches to root-level benchmark scripts, e.g. `bexhoma tpch run`.
 
 ```
 usage: bexhoma [-h] [-db] [-fe] [-e EXPERIMENT] [-c CONNECTION] [-v] [-cx CONTEXT]
-               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary}
+               {stop,status,dashboard,messagequeue,localdashboard,localresults,jupyter,master,data,summary,run}
                [{start,shutdown}]
 
 options:
@@ -35,6 +35,7 @@ options:
 | `data` | Print disk usage of the cluster's data directory. |
 | `master -e CODE -c DBMS` | Port-forward a running SUT so it's reachable locally. |
 | `summary -e CODE [-fe]` | Print an experiment's results summary; `-fe` forces re-evaluation first. |
+| `run -e CODE [-cx CONTEXT]` | Run an experiment again, as a new experiment, from the call recorded in its result folder. |
 
 ## stop
 
@@ -127,3 +128,82 @@ running.
 
 `bexhoma summary -e 12345678` prints the results summary of an experiment. Add `-fe` to
 force re-evaluation of stored results before printing.
+
+`-ex` writes the summary in more formats, comma-separated, after the per-connection files of
+the result folder are cleaned up (this cannot be undone):
+
+- `report`: the Markdown report for agents (`report/index.md` and detail files), also `-rp`;
+- `rocrate`: `ro-crate-metadata.json`, RO-Crate 1.1 metadata of the folder following the
+  Process Run Crate profile 0.5: every file with size, format and SHA-256; the run with
+  Bexhoma and its version, `bexhoma-call.json` and the YAML copies as its input, the other
+  files as its result, start and end, a status from the tests, and the container images of
+  the manifests. The result data is under CC BY 4.0. With `-ex report,rocrate` the crate
+  lists the report too. The folder still names namespace, nodes and IPs of the cluster, so
+  the crate is not ready for publication as it is.
+
+Options that the result folder records only in the call of the run (`bexhoma-call.json`,
+see [run](#run)) are taken from there: a run without `-m` or `-mc` shows no monitoring in
+`bexhoma summary` either. A result folder without that file is summarized as if monitoring
+had been active.
+
+## run
+
+`bexhoma run -e 12345678` runs experiment `12345678` again. It needs nothing but the
+result folder: every entry script (`bexhoma tpch run ...`, `python ycsb.py ...`,
+`bexhoma experiment experiment.yml`) writes its call to `bexhoma-call.json` there:
+the entry script, the arguments as given, the parsed options, the mode, the Bexhoma
+version and the start time. A call that continues the experiment (`-e 12345678`) adds
+its own entry; `summary` adds none.
+
+The rerun is a new experiment with a code of its own. It repeats the recorded calls in
+their order, each with `-e <new code>` instead of the old code, so `load` followed by
+`run -e` is repeated as both. A call that ends with an exit code other than 0 (e.g. a
+failed test) ends the rerun. The new result folder records `rerun_of: 12345678` in its
+`bexhoma-call.json`.
+
+- Data the original run created would be found by the rerun: a volume it loaded would be
+  reused, and raw data it generated would not be generated again. So the first call of the
+  rerun removes the volume (`-rsr`) if the original loaded its own (no configuration in
+  `connections.config` has `storage_reused`), and generates the raw data again (`-xrd`, if the
+  entry script has it) if a generator log of the original shows that it generated the data.
+  Data the original found already there is left as it is. When the result folder does not
+  say, or only some configurations reused a volume, the rerun prints a note and adds nothing.
+  YAML-driven runs get a note only.
+- A YAML-driven run is repeated from the copies of `experiment.yml` (and
+  `contract_catalog.yml`) or `experiment.yaml` in the result folder.
+- `-cx CONTEXT` runs it in another Kubernetes context instead of the recorded one
+  (not for a YAML-driven run).
+- It uses the `cluster.config` and the Bexhoma of the working directory, which may differ
+  from those of the original run. `bexhoma-call.json` names the Bexhoma version of each
+  call; the images and DBMS versions are in the manifests and `connections.config` of the
+  result folder.
+- A result folder without `bexhoma-call.json` cannot be run again this way.
+
+What to consider before a rerun, since the rerun repeats the call, not the cluster:
+
+- **Nodes:** `-rnn`, `-rnl`, `-rnb`, `-rnp` and `-rnw` pin the components to the nodes of the
+  original. A node may be gone, cordoned or busy, so pods stay pending; or it may have other
+  hardware. The host information of both summaries (CPU, cores, RAM, node) shows whether they ran
+  on the same hardware. With `-cx` the recorded node names usually do not exist.
+- **Volumes:** a persistent volume is found by its name (DBMS, storage class, benchmark and its
+  data parameters such as the scaling factor), not by experiment. Besides the volume the original loaded (removed by the rerun,
+  see above), the rerun finds any volume of that name loaded by another experiment in the
+  meantime. The storage class of `-rst` must exist in the `cluster.config` used for the rerun.
+- **Raw data:** generated raw data is shared by all experiments on the data volume. Data the
+  original found is used again only if it is still there; otherwise the rerun generates it and
+  its loading times include the generation.
+- **Versions:** the Bexhoma images are tagged with the version of the Bexhoma that runs the
+  rerun, and the DBMS images come from the templates of the working directory. Compare the
+  `image:` fields of the manifests of both result folders; a moving tag such as `latest` can
+  point to another version.
+- **Cluster configuration:** `cluster.config` of the working directory decides DBMS templates,
+  resources of the components, monitoring and storage classes. Its changes since the original
+  are not recorded.
+- **Load on the cluster:** experiments that run in parallel, `-ms`, and other users of shared
+  storage (e.g. Ceph) influence the result, as in the original.
+- **Monitoring:** `-m`, `-mc` and `-ma` need the cluster-wide monitoring and the exporters of the
+  DBMS, as in the original.
+- **Timeouts:** `-et`, `-lt` and `-lit` are repeated as recorded; a slower cluster may reach them.
+- **Results:** a rerun is a new measurement. Compare it with the original as two experiments,
+  e.g. with a collector; one rerun says little about variance, repetitions (`-nc`) say more.
+  Restrictions on publishing the results of a DBMS apply to the rerun as well.

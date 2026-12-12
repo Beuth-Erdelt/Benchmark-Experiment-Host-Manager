@@ -18,12 +18,10 @@ from unittest import mock
 
 import yaml
 
-from agent.harness import _runlock, agent as agent_module, prompts, submit as submit_adapter
+from agent.harness import _runlock, agent as agent_module, prompts, revision, submit as submit_adapter
 from agent.harness.agent import (
-    _harness_revision,
     Trajectory,
     _carry_forward,
-    _fallback_summary,
     _phase_account,
     _phase_number,
     _write_reasoning_trace,
@@ -351,6 +349,9 @@ class WorkspaceTest(unittest.TestCase):
             environment_path="environment.yml",
             results_root=str(self.root / "results"), run_directory=self.run,
         )
+        # These tests read and assess result pages directly. Which result files a
+        # context may read is tested on its own in ResultReadScopeTest.
+        self.workspace._readable_roots.append((self.root / "results").resolve())
         self.path = "inbox/followup.yml"
 
     def tearDown(self) -> None:
@@ -440,7 +441,8 @@ class WorkspaceTest(unittest.TestCase):
         for guess in ("/agent/handbook/handbook.md", "handbook.md",
                       "../handbook/handbook.md", "/state/results/1/agent/handbook/handbook.md"):
             message = refusal(guess)
-            self.assertIn("not reachable from the selected report", message)
+            self.assertEqual(workspace.call("read_file", {"path": guess})["kind"],
+                             "not_reachable")
             self.assertIn("readable as 'agent/handbook/handbook.md'", message)
         self.assertNotIn("handbook", refusal("results/old/report/secret.md"))
         self.assertIn("text", workspace.read_file("agent/handbook/handbook.md"))
@@ -476,7 +478,7 @@ class WorkspaceTest(unittest.TestCase):
         self.assertFalse(verdict["valid"])
         message = verdict["errors"][0]["message"]
         self.assertIn("M2.3", message)
-        self.assertIn("request and limit", message)
+        self.assertEqual(verdict["errors"][0]["kind"], "elastic_envelope")
 
     def test_a_workload_with_no_declared_minimum_still_needs_repetition(self) -> None:
         """M5.1 binds every comparison, not only the workloads the catalog covers."""
@@ -514,6 +516,7 @@ class WorkspaceTest(unittest.TestCase):
 
     def test_a_ddl_sweep_is_a_factor(self) -> None:
         """A list in systems[].ddl adds configurations, so discriminates must name ddl."""
+        self._use_draft_catalog()
         swept = _YCSB_SPEC.replace(
             "profile: analytical-ssd}", "profile: analytical-ssd, ddl: {fillfactor: [100, 80]}}")
         self.workspace.write_file(self.path, swept)
@@ -543,8 +546,7 @@ class WorkspaceTest(unittest.TestCase):
         verdict = self.workspace.validate(self.path)
 
         self.assertFalse(verdict["valid"])
-        self.assertIn("must be a list of numbers",
-                      verdict["errors"][0]["message"])
+        self.assertEqual(verdict["errors"][0]["kind"], "wrong_type")
 
     def test_an_unavailable_storage_class_names_the_usable_ones(self) -> None:
         """A closed list the author cannot see has to be quoted back to them."""
@@ -577,12 +579,14 @@ class WorkspaceTest(unittest.TestCase):
         verdict = self.workspace.validate(self.path)
 
         self.assertFalse(verdict["valid"])
-        self.assertIn("'cephxfs' is not usable", verdict["errors"][0]["message"])
+        self.assertEqual(verdict["errors"][0]["kind"], "storage_class_unusable")
+        self.assertIn("'cephxfs'", verdict["errors"][0]["message"])
 
     def test_submit_requires_unchanged_validated_bytes(self) -> None:
         self._validate()
         self.workspace.write_file(self.path, _SPEC + "# changed\n")
-        self.assertIn("changed since validate", self.workspace.call("submit", {"path": self.path})["error"])
+        self.assertEqual(self.workspace.call("submit", {"path": self.path})["kind"],
+                         "changed_since_validate")
 
     def test_interpretation_reads_only_files_reachable_from_one_report(self) -> None:
         """A selected report must not expose unlinked or sibling-result files."""
@@ -598,18 +602,19 @@ class WorkspaceTest(unittest.TestCase):
 
         self.assertIn("text", self.workspace.read_file(_REPORT_PATH))
         self.assertEqual(self.workspace.read_file(str(linked))["text"], "linked evidence\n")
-        self.assertIn("not reachable", self.workspace.call(
+        self.assertEqual(self.workspace.call(
             "read_file", {"path": str(unlinked)}
-        )["error"])
-        self.assertIn("not reachable", self.workspace.call(
+        )["kind"], "not_reachable")
+        self.assertEqual(self.workspace.call(
             "read_file", {"path": str(sibling)}
-        )["error"])
+        )["kind"], "not_reachable")
 
     def test_submit_is_bound_to_the_validated_contract(self) -> None:
         self._validate()
         catalog = self.root / "contracts" / "contract_catalog.yml"
         catalog.write_text(catalog.read_text() + "\n# changed\n")
-        self.assertIn("validation inputs changed", self.workspace.call("submit", {"path": self.path})["error"])
+        self.assertEqual(self.workspace.call("submit", {"path": self.path})["kind"],
+                         "changed_since_validate")
 
     def test_an_oversized_file_is_cut_and_says_so(self) -> None:
         # bexhoma's report pages run to hundreds of thousands of tokens, so a
@@ -631,7 +636,7 @@ class WorkspaceTest(unittest.TestCase):
         text = "# Front\n" + "x" * 30_000 + "\n### Errors\nimportant evidence\n### Provenance\nlinks\n"
         path = self.root / "results" / "report.md"
         path.write_text(text)
-        self.assertIn("request a section", self.workspace.read_file(str(path))["error"])
+        self.assertEqual(self.workspace.read_file(str(path))["kind"], "file_too_large")
         result = self.workspace.read_file(str(path), "### Errors")
         self.assertEqual(result["text"], "### Errors\nimportant evidence\n")
 
@@ -653,7 +658,8 @@ class WorkspaceTest(unittest.TestCase):
     def test_read_offset_requires_a_section_and_valid_range(self) -> None:
         path = self.root / "results" / "report.md"
         path.write_text("### Evidence\nshort\n")
-        self.assertIn("together with", self.workspace.read_file(str(path), offset=1)["error"])
+        self.assertEqual(self.workspace.read_file(str(path), offset=1)["kind"],
+                         "offset_without_section")
         self.assertIn(
             "past the selected section",
             self.workspace.read_file(str(path), "### Evidence", 10_000)["error"],
@@ -1358,7 +1364,7 @@ resources:
             self.assertIn("text", self.workspace.read_file(path))
         last = self.workspace.read_file(paths[whole_reads])
         self.assertEqual(last["returned_characters"], remainder)
-        self.assertIn("budget is exhausted", self.workspace.read_file(paths[-1])["error"])
+        self.assertEqual(self.workspace.read_file(paths[-1])["kind"], "read_budget_exhausted")
 
     def test_a_fresh_model_context_resets_only_the_read_allowance(self) -> None:
         allowance = tools_module._READ_CONTEXT_CHARACTER_LIMIT
@@ -1376,7 +1382,7 @@ resources:
     def test_yaml_does_not_accept_markdown_sections(self) -> None:
         self.workspace.write_file(self.path, "# Comment\nvalue: true\n")
         result = self.workspace.read_file(self.path, "# Comment")
-        self.assertIn("only supported for Markdown", result["error"])
+        self.assertEqual(result["kind"], "section_not_markdown")
 
     def test_authoritative_files_are_whole_or_error(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
@@ -1390,7 +1396,7 @@ resources:
 
         catalog.write_text("x" * 57_000)
         result = self.workspace.read_file("contracts/contract_catalog.yml")
-        self.assertIn("whole-file limit", result["error"])
+        self.assertEqual(result["kind"], "authoritative_file_too_large")
         self.assertNotIn("text", result)
 
     def test_large_authoritative_markdown_allows_section_reads(self) -> None:
@@ -1438,7 +1444,7 @@ resources:
 
         self.workspace.set_read_budget(10)
         result = self.workspace.read_file("contracts/contract_catalog.yml")
-        self.assertIn("does not fit", result["error"])
+        self.assertEqual(result["kind"], "read_budget_too_small")
 
     def _other_run(self) -> Workspace:
         """Return a second workspace sharing this one's inbox, as a parallel run would."""
@@ -1486,7 +1492,8 @@ resources:
         self.workspace.write_file(self.path, _SPEC + "invented: true\n")
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
-        self.assertIn("unknown field", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "unknown_field")
+        self.assertIn("'invented'", result["errors"][0]["message"])
 
     def test_catalog_engine_description_is_not_an_experiment_option(self) -> None:
         self.workspace.write_file(self.path, _SPEC)
@@ -1498,7 +1505,8 @@ resources:
         self.workspace.write_file(self.path, with_engine)
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
-        self.assertIn("unknown field 'engine'", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "unknown_field")
+        self.assertIn("'engine'", result["errors"][0]["message"])
 
     def test_resource_sweep_must_be_declared_as_a_factor(self) -> None:
         sweep = _SPEC.replace(
@@ -1539,7 +1547,8 @@ resources:
         self.assertFalse(result["valid"])
         message = result["errors"][0]["message"]
         self.assertEqual(result["errors"][0]["stage"], validation.METHODOLOGY_STAGE)
-        self.assertIn("no effect can be attributed to cpu or memory", message)
+        self.assertEqual(result["errors"][0]["kind"], "factors_confounded")
+        self.assertIn("cpu or memory", message)
         # The resolved machines are shown, because an author who believes the
         # two lists cross has no other way to see that they pair.
         self.assertIn("cpu=2, memory=4Gi", message)
@@ -1637,7 +1646,8 @@ resources:
 
         self.assertFalse(result["valid"])
         message = result["errors"][0]["message"]
-        self.assertIn("no effect can be attributed to memory or storage_class", message)
+        self.assertEqual(result["errors"][0]["kind"], "factors_confounded")
+        self.assertIn("memory or storage_class", message)
         self.assertIn("storage_class=cephcsi", message)
 
     def test_a_storage_factor_refuses_reused_volumes(self) -> None:
@@ -1647,7 +1657,7 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertFalse(result["valid"])
-        self.assertIn("remove_existing is false", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "reused_storage")
 
     def test_an_unpinned_storage_sweep_is_warned_about(self) -> None:
         self._storage_environment()
@@ -1659,7 +1669,7 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertTrue(result["valid"], result["errors"])
-        self.assertIn("placement.sut is unset", result["warnings"][0]["message"])
+        self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
 
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
@@ -1668,7 +1678,8 @@ resources:
         result = self.workspace.validate(self.path)
 
         self.assertFalse(result["valid"])
-        self.assertIn("'cephxfs' is not usable", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "storage_class_unusable")
+        self.assertIn("'cephxfs'", result["errors"][0]["message"])
 
     def test_characterization_ranks_storage_backends(self) -> None:
         """Backends have no order, so they are ranked like systems, never fitted to a curve."""
@@ -1749,7 +1760,7 @@ resources:
         self.workspace.write_file(self.path, yaml.safe_dump(experiment))
         invalid = self.workspace.validate(self.path)
         self.assertFalse(invalid["valid"])
-        self.assertIn("minimum of 1", invalid["errors"][0]["message"])
+        self.assertEqual(invalid["errors"][0]["kind"], "below_minimum")
 
     def test_benchmarker_peak_limits_must_fit_its_pinned_node(self) -> None:
         """Concurrent benchmarker Pods must not hide an unsafe memory peak."""
@@ -1810,7 +1821,7 @@ resources:
         self.assertFalse(blind["valid"])
         self.assertEqual(blind["errors"][0]["stage"], "environment")
         self.assertIn("placement.sut='database-node'", blind["errors"][0]["message"])
-        self.assertIn("no free capacity", blind["errors"][0]["message"])
+        self.assertEqual(blind["errors"][0]["kind"], "pin_without_free_capacity")
 
         # The same design without the pin is the way out the error points to.
         del experiment["placement"]
@@ -1884,7 +1895,7 @@ resources:
 
         self.assertTrue(verdict["valid"])
         self.assertFalse(verdict["environment_checked"])
-        self.assertIn("full catalog and environment validation", result["error"])
+        self.assertEqual(result["kind"], "not_validated")
 
     def test_inbox_and_status_may_live_outside_the_repository_root(self) -> None:
         """The harness points both at the result folder; nothing should need root."""
@@ -1938,41 +1949,50 @@ resources:
 
         self.assertFalse(result["valid"])
         self.assertEqual(result["errors"][0]["stage"], "methodology")
-        self.assertIn("use a follow-up experiment", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "repeated_system")
+
+    def _use_draft_catalog(self) -> None:
+        """Validate against the draft catalog, which keeps observe: and systems[].ddl."""
+        shutil.copyfile(Path("contracts") / "contract_catalog_draft.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
 
     def _rejection(self, spec_text: str) -> str:
+        return self._refusal(spec_text)["message"]
+
+    def _refusal(self, spec_text: str) -> dict[str, str]:
         self.workspace.write_file(self.path, spec_text)
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"], spec_text)
-        return result["errors"][0]["message"]
+        return result["errors"][0]
 
     def test_values_are_checked_against_declared_bounds(self) -> None:
         for original, broken, expected in (
-            ("scaling_factor: 1", "scaling_factor: 0", "below the declared minimum"),
-            ("active_queries: [5]", "active_queries: [99]", "above the declared maximum"),
-            ("active_queries: [5]", "active_queries: []", "must not be empty"),
-            ("rounds: [1, 2]", "rounds: [0, 2]", "below the declared minimum"),
-            ("repetitions: 3", "repetitions: 0", "below the declared minimum"),
-            ("scaling_factor: 1", "scaling_factor: two", "must be an integer"),
-            ("active_queries: [5]", "active_queries: 5", "must be a list of integers"),
-            ("cpu: {request: 4, limit: 4}", "cpu: {request: 9, limit: 4}", "exceeds its own limit"),
+            ("scaling_factor: 1", "scaling_factor: 0", "below_minimum"),
+            ("active_queries: [5]", "active_queries: [99]", "above_maximum"),
+            ("active_queries: [5]", "active_queries: []", "empty_list"),
+            ("rounds: [1, 2]", "rounds: [0, 2]", "below_minimum"),
+            ("repetitions: 3", "repetitions: 0", "below_minimum"),
+            ("scaling_factor: 1", "scaling_factor: two", "wrong_type"),
+            ("active_queries: [5]", "active_queries: 5", "wrong_type"),
+            ("cpu: {request: 4, limit: 4}", "cpu: {request: 9, limit: 4}", "request_exceeds_limit"),
         ):
             with self.subTest(broken):
-                self.assertIn(expected, self._rejection(_SPEC.replace(original, broken)))
+                self.assertEqual(self._refusal(_SPEC.replace(original, broken))["kind"], expected)
 
     def test_declared_primitive_types_and_enums_are_checked(self) -> None:
         for original, broken, expected in (
-            ("mode: run", "mode: nonsense", "is not one of"),
-            ("title: comparison", "title: 42", "must be a string"),
+            ("mode: run", "mode: nonsense", "not_allowed_value"),
+            ("title: comparison", "title: 42", "wrong_type"),
             ("discriminates: [system, concurrency]",
-             "discriminates: [system, 2]", "must be a string"),
+             "discriminates: [system, 2]", "wrong_type"),
             ("active_queries: [5]", "active_queries: [5], measure_datatransfer: not-a-bool",
-             "must be a boolean"),
+             "wrong_type"),
         ):
             with self.subTest(broken):
-                self.assertIn(expected, self._rejection(_SPEC.replace(original, broken)))
+                self.assertEqual(self._refusal(_SPEC.replace(original, broken))["kind"], expected)
 
     def test_observe_is_accepted(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         spec = _SPEC.replace(
             "resources:", "observe:\n  monitoring_sut: true\n  metrics: [total_cpu_util]\nresources:")
@@ -1980,10 +2000,12 @@ resources:
         self.assertTrue(self.workspace.validate(self.path)["valid"])
 
     def test_monitoring_without_metrics_is_rejected(self) -> None:
+        self._use_draft_catalog()
         spec = _SPEC.replace("resources:", "observe:\n  monitoring_sut: true\nresources:")
         self.assertIn("names no metric", self._rejection(spec))
 
     def test_unknown_observe_field_is_rejected(self) -> None:
+        self._use_draft_catalog()
         broken = _SPEC.replace("resources:", "observe:\n  monitoring_gpu: true\nresources:")
         self.assertIn("monitoring_gpu", self._rejection(broken))
 
@@ -1995,6 +2017,7 @@ resources:
         )
 
     def test_single_metrics_can_be_switched_on_per_experiment(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         spec = _SPEC.replace(
             "resources:",
@@ -2003,6 +2026,7 @@ resources:
         self.assertTrue(self.workspace.validate(self.path)["valid"])
 
     def test_metric_list_is_checked_against_the_environment(self) -> None:
+        self._use_draft_catalog()
         self._with_metric_environment()
         for metrics, expected in (
             ("[total_disk_magic]", "not a hardware metric"),
@@ -2014,6 +2038,7 @@ resources:
                 self.assertIn(expected, self._rejection(spec))
 
     def test_metric_list_needs_hardware_monitoring(self) -> None:
+        self._use_draft_catalog()
         spec = _SPEC.replace("resources:", "observe:\n  metrics: [total_gpu_util]\nresources:")
         self.assertIn("monitoring_sut or observe.monitoring_cluster", self._rejection(spec))
 
@@ -2024,18 +2049,20 @@ resources:
         result = self.workspace.validate(self.path)
         self.assertFalse(result["valid"])
         self.assertIsNone(result["estimate"]["runs"])
-        self.assertIn("workload must be an object", result["errors"][0]["message"])
+        self.assertEqual(result["errors"][0]["kind"], "wrong_type")
+        self.assertIn("workload", result["errors"][0]["message"])
 
     def test_updated_catalog_bounds_are_applied_without_code_changes(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         changed = yaml.safe_load(catalog.read_text())
         changed["workloads"]["tpch"]["params"]["scaling_factor"]["min"] = 2
         catalog.write_text(yaml.safe_dump(changed))
-        self.assertIn("declared minimum of 2", self._rejection(_SPEC))
+        refusal = self._refusal(_SPEC)
+        self.assertEqual(refusal["kind"], "below_minimum")
+        self.assertIn("2", refusal["message"])
 
     def test_workload_bounds_apply_to_the_loading_block(self) -> None:
-        self.assertIn("below the declared minimum",
-                      self._rejection(_SPEC + "loading:\n  pods: 0\n"))
+        self.assertEqual(self._refusal(_SPEC + "loading:\n  pods: 0\n")["kind"], "below_minimum")
 
     def test_ycsb_benchmarking_pods_and_threads_are_accepted(self) -> None:
         """The pod-count `rounds` sweep and the thread-count knob can be set together."""
@@ -2097,22 +2124,22 @@ resources:
         self.assertIn("verify_result", str(verdict.get("errors")))
 
     def test_workload_bounds_apply_to_the_benchmarking_block(self) -> None:
-        self.assertIn("below the declared minimum",
-                      self._rejection(_YCSB_SPEC + "benchmarking:\n  threads: 0\n"))
+        self.assertEqual(self._refusal(_YCSB_SPEC + "benchmarking:\n  threads: 0\n")["kind"],
+                         "below_minimum")
 
     def test_a_restructured_catalog_yields_a_verdict_not_a_crash(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         broken = yaml.safe_load(catalog.read_text())
         broken["experiment_schema"]["fields"]["workload"].pop("fields")
         catalog.write_text(yaml.safe_dump(broken))
-        self.assertIn("catalog is missing the structure", self._rejection(_SPEC))
+        self.assertEqual(self._refusal(_SPEC)["kind"], "catalog_incomplete")
 
     def test_a_mistyped_contract_type_is_reported_not_ignored(self) -> None:
         catalog = self.root / "contracts" / "contract_catalog.yml"
         broken = yaml.safe_load(catalog.read_text())
         broken["experiment_schema"]["fields"]["title"]["type"] = "string"
         catalog.write_text(yaml.safe_dump(broken))
-        self.assertIn("unrecognised type", self._rejection(_SPEC))
+        self.assertEqual(self._refusal(_SPEC)["kind"], "unrecognised_type")
 
     def test_a_passing_validation_is_archived_even_without_a_submit(self) -> None:
         """A --dry-run design must leave the specification behind, not just its name."""
@@ -2138,6 +2165,37 @@ resources:
         self.assertTrue((result_dir / "contract_catalog.yml").is_file())
         self.assertTrue((result_dir / "contract_result.yml").is_file())
         self.assertEqual((self.run / "submitted-experiment.yml").read_text(), _SPEC)
+        # A design without a handbook archives none.
+        self.assertFalse((result_dir / "handbook.md").exists())
+        self.assertFalse((result_dir / "handbook_appendix.md").exists())
+
+    def test_submit_archives_the_handbook_and_its_appendix(self) -> None:
+        """The handbook that shaped the design travels with its result."""
+        handbook = self.root / "agent" / "handbook" / "handbook.md"
+        handbook.parent.mkdir(parents=True)
+        handbook.write_text("# Handbook\n")
+        handbook.with_name("handbook_appendix.md").write_text("# Appendix\n")
+        workspace = Workspace(
+            root=str(self.root), inbox="inbox",
+            catalog_path="contracts/contract_catalog.yml",
+            environment_path="environment.yml",
+            method_path="agent/handbook/handbook.md",
+            results_root=str(self.root / "results"), run_directory=self.run,
+        )
+        workspace.write_file(self.path, _SPEC)
+        self.assertTrue(workspace.validate(self.path)["valid"])
+
+        def launch(argv, **_kwargs):
+            code = argv[argv.index("--experiment-code") + 1]
+            (self.root / "results" / code).mkdir()
+            return _Process()
+
+        with mock.patch("agent.harness.tools.subprocess.Popen", side_effect=launch):
+            result = workspace.submit(self.path)
+
+        result_dir = self.root / "results" / result["code"]
+        self.assertEqual((result_dir / "handbook.md").read_text(), "# Handbook\n")
+        self.assertEqual((result_dir / "handbook_appendix.md").read_text(), "# Appendix\n")
 
     def test_submit_names_a_run_it_launched_but_could_not_confirm(self) -> None:
         """A slow start must be reported as a live run, not as nothing having happened."""
@@ -2306,7 +2364,7 @@ resources:
 
         result = self.workspace.call("submit", {"path": self.path})
 
-        self.assertIn("still running", result["error"])
+        self.assertEqual(result["kind"], "experiment_running")
 
     def test_submit_claims_a_run_lock_whose_experiments_all_finished(self) -> None:
         """A lock file outlives the container that wrote it, and a restarted
@@ -2355,7 +2413,7 @@ resources:
         finally:
             other.join()
 
-        self.assertIn("still running", result["error"])
+        self.assertEqual(result["kind"], "experiment_running")
         popen.assert_not_called()
         self.assertEqual(lock_path.read_text(encoding="ascii"), str(os.getpid()))
         self.assertEqual(
@@ -2507,9 +2565,17 @@ resources:
 
         summary_path = self.root / "results" / "old" / "agent_summary.yml"
         summary = yaml.safe_load(summary_path.read_text())
-        self.assertEqual(summary["agent_summary_version"], "1.0.0")
+        self.assertEqual(summary["agent_summary_version"], "1.1.0")
         self.assertEqual(summary["experiment_code"], "old")
         self.assertIsNone(summary["follow_up_of"])
+        # Interpreted outside a study; the design block comes from the spec.
+        self.assertIsNone(summary["study"])
+        self.assertEqual(summary["design"], {
+            "workload": "tpch", "scaling_factor": 1,
+            "systems": ["PostgreSQL", "PgDuckDB"],
+            "discriminates": ["system", "concurrency"],
+            "levels": {"system": ["PgDuckDB", "PostgreSQL"], "concurrency": [1, 2]},
+        })
         self.assertEqual(
             summary["hypothesis"], "one system is faster under concurrency",
         )
@@ -2519,6 +2585,7 @@ resources:
         )
         self.assertEqual(summary["model"]["model"], "fake")
         self.assertFalse(summary["model"]["pinned"])
+        self.assertEqual(summary["harness_version"], revision.HARNESS_VERSION)
         self.assertEqual(outcome["agent_summary_path"], str(summary_path))
 
     def test_followup_author_receives_only_compact_ancestor_summaries(self) -> None:
@@ -2528,6 +2595,7 @@ resources:
         parent_summary = {
             "agent_summary_version": "1.0.0",
             "model": {"model": "ancestor-model", "pinned": False},
+            "harness_version": "0.9.7",
             "experiment_code": "123",
             "follow_up_of": None,
             "hypothesis": "CPU is the limiting factor.",
@@ -2593,6 +2661,7 @@ resources:
         self.assertIn("CPU is the limiting factor", author_prompt)
         self.assertIn("Additional CPU did not improve throughput", author_prompt)
         self.assertNotIn("ancestor-model", author_prompt)
+        self.assertNotIn("0.9.7", author_prompt)
         self.assertEqual(outcome["ancestor_summaries_loaded"], 1)
 
     def test_interpretation_dry_run_validates_without_submit(self) -> None:
@@ -2791,8 +2860,8 @@ resources:
                 json.loads, (self.run / "trajectory.jsonl").read_text().splitlines()
             ) if event.get("tool") == "validate"
         ]
-        self.assertIn("follow_up_of must equal", validations[0]["errors"][0]["message"])
-        self.assertIn("repeats its parent", validations[1]["errors"][0]["message"])
+        self.assertEqual(validations[0]["errors"][0]["kind"], "wrong_parent")
+        self.assertEqual(validations[1]["errors"][0]["kind"], "repeats_parent")
         self.assertTrue(validations[2]["valid"])
 
     def test_an_approved_independent_repeat_keeps_its_parents_settings(self) -> None:
@@ -2861,11 +2930,11 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejected_records), 1)
-        self.assertIn("independent repeat", rejected_records[0]["result"]["error"])
+        self.assertEqual(rejected_records[0]["result"]["kind"], "invalid_follow_up")
         validations = [
             event["result"] for event in events if event.get("tool") == "validate"
         ]
-        self.assertIn("independent repeat", validations[0]["errors"][0]["message"])
+        self.assertEqual(validations[0]["errors"][0]["kind"], "repeat_changes_settings")
         self.assertTrue(validations[1]["valid"])
 
     def test_design_dry_run_withholds_submit_without_disarming_later_runs(self) -> None:
@@ -3002,7 +3071,7 @@ resources:
             for event in (self.run / "trajectory.jsonl").read_text().splitlines()
             if json.loads(event).get("tool") == "submit"
         )["result"]
-        self.assertIn("not offered", submit_result["error"])
+        self.assertEqual(submit_result["kind"], "tool_not_offered")
 
     def test_initial_design_reads_the_catalog_before_writing(self) -> None:
         """Initial authoring must enforce the same contract boundary as a follow-up."""
@@ -3040,7 +3109,7 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejected), 1)
-        self.assertIn("every contract", rejected[0]["result"]["error"])
+        self.assertEqual(rejected[0]["result"]["kind"], "contracts_unread")
 
     def test_a_design_that_passes_on_its_last_attempt_can_still_be_submitted(self) -> None:
         """The budget bounds re-checking, not handing over a specification that passed."""
@@ -3545,12 +3614,12 @@ resources:
             for line in (self.run / "trajectory.jsonl").read_text().splitlines()
         ]
         refusals = [
-            event["result"]["error"] for event in events
+            event["result"]["kind"] for event in events
             if event.get("tool") == "record_interpretation"
             and "error" in event.get("result", {})
         ]
         self.assertTrue(refusals)
-        self.assertIn("no arguments", refusals[0])
+        self.assertEqual(refusals[0], "no_arguments")
 
     def test_a_disputed_claim_is_filed_beside_the_measured_one(self) -> None:
         """Disagreement belongs on the record, not in a refusal loop."""
@@ -4094,7 +4163,7 @@ resources:
             and "error" in event.get("result", {})
         ]
         self.assertEqual(len(rejections), 1)
-        self.assertIn("handbook", rejections[0]["error"])
+        self.assertEqual(rejections[0]["kind"], "handbook_unread")
         self.assertEqual(len(rejections[0]["missing"]),
                          len(prompts.INTERPRET_METHOD_SECTIONS))
 
@@ -4267,6 +4336,192 @@ resources:
                     and "error" in event.get("result", {})]
         self.assertEqual(len(rejected), 1)
 
+class RefusalKindTest(unittest.TestCase):
+    """Every refusal names its kind, whichever gate refuses.
+
+    The model reads the message; the kind is what a reader of the trajectory,
+    and these tests, can rely on when the message is reworded.
+    """
+
+    setUp = WorkspaceTest.setUp
+    tearDown = WorkspaceTest.tearDown
+    _evidence_gate = WorkspaceTest._evidence_gate
+
+    def _assert_kinds(self, check, cases) -> None:
+        for name, arguments, kind in cases:
+            with self.subTest(name):
+                self.assertEqual(check(arguments)["kind"], kind)
+
+    def test_follow_up_decisions(self) -> None:
+        good = _record_arguments([])["follow_up"]
+        cases = [
+            ("not an object", {"follow_up": "finish"}, "invalid_follow_up"),
+            ("unknown action", {"follow_up": {**good, "action": "stop"}}, "invalid_follow_up"),
+            ("no rationale", {"follow_up": {**good, "rationale": ""}}, "invalid_follow_up"),
+            ("query names", {"follow_up": {**good, "target_queries": ["Q1"]}}, "invalid_follow_up"),
+            ("workload flag", {"follow_up": {**good, "full_workload_required": "no"}},
+             "invalid_follow_up"),
+            ("cost rationale", {"follow_up": {**good, "cost_rationale": 3}}, "invalid_follow_up"),
+            ("repeat flag", {"follow_up": {**good, "independent_repeat": "yes"}},
+             "invalid_follow_up"),
+        ]
+        self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_disputes(self) -> None:
+        cases = [
+            ("not a list", {"disputes": "none"}, "invalid_disputes"),
+            ("empty claim", {"disputes": [{"claim": "", "reason": "x"}]}, "invalid_disputes"),
+        ]
+        self._assert_kinds(agent_module._InterpretationGate._disputes_error, cases)
+
+    def test_validity_accounts(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        self.assertIn("text", gate.read_file({"path": _RESULT_CONTRACT_PATH}))
+        cases = [
+            ("not an object", {"validity": []}, "invalid_validity"),
+            ("scope not text", {"validity": {"scope": 1}}, "invalid_validity"),
+            ("no evidence", {"validity": {"scope": "", "evidence_paths": []}}, "invalid_validity"),
+            ("not the report", {"validity": {"scope": "", "evidence_paths": [_RESULT_CONTRACT_PATH]}},
+             "invalid_validity"),
+        ]
+        self._assert_kinds(gate._validity_error, cases)
+        gate.failed_checks = 1
+        self.assertEqual(gate._validity_error({"validity": {"scope": " "}})["kind"],
+                         "invalid_validity")
+
+    def test_question_assessments(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        good = {"question": "q", "status": "settled", "validity": "supported",
+                "conclusion": "c", "evidence": "e", "missing": "",
+                "evidence_paths": [_REPORT_PATH]}
+        cases = [
+            ("empty", {"questions": []}, "invalid_questions"),
+            ("not an object", {"questions": ["q"]}, "invalid_questions"),
+            ("status word", {"questions": [{**good, "status": "done"}]}, "invalid_questions"),
+            ("text fields", {"questions": [{**good, "evidence": 1}]}, "invalid_questions"),
+            ("no evidence", {"questions": [{**good, "evidence_paths": []}]}, "invalid_questions"),
+            ("settled but missing", {"questions": [{**good, "missing": "x"}]}, "invalid_questions"),
+            ("settled but limited", {"questions": [{**good, "validity": "limited"}]},
+             "invalid_questions"),
+            ("partial names nothing", {"questions": [{**good, "status": "partial"}]},
+             "invalid_questions"),
+        ]
+        self._assert_kinds(gate._questions_error, cases)
+
+    def test_a_report_without_a_failed_count(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        self.assertIn("text", gate.read_file({"path": _RESULT_CONTRACT_PATH}))
+        gate.failed_checks = None
+        self.assertEqual(gate._evidence_error(_record_arguments([]))["kind"],
+                         "report_status_missing")
+
+    def test_a_benchmarking_page_without_tables_counts_as_assessed(self) -> None:
+        benchmarking = self.root / _REPORT_PATH
+        benchmarking = benchmarking.parent / "benchmarking.md"
+        benchmarking.write_text("# Benchmarking\n\nNo tables.\n")
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        result = gate.assess_comparison_quality({"path": str(benchmarking)})
+        self.assertEqual(result["reason"], tools_module.NO_COMPARISON_TABLES)
+        self.assertIsNotNone(gate.comparison_quality)
+
+    def test_tool_refusals(self) -> None:
+        elsewhere = self.root / "elsewhere" / "1" / "report" / "index.md"
+        with self.assertRaises(ToolError) as refused:
+            self.workspace.restrict_to_result(str(elsewhere), _RESULT_CONTRACT_PATH)
+        self.assertEqual(refused.exception.kind, "outside_result_root")
+        self.assertEqual(self.workspace.call("write_file", {"path": "inbox/x.txt", "text": "a"})["kind"],
+                         "wrong_suffix")
+        self.assertEqual(self.workspace.call("read_file", {})["kind"], "missing_argument")
+        self.assertEqual(self.workspace.call("read_file", {"path": _REPORT_PATH, "offset": -1})["kind"],
+                         "invalid_offset")
+        unrooted = Workspace(root=str(self.root), inbox="inbox",
+                             catalog_path="contracts/contract_catalog.yml")
+        unrooted.results_root = None
+        self.assertEqual(unrooted.call("submit", {"path": self.path})["kind"], "no_result_root")
+
+    def test_an_unreadable_latency_table(self) -> None:
+        table = ("### Latency of Timer Execution [ms]\n"
+                 "| DBMS | postgresql-1-1-1024-1 |\n"
+                 "|:--|--:|\n"
+                 "| Pricing Summary Report (TPC-H Q1) | {cells} |\n")
+        for name, cells in (("column count", "1.0 | 2.0"), ("not a number", "fast")):
+            with self.subTest(name):
+                parsed = tools_module._parse_query_latency(table.format(cells=cells))
+                self.assertEqual(parsed["kind"], "latency_table_unreadable")
+
+    def test_the_loop_and_the_follow_up_author(self) -> None:
+        """Refusals of the loop itself and of the follow-up author's own checks."""
+        self.workspace.write_file("inbox/listed.yml", "- a list\n")
+        model = _Model([
+            _tool_reply(
+                ToolCall("garbled", "validate", {}, decode_error="Expecting value"),
+                ToolCall("early", "write_file", {"path": "inbox/early.yml", "text": "x: 1\n"}),
+                ToolCall("outside", "validate", {"path": "/etc/hostname"}),
+                ToolCall("listed", "validate", {"path": "inbox/listed.yml"}),
+                ToolCall("spent", "validate", {"path": "inbox/listed.yml"}),
+            ),
+            _text_reply("No follow-up could be written."),
+        ])
+        agent_module._author_followup(
+            task="question", specification=_SPEC, interpretation="answer",
+            decision={"action": "followup", "target_queries": []},
+            ancestor_summaries=[], experiment_code="old", workspace=self.workspace,
+            model=model, trajectory=Trajectory(self.run),
+            catalog_path="contracts/contract_catalog.yml", environment_path="environment.yml",
+            method_path=None, attempts=2, dry_run=True,
+        )
+        results = [
+            event["result"]
+            for event in map(json.loads, (self.run / "trajectory.jsonl").read_text().splitlines())
+            if event.get("type") == "tool_call"
+        ]
+        kinds = [result.get("kind") or result["errors"][0]["kind"] for result in results]
+        self.assertEqual(kinds, ["undecodable_arguments", "contracts_unread", "outside_read_scope",
+                                 "followup_not_object", "budget_exhausted"])
+
+    def test_validation_errors(self) -> None:
+        cases = [
+            ("not a list", validation._check_value("x", {"type": "list"}, "p"), "wrong_type"),
+            ("no numbers", validation._check_value([], {"type": "list[float]"}, "p"), "empty_list"),
+            ("not a number", validation._check_value(["x"], {"type": "list[float]"}, "p"), "wrong_type"),
+            ("no objects", validation._check_value([], {"type": "object or list[object]"}, "p"),
+             "wrong_type"),
+            ("no strings", validation._check_value([1], {"type": "str or null or list[str or null]"}, "p"),
+             "wrong_type"),
+            ("required", validation._check_fields({}, {"name": {"required": True}}, "p"), "missing_field"),
+            ("quantity", validation._check_requests_fit_limits(
+                {"cpu": {"request": "lots", "limit": "2"}}), "invalid_quantity"),
+            ("systems", validation._check_systems_shape({"systems": "pg"}, {}), "wrong_type"),
+            ("discriminates", validation._check_declared_factors({"discriminates": "cpu"}, {}),
+             "wrong_type"),
+            ("factor", validation._check_declared_factors(
+                {"discriminates": ["moon"]}, {"discriminates": {"values": ["cpu"]}}), "unknown_factor"),
+            ("catalog", validation._check_contract_shape("catalog", {})[0], "catalog_invalid"),
+            ("free capacity", validation._check_placement_free_capacity(
+                {"nodes": [{"name": "n"}]}, {"placement": {"sut": "n"}}), "pin_without_free_capacity"),
+            ("component resources", validation._check_component_placement(
+                {"workloads": {"w": {"component_resources": {"benchmarker": {}}}}},
+                {"nodes": [{"name": "n"}]},
+                {"workload": {"name": "w"}, "placement": {"benchmarking": "n"}}),
+             "invalid_component_resources"),
+        ]
+        for name, error, kind in cases:
+            with self.subTest(name):
+                self.assertEqual(error["kind"], kind)
+
+    def test_a_stale_or_unreadable_cluster_config(self) -> None:
+        self.workspace.write_file(self.path, _SPEC)
+        cluster_config = self.root / "cluster.config"
+        for name, text, kind in (("unreadable", "{'credentials': ", "cluster_config_unreadable"),
+                                 ("stale", "{'credentials': {}}", "environment_stale")):
+            with self.subTest(name):
+                cluster_config.write_text(text)
+                verdict = validation.validate_spec(
+                    str(self.root / self.path), str(self.root / "contracts" / "contract_catalog.yml"),
+                    str(self.root / "environment.yml"), str(cluster_config))
+                self.assertIn(kind, [error["kind"] for error in verdict["errors"]])
+
+
 class BaselineTest(unittest.TestCase):
     """The bare-model baseline phase: the question, one answer, no machinery."""
 
@@ -4422,8 +4677,8 @@ class PhaseTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 agent_module._parse_extra_body(text)
 
-    def test_completed_design_labels_investigation_with_scale_and_model(self) -> None:
-        """A validated design gains readable metadata without breaking resume."""
+    def test_completed_design_keeps_its_timestamp_directory(self) -> None:
+        """The investigation keeps its timestamp name; model and scale stay in the trajectory."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "contracts").mkdir()
@@ -4478,14 +4733,13 @@ class PhaseTest(unittest.TestCase):
                 self.assertEqual(agent_main(), 0)
 
             investigation = _only_investigation(root / "investigations")
-            self.assertTrue(
-                investigation.name.endswith("-sf1-Qwen-Qwen3.8-27B-FP8")
-            )
+            self.assertRegex(investigation.name, r"^\d{8}T\d{12}(-\d{2})?$")
             events = [
                 json.loads(line)
                 for line in (investigation / "trajectory.jsonl").read_text().splitlines()
             ]
-            self.assertEqual(events[-2]["type"], "investigation_relocated")
+            self.assertFalse(any(event["type"].startswith("investigation_")
+                                 for event in events))
             task, specification, code, followups = _carry_forward(
                 investigation, root
             )
@@ -4504,63 +4758,6 @@ class PhaseTest(unittest.TestCase):
                 Path(status["provenance"]["contract_catalog.yml"]).is_relative_to(
                     investigation
                 )
-            )
-
-    def test_a_denied_directory_rename_does_not_fail_the_design_phase(self) -> None:
-        """On Windows the running Bexhoma child locks the directory; skip the label."""
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "contracts").mkdir()
-            (root / "contracts" / "contract_catalog.yml").write_text("version: 1\n")
-            results = root / "results"
-            results.mkdir()
-
-            def design_phase(**kwargs):
-                trajectory = kwargs["trajectory"]
-                submitted = kwargs["workspace"].run_directory / "submitted-experiment.yml"
-                submitted.write_text(_SPEC)
-                trajectory.record(
-                    "meta", phase="design", model="claude-sonnet-4-6",
-                    budgets={"followups": 1},
-                )
-                trajectory.record("task", text="question")
-                outcome = {
-                    "summary": "design account", "code": "42",
-                    "submitted_spec": str(submitted), "followups_remaining": 1,
-                }
-                trajectory.record("outcome", **outcome)
-                return outcome
-
-            argv = [
-                "agent", "--model", "claude-sonnet-4-6",
-                "--root", str(root), "--trajectories", "investigations",
-                "--results", str(results), "--environment", "", "--method", "",
-                "--status", "durable-status", "--task", "question",
-            ]
-            with (
-                mock.patch("sys.argv", argv),
-                mock.patch(
-                    "agent.harness.agent.model_client.ChatModel"
-                ) as model_class,
-                mock.patch(
-                    "agent.harness.agent.run_design", side_effect=design_phase
-                ),
-                mock.patch.object(
-                    Path, "rename",
-                    side_effect=PermissionError("[WinError 5] Zugriff verweigert"),
-                ),
-            ):
-                model_class.return_value.model = "claude-sonnet-4-6"
-                self.assertEqual(agent_main(), 0)
-
-            investigation = _only_investigation(root / "investigations")
-            self.assertNotIn("-sf", investigation.name)
-            events = [
-                json.loads(line)
-                for line in (investigation / "trajectory.jsonl").read_text().splitlines()
-            ]
-            self.assertTrue(
-                any(event["type"] == "investigation_label_skipped" for event in events)
             )
 
     def test_a_submitted_design_without_a_summary_still_succeeds(self) -> None:
@@ -4610,7 +4807,7 @@ class PhaseTest(unittest.TestCase):
             self.assertIn("no closing answer", stderr.getvalue())
             self.assertNotIn("submitted no experiment", stderr.getvalue())
             investigation = _only_investigation(root / "investigations")
-            self.assertTrue(investigation.name.endswith("-sf1-qwen3.5-9b"))
+            self.assertNotIn("-sf", investigation.name)
             phase_report = (
                 investigation / "reports" / "01-design.md"
             ).read_text()
@@ -4779,11 +4976,22 @@ class PhaseTest(unittest.TestCase):
                 if (path / "trajectory.jsonl").is_file()
             ], [investigation])
             self.assertTrue((investigation / "reports" / "01-design.md").is_file())
-            self.assertTrue((investigation / "reports" / "02-interpret.md").is_file())
-            self.assertTrue(
-                (investigation / "answer.md").read_text().startswith(
-                    "# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: ")
-            )
+            self.assertTrue((investigation / "reports" / "02-interpret.md").read_text().startswith(
+                "# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: "))
+            # The answer lists the study's experiments, then the model's answer unchanged.
+            answer = (investigation / "answer.md").read_text()
+            self.assertTrue(answer.startswith(f"# Study {investigation.name}\n"), answer)
+            self.assertIn("### 1. Experiment 42 (initial)", answer)
+            self.assertIn("No `agent_summary.yml`", answer)
+            self.assertIn(
+                "## Answer\n\n# Result interpretation\n\nCurrent result only\n\n---\n\n_Model: ",
+                answer)
+            record = yaml.safe_load((investigation / "study.yml").read_text())
+            self.assertEqual(record["status"], "answered")
+            self.assertEqual(record["study_id"], investigation.name)
+            self.assertEqual(record["experiments"], [{
+                "code": "42", "role": "initial", "follow_up_of": None,
+                "scaling_factor": None, "standing": "failed", "failure": "not interpreted"}])
             phases = [
                 json.loads(line).get("phase")
                 for line in (investigation / "trajectory.jsonl").read_text().splitlines()
@@ -5038,8 +5246,10 @@ class PhaseTest(unittest.TestCase):
         system = messages[0]["content"]
         self.assertIn("read this one result", system)
         self.assertIn("answer_contract", system)
-        self.assertIn("Discuss only this experiment", system)
+        self.assertIn("Discuss this experiment", system)
         self.assertNotIn("previous experiment", messages[1]["content"])
+        # An initial experiment has no lineage, so its prompt names none.
+        self.assertNotIn("Earlier experiments of this investigation", system)
 
     def test_interpret_prompt_names_the_chapters_without_their_lessons(self) -> None:
         """Naming which mistakes to avoid would move the guidance into the prompt,
@@ -5196,19 +5406,63 @@ class ValidateCliTest(unittest.TestCase):
 class HarnessRevisionTest(unittest.TestCase):
     def test_a_trajectory_identifies_the_harness_that_drove_it(self) -> None:
         """Comparing two runs is only sound when the harness is comparable too."""
-        revision = _harness_revision()
+        record = revision.harness_revision()
 
-        self.assertEqual(len(revision["sources_sha256"]), 64)
-        self.assertEqual(len(revision["commit"] or ""), 40)
+        self.assertEqual(record["version"], revision.HARNESS_VERSION)
+        self.assertRegex(record["version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(len(record["text_sha256"]), 64)
+        self.assertEqual(len(record["sources_sha256"]), 64)
+        self.assertTrue(record["bexhoma_version"])
+        # Nothing is read from git: bexhoma also runs from a package or an image.
+        self.assertNotIn("commit", record)
+
+    def test_model_visible_text_matches_the_recorded_version(self) -> None:
+        """Text the model reads changed: bump HARNESS_VERSION, then TEXT_FINGERPRINT."""
+        self.assertEqual(
+            revision.text_fingerprint(), revision.TEXT_FINGERPRINT,
+            "the harness text the model can read has changed. Bump "
+            "HARNESS_VERSION in agent/harness/revision.py (minor if the model "
+            "sees the change, patch if not) and set TEXT_FINGERPRINT to "
+            f"{revision.text_fingerprint()}",
+        )
+
+    def test_comments_and_docstrings_leave_the_text_fingerprint_alone(self) -> None:
+        """Only text that can reach the model counts, not notes for readers."""
+        plain = 'def f():\n    return {"error": "refused"}\n'
+        annotated = (
+            '"""Module notes."""\n# a comment\ndef f():\n'
+            '    """Why it refuses."""\n    return {"error": "refused"}\n'
+        )
+
+        self.assertEqual(revision._text_literals(plain), revision._text_literals(annotated))
+        self.assertNotEqual(
+            revision._text_literals(plain),
+            revision._text_literals(plain.replace("refused", "declined")),
+        )
+
+    def test_f_string_text_counts_and_its_placeholders_do_not(self) -> None:
+        literals = revision._text_literals('x = f"budget of {limit} is exhausted"\n')
+
+        self.assertIn("budget of ", literals)
+        self.assertIn(" is exhausted", literals)
 
     def test_editing_the_harness_changes_the_recorded_fingerprint(self) -> None:
-        """An uncommitted edit is exactly what a commit alone would miss."""
-        before = _harness_revision()["sources_sha256"]
+        """An uncommitted edit is exactly what a version alone would miss."""
+        before = revision.sources_sha256()
         extra = Path(agent_module.__file__).resolve().parent / "_fingerprint_probe.py"
         extra.write_text("# temporary\n", encoding="utf-8")
         self.addCleanup(extra.unlink)
 
-        self.assertNotEqual(_harness_revision()["sources_sha256"], before)
+        self.assertNotEqual(revision.sources_sha256(), before)
+
+    def test_line_endings_do_not_change_the_source_digest(self) -> None:
+        """A Windows checkout and a Linux image of the same code digest alike."""
+        with tempfile.TemporaryDirectory() as directory:
+            lf, crlf = Path(directory, "lf.py"), Path(directory, "crlf.py")
+            lf.write_bytes(b"x = 1\ny = 2\n")
+            crlf.write_bytes(b"x = 1\r\ny = 2\r\n")
+
+            self.assertEqual(revision._normalised(lf), revision._normalised(crlf))
 
 
 def _http_response(status: int) -> httpx.Response:
@@ -5803,6 +6057,244 @@ class ChatModelTest(unittest.TestCase):
         model.reply([{"role": "user", "content": "question"}])
 
         self.assertEqual(model._counted_prompt_tokens, 3000)
+
+
+_LINEAGE_CONNECTIONS = """\
+### Shared by All Connections
+
+* host_CPU: CPU A
+* host_host: 6.8.0
+* host_node: {node}
+* dockerimage: postgres:18.6
+"""
+
+
+class LineageTest(unittest.TestCase):
+    """A follow-up is read against the experiments it follows up.
+
+    Three result folders: 101 is the initial experiment, 102 follows it up, and
+    999 is unrelated. The interpreter of 102 may read 101's report and cite it;
+    999 stays closed to every context, and design reads no result at all.
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve()
+        (self.root / "contracts").mkdir()
+        shutil.copyfile(Path("contracts") / "contract_catalog.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
+        shutil.copyfile(Path("contracts") / "contract_result.yml",
+                        self.root / "contracts" / "contract_result.yml")
+        self.results = self.root / "results"
+        self._result("101", None, node="node-a")
+        self._result("102", "101", node="node-a")
+        self._result("999", None, node="node-a")
+        self.run = self.root / "trajectory"
+        self.run.mkdir()
+        self.workspace = Workspace(
+            root=str(self.root), inbox="inbox",
+            catalog_path="contracts/contract_catalog.yml",
+            results_root=str(self.results), run_directory=self.run,
+        )
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _result(self, code: str, parent: str | None, node: str) -> Path:
+        directory = self.results / code
+        (directory / "report").mkdir(parents=True)
+        (directory / "report" / "index.md").write_text(
+            "---\nbexhoma_version: 0.13.6\ngenerated_at: '2026-12-11'\n"
+            + _REPORT.split("---\n", 2)[1] + "---\n" + _REPORT.split("---\n", 2)[2]
+            + "[Connections](connections.md)\n[Outside](../999/report/index.md)\n")
+        # No benchmarking page, so no assessment is owed before recording.
+        (directory / "report" / "connections.md").write_text(
+            _LINEAGE_CONNECTIONS.format(node=node))
+        (directory / "contract_catalog.yml").write_text("catalog\n")
+        specification = _SPEC if parent is None else _followup_spec(code=parent)
+        (directory / "experiment.yml").write_text(specification)
+        return directory
+
+    def _report(self, code: str) -> str:
+        return str(self.results / code / "report" / "index.md")
+
+    def test_design_reads_no_result(self) -> None:
+        """M0: the result root is not part of the design read scope."""
+        refused = self.workspace.call("read_file", {"path": self._report("101")})
+        self.assertEqual(refused["kind"], "outside_read_scope")
+
+    def test_a_follow_up_author_reads_its_lineage_and_nothing_else(self) -> None:
+        self.workspace.restore_design_reads([self._report("101")])
+
+        self.assertIn("text", self.workspace.read_file(self._report("101")))
+        # A linked page of the admitted result becomes readable ...
+        connections = str(self.results / "101" / "report" / "connections.md")
+        self.assertIn("text", self.workspace.read_file(connections))
+        # ... but neither a link into another result folder nor an unlinked file.
+        unlinked = self.results / "101" / "unlinked.md"
+        unlinked.write_text("# not linked\n")
+        for path in (self._report("999"), str(unlinked)):
+            with self.subTest(path):
+                self.assertEqual(self.workspace.call("read_file", {"path": path})["kind"],
+                                 "outside_read_scope")
+        self.workspace.restore_design_reads()
+        self.assertEqual(
+            self.workspace.call("read_file", {"path": self._report("101")})["kind"],
+            "outside_read_scope")
+
+    def test_an_interpreter_reads_this_result_and_its_lineage(self) -> None:
+        self.workspace.restrict_to_result(
+            self._report("102"), _RESULT_CONTRACT_PATH, lineage_reports=[self._report("101")])
+
+        for code in ("101", "102"):
+            with self.subTest(code):
+                self.assertIn("text", self.workspace.read_file(self._report(code)))
+                self.assertIn("text", self.workspace.read_file(
+                    str(self.results / code / "experiment.yml")))
+        self.assertEqual(
+            self.workspace.call("read_file", {"path": self._report("999")})["kind"],
+            "not_reachable")
+
+    def test_the_lineage_follows_the_archived_follow_up_of(self) -> None:
+        self._result("103", "102", node="node-a")
+        lineage = agent_module._result_lineage(self.results / "103")
+        self.assertEqual([directory.name for directory in lineage], ["101", "102"])
+        self.assertEqual(agent_module._result_lineage(self.results / "101"), [])
+
+    def test_a_cycle_or_a_missing_parent_ends_the_lineage(self) -> None:
+        (self.results / "101" / "experiment.yml").write_text(_followup_spec(code="102"))
+        self.assertEqual(
+            [directory.name for directory in agent_module._result_lineage(self.results / "102")],
+            ["101"])
+        self._result("104", "777", node="node-a")
+        self.assertEqual(agent_module._result_lineage(self.results / "104"), [])
+
+    def test_the_facts_file_names_each_deployment_difference(self) -> None:
+        facts = agent_module._write_lineage_facts(
+            self.run, self.results / "102", [self.results / "101"])
+        identical = yaml.safe_load(facts.read_text(encoding="utf-8"))["lineage"][0]
+        self.assertEqual(identical["relation"], "parent")
+        self.assertTrue(identical["deployment_identical"], identical)
+
+        (self.results / "101" / "report" / "connections.md").write_text(
+            _LINEAGE_CONNECTIONS.format(node="node-b"))
+        facts = agent_module._write_lineage_facts(
+            self.run, self.results / "102", [self.results / "101"])
+        moved = yaml.safe_load(facts.read_text(encoding="utf-8"))["lineage"][0]
+        self.assertFalse(moved["deployment_identical"])
+        self.assertEqual(moved["differences"],
+                         [{"field": "nodes", "this": ["node-a"], "earlier": ["node-b"]}])
+        self.assertIsNone(agent_module._write_lineage_facts(
+            self.run, self.results / "101", []))
+
+    def _gate(self):
+        self.workspace.restrict_to_result(
+            self._report("102"), _RESULT_CONTRACT_PATH, lineage_reports=[self._report("101")])
+        gate = agent_module._InterpretationGate(
+            self.workspace, self._report("102"), _RESULT_CONTRACT_PATH,
+            lineage=[self.results / "101"])
+        for path in (self._report("102"), _RESULT_CONTRACT_PATH, self._report("101")):
+            self.assertIn("text", gate.read_file({"path": path}))
+        return gate
+
+    def _verdict(self, conclusion: str, paths: list[str]) -> dict[str, Any]:
+        return _record_arguments([], hypothesis_verdict={
+            "status": "supported", "conclusion": conclusion, "evidence_paths": paths})
+
+    def test_a_verdict_may_cite_its_parent_beside_this_result(self) -> None:
+        gate = self._gate()
+        accepted = gate._evidence_error(self._verdict(
+            "From 1 to 32 cores (101 and this run) throughput rises.",
+            ["report/index.md", "../101/report/index.md"]))
+        self.assertIsNone(accepted)
+
+    def test_a_verdict_rests_on_this_result(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict("Throughput rises.",
+                                                     ["../101/report/index.md"]))
+        self.assertEqual(refused["kind"], "no_evidence_from_this_result")
+
+    def test_naming_an_earlier_experiment_requires_citing_it(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict(
+            "Experiment 101 saturated earlier.", ["report/index.md"]))
+        self.assertEqual(refused["kind"], "lineage_code_uncited")
+        self.assertEqual(refused["codes"], ["101"])
+        question = {"question": "q", "status": "settled", "validity": "supported",
+                    "conclusion": "as in 101", "evidence": "e", "missing": "",
+                    "evidence_paths": ["report/index.md"]}
+        self.assertEqual(gate._questions_error({"questions": [question]})["kind"],
+                         "lineage_code_uncited")
+
+    def test_an_unrelated_result_is_never_evidence(self) -> None:
+        gate = self._gate()
+        refused = gate._evidence_error(self._verdict(
+            "Throughput rises.", ["report/index.md", "../999/report/index.md"]))
+        self.assertEqual(refused["kind"], "unread_evidence")
+
+    def test_the_summary_cites_a_parent_file_beside_this_result(self) -> None:
+        self.assertEqual(
+            agent_module._result_relative(
+                "101/report/index.md", self.results / "102", self.root,
+                [self.results / "101"]),
+            "../101/report/index.md")
+        self.assertEqual(
+            agent_module._result_relative(
+                "report/index.md", self.results / "102", self.root, [self.results / "101"]),
+            "report/index.md")
+
+    def test_interpreting_a_follow_up_offers_its_lineage(self) -> None:
+        arguments = self._verdict(
+            "Joined with 101, throughput rises.",
+            ["report/index.md", "../101/report/index.md"])
+        arguments["validity"]["evidence_paths"] = ["report/index.md"]
+        arguments["questions"] = [{
+            "question": "Does throughput rise?", "status": "settled",
+            "validity": "supported", "conclusion": "yes", "evidence": "the reports",
+            "missing": "", "evidence_paths": ["report/index.md"]}]
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": self._report("102")}),
+                ToolCall("parent", "read_file", {"path": self._report("101")}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=self._report("102"),
+            specification=_followup_spec(code="101"),
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        system = model.messages[0][0]["content"]
+        self.assertIn("Earlier experiments of this investigation", system)
+        self.assertIn(f"- 101 (parent): {self._report('101')}", system)
+        self.assertIn(str(self.run / "lineage.yml"), system)
+        summary = yaml.safe_load(
+            (self.results / "102" / "agent_summary.yml").read_text(encoding="utf-8"))
+        self.assertEqual(summary["verdict"]["evidence_paths"],
+                         ["report/index.md", "../101/report/index.md"])
+        meta = [json.loads(line) for line in
+                (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertEqual(
+            [event["lineage"] for event in meta if event.get("type") == "meta"], [["101"]])
+
+    def test_the_follow_up_author_is_told_which_reports_it_may_read(self) -> None:
+        messages = prompts.followup_author_messages(
+            task="q", specification=_SPEC, interpretation="i", decision={},
+            ancestor_summaries=[], experiment_code="102",
+            catalog_path="contracts/contract_catalog.yml", environment_path=None,
+            method_path=None, inbox="inbox", attempts=1,
+            lineage_reports=agent_module._lineage_entries(
+                [self.results / "101", self.results / "102"]))
+        system = messages[0]["content"]
+        self.assertIn(f"- 101 (2 generations back): {self._report('101')}", system)
+        self.assertIn(f"- 102 (parent): {self._report('102')}", system)
 
 
 if __name__ == "__main__":

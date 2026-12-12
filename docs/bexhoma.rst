@@ -11,6 +11,7 @@ Subpackages
    bexhoma.collectors
    bexhoma.evaluators
    bexhoma.experiments
+   bexhoma.export
    bexhoma.scripts
 
 Submodules

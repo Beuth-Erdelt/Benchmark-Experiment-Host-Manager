@@ -25,6 +25,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +84,10 @@ _VALIDATED_SPEC = "validated-experiment.yml"
 _STAGED_CATALOG = "submitted-contract_catalog.yml"
 _STAGED_RESULT_CONTRACT = "submitted-contract_result.yml"
 _STAGED_ENVIRONMENT = "submitted-environment.yml"
+#: The handbook and its appendix travel with the result as they were when the
+#: design was written: they shaped it, and the trajectory holds only a digest.
+_ARCHIVED_HANDBOOK = "handbook.md"
+_ARCHIVED_HANDBOOK_APPENDIX = "handbook_appendix.md"
 
 #: Largest slice of a single file handed back by :meth:`Workspace.read_file`.
 #: bexhoma's report is written for a human with a scrollbar: its six pages come
@@ -202,7 +207,16 @@ _MARKDOWN_LINK = re.compile(r"!?\[[^]]*]\(([^)]+)\)")
 
 
 class ToolError(Exception):
-    """Raised when a tool call is refused, most often for leaving the write scope."""
+    """Raised when a tool call is refused, most often for leaving the write scope.
+
+    :ivar kind: Stable name of the refusal, returned beside its message so the
+        model, the trajectory and the tests can tell refusals apart without
+        depending on their wording.
+    """
+
+    def __init__(self, message: str, kind: str) -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 def default_result_root(
@@ -283,15 +297,19 @@ class Workspace:
         self._written_drafts: set[Path] = set()
         self.read_budget = _READ_CONTEXT_CHARACTER_LIMIT
         self.reset_read_context()
-        self._result_directory: Path | None = None
-        self._reachable_result_files: set[Path] | None = None
+        # Result folders whose report and linked files are readable: none while
+        # designing, the lineage of the parent while authoring a follow-up, and
+        # the interpreted result plus its lineage while interpreting.
+        self._result_directories: list[Path] = []
+        self._reachable_result_files: set[Path] = set()
+        # While interpreting, nothing but the reachable result files is readable.
+        self._result_only = False
         self.inbox.mkdir(parents=True, exist_ok=True)
         self.status_dir.mkdir(parents=True, exist_ok=True)
         # The architecture permits contracts, the environment descriptor, and
-        # the agent's drafts. Results join this list during interpretation.
+        # the agent's drafts. The result root is not among them: a result folder
+        # becomes readable only when the harness names it as part of a lineage.
         self._readable_roots = [(self.root / "contracts").resolve(), self.inbox]
-        if self.results_root:
-            self._readable_roots.append(self.results_root)
         self._readable_files = {self.catalog_path}
         if self.environment_path:
             self._readable_files.add(self.environment_path)
@@ -326,38 +344,67 @@ class Workspace:
         self._returned_read_characters = 0
         self._returned_reads: dict[tuple[Path, str | None, int], tuple[str, int]] = {}
 
-    def restrict_to_result(self, report_path: str, result_contract_path: str) -> None:
-        """Restrict reads to one result and files reachable from its report.
+    def _admit_reports(self, report_paths: Sequence[str]) -> None:
+        """Make each report index and its archived experiment readable.
+
+        Reading a Markdown page of an admitted result adds the local files it
+        links to; unrelated experiments never become readable merely because
+        they share a result root.
+
+        :param report_paths: ``report/index.md`` entry points.
+        :raises ToolError: When a report lies outside the result root.
+        """
+        for report_path in report_paths:
+            report = self._resolve_path(report_path)
+            if self.results_root is None or not report.is_relative_to(self.results_root):
+                raise ToolError("the report is outside the configured result root",
+                                "outside_result_root")
+            directory = report.parent.parent
+            self._result_directories.append(directory)
+            self._reachable_result_files.add(report)
+            experiment = directory / "experiment.yml"
+            if experiment.is_file():
+                self._reachable_result_files.add(experiment)
+
+    def restrict_to_result(
+        self, report_path: str, result_contract_path: str,
+        lineage_reports: Sequence[str] = (), extra_files: Sequence[str] = (),
+    ) -> None:
+        """Restrict reads to one result, its lineage, and files reachable from their reports.
 
         The report index, its archived experiment, and the exact result
-        contract are the initial interface. Reading a Markdown file adds only
-        the local files it links to; unrelated experiments never become
-        readable merely because they share a result root.
+        contract are the initial interface. The reports of the experiments this
+        one follows up join it, so a follow-up can be read against its parent.
 
         :param report_path: Exact ``report/index.md`` entry point.
         :param result_contract_path: Exact contract governing that result.
+        :param lineage_reports: Report entry points of the ``follow_up_of`` chain.
+        :param extra_files: Files the harness wrote for this context.
         """
-        report = self._resolve_path(report_path)
-        if self.results_root is None or not report.is_relative_to(self.results_root):
-            raise ToolError("the report is outside the configured result root")
-        self._result_directory = report.parent.parent
-        contract = self._resolve_path(result_contract_path)
-        self._reachable_result_files = {report, contract}
-        experiment = self._result_directory / "experiment.yml"
-        if experiment.is_file():
-            self._reachable_result_files.add(experiment)
+        self._result_directories = []
+        self._reachable_result_files = set()
+        self._admit_reports([report_path, *lineage_reports])
+        self._reachable_result_files.add(self._resolve_path(result_contract_path))
+        self._reachable_result_files.update(self._resolve_path(path) for path in extra_files)
         # The handbook is methodological knowledge, not evidence: reading a
         # result soundly needs the same principles that designing one does.
         if self.method_path:
             self._reachable_result_files.add(Path(self.method_path))
         if self.method_appendix_path:
             self._reachable_result_files.add(Path(self.method_appendix_path))
+        self._result_only = True
         self.reset_read_context()
 
-    def restore_design_reads(self) -> None:
-        """Restore the catalog, environment, and inbox read boundary."""
-        self._result_directory = None
-        self._reachable_result_files = None
+    def restore_design_reads(self, lineage_reports: Sequence[str] = ()) -> None:
+        """Restore the catalog, environment, and inbox read boundary.
+
+        :param lineage_reports: Report entry points a follow-up author may also
+            read: the parent's and its ancestors'. Design passes none.
+        """
+        self._result_directories = []
+        self._reachable_result_files = set()
+        self._admit_reports(lineage_reports)
+        self._result_only = False
         self.reset_read_context()
 
     def _resolve_path(self, path: str) -> Path:
@@ -391,10 +438,12 @@ class Workspace:
         if candidate.parent != self.inbox:
             raise ToolError(
                 f"path {path!r} is outside the write scope; "
-                f"write specifications directly into {self.inbox.name}/"
+                f"write specifications directly into {self.inbox.name}/",
+                "outside_write_scope",
             )
         if candidate.suffix not in _SPEC_SUFFIXES:
-            raise ToolError(f"path {path!r} must end in {' or '.join(_SPEC_SUFFIXES)}")
+            raise ToolError(f"path {path!r} must end in {' or '.join(_SPEC_SUFFIXES)}",
+                            "wrong_suffix")
         return candidate
 
     def _resolve_readable(self, path: str) -> Path:
@@ -406,12 +455,13 @@ class Workspace:
         :raises ToolError: When the path is not inside the read scope.
         """
         candidate = self._resolve_path(path)
-        if self._reachable_result_files is not None:
-            if candidate in self._reachable_result_files:
-                return candidate
+        if candidate in self._reachable_result_files:
+            return candidate
+        if self._result_only:
             raise ToolError(
                 f"path {path!r} is not reachable from the selected report"
-                + self._handbook_hint(candidate)
+                + self._handbook_hint(candidate),
+                "not_reachable",
             )
         if str(candidate) in self._readable_files:
             return candidate
@@ -419,8 +469,10 @@ class Workspace:
             return candidate
         raise ToolError(
             f"path {path!r} is outside the read scope; you may read the contract "
-            "files you were pointed at and your own drafts, and nothing else"
-            + self._handbook_hint(candidate)
+            "files you were pointed at, the reports you were pointed at and the "
+            "files they link to, and your own drafts, and nothing else"
+            + self._handbook_hint(candidate),
+            "outside_read_scope",
         )
 
     def _handbook_hint(self, candidate: Path) -> str:
@@ -484,17 +536,21 @@ class Workspace:
         )
 
         if section is not None and suffix != ".md":
-            return {"error": "section is only supported for Markdown files", "path": path}
+            return {"kind": "section_not_markdown",
+                    "error": "section is only supported for Markdown files", "path": path}
         if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
-            return {"error": "offset must be a non-negative integer", "path": path}
+            return {"kind": "invalid_offset",
+                    "error": "offset must be a non-negative integer", "path": path}
         if offset and section is None:
             return {
+                "kind": "offset_without_section",
                 "error": "offset is only supported together with a Markdown section",
                 "path": path,
             }
         if section is None and suffix == ".md" and len(text) > _READ_CHARACTER_LIMIT:
             headings = [match.group(0) for match in _MARKDOWN_HEADING.finditer(text)]
             return {
+                "kind": "file_too_large",
                 "error": "this Markdown file is too large for a whole-file read; request a section",
                 "path": path,
                 "available_sections": headings[:40],
@@ -505,6 +561,7 @@ class Workspace:
         whole_authoritative = authoritative and section is None
         if whole_authoritative and len(text) > _AUTHORITATIVE_CHARACTER_LIMIT:
             return {
+                "kind": "authoritative_file_too_large",
                 "error": (
                     f"authoritative file has {len(text)} characters, above the "
                     f"{_AUTHORITATIVE_CHARACTER_LIMIT}-character whole-file limit"
@@ -518,6 +575,7 @@ class Workspace:
             if selected is None:
                 headings = [match.group(0) for match in _MARKDOWN_HEADING.finditer(text)]
                 return {
+                    "kind": "no_such_section",
                     "error": f"no Markdown section named {section!r} in {path}",
                     "available_sections": headings[:40],
                     "more_sections": max(0, len(headings) - 40),
@@ -527,6 +585,7 @@ class Workspace:
             limit = _SECTION_CHARACTER_LIMIT
             if offset > len(text):
                 return {
+                    "kind": "offset_past_section",
                     "error": (
                         f"offset {offset} is past the selected section's "
                         f"{len(text)} characters"
@@ -561,11 +620,13 @@ class Workspace:
         remaining = self.read_budget - self._returned_read_characters
         if remaining <= 0:
             return {
+                "kind": "read_budget_exhausted",
                 "error": "file-reading context budget is exhausted; answer from the evidence already read",
                 "path": path,
             }
         if whole_authoritative and len(text) > remaining:
             return {
+                "kind": "read_budget_too_small",
                 "error": (
                     "authoritative file does not fit the remaining file-reading context budget; "
                     "no partial content was returned"
@@ -597,12 +658,16 @@ class Workspace:
         return payload
 
     def _discover_result_links(self, source: Path) -> None:
-        """Authorize local result files linked from one read Markdown page."""
-        if (
-            self._reachable_result_files is None
-            or self._result_directory is None
-            or source.suffix.lower() != ".md"
-        ):
+        """Authorize local result files linked from one read Markdown page.
+
+        A link only reaches files of the result folder the page belongs to, so
+        no admitted result opens a door into another one.
+        """
+        if source.suffix.lower() != ".md":
+            return
+        directory = next((directory for directory in self._result_directories
+                          if source.is_relative_to(directory)), None)
+        if directory is None:
             return
         text = source.read_text(encoding="utf-8")
         for match in _MARKDOWN_LINK.finditer(text):
@@ -611,7 +676,7 @@ class Workspace:
                 continue
             target = target.split("#", 1)[0]
             resolved = (source.parent / target).resolve()
-            if resolved.is_relative_to(self._result_directory) and resolved.is_file():
+            if resolved.is_relative_to(directory) and resolved.is_file():
                 self._reachable_result_files.add(resolved)
 
     def write_file(self, path: str, text: str) -> dict[str, Any]:
@@ -669,7 +734,8 @@ class Workspace:
             return candidate
         raise ToolError(
             f"{requested.name} and all its numbered variants up to "
-            f"_{_DRAFT_COUNTER_LIMIT} exist; choose another name"
+            f"_{_DRAFT_COUNTER_LIMIT} exist; choose another name",
+            "draft_names_exhausted",
         )
 
     def invalidate_validation(self, path: str) -> None:
@@ -747,18 +813,21 @@ class Workspace:
         """
         specification = self._resolve_in_inbox(path)
         if self.results_root is None:
-            raise ToolError("no result folder configured, so a run cannot be tracked")
+            raise ToolError("no result folder configured, so a run cannot be tracked",
+                            "no_result_root")
         contents = specification.read_bytes()
         approved = self._validated.get(specification)
         if approved is None:
             raise ToolError(
                 "submit refused: specification has not passed full catalog and "
-                "environment validation"
+                "environment validation",
+                "not_validated",
             )
         if approved != self._fingerprint(specification, contents):
             raise ToolError(
                 "submit refused: specification or validation inputs changed "
-                "since validate"
+                "since validate",
+                "changed_since_validate",
             )
 
         lock_path = self.results_root / _RUN_LOCK
@@ -780,7 +849,7 @@ class Workspace:
                     if self._unfinished_experiments():
                         raise ToolError(
                             "submit refused: another agent-started experiment "
-                            "is still running")
+                            "is still running", "experiment_running")
                     parallel = False
                 # With parallel runs allowed, the lock stays with its current
                 # holder; this run simply does not wait for it, and says so in
@@ -789,7 +858,7 @@ class Workspace:
                 if not parallel:
                     lock.set_holder(os.getpid())
         except TimeoutError as error:
-            raise ToolError(f"submit refused: {error}") from error
+            raise ToolError(f"submit refused: {error}", "submit_refused") from error
 
         try:
             submitted = (self.run_directory or self.inbox) / _SUBMITTED_SPEC
@@ -825,7 +894,8 @@ class Workspace:
             )
             raise ToolError(
                 f"bexhoma exited with status {process.returncode} before creating "
-                f"result folder {code}; see {log_path}"
+                f"result folder {code}; see {log_path}",
+                "bexhoma_failed",
             )
         if launch == "timeout":
             # The child is deliberately left alone. It is still benchmarking, and
@@ -944,12 +1014,21 @@ class Workspace:
             sources["contract_result.yml"] = result_contract
         if self.environment_path:
             sources["environment.yml"] = Path(self.environment_path)
+        # A design without a handbook (the ablation's other arm) archives none,
+        # so the result folder shows which kind of run it was.
+        if self.method_path:
+            sources[_ARCHIVED_HANDBOOK] = Path(self.method_path)
+        if self.method_appendix_path:
+            sources[_ARCHIVED_HANDBOOK_APPENDIX] = Path(self.method_appendix_path)
 
         staged_paths = {
             "experiment.yml": submitted,
             "contract_catalog.yml": staging_directory / _STAGED_CATALOG,
             "contract_result.yml": staging_directory / _STAGED_RESULT_CONTRACT,
             "environment.yml": staging_directory / _STAGED_ENVIRONMENT,
+            _ARCHIVED_HANDBOOK: staging_directory / f"submitted-{_ARCHIVED_HANDBOOK}",
+            _ARCHIVED_HANDBOOK_APPENDIX:
+                staging_directory / f"submitted-{_ARCHIVED_HANDBOOK_APPENDIX}",
         }
         for destination, source in sources.items():
             staged = staged_paths[destination]
@@ -1052,10 +1131,15 @@ class Workspace:
             if name == "list_results":
                 return self.list_results()
             return {
-                "error": f"unknown tool {name!r}; check the tools you were given"
+                "kind": "unknown_tool",
+                "error": f"unknown tool {name!r}; check the tools you were given",
             }
-        except (ToolError, KeyError, OSError) as error:
-            return {"error": str(error)}
+        except ToolError as error:
+            return {"kind": error.kind, "error": str(error)}
+        except KeyError as error:
+            return {"kind": "missing_argument", "error": str(error)}
+        except OSError as error:
+            return {"kind": "io_error", "error": str(error)}
 
 
 def _sha256(path: Path) -> str:
@@ -1090,10 +1174,12 @@ def _parse_query_latency(text: str) -> dict[str, Any]:
     """Parse the report's per-query timer table into phase-level means."""
     section = _markdown_section(text, "### Latency of Timer Execution [ms]")
     if section is None:
-        return {"error": "latency section is missing or ambiguous"}
+        return {"kind": "latency_table_unreadable",
+                "error": "latency section is missing or ambiguous"}
     lines = section.splitlines()
     if len(lines) < 4:
-        return {"error": "latency section has no Markdown table"}
+        return {"kind": "latency_table_unreadable",
+                "error": "latency section has no Markdown table"}
     headers = [cell.strip() for cell in lines[1].strip("|").split("|")]
     groups: list[tuple[int, int]] = []
     for connection in headers[1:]:
@@ -1101,7 +1187,8 @@ def _parse_query_latency(text: str) -> dict[str, Any]:
         try:
             experiment_run, client = int(parts[-4]), int(parts[-3])
         except (IndexError, ValueError):
-            return {"error": f"cannot decode connection heading {connection!r}"}
+            return {"kind": "latency_table_unreadable",
+                    "error": f"cannot decode connection heading {connection!r}"}
         groups.append((experiment_run, client))
 
     queries: dict[int, dict[tuple[int, int], float]] = {}
@@ -1115,12 +1202,14 @@ def _parse_query_latency(text: str) -> dict[str, Any]:
         if match is None:
             continue
         if len(cells) - 1 != len(groups):
-            return {"error": f"Q{match.group(1)} has a different column count"}
+            return {"kind": "latency_table_unreadable",
+                    "error": f"Q{match.group(1)} has a different column count"}
         phase_values: dict[tuple[int, int], list[float]] = {}
         try:
             values = [float(value) for value in cells[1:]]
         except ValueError:
-            return {"error": f"Q{match.group(1)} contains a non-numeric latency"}
+            return {"kind": "latency_table_unreadable",
+                    "error": f"Q{match.group(1)} contains a non-numeric latency"}
         for group, value in zip(groups, values):
             phase_values.setdefault(group, []).append(value)
         query_number = int(match.group(1))
@@ -1131,7 +1220,8 @@ def _parse_query_latency(text: str) -> dict[str, Any]:
         for group, values in phase_values.items():
             phase_widths[group] = len(values)
     if not queries:
-        return {"error": "latency table contains no TPC-H query rows"}
+        return {"kind": "latency_table_unreadable",
+                "error": "latency table contains no TPC-H query rows"}
     return {"queries": queries, "names": names, "phase_widths": phase_widths}
 
 
@@ -2540,7 +2630,7 @@ def _assess_comparison_quality(
         and not characterization["ordered_sweeps"]
         and not characterization["categorical_comparisons"]
     ):
-        return {"error": NO_COMPARISON_TABLES}
+        return {"kind": "no_comparison_tables", "error": NO_COMPARISON_TABLES}
 
     # Bexhoma labels its configurations postgresql-1, postgresql-2 and so on and
     # states nowhere in the metric tables what hardware each of them received, so

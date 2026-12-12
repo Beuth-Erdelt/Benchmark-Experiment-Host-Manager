@@ -27,6 +27,8 @@ from bexhoma.benchmarks.ycsb import cli as ycsb
 from bexhoma import spec as catalog_spec
 
 _CATALOG_FILE = 'contracts/contract_catalog.yml'
+#: Keeps systems[].ddl, which contract_catalog.yml leaves out.
+_DRAFT_CATALOG_FILE = 'contracts/contract_catalog_draft.yml'
 
 _BASE_SPEC = {
     'mode': 'run',
@@ -211,7 +213,7 @@ class DdlSelectionTest(unittest.TestCase):
     """``systems[].ddl`` becomes ``-xddl`` (M3b of dev/plan-ddl-parameters.md)."""
 
     def setUp(self):
-        self.catalog = catalog_spec.load_catalog(_CATALOG_FILE)
+        self.catalog = catalog_spec.load_catalog(_DRAFT_CATALOG_FILE)
 
     def spec(self, ddl, **resources):
         spec = copy.deepcopy(_BASE_SPEC)

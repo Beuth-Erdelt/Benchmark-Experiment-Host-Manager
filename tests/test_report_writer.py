@@ -1,5 +1,5 @@
 """
-Unit tests for :mod:`bexhoma.report_writer`.
+Unit tests for :mod:`bexhoma.export.report`.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -15,7 +15,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from bexhoma import report_writer, test_status
+from bexhoma import test_status
+from bexhoma.export import report
 from bexhoma.__version__ import __version__ as BEXHOMA_VERSION
 
 
@@ -57,7 +58,7 @@ class GroupResultFilesTest(unittest.TestCase):
     def test_each_file_lands_in_its_specific_group(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, _report_dir = _make_result_dir(tmp_dir)
-            groups = report_writer._group_result_files(result_dir)
+            groups = report._group_result_files(result_dir)
 
         names = {anchor: [path.name for path in paths] for anchor, paths in groups.items()}
         self.assertEqual(names['inputs'], ['contract_catalog.yml', 'experiment.yml'])
@@ -76,7 +77,7 @@ class GroupResultFilesTest(unittest.TestCase):
     def test_every_file_is_grouped_once_except_agent_summary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, _report_dir = _make_result_dir(tmp_dir)
-            groups = report_writer._group_result_files(result_dir)
+            groups = report._group_result_files(result_dir)
 
         grouped = [path.name for paths in groups.values() for path in paths]
         self.assertEqual(len(grouped), len(set(grouped)))
@@ -90,8 +91,8 @@ class FilesMdTest(unittest.TestCase):
     def test_files_md_links_each_file_once(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, report_dir = _make_result_dir(tmp_dir)
-            groups = report_writer._group_result_files(result_dir)
-            lines = report_writer._build_files_md_lines(groups, report_dir)
+            groups = report._group_result_files(result_dir)
+            lines = report._build_files_md_lines(groups, report_dir)
 
         links = [line for line in lines if line.startswith('- [')]
         self.assertEqual(len(links), len(_RESULT_FILES) - 1)
@@ -101,8 +102,8 @@ class FilesMdTest(unittest.TestCase):
     def test_provenance_footer_links_files_md_sections_with_counts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, _report_dir = _make_result_dir(tmp_dir)
-            groups = report_writer._group_result_files(result_dir)
-            lines = report_writer._provenance_lines(groups, ('inputs', 'loading-scripts', 'pod-describe'))
+            groups = report._group_result_files(result_dir)
+            lines = report._provenance_lines(groups, ('inputs', 'loading-scripts', 'pod-describe'))
 
         self.assertEqual(lines[0], '### Provenance')
         self.assertIn('- [Experiment Inputs](files.md#inputs): 2 files', lines)
@@ -110,15 +111,15 @@ class FilesMdTest(unittest.TestCase):
         self.assertFalse(any('loading-scripts' in line for line in lines))
 
     def test_no_footer_without_files(self) -> None:
-        self.assertEqual(report_writer._provenance_lines({}, ('inputs',)), [])
+        self.assertEqual(report._provenance_lines({}, ('inputs',)), [])
 
     def test_tier2_frontmatter_carries_no_path_list(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, report_dir = _make_result_dir(tmp_dir)
-            groups = report_writer._group_result_files(result_dir)
-            report_writer._write_tier2_file(
+            groups = report._group_result_files(result_dir)
+            report._write_tier2_file(
                 report_dir, 'workflow.md', 'workflow', '', [], {},
-                report_writer._provenance_lines(groups, ('inputs', 'manifests')),
+                report._provenance_lines(groups, ('inputs', 'manifests')),
             )
             text = (report_dir / 'workflow.md').read_text(encoding='utf-8')
 
@@ -138,7 +139,7 @@ class ConnectionsMdTest(unittest.TestCase):
                 {'connection': 'postgresql-1-1-1-1-1', 'configuration': 'PostgreSQL-1'},
                 {'connection': 'postgresql-1-1-1-1-2', 'configuration': 'PostgreSQL-1'},
             ])
-            lines = report_writer._build_connections_md_lines(df_connections, result_dir, report_dir, {})
+            lines = report._build_connections_md_lines(df_connections, result_dir, report_dir, {})
 
         self.assertFalse(any('](../' in line for line in lines))
         self.assertFalse(any('Provenance' in line for line in lines))
@@ -151,7 +152,7 @@ class ConnectionsMdTest(unittest.TestCase):
         ])
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, report_dir = _make_result_dir(tmp_dir)
-            lines = report_writer._build_connections_md_lines(df_connections, result_dir, report_dir, {})
+            lines = report._build_connections_md_lines(df_connections, result_dir, report_dir, {})
 
         self.assertEqual(lines.count('* SF: 10'), 1)
         self.assertEqual(lines.count('* arg: a'), 1)
@@ -172,7 +173,7 @@ class ConnectionsMdTest(unittest.TestCase):
         df_connections = pd.DataFrame([{'connection': 'postgresql-1-1-1-1-1', 'configuration': 'PostgreSQL-1', 'SF': 10}])
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir, report_dir = _make_result_dir(tmp_dir)
-            lines = report_writer._build_connections_md_lines(df_connections, result_dir, report_dir, {})
+            lines = report._build_connections_md_lines(df_connections, result_dir, report_dir, {})
 
         self.assertIn('* SF: 10', lines)
         self.assertNotIn('### Shared by All Connections', lines)
@@ -220,7 +221,7 @@ class IndexMdFrontmatterTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             report_dir = Path(tmp_dir) / 'report'
             report_dir.mkdir()
-            report_writer._write_index_md(
+            report._write_index_md(
                 report_dir, _FakeExperiment(), total_restarts=0, extra_context={},
                 written_sections=[], key_metrics_lines=[], monitoring_summary_lines=[],
             )
@@ -229,13 +230,13 @@ class IndexMdFrontmatterTest(unittest.TestCase):
         frontmatter_text = text.split('---\n')[1]
         frontmatter = yaml.safe_load(frontmatter_text)
         self.assertEqual(frontmatter['bexhoma_version'], BEXHOMA_VERSION)
-        self.assertEqual(frontmatter['schema_version'], report_writer.SCHEMA_VERSION)
+        self.assertEqual(frontmatter['schema_version'], report.SCHEMA_VERSION)
 
     def test_each_status_is_counted_and_shown(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             report_dir = Path(tmp_dir) / 'report'
             report_dir.mkdir()
-            report_writer._write_index_md(
+            report._write_index_md(
                 report_dir, _FakeExperiment(), total_restarts=0, extra_context={},
                 written_sections=[], key_metrics_lines=[], monitoring_summary_lines=[],
             )

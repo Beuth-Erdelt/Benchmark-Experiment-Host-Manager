@@ -78,8 +78,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 736s 
-* Code: 1796580012
+* Duration: 765s 
+* Code: 1796914953
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -90,7 +90,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['ClickHouse'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -113,10 +113,10 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:978190
-  * datadisk:49284
+  * disk:1200969
+  * datadisk:49336
   * volume_size:1.8T
-  * volume_used:956G
+  * volume_used:1.2T
   * cpu_list:0-223
   * requests_cpu:16
   * requests_memory:32Gi
@@ -126,13 +126,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796580012
+    * code:1796914953
 
 ### Ingestion
 * ClickHouse-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-clickhouse-1-1796580012-77dcb8865f-ls4qj: 0
+* bexhoma-sut-clickhouse-1-1796914953-79d445c457-xl4s6: 0
 
 ### Workflow
 
@@ -150,7 +150,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| ClickHouse-1-1 |                1 |    1 |      471.00 |           3.00 |           11.00 |        235.00 |            2.00 |              4 |         0 |             | None           |             0 | False         |                7.64 | False               |
+| ClickHouse-1-1 |                1 |    1 |      490.00 |           1.00 |            9.00 |        234.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                7.35 | False               |
 
 ### Benchmarking
 
@@ -158,13 +158,13 @@ ClickBench Queries (hits (all rows))
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         34 |            0.08 |            49244.87 |          13658.82 |          -1 |
+| clickhouse-1-1-1-1-1 | clickhouse-1-1-1 | clickhouse-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                 129 |         28 |            0.08 |            46762.47 |          16585.71 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         34 |            0.08 |            49244.87 |          13658.82 |          -1 |
+| clickhouse-1-1-1 | clickhouse-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                 129 |         28 |            0.08 |            46762.47 |          16585.71 |          -1 |
 
 #### Query Completion per Phase
 
@@ -178,7 +178,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |   queries hot |   hot sum [s] |   hot geo [s] |
 |:---------------------|----------------:|----------------:|----------------:|--------------:|--------------:|--------------:|
-| clickhouse-1-1-1-1-1 |              43 |           9.487 |           0.101 |            43 |         6.848 |         0.067 |
+| clickhouse-1-1-1-1-1 |              43 |           9.809 |           0.104 |            43 |         7.372 |         0.072 |
 
 Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless both succeeded), as upstream ClickBench. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -186,96 +186,96 @@ Run 1 = first run of each query, hot = smaller of runs 2 and 3 (missing unless b
 
 | Queries              |   clickhouse-1-1-1-1-1 run 1 |   clickhouse-1-1-1-1-1 hot |
 |:---------------------|-----------------------------:|---------------------------:|
-| Q1 (ClickBench Q0)   |                        0.049 |                      0.004 |
-| Q2 (ClickBench Q1)   |                        0.007 |                      0.004 |
-| Q3 (ClickBench Q2)   |                        0.031 |                      0.019 |
-| Q4 (ClickBench Q3)   |                        0.042 |                      0.024 |
-| Q5 (ClickBench Q4)   |                        0.209 |                      0.135 |
-| Q6 (ClickBench Q5)   |                        0.219 |                      0.170 |
-| Q7 (ClickBench Q6)   |                        0.024 |                      0.015 |
-| Q8 (ClickBench Q7)   |                        0.017 |                      0.016 |
-| Q9 (ClickBench Q8)   |                        0.306 |                      0.248 |
-| Q10 (ClickBench Q9)  |                        0.292 |                      0.251 |
-| Q11 (ClickBench Q10) |                        0.095 |                      0.085 |
-| Q12 (ClickBench Q11) |                        0.096 |                      0.085 |
-| Q13 (ClickBench Q12) |                        0.204 |                      0.153 |
-| Q14 (ClickBench Q13) |                        0.229 |                      0.209 |
-| Q15 (ClickBench Q14) |                        0.181 |                      0.175 |
-| Q16 (ClickBench Q15) |                        0.109 |                      0.109 |
-| Q17 (ClickBench Q16) |                        0.469 |                      0.356 |
-| Q18 (ClickBench Q17) |                        0.174 |                      0.147 |
-| Q19 (ClickBench Q18) |                        0.753 |                      0.637 |
-| Q20 (ClickBench Q19) |                        0.015 |                      0.005 |
-| Q21 (ClickBench Q20) |                        0.494 |                      0.128 |
-| Q22 (ClickBench Q21) |                        0.345 |                      0.050 |
-| Q23 (ClickBench Q22) |                        0.528 |                      0.200 |
-| Q24 (ClickBench Q23) |                        0.258 |                      0.043 |
-| Q25 (ClickBench Q24) |                        0.025 |                      0.024 |
-| Q26 (ClickBench Q25) |                        0.068 |                      0.068 |
-| Q27 (ClickBench Q26) |                        0.025 |                      0.023 |
-| Q28 (ClickBench Q27) |                        0.050 |                      0.047 |
-| Q29 (ClickBench Q28) |                        0.883 |                      0.635 |
-| Q30 (ClickBench Q29) |                        0.029 |                      0.027 |
-| Q31 (ClickBench Q30) |                        0.122 |                      0.104 |
-| Q32 (ClickBench Q31) |                        0.217 |                      0.128 |
-| Q33 (ClickBench Q32) |                        0.715 |                      0.622 |
-| Q34 (ClickBench Q33) |                        0.889 |                      0.792 |
-| Q35 (ClickBench Q34) |                        0.886 |                      0.740 |
-| Q36 (ClickBench Q35) |                        0.229 |                      0.221 |
-| Q37 (ClickBench Q36) |                        0.039 |                      0.028 |
-| Q38 (ClickBench Q37) |                        0.026 |                      0.019 |
-| Q39 (ClickBench Q38) |                        0.022 |                      0.017 |
-| Q40 (ClickBench Q39) |                        0.063 |                      0.049 |
-| Q41 (ClickBench Q40) |                        0.018 |                      0.014 |
-| Q42 (ClickBench Q41) |                        0.016 |                      0.013 |
-| Q43 (ClickBench Q42) |                        0.018 |                      0.011 |
+| Q1 (ClickBench Q0)   |                        0.057 |                      0.004 |
+| Q2 (ClickBench Q1)   |                        0.008 |                      0.004 |
+| Q3 (ClickBench Q2)   |                        0.038 |                      0.030 |
+| Q4 (ClickBench Q3)   |                        0.041 |                      0.026 |
+| Q5 (ClickBench Q4)   |                        0.256 |                      0.152 |
+| Q6 (ClickBench Q5)   |                        0.219 |                      0.196 |
+| Q7 (ClickBench Q6)   |                        0.021 |                      0.012 |
+| Q8 (ClickBench Q7)   |                        0.014 |                      0.013 |
+| Q9 (ClickBench Q8)   |                        0.255 |                      0.226 |
+| Q10 (ClickBench Q9)  |                        0.283 |                      0.253 |
+| Q11 (ClickBench Q10) |                        0.091 |                      0.099 |
+| Q12 (ClickBench Q11) |                        0.139 |                      0.096 |
+| Q13 (ClickBench Q12) |                        0.155 |                      0.165 |
+| Q14 (ClickBench Q13) |                        0.266 |                      0.240 |
+| Q15 (ClickBench Q14) |                        0.220 |                      0.209 |
+| Q16 (ClickBench Q15) |                        0.129 |                      0.126 |
+| Q17 (ClickBench Q16) |                        0.451 |                      0.439 |
+| Q18 (ClickBench Q17) |                        0.176 |                      0.178 |
+| Q19 (ClickBench Q18) |                        0.855 |                      0.706 |
+| Q20 (ClickBench Q19) |                        0.020 |                      0.005 |
+| Q21 (ClickBench Q20) |                        0.575 |                      0.157 |
+| Q22 (ClickBench Q21) |                        0.414 |                      0.058 |
+| Q23 (ClickBench Q22) |                        0.589 |                      0.250 |
+| Q24 (ClickBench Q23) |                        0.140 |                      0.043 |
+| Q25 (ClickBench Q24) |                        0.028 |                      0.026 |
+| Q26 (ClickBench Q25) |                        0.084 |                      0.079 |
+| Q27 (ClickBench Q26) |                        0.027 |                      0.025 |
+| Q28 (ClickBench Q27) |                        0.057 |                      0.054 |
+| Q29 (ClickBench Q28) |                        0.963 |                      0.769 |
+| Q30 (ClickBench Q29) |                        0.031 |                      0.030 |
+| Q31 (ClickBench Q30) |                        0.133 |                      0.113 |
+| Q32 (ClickBench Q31) |                        0.228 |                      0.129 |
+| Q33 (ClickBench Q32) |                        0.752 |                      0.630 |
+| Q34 (ClickBench Q33) |                        0.862 |                      0.723 |
+| Q35 (ClickBench Q34) |                        0.791 |                      0.710 |
+| Q36 (ClickBench Q35) |                        0.245 |                      0.229 |
+| Q37 (ClickBench Q36) |                        0.030 |                      0.024 |
+| Q38 (ClickBench Q37) |                        0.019 |                      0.018 |
+| Q39 (ClickBench Q38) |                        0.017 |                      0.016 |
+| Q40 (ClickBench Q39) |                        0.084 |                      0.068 |
+| Q41 (ClickBench Q40) |                        0.018 |                      0.020 |
+| Q42 (ClickBench Q41) |                        0.013 |                      0.012 |
+| Q43 (ClickBench Q42) |                        0.018 |                      0.010 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   clickhouse-1-1-1-1-1 |
 |:---------------------|-----------------------:|
-| Q1 (ClickBench Q0)   |                  19.26 |
-| Q2 (ClickBench Q1)   |                   5.67 |
-| Q3 (ClickBench Q2)   |                  23.17 |
-| Q4 (ClickBench Q3)   |                  29.96 |
-| Q5 (ClickBench Q4)   |                 167.90 |
-| Q6 (ClickBench Q5)   |                 186.48 |
-| Q7 (ClickBench Q6)   |                  19.55 |
-| Q8 (ClickBench Q7)   |                  16.58 |
-| Q9 (ClickBench Q8)   |                 274.89 |
-| Q10 (ClickBench Q9)  |                 276.81 |
-| Q11 (ClickBench Q10) |                  91.69 |
-| Q12 (ClickBench Q11) |                  92.58 |
-| Q13 (ClickBench Q12) |                 187.22 |
-| Q14 (ClickBench Q13) |                 215.63 |
-| Q15 (ClickBench Q14) |                 179.23 |
-| Q16 (ClickBench Q15) |                 109.42 |
-| Q17 (ClickBench Q16) |                 437.15 |
-| Q18 (ClickBench Q17) |                 158.59 |
-| Q19 (ClickBench Q18) |                 679.72 |
-| Q20 (ClickBench Q19) |                   9.05 |
-| Q21 (ClickBench Q20) |                 252.27 |
-| Q22 (ClickBench Q21) |                 148.28 |
-| Q23 (ClickBench Q22) |                 311.18 |
-| Q24 (ClickBench Q23) |                 115.41 |
-| Q25 (ClickBench Q24) |                  24.24 |
-| Q26 (ClickBench Q25) |                  68.44 |
-| Q27 (ClickBench Q26) |                  25.35 |
-| Q28 (ClickBench Q27) |                  48.16 |
-| Q29 (ClickBench Q28) |                 745.55 |
-| Q30 (ClickBench Q29) |                  28.21 |
-| Q31 (ClickBench Q30) |                 110.85 |
-| Q32 (ClickBench Q31) |                 158.78 |
-| Q33 (ClickBench Q32) |                 662.82 |
-| Q34 (ClickBench Q33) |                 918.25 |
-| Q35 (ClickBench Q34) |                 801.34 |
-| Q36 (ClickBench Q35) |                 224.89 |
-| Q37 (ClickBench Q36) |                  31.72 |
-| Q38 (ClickBench Q37) |                  21.45 |
-| Q39 (ClickBench Q38) |                  19.22 |
-| Q40 (ClickBench Q39) |                  54.32 |
-| Q41 (ClickBench Q40) |                  16.96 |
-| Q42 (ClickBench Q41) |                  15.20 |
-| Q43 (ClickBench Q42) |                  14.22 |
+| Q1 (ClickBench Q0)   |                  21.87 |
+| Q2 (ClickBench Q1)   |                   5.47 |
+| Q3 (ClickBench Q2)   |                  32.73 |
+| Q4 (ClickBench Q3)   |                  32.88 |
+| Q5 (ClickBench Q4)   |                 197.00 |
+| Q6 (ClickBench Q5)   |                 204.39 |
+| Q7 (ClickBench Q6)   |                  15.60 |
+| Q8 (ClickBench Q7)   |                  13.58 |
+| Q9 (ClickBench Q8)   |                 251.92 |
+| Q10 (ClickBench Q9)  |                 275.77 |
+| Q11 (ClickBench Q10) |                  99.40 |
+| Q12 (ClickBench Q11) |                 113.12 |
+| Q13 (ClickBench Q12) |                 174.98 |
+| Q14 (ClickBench Q13) |                 252.65 |
+| Q15 (ClickBench Q14) |                 214.97 |
+| Q16 (ClickBench Q15) |                 127.33 |
+| Q17 (ClickBench Q16) |                 443.15 |
+| Q18 (ClickBench Q17) |                 177.79 |
+| Q19 (ClickBench Q18) |                 782.93 |
+| Q20 (ClickBench Q19) |                  10.76 |
+| Q21 (ClickBench Q20) |                 301.10 |
+| Q22 (ClickBench Q21) |                 176.86 |
+| Q23 (ClickBench Q22) |                 364.82 |
+| Q24 (ClickBench Q23) |                  78.00 |
+| Q25 (ClickBench Q24) |                  26.58 |
+| Q26 (ClickBench Q25) |                  80.86 |
+| Q27 (ClickBench Q26) |                  27.58 |
+| Q28 (ClickBench Q27) |                  55.50 |
+| Q29 (ClickBench Q28) |                 839.16 |
+| Q30 (ClickBench Q29) |                  30.24 |
+| Q31 (ClickBench Q30) |                 122.86 |
+| Q32 (ClickBench Q31) |                 166.23 |
+| Q33 (ClickBench Q32) |                 679.66 |
+| Q34 (ClickBench Q33) |                 843.70 |
+| Q35 (ClickBench Q34) |                 762.31 |
+| Q36 (ClickBench Q35) |                 234.92 |
+| Q37 (ClickBench Q36) |                  26.34 |
+| Q38 (ClickBench Q37) |                  18.17 |
+| Q39 (ClickBench Q38) |                  16.85 |
+| Q40 (ClickBench Q39) |                  75.51 |
+| Q41 (ClickBench Q40) |                  20.56 |
+| Q42 (ClickBench Q41) |                  12.35 |
+| Q43 (ClickBench Q42) |                  13.28 |
 
 ### Errors (failed queries)
 
@@ -333,8 +333,8 @@ bexhoma clickbench -dbms MonetDB -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 18
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 3607s 
-* Code: 1796580788
+* Duration: 3514s 
+* Code: 1796915748
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -345,7 +345,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -367,7 +367,7 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:986585
+  * disk:1191023
   * datadisk:47452
   * cpu_list:0-223
   * requests_cpu:16
@@ -378,13 +378,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796580788
+    * code:1796915748
 
 ### Ingestion
 * MonetDB-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796580788-5cf597bf9b-ps27k: 0
+* bexhoma-sut-monetdb-1-1796915748-7578bfcc6-hf7pq: 0
 
 ### Workflow
 
@@ -402,7 +402,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |    1 |     3065.00 |           3.00 |            3.00 |       2890.00 |            3.00 |              4 |         0 |             | None           |             0 | False         |                1.17 | False               |
+| MonetDB-1-1 |                1 |    1 |     3048.00 |           2.00 |            8.00 |       2850.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                1.18 | False               |
 
 ### Benchmarking
 
@@ -410,13 +410,13 @@ ClickBench Queries (hits (all rows))
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |        334 |            2.23 |             1615.57 |            463.47 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |        260 |            1.80 |             2003.49 |            595.38 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |        334 |            2.23 |             1615.57 |            463.47 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |        260 |            1.80 |             2003.49 |            595.38 |          -1 |
 
 #### Query Completion per Phase
 
@@ -430,7 +430,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection        |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:------------------|----------------:|----------------:|----------------:|
-| monetdb-1-1-1-1-1 |              43 |         327.378 |           2.228 |
+| monetdb-1-1-1-1-1 |              43 |         254.624 |           1.797 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -438,96 +438,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   monetdb-1-1-1-1-1 run 1 |
 |:---------------------|--------------------------:|
-| Q1 (ClickBench Q0)   |                     0.084 |
-| Q2 (ClickBench Q1)   |                     0.220 |
-| Q3 (ClickBench Q2)   |                     0.232 |
+| Q1 (ClickBench Q0)   |                     0.075 |
+| Q2 (ClickBench Q1)   |                     0.203 |
+| Q3 (ClickBench Q2)   |                     0.270 |
 | Q4 (ClickBench Q3)   |                     0.088 |
-| Q5 (ClickBench Q4)   |                     7.069 |
-| Q6 (ClickBench Q5)   |                     7.397 |
-| Q7 (ClickBench Q6)   |                     0.113 |
-| Q8 (ClickBench Q7)   |                     0.323 |
-| Q9 (ClickBench Q8)   |                     6.213 |
-| Q10 (ClickBench Q9)  |                     9.896 |
-| Q11 (ClickBench Q10) |                     0.544 |
-| Q12 (ClickBench Q11) |                     0.897 |
-| Q13 (ClickBench Q12) |                     5.667 |
-| Q14 (ClickBench Q13) |                    11.352 |
-| Q15 (ClickBench Q14) |                     5.402 |
-| Q16 (ClickBench Q15) |                     4.821 |
-| Q17 (ClickBench Q16) |                     9.403 |
-| Q18 (ClickBench Q17) |                     7.400 |
-| Q19 (ClickBench Q18) |                    14.224 |
-| Q20 (ClickBench Q19) |                     0.101 |
-| Q21 (ClickBench Q20) |                     1.415 |
-| Q22 (ClickBench Q21) |                     0.736 |
-| Q23 (ClickBench Q22) |                     0.773 |
-| Q24 (ClickBench Q23) |                    42.826 |
-| Q25 (ClickBench Q24) |                     0.650 |
-| Q26 (ClickBench Q25) |                     0.401 |
-| Q27 (ClickBench Q26) |                     0.486 |
-| Q28 (ClickBench Q27) |                     4.808 |
-| Q29 (ClickBench Q28) |                    29.772 |
-| Q30 (ClickBench Q29) |                    17.961 |
-| Q31 (ClickBench Q30) |                     4.001 |
-| Q32 (ClickBench Q31) |                     5.688 |
-| Q33 (ClickBench Q32) |                    32.275 |
-| Q34 (ClickBench Q33) |                    36.385 |
-| Q35 (ClickBench Q34) |                    33.405 |
-| Q36 (ClickBench Q35) |                    16.409 |
-| Q37 (ClickBench Q36) |                     0.928 |
-| Q38 (ClickBench Q37) |                     0.809 |
-| Q39 (ClickBench Q38) |                     0.975 |
-| Q40 (ClickBench Q39) |                     2.117 |
-| Q41 (ClickBench Q40) |                     1.305 |
-| Q42 (ClickBench Q41) |                     1.137 |
-| Q43 (ClickBench Q42) |                     0.669 |
+| Q5 (ClickBench Q4)   |                     4.031 |
+| Q6 (ClickBench Q5)   |                     4.583 |
+| Q7 (ClickBench Q6)   |                     0.075 |
+| Q8 (ClickBench Q7)   |                     0.338 |
+| Q9 (ClickBench Q8)   |                     3.710 |
+| Q10 (ClickBench Q9)  |                     6.049 |
+| Q11 (ClickBench Q10) |                     0.522 |
+| Q12 (ClickBench Q11) |                     0.691 |
+| Q13 (ClickBench Q12) |                     2.844 |
+| Q14 (ClickBench Q13) |                     6.409 |
+| Q15 (ClickBench Q14) |                     2.932 |
+| Q16 (ClickBench Q15) |                     2.159 |
+| Q17 (ClickBench Q16) |                     7.451 |
+| Q18 (ClickBench Q17) |                     7.268 |
+| Q19 (ClickBench Q18) |                    14.441 |
+| Q20 (ClickBench Q19) |                     0.174 |
+| Q21 (ClickBench Q20) |                     1.616 |
+| Q22 (ClickBench Q21) |                     0.662 |
+| Q23 (ClickBench Q22) |                     0.739 |
+| Q24 (ClickBench Q23) |                    45.413 |
+| Q25 (ClickBench Q24) |                     0.499 |
+| Q26 (ClickBench Q25) |                     0.412 |
+| Q27 (ClickBench Q26) |                     0.405 |
+| Q28 (ClickBench Q27) |                     4.326 |
+| Q29 (ClickBench Q28) |                    27.070 |
+| Q30 (ClickBench Q29) |                    19.187 |
+| Q31 (ClickBench Q30) |                     2.300 |
+| Q32 (ClickBench Q31) |                     2.490 |
+| Q33 (ClickBench Q32) |                    16.995 |
+| Q34 (ClickBench Q33) |                    27.121 |
+| Q35 (ClickBench Q34) |                    25.531 |
+| Q36 (ClickBench Q35) |                     7.976 |
+| Q37 (ClickBench Q36) |                     0.913 |
+| Q38 (ClickBench Q37) |                     0.875 |
+| Q39 (ClickBench Q38) |                     0.858 |
+| Q40 (ClickBench Q39) |                     2.070 |
+| Q41 (ClickBench Q40) |                     0.994 |
+| Q42 (ClickBench Q41) |                     1.174 |
+| Q43 (ClickBench Q42) |                     0.683 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   monetdb-1-1-1-1-1 |
 |:---------------------|--------------------:|
-| Q1 (ClickBench Q0)   |               84.23 |
-| Q2 (ClickBench Q1)   |              220.30 |
-| Q3 (ClickBench Q2)   |              232.48 |
-| Q4 (ClickBench Q3)   |               88.23 |
-| Q5 (ClickBench Q4)   |             7069.44 |
-| Q6 (ClickBench Q5)   |             7397.46 |
-| Q7 (ClickBench Q6)   |              112.68 |
-| Q8 (ClickBench Q7)   |              322.85 |
-| Q9 (ClickBench Q8)   |             6213.05 |
-| Q10 (ClickBench Q9)  |             9895.96 |
-| Q11 (ClickBench Q10) |              544.25 |
-| Q12 (ClickBench Q11) |              896.52 |
-| Q13 (ClickBench Q12) |             5667.34 |
-| Q14 (ClickBench Q13) |            11351.72 |
-| Q15 (ClickBench Q14) |             5401.75 |
-| Q16 (ClickBench Q15) |             4821.27 |
-| Q17 (ClickBench Q16) |             9402.97 |
-| Q18 (ClickBench Q17) |             7400.02 |
-| Q19 (ClickBench Q18) |            14223.85 |
-| Q20 (ClickBench Q19) |              100.80 |
-| Q21 (ClickBench Q20) |             1414.54 |
-| Q22 (ClickBench Q21) |              735.69 |
-| Q23 (ClickBench Q22) |              773.06 |
-| Q24 (ClickBench Q23) |            42825.74 |
-| Q25 (ClickBench Q24) |              649.70 |
-| Q26 (ClickBench Q25) |              400.93 |
-| Q27 (ClickBench Q26) |              486.27 |
-| Q28 (ClickBench Q27) |             4807.78 |
-| Q29 (ClickBench Q28) |            29771.79 |
-| Q30 (ClickBench Q29) |            17961.18 |
-| Q31 (ClickBench Q30) |             4000.56 |
-| Q32 (ClickBench Q31) |             5687.97 |
-| Q33 (ClickBench Q32) |            32274.74 |
-| Q34 (ClickBench Q33) |            36384.90 |
-| Q35 (ClickBench Q34) |            33405.06 |
-| Q36 (ClickBench Q35) |            16409.28 |
-| Q37 (ClickBench Q36) |              928.21 |
-| Q38 (ClickBench Q37) |              809.29 |
-| Q39 (ClickBench Q38) |              975.04 |
-| Q40 (ClickBench Q39) |             2117.31 |
-| Q41 (ClickBench Q40) |             1305.43 |
-| Q42 (ClickBench Q41) |             1137.23 |
-| Q43 (ClickBench Q42) |              668.64 |
+| Q1 (ClickBench Q0)   |               74.53 |
+| Q2 (ClickBench Q1)   |              203.06 |
+| Q3 (ClickBench Q2)   |              269.71 |
+| Q4 (ClickBench Q3)   |               88.20 |
+| Q5 (ClickBench Q4)   |             4031.39 |
+| Q6 (ClickBench Q5)   |             4582.93 |
+| Q7 (ClickBench Q6)   |               75.19 |
+| Q8 (ClickBench Q7)   |              337.52 |
+| Q9 (ClickBench Q8)   |             3710.21 |
+| Q10 (ClickBench Q9)  |             6049.38 |
+| Q11 (ClickBench Q10) |              521.75 |
+| Q12 (ClickBench Q11) |              691.33 |
+| Q13 (ClickBench Q12) |             2843.76 |
+| Q14 (ClickBench Q13) |             6409.21 |
+| Q15 (ClickBench Q14) |             2932.01 |
+| Q16 (ClickBench Q15) |             2158.64 |
+| Q17 (ClickBench Q16) |             7450.89 |
+| Q18 (ClickBench Q17) |             7267.98 |
+| Q19 (ClickBench Q18) |            14440.90 |
+| Q20 (ClickBench Q19) |              174.27 |
+| Q21 (ClickBench Q20) |             1616.24 |
+| Q22 (ClickBench Q21) |              661.90 |
+| Q23 (ClickBench Q22) |              739.40 |
+| Q24 (ClickBench Q23) |            45413.08 |
+| Q25 (ClickBench Q24) |              498.52 |
+| Q26 (ClickBench Q25) |              411.90 |
+| Q27 (ClickBench Q26) |              405.48 |
+| Q28 (ClickBench Q27) |             4326.06 |
+| Q29 (ClickBench Q28) |            27069.63 |
+| Q30 (ClickBench Q29) |            19186.72 |
+| Q31 (ClickBench Q30) |             2299.92 |
+| Q32 (ClickBench Q31) |             2490.41 |
+| Q33 (ClickBench Q32) |            16995.25 |
+| Q34 (ClickBench Q33) |            27120.95 |
+| Q35 (ClickBench Q34) |            25531.14 |
+| Q36 (ClickBench Q35) |             7975.58 |
+| Q37 (ClickBench Q36) |              913.47 |
+| Q38 (ClickBench Q37) |              875.07 |
+| Q39 (ClickBench Q38) |              858.12 |
+| Q40 (ClickBench Q39) |             2069.83 |
+| Q41 (ClickBench Q40) |              994.44 |
+| Q42 (ClickBench Q41) |             1174.31 |
+| Q43 (ClickBench Q42) |              683.34 |
 
 ### Errors (failed queries)
 
@@ -579,8 +579,8 @@ bexhoma clickbench -dbms MariaDBCS -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 3478s 
-* Code: 1796584436
+* Duration: 3246s 
+* Code: 1796919298
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -591,7 +591,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MariaDBCS'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -613,7 +613,7 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:948361
+  * disk:1201274
   * datadisk:18037
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin']
@@ -625,13 +625,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796584436
+    * code:1796919298
 
 ### Ingestion
 * MariaDBCS-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadbcs-1-1796584436-7ff64fdfcb-kc28g: 0
+* bexhoma-sut-mariadbcs-1-1796919298-795ff67dcb-tgvb7: 0
 
 ### Workflow
 
@@ -649,7 +649,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDBCS-1-1 |                1 |    1 |     1838.00 |           4.00 |            0.00 |       1825.00 |            5.00 |              1 |         0 |             | None           |             0 | False         |                1.96 | False               |
+| MariaDBCS-1-1 |                1 |    1 |     1783.00 |           2.00 |            0.00 |       1775.00 |            3.00 |              1 |         0 |             | None           |             0 | False         |                2.02 | False               |
 
 ### Benchmarking
 
@@ -657,13 +657,13 @@ ClickBench Queries (hits (all rows))
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadbcs-1-1-1-1-1 | mariadbcs-1-1-1 | mariadbcs-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1403 |            7.68 |              469.39 |            110.33 |          -1 |
+| mariadbcs-1-1-1-1-1 | mariadbcs-1-1-1 | mariadbcs-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1265 |            7.16 |              503.86 |            122.37 |          -1 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadbcs-1-1-1 | mariadbcs-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1403 |            7.68 |              469.39 |            110.33 |          -1 |
+| mariadbcs-1-1-1 | mariadbcs-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1265 |            7.16 |              503.86 |            122.37 |          -1 |
 
 #### Query Completion per Phase
 
@@ -677,7 +677,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection          |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:--------------------|----------------:|----------------:|----------------:|
-| mariadbcs-1-1-1-1-1 |              43 |        1396.966 |           7.669 |
+| mariadbcs-1-1-1-1-1 |              43 |        1262.487 |           7.145 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -685,96 +685,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   mariadbcs-1-1-1-1-1 run 1 |
 |:---------------------|----------------------------:|
-| Q1 (ClickBench Q0)   |                       0.806 |
-| Q2 (ClickBench Q1)   |                       0.258 |
-| Q3 (ClickBench Q2)   |                       1.098 |
-| Q4 (ClickBench Q3)   |                       0.843 |
-| Q5 (ClickBench Q4)   |                       1.892 |
-| Q6 (ClickBench Q5)   |                       3.026 |
-| Q7 (ClickBench Q6)   |                       0.744 |
-| Q8 (ClickBench Q7)   |                       0.383 |
-| Q9 (ClickBench Q8)   |                       5.243 |
-| Q10 (ClickBench Q9)  |                      21.565 |
-| Q11 (ClickBench Q10) |                      12.954 |
-| Q12 (ClickBench Q11) |                      13.479 |
-| Q13 (ClickBench Q12) |                      79.728 |
-| Q14 (ClickBench Q13) |                      83.497 |
-| Q15 (ClickBench Q14) |                      83.042 |
-| Q16 (ClickBench Q15) |                       3.717 |
-| Q17 (ClickBench Q16) |                       7.958 |
-| Q18 (ClickBench Q17) |                       5.506 |
-| Q19 (ClickBench Q18) |                      19.492 |
-| Q20 (ClickBench Q19) |                       0.362 |
-| Q21 (ClickBench Q20) |                      23.589 |
-| Q22 (ClickBench Q21) |                      58.767 |
-| Q23 (ClickBench Q22) |                      59.217 |
-| Q24 (ClickBench Q23) |                     145.052 |
-| Q25 (ClickBench Q24) |                      80.075 |
-| Q26 (ClickBench Q25) |                      84.085 |
-| Q27 (ClickBench Q26) |                      76.935 |
-| Q28 (ClickBench Q27) |                      20.318 |
-| Q29 (ClickBench Q28) |                     203.259 |
-| Q30 (ClickBench Q29) |                      60.380 |
-| Q31 (ClickBench Q30) |                      83.490 |
-| Q32 (ClickBench Q31) |                      84.104 |
-| Q33 (ClickBench Q32) |                      20.860 |
-| Q34 (ClickBench Q33) |                      12.733 |
-| Q35 (ClickBench Q34) |                      23.819 |
-| Q36 (ClickBench Q35) |                       5.326 |
-| Q37 (ClickBench Q36) |                       1.203 |
-| Q38 (ClickBench Q37) |                       5.936 |
-| Q39 (ClickBench Q38) |                       0.324 |
-| Q40 (ClickBench Q39) |                       0.781 |
-| Q41 (ClickBench Q40) |                       0.262 |
-| Q42 (ClickBench Q41) |                       0.288 |
-| Q43 (ClickBench Q42) |                       0.567 |
+| Q1 (ClickBench Q0)   |                       0.744 |
+| Q2 (ClickBench Q1)   |                       0.257 |
+| Q3 (ClickBench Q2)   |                       0.999 |
+| Q4 (ClickBench Q3)   |                       0.807 |
+| Q5 (ClickBench Q4)   |                       1.842 |
+| Q6 (ClickBench Q5)   |                       3.665 |
+| Q7 (ClickBench Q6)   |                       0.720 |
+| Q8 (ClickBench Q7)   |                       0.382 |
+| Q9 (ClickBench Q8)   |                       5.974 |
+| Q10 (ClickBench Q9)  |                      18.990 |
+| Q11 (ClickBench Q10) |                       7.314 |
+| Q12 (ClickBench Q11) |                      10.494 |
+| Q13 (ClickBench Q12) |                      62.306 |
+| Q14 (ClickBench Q13) |                      75.704 |
+| Q15 (ClickBench Q14) |                      78.792 |
+| Q16 (ClickBench Q15) |                       3.681 |
+| Q17 (ClickBench Q16) |                       7.811 |
+| Q18 (ClickBench Q17) |                       5.068 |
+| Q19 (ClickBench Q18) |                      19.456 |
+| Q20 (ClickBench Q19) |                       0.292 |
+| Q21 (ClickBench Q20) |                      23.418 |
+| Q22 (ClickBench Q21) |                      41.763 |
+| Q23 (ClickBench Q22) |                      52.646 |
+| Q24 (ClickBench Q23) |                     160.845 |
+| Q25 (ClickBench Q24) |                      67.078 |
+| Q26 (ClickBench Q25) |                      74.109 |
+| Q27 (ClickBench Q26) |                      70.391 |
+| Q28 (ClickBench Q27) |                      23.935 |
+| Q29 (ClickBench Q28) |                     157.899 |
+| Q30 (ClickBench Q29) |                      59.205 |
+| Q31 (ClickBench Q30) |                      75.635 |
+| Q32 (ClickBench Q31) |                      81.190 |
+| Q33 (ClickBench Q32) |                      30.136 |
+| Q34 (ClickBench Q33) |                      12.595 |
+| Q35 (ClickBench Q34) |                      11.940 |
+| Q36 (ClickBench Q35) |                       4.447 |
+| Q37 (ClickBench Q36) |                       1.513 |
+| Q38 (ClickBench Q37) |                       6.263 |
+| Q39 (ClickBench Q38) |                       0.285 |
+| Q40 (ClickBench Q39) |                       0.901 |
+| Q41 (ClickBench Q40) |                       0.293 |
+| Q42 (ClickBench Q41) |                       0.293 |
+| Q43 (ClickBench Q42) |                       0.410 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   mariadbcs-1-1-1-1-1 |
 |:---------------------|----------------------:|
-| Q1 (ClickBench Q0)   |                805.70 |
-| Q2 (ClickBench Q1)   |                257.76 |
-| Q3 (ClickBench Q2)   |               1098.01 |
-| Q4 (ClickBench Q3)   |                842.93 |
-| Q5 (ClickBench Q4)   |               1891.90 |
-| Q6 (ClickBench Q5)   |               3026.36 |
-| Q7 (ClickBench Q6)   |                744.18 |
-| Q8 (ClickBench Q7)   |                382.65 |
-| Q9 (ClickBench Q8)   |               5243.29 |
-| Q10 (ClickBench Q9)  |              21564.98 |
-| Q11 (ClickBench Q10) |              12953.86 |
-| Q12 (ClickBench Q11) |              13478.78 |
-| Q13 (ClickBench Q12) |              79728.42 |
-| Q14 (ClickBench Q13) |              83497.37 |
-| Q15 (ClickBench Q14) |              83041.62 |
-| Q16 (ClickBench Q15) |               3717.22 |
-| Q17 (ClickBench Q16) |               7957.91 |
-| Q18 (ClickBench Q17) |               5506.00 |
-| Q19 (ClickBench Q18) |              19492.13 |
-| Q20 (ClickBench Q19) |                361.64 |
-| Q21 (ClickBench Q20) |              23588.77 |
-| Q22 (ClickBench Q21) |              58767.30 |
-| Q23 (ClickBench Q22) |              59217.48 |
-| Q24 (ClickBench Q23) |             145052.11 |
-| Q25 (ClickBench Q24) |              80074.57 |
-| Q26 (ClickBench Q25) |              84085.30 |
-| Q27 (ClickBench Q26) |              76934.62 |
-| Q28 (ClickBench Q27) |              20317.87 |
-| Q29 (ClickBench Q28) |             203259.46 |
-| Q30 (ClickBench Q29) |              60380.20 |
-| Q31 (ClickBench Q30) |              83489.63 |
-| Q32 (ClickBench Q31) |              84104.40 |
-| Q33 (ClickBench Q32) |              20859.82 |
-| Q34 (ClickBench Q33) |              12732.72 |
-| Q35 (ClickBench Q34) |              23819.42 |
-| Q36 (ClickBench Q35) |               5326.26 |
-| Q37 (ClickBench Q36) |               1203.39 |
-| Q38 (ClickBench Q37) |               5936.27 |
-| Q39 (ClickBench Q38) |                324.40 |
-| Q40 (ClickBench Q39) |                781.10 |
-| Q41 (ClickBench Q40) |                262.37 |
-| Q42 (ClickBench Q41) |                288.03 |
-| Q43 (ClickBench Q42) |                567.34 |
+| Q1 (ClickBench Q0)   |                743.88 |
+| Q2 (ClickBench Q1)   |                256.61 |
+| Q3 (ClickBench Q2)   |                999.36 |
+| Q4 (ClickBench Q3)   |                806.91 |
+| Q5 (ClickBench Q4)   |               1841.87 |
+| Q6 (ClickBench Q5)   |               3664.84 |
+| Q7 (ClickBench Q6)   |                719.79 |
+| Q8 (ClickBench Q7)   |                382.39 |
+| Q9 (ClickBench Q8)   |               5973.78 |
+| Q10 (ClickBench Q9)  |              18989.86 |
+| Q11 (ClickBench Q10) |               7314.16 |
+| Q12 (ClickBench Q11) |              10493.70 |
+| Q13 (ClickBench Q12) |              62305.66 |
+| Q14 (ClickBench Q13) |              75703.79 |
+| Q15 (ClickBench Q14) |              78791.91 |
+| Q16 (ClickBench Q15) |               3681.26 |
+| Q17 (ClickBench Q16) |               7811.19 |
+| Q18 (ClickBench Q17) |               5068.08 |
+| Q19 (ClickBench Q18) |              19456.40 |
+| Q20 (ClickBench Q19) |                292.50 |
+| Q21 (ClickBench Q20) |              23418.01 |
+| Q22 (ClickBench Q21) |              41762.80 |
+| Q23 (ClickBench Q22) |              52646.06 |
+| Q24 (ClickBench Q23) |             160844.61 |
+| Q25 (ClickBench Q24) |              67077.68 |
+| Q26 (ClickBench Q25) |              74109.21 |
+| Q27 (ClickBench Q26) |              70391.48 |
+| Q28 (ClickBench Q27) |              23935.23 |
+| Q29 (ClickBench Q28) |             157898.69 |
+| Q30 (ClickBench Q29) |              59205.14 |
+| Q31 (ClickBench Q30) |              75634.92 |
+| Q32 (ClickBench Q31) |              81189.83 |
+| Q33 (ClickBench Q32) |              30135.53 |
+| Q34 (ClickBench Q33) |              12594.89 |
+| Q35 (ClickBench Q34) |              11940.29 |
+| Q36 (ClickBench Q35) |               4447.20 |
+| Q37 (ClickBench Q36) |               1512.95 |
+| Q38 (ClickBench Q37) |               6262.58 |
+| Q39 (ClickBench Q38) |                284.60 |
+| Q40 (ClickBench Q39) |                901.18 |
+| Q41 (ClickBench Q40) |                293.10 |
+| Q42 (ClickBench Q41) |                292.74 |
+| Q43 (ClickBench Q42) |                410.28 |
 
 ### Errors (failed queries)
 
@@ -827,8 +827,8 @@ bexhoma clickbench -dbms StarRocks -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1 -t 
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 728s 
-* Code: 1796587954
+* Duration: 698s 
+* Code: 1796922579
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -839,7 +839,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['StarRocks'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -861,8 +861,8 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:975898
-  * datadisk:45168
+  * disk:1228855
+  * datadisk:41902
   * cpu_list:0-223
   * requests_cpu:16
   * requests_memory:32Gi
@@ -872,13 +872,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796587954
+    * code:1796922579
 
 ### Ingestion
 * StarRocks-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-starrocks-1-1796587954-677fcf4cdf-4pffh: 0
+* bexhoma-sut-starrocks-1-1796922579-7f765b465c-gfzgw: 0
 
 ### Workflow
 
@@ -896,7 +896,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS          |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:--------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| StarRocks-1-1 |                1 |    1 |      397.00 |           2.00 |            3.00 |        220.00 |            2.00 |              4 |         0 |             | None           |             0 | False         |                9.07 | False               |
+| StarRocks-1-1 |                1 |    1 |      404.00 |           1.00 |            6.00 |        224.00 |            1.00 |              4 |         0 |             | None           |             0 | False         |                8.91 | False               |
 
 ### Benchmarking
 
@@ -904,13 +904,13 @@ ClickBench Queries (hits (all rows))
 
 | connection          | phase           | job               |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------------|:----------------|:------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| starrocks-1-1-1-1-1 | starrocks-1-1-1 | starrocks-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         33 |            0.21 |            17632.25 |           4690.91 |          -1 |
+| starrocks-1-1-1-1-1 | starrocks-1-1-1 | starrocks-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         31 |            0.21 |            17212.05 |           4993.55 |          -1 |
 
 #### Per Phase
 
 | DBMS            | phase           |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| starrocks-1-1-1 | starrocks-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         33 |            0.21 |            17632.25 |           4690.91 |          -1 |
+| starrocks-1-1-1 | starrocks-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         31 |            0.21 |            17212.05 |           4993.55 |          -1 |
 
 #### Query Completion per Phase
 
@@ -924,7 +924,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection          |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:--------------------|----------------:|----------------:|----------------:|
-| starrocks-1-1-1-1-1 |              43 |          25.412 |           0.204 |
+| starrocks-1-1-1-1-1 |              43 |          26.252 |           0.209 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -932,96 +932,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   starrocks-1-1-1-1-1 run 1 |
 |:---------------------|----------------------------:|
-| Q1 (ClickBench Q0)   |                       0.059 |
-| Q2 (ClickBench Q1)   |                       0.048 |
-| Q3 (ClickBench Q2)   |                       0.060 |
-| Q4 (ClickBench Q3)   |                       0.149 |
-| Q5 (ClickBench Q4)   |                       0.267 |
-| Q6 (ClickBench Q5)   |                       0.640 |
-| Q7 (ClickBench Q6)   |                       0.029 |
-| Q8 (ClickBench Q7)   |                       0.041 |
-| Q9 (ClickBench Q8)   |                       0.291 |
-| Q10 (ClickBench Q9)  |                       0.517 |
-| Q11 (ClickBench Q10) |                       0.185 |
-| Q12 (ClickBench Q11) |                       0.147 |
-| Q13 (ClickBench Q12) |                       0.449 |
-| Q14 (ClickBench Q13) |                       0.473 |
-| Q15 (ClickBench Q14) |                       0.500 |
-| Q16 (ClickBench Q15) |                       0.277 |
-| Q17 (ClickBench Q16) |                       0.920 |
-| Q18 (ClickBench Q17) |                       0.049 |
-| Q19 (ClickBench Q18) |                       1.556 |
-| Q20 (ClickBench Q19) |                       0.011 |
-| Q21 (ClickBench Q20) |                       0.654 |
-| Q22 (ClickBench Q21) |                       0.581 |
-| Q23 (ClickBench Q22) |                       1.475 |
-| Q24 (ClickBench Q23) |                       1.114 |
+| Q1 (ClickBench Q0)   |                       0.083 |
+| Q2 (ClickBench Q1)   |                       0.072 |
+| Q3 (ClickBench Q2)   |                       0.063 |
+| Q4 (ClickBench Q3)   |                       0.150 |
+| Q5 (ClickBench Q4)   |                       0.260 |
+| Q6 (ClickBench Q5)   |                       0.605 |
+| Q7 (ClickBench Q6)   |                       0.036 |
+| Q8 (ClickBench Q7)   |                       0.047 |
+| Q9 (ClickBench Q8)   |                       0.285 |
+| Q10 (ClickBench Q9)  |                       0.435 |
+| Q11 (ClickBench Q10) |                       0.164 |
+| Q12 (ClickBench Q11) |                       0.138 |
+| Q13 (ClickBench Q12) |                       0.402 |
+| Q14 (ClickBench Q13) |                       0.482 |
+| Q15 (ClickBench Q14) |                       0.522 |
+| Q16 (ClickBench Q15) |                       0.257 |
+| Q17 (ClickBench Q16) |                       0.780 |
+| Q18 (ClickBench Q17) |                       0.067 |
+| Q19 (ClickBench Q18) |                       1.506 |
+| Q20 (ClickBench Q19) |                       0.015 |
+| Q21 (ClickBench Q20) |                       0.586 |
+| Q22 (ClickBench Q21) |                       0.533 |
+| Q23 (ClickBench Q22) |                       1.331 |
+| Q24 (ClickBench Q23) |                       0.981 |
 | Q25 (ClickBench Q24) |                       0.038 |
-| Q26 (ClickBench Q25) |                       0.099 |
-| Q27 (ClickBench Q26) |                       0.028 |
-| Q28 (ClickBench Q27) |                       0.695 |
-| Q29 (ClickBench Q28) |                       4.714 |
-| Q30 (ClickBench Q29) |                       0.073 |
-| Q31 (ClickBench Q30) |                       0.246 |
-| Q32 (ClickBench Q31) |                       0.373 |
-| Q33 (ClickBench Q32) |                       2.299 |
-| Q34 (ClickBench Q33) |                       2.965 |
-| Q35 (ClickBench Q34) |                       2.668 |
-| Q36 (ClickBench Q35) |                       0.387 |
-| Q37 (ClickBench Q36) |                       0.049 |
-| Q38 (ClickBench Q37) |                       0.041 |
+| Q26 (ClickBench Q25) |                       0.095 |
+| Q27 (ClickBench Q26) |                       0.030 |
+| Q28 (ClickBench Q27) |                       0.610 |
+| Q29 (ClickBench Q28) |                       5.135 |
+| Q30 (ClickBench Q29) |                       0.079 |
+| Q31 (ClickBench Q30) |                       0.242 |
+| Q32 (ClickBench Q31) |                       0.409 |
+| Q33 (ClickBench Q32) |                       2.656 |
+| Q34 (ClickBench Q33) |                       3.404 |
+| Q35 (ClickBench Q34) |                       2.969 |
+| Q36 (ClickBench Q35) |                       0.452 |
+| Q37 (ClickBench Q36) |                       0.053 |
+| Q38 (ClickBench Q37) |                       0.047 |
 | Q39 (ClickBench Q38) |                       0.035 |
-| Q40 (ClickBench Q39) |                       0.074 |
-| Q41 (ClickBench Q40) |                       0.066 |
-| Q42 (ClickBench Q41) |                       0.039 |
-| Q43 (ClickBench Q42) |                       0.032 |
+| Q40 (ClickBench Q39) |                       0.088 |
+| Q41 (ClickBench Q40) |                       0.043 |
+| Q42 (ClickBench Q41) |                       0.036 |
+| Q43 (ClickBench Q42) |                       0.030 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   starrocks-1-1-1-1-1 |
 |:---------------------|----------------------:|
-| Q1 (ClickBench Q0)   |                 59.03 |
-| Q2 (ClickBench Q1)   |                 48.19 |
-| Q3 (ClickBench Q2)   |                 59.74 |
-| Q4 (ClickBench Q3)   |                148.71 |
-| Q5 (ClickBench Q4)   |                266.77 |
-| Q6 (ClickBench Q5)   |                639.63 |
-| Q7 (ClickBench Q6)   |                 29.41 |
-| Q8 (ClickBench Q7)   |                 41.22 |
-| Q9 (ClickBench Q8)   |                291.10 |
-| Q10 (ClickBench Q9)  |                516.53 |
-| Q11 (ClickBench Q10) |                184.83 |
-| Q12 (ClickBench Q11) |                146.55 |
-| Q13 (ClickBench Q12) |                448.70 |
-| Q14 (ClickBench Q13) |                472.57 |
-| Q15 (ClickBench Q14) |                500.22 |
-| Q16 (ClickBench Q15) |                277.34 |
-| Q17 (ClickBench Q16) |                920.40 |
-| Q18 (ClickBench Q17) |                 49.02 |
-| Q19 (ClickBench Q18) |               1556.20 |
-| Q20 (ClickBench Q19) |                 11.11 |
-| Q21 (ClickBench Q20) |                653.68 |
-| Q22 (ClickBench Q21) |                580.87 |
-| Q23 (ClickBench Q22) |               1474.74 |
-| Q24 (ClickBench Q23) |               1114.09 |
-| Q25 (ClickBench Q24) |                 37.64 |
-| Q26 (ClickBench Q25) |                 98.69 |
-| Q27 (ClickBench Q26) |                 28.40 |
-| Q28 (ClickBench Q27) |                695.25 |
-| Q29 (ClickBench Q28) |               4713.98 |
-| Q30 (ClickBench Q29) |                 73.20 |
-| Q31 (ClickBench Q30) |                245.88 |
-| Q32 (ClickBench Q31) |                373.46 |
-| Q33 (ClickBench Q32) |               2298.60 |
-| Q34 (ClickBench Q33) |               2965.00 |
-| Q35 (ClickBench Q34) |               2668.12 |
-| Q36 (ClickBench Q35) |                386.74 |
-| Q37 (ClickBench Q36) |                 49.46 |
-| Q38 (ClickBench Q37) |                 40.94 |
-| Q39 (ClickBench Q38) |                 34.80 |
-| Q40 (ClickBench Q39) |                 73.89 |
-| Q41 (ClickBench Q40) |                 65.85 |
-| Q42 (ClickBench Q41) |                 38.89 |
-| Q43 (ClickBench Q42) |                 32.17 |
+| Q1 (ClickBench Q0)   |                 83.32 |
+| Q2 (ClickBench Q1)   |                 71.67 |
+| Q3 (ClickBench Q2)   |                 63.42 |
+| Q4 (ClickBench Q3)   |                150.41 |
+| Q5 (ClickBench Q4)   |                259.94 |
+| Q6 (ClickBench Q5)   |                605.08 |
+| Q7 (ClickBench Q6)   |                 36.45 |
+| Q8 (ClickBench Q7)   |                 46.76 |
+| Q9 (ClickBench Q8)   |                285.08 |
+| Q10 (ClickBench Q9)  |                435.42 |
+| Q11 (ClickBench Q10) |                164.09 |
+| Q12 (ClickBench Q11) |                138.00 |
+| Q13 (ClickBench Q12) |                401.59 |
+| Q14 (ClickBench Q13) |                481.54 |
+| Q15 (ClickBench Q14) |                521.89 |
+| Q16 (ClickBench Q15) |                256.84 |
+| Q17 (ClickBench Q16) |                780.34 |
+| Q18 (ClickBench Q17) |                 66.71 |
+| Q19 (ClickBench Q18) |               1506.37 |
+| Q20 (ClickBench Q19) |                 14.80 |
+| Q21 (ClickBench Q20) |                585.68 |
+| Q22 (ClickBench Q21) |                533.37 |
+| Q23 (ClickBench Q22) |               1330.58 |
+| Q24 (ClickBench Q23) |                980.92 |
+| Q25 (ClickBench Q24) |                 37.53 |
+| Q26 (ClickBench Q25) |                 95.16 |
+| Q27 (ClickBench Q26) |                 30.00 |
+| Q28 (ClickBench Q27) |                610.45 |
+| Q29 (ClickBench Q28) |               5134.90 |
+| Q30 (ClickBench Q29) |                 79.38 |
+| Q31 (ClickBench Q30) |                242.34 |
+| Q32 (ClickBench Q31) |                408.62 |
+| Q33 (ClickBench Q32) |               2655.68 |
+| Q34 (ClickBench Q33) |               3404.05 |
+| Q35 (ClickBench Q34) |               2969.35 |
+| Q36 (ClickBench Q35) |                452.36 |
+| Q37 (ClickBench Q36) |                 52.58 |
+| Q38 (ClickBench Q37) |                 46.51 |
+| Q39 (ClickBench Q38) |                 35.16 |
+| Q40 (ClickBench Q39) |                 87.83 |
+| Q41 (ClickBench Q40) |                 43.37 |
+| Q42 (ClickBench Q41) |                 36.05 |
+| Q43 (ClickBench Q42) |                 30.23 |
 
 ### Errors (failed queries)
 
@@ -1075,7 +1075,7 @@ bexhoma clickbench -dbms StarRocksCluster -nw 3 -xdt -xqr 1 -xbatch 10000000 -nl
 ClickBench Queries (hits (all rows))
 * Type: clickbench
 * Duration: 801s 
-* Code: 1796588720
+* Code: 1796923322
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -1086,7 +1086,7 @@ ClickBench Queries (hits (all rows))
   * Timeout per query is 1800.
   * Data transfer volume per query is also measured.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['StarRocksCluster'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1110,7 +1110,7 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:959437
+  * disk:1215842
   * cpu_list:0-223
   * requests_cpu:16
   * requests_memory:32Gi
@@ -1122,7 +1122,7 @@ ClickBench Queries (hits (all rows))
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1376864
+    * disk:277680
     * datadisk:1
     * cpu_list:0-127
   * worker 0
@@ -1131,8 +1131,8 @@ ClickBench Queries (hits (all rows))
     * Cores:128
     * host:6.8.0-146-generic
     * node:cl-worker29
-    * disk:1376983
-    * datadisk:26595
+    * disk:277761
+    * datadisk:26064
     * cpu_list:0-127
   * worker 1
     * RAM:1081853997056
@@ -1140,8 +1140,8 @@ ClickBench Queries (hits (all rows))
     * Cores:128
     * host:6.8.0-137-generic
     * node:cl-worker37
-    * disk:625353
-    * datadisk:27468
+    * disk:655035
+    * datadisk:25426
     * cpu_list:0-127
   * worker 2
     * RAM:2164173156352
@@ -1149,8 +1149,8 @@ ClickBench Queries (hits (all rows))
     * Cores:224
     * host:6.8.0-147-generic
     * node:cl-worker36
-    * disk:960049
-    * datadisk:28672
+    * disk:1216523
+    * datadisk:27740
     * cpu_list:0-223
   * resources_total: 49.25 CPU, 100.5 GiB RAM requested in 5 pods
     * fe: 1 x, 1.0 CPU, 4.0 GiB RAM
@@ -1158,18 +1158,18 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 0.25 CPU, 0.5 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796588720
+    * code:1796923322
     * BEXHOMA_WORKERS:3
 
 ### Ingestion
 * StarRocksCluster-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-starrockscluster-1-1796588720-57c4b85c55-xhlqd: 0
-* bx-fe-src-1-1796588720-0: 0
-* bx-w-src-1-1796588720-0: 0
-* bx-w-src-1-1796588720-1: 0
-* bx-w-src-1-1796588720-2: 0
+* bexhoma-sut-starrockscluster-1-1796923322-5c79dcd8bb-5cplr: 0
+* bx-fe-src-1-1796923322-0: 0
+* bx-w-src-1-1796923322-0: 0
+* bx-w-src-1-1796923322-1: 0
+* bx-w-src-1-1796923322-2: 0
 
 ### Workflow
 
@@ -1187,7 +1187,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS                 |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| StarRocksCluster-1-1 |                1 |    1 |      484.00 |           3.00 |            7.00 |        285.00 |            2.00 |              4 |         0 |             | None           |             0 | False         |                7.44 | False               |
+| StarRocksCluster-1-1 |                1 |    1 |      473.00 |           2.00 |            3.00 |        293.00 |            3.00 |              4 |         0 |             | None           |             0 | False         |                7.61 | False               |
 
 ### Benchmarking
 
@@ -1195,13 +1195,13 @@ ClickBench Queries (hits (all rows))
 
 | connection                 | phase                  | job                      |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------------|:-----------------------|:-------------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| starrockscluster-1-1-1-1-1 | starrockscluster-1-1-1 | starrockscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         41 |            0.24 |            15150.31 |           3775.61 |          -1 |
+| starrockscluster-1-1-1-1-1 | starrockscluster-1-1-1 | starrockscluster-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |         25 |            0.24 |            14993.99 |           6192.00 |          -1 |
 
 #### Per Phase
 
 | DBMS                   | phase                  |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------------|:-----------------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| starrockscluster-1-1-1 | starrockscluster-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         41 |            0.24 |            15150.31 |           3775.61 |          -1 |
+| starrockscluster-1-1-1 | starrockscluster-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |         25 |            0.24 |            14993.99 |           6192.00 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1215,7 +1215,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection                 |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:---------------------------|----------------:|----------------:|----------------:|
-| starrockscluster-1-1-1-1-1 |              43 |          21.710 |           0.238 |
+| starrockscluster-1-1-1-1-1 |              43 |          21.496 |           0.240 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -1223,96 +1223,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   starrockscluster-1-1-1-1-1 run 1 |
 |:---------------------|-----------------------------------:|
-| Q1 (ClickBench Q0)   |                              0.124 |
-| Q2 (ClickBench Q1)   |                              0.090 |
+| Q1 (ClickBench Q0)   |                              0.080 |
+| Q2 (ClickBench Q1)   |                              0.091 |
 | Q3 (ClickBench Q2)   |                              0.081 |
-| Q4 (ClickBench Q3)   |                              0.108 |
-| Q5 (ClickBench Q4)   |                              0.216 |
-| Q6 (ClickBench Q5)   |                              0.648 |
-| Q7 (ClickBench Q6)   |                              0.046 |
-| Q8 (ClickBench Q7)   |                              0.086 |
-| Q9 (ClickBench Q8)   |                              0.348 |
-| Q10 (ClickBench Q9)  |                              0.481 |
-| Q11 (ClickBench Q10) |                              0.203 |
-| Q12 (ClickBench Q11) |                              0.228 |
-| Q13 (ClickBench Q12) |                              0.704 |
-| Q14 (ClickBench Q13) |                              0.497 |
-| Q15 (ClickBench Q14) |                              0.517 |
-| Q16 (ClickBench Q15) |                              0.233 |
-| Q17 (ClickBench Q16) |                              0.602 |
-| Q18 (ClickBench Q17) |                              0.092 |
-| Q19 (ClickBench Q18) |                              0.893 |
-| Q20 (ClickBench Q19) |                              0.021 |
-| Q21 (ClickBench Q20) |                              0.604 |
-| Q22 (ClickBench Q21) |                              0.344 |
-| Q23 (ClickBench Q22) |                              0.770 |
-| Q24 (ClickBench Q23) |                              1.068 |
-| Q25 (ClickBench Q24) |                              0.061 |
-| Q26 (ClickBench Q25) |                              0.104 |
-| Q27 (ClickBench Q26) |                              0.056 |
-| Q28 (ClickBench Q27) |                              0.482 |
-| Q29 (ClickBench Q28) |                              3.575 |
-| Q30 (ClickBench Q29) |                              0.122 |
-| Q31 (ClickBench Q30) |                              0.398 |
-| Q32 (ClickBench Q31) |                              0.417 |
-| Q33 (ClickBench Q32) |                              1.953 |
-| Q34 (ClickBench Q33) |                              2.438 |
-| Q35 (ClickBench Q34) |                              2.305 |
-| Q36 (ClickBench Q35) |                              0.229 |
-| Q37 (ClickBench Q36) |                              0.081 |
-| Q38 (ClickBench Q37) |                              0.081 |
+| Q4 (ClickBench Q3)   |                              0.113 |
+| Q5 (ClickBench Q4)   |                              0.211 |
+| Q6 (ClickBench Q5)   |                              0.527 |
+| Q7 (ClickBench Q6)   |                              0.051 |
+| Q8 (ClickBench Q7)   |                              0.091 |
+| Q9 (ClickBench Q8)   |                              0.307 |
+| Q10 (ClickBench Q9)  |                              0.451 |
+| Q11 (ClickBench Q10) |                              0.191 |
+| Q12 (ClickBench Q11) |                              0.240 |
+| Q13 (ClickBench Q12) |                              0.400 |
+| Q14 (ClickBench Q13) |                              0.521 |
+| Q15 (ClickBench Q14) |                              0.913 |
+| Q16 (ClickBench Q15) |                              0.249 |
+| Q17 (ClickBench Q16) |                              0.568 |
+| Q18 (ClickBench Q17) |                              0.079 |
+| Q19 (ClickBench Q18) |                              0.868 |
+| Q20 (ClickBench Q19) |                              0.020 |
+| Q21 (ClickBench Q20) |                              0.625 |
+| Q22 (ClickBench Q21) |                              0.338 |
+| Q23 (ClickBench Q22) |                              0.669 |
+| Q24 (ClickBench Q23) |                              1.210 |
+| Q25 (ClickBench Q24) |                              0.063 |
+| Q26 (ClickBench Q25) |                              0.100 |
+| Q27 (ClickBench Q26) |                              0.062 |
+| Q28 (ClickBench Q27) |                              0.453 |
+| Q29 (ClickBench Q28) |                              3.507 |
+| Q30 (ClickBench Q29) |                              0.129 |
+| Q31 (ClickBench Q30) |                              0.366 |
+| Q32 (ClickBench Q31) |                              0.423 |
+| Q33 (ClickBench Q32) |                              1.923 |
+| Q34 (ClickBench Q33) |                              2.333 |
+| Q35 (ClickBench Q34) |                              2.146 |
+| Q36 (ClickBench Q35) |                              0.456 |
+| Q37 (ClickBench Q36) |                              0.088 |
+| Q38 (ClickBench Q37) |                              0.094 |
 | Q39 (ClickBench Q38) |                              0.071 |
-| Q40 (ClickBench Q39) |                              0.153 |
-| Q41 (ClickBench Q40) |                              0.066 |
-| Q42 (ClickBench Q41) |                              0.058 |
+| Q40 (ClickBench Q39) |                              0.188 |
+| Q41 (ClickBench Q40) |                              0.082 |
+| Q42 (ClickBench Q41) |                              0.062 |
 | Q43 (ClickBench Q42) |                              0.054 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   starrockscluster-1-1-1-1-1 |
 |:---------------------|-----------------------------:|
-| Q1 (ClickBench Q0)   |                       123.87 |
-| Q2 (ClickBench Q1)   |                        89.62 |
-| Q3 (ClickBench Q2)   |                        80.96 |
-| Q4 (ClickBench Q3)   |                       108.29 |
-| Q5 (ClickBench Q4)   |                       216.49 |
-| Q6 (ClickBench Q5)   |                       648.13 |
-| Q7 (ClickBench Q6)   |                        46.30 |
-| Q8 (ClickBench Q7)   |                        85.85 |
-| Q9 (ClickBench Q8)   |                       347.94 |
-| Q10 (ClickBench Q9)  |                       481.03 |
-| Q11 (ClickBench Q10) |                       202.86 |
-| Q12 (ClickBench Q11) |                       227.78 |
-| Q13 (ClickBench Q12) |                       703.96 |
-| Q14 (ClickBench Q13) |                       497.35 |
-| Q15 (ClickBench Q14) |                       517.06 |
-| Q16 (ClickBench Q15) |                       232.81 |
-| Q17 (ClickBench Q16) |                       601.85 |
-| Q18 (ClickBench Q17) |                        92.15 |
-| Q19 (ClickBench Q18) |                       893.43 |
-| Q20 (ClickBench Q19) |                        21.31 |
-| Q21 (ClickBench Q20) |                       603.85 |
-| Q22 (ClickBench Q21) |                       344.29 |
-| Q23 (ClickBench Q22) |                       769.84 |
-| Q24 (ClickBench Q23) |                      1067.68 |
-| Q25 (ClickBench Q24) |                        60.93 |
-| Q26 (ClickBench Q25) |                       103.76 |
-| Q27 (ClickBench Q26) |                        56.42 |
-| Q28 (ClickBench Q27) |                       482.28 |
-| Q29 (ClickBench Q28) |                      3574.52 |
-| Q30 (ClickBench Q29) |                       122.36 |
-| Q31 (ClickBench Q30) |                       397.93 |
-| Q32 (ClickBench Q31) |                       417.40 |
-| Q33 (ClickBench Q32) |                      1953.34 |
-| Q34 (ClickBench Q33) |                      2438.49 |
-| Q35 (ClickBench Q34) |                      2305.41 |
-| Q36 (ClickBench Q35) |                       229.16 |
-| Q37 (ClickBench Q36) |                        80.85 |
-| Q38 (ClickBench Q37) |                        80.58 |
-| Q39 (ClickBench Q38) |                        71.43 |
-| Q40 (ClickBench Q39) |                       153.46 |
-| Q41 (ClickBench Q40) |                        65.57 |
-| Q42 (ClickBench Q41) |                        57.82 |
-| Q43 (ClickBench Q42) |                        53.53 |
+| Q1 (ClickBench Q0)   |                        79.81 |
+| Q2 (ClickBench Q1)   |                        91.34 |
+| Q3 (ClickBench Q2)   |                        80.80 |
+| Q4 (ClickBench Q3)   |                       112.56 |
+| Q5 (ClickBench Q4)   |                       210.81 |
+| Q6 (ClickBench Q5)   |                       527.31 |
+| Q7 (ClickBench Q6)   |                        50.56 |
+| Q8 (ClickBench Q7)   |                        90.62 |
+| Q9 (ClickBench Q8)   |                       307.31 |
+| Q10 (ClickBench Q9)  |                       451.39 |
+| Q11 (ClickBench Q10) |                       190.58 |
+| Q12 (ClickBench Q11) |                       240.39 |
+| Q13 (ClickBench Q12) |                       399.62 |
+| Q14 (ClickBench Q13) |                       521.40 |
+| Q15 (ClickBench Q14) |                       913.05 |
+| Q16 (ClickBench Q15) |                       248.90 |
+| Q17 (ClickBench Q16) |                       567.77 |
+| Q18 (ClickBench Q17) |                        79.21 |
+| Q19 (ClickBench Q18) |                       868.20 |
+| Q20 (ClickBench Q19) |                        19.92 |
+| Q21 (ClickBench Q20) |                       625.04 |
+| Q22 (ClickBench Q21) |                       338.07 |
+| Q23 (ClickBench Q22) |                       668.62 |
+| Q24 (ClickBench Q23) |                      1210.01 |
+| Q25 (ClickBench Q24) |                        63.19 |
+| Q26 (ClickBench Q25) |                       100.01 |
+| Q27 (ClickBench Q26) |                        62.46 |
+| Q28 (ClickBench Q27) |                       453.03 |
+| Q29 (ClickBench Q28) |                      3506.83 |
+| Q30 (ClickBench Q29) |                       129.05 |
+| Q31 (ClickBench Q30) |                       366.49 |
+| Q32 (ClickBench Q31) |                       423.01 |
+| Q33 (ClickBench Q32) |                      1923.49 |
+| Q34 (ClickBench Q33) |                      2332.92 |
+| Q35 (ClickBench Q34) |                      2146.18 |
+| Q36 (ClickBench Q35) |                       455.96 |
+| Q37 (ClickBench Q36) |                        88.42 |
+| Q38 (ClickBench Q37) |                        94.25 |
+| Q39 (ClickBench Q38) |                        70.56 |
+| Q40 (ClickBench Q39) |                       188.30 |
+| Q41 (ClickBench Q40) |                        82.38 |
+| Q42 (ClickBench Q41) |                        61.80 |
+| Q43 (ClickBench Q42) |                        54.18 |
 
 ### Errors (failed queries)
 
@@ -1375,8 +1375,8 @@ bexhoma clickbench -dbms PgDuckDB -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms 1
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 4572s 
-* Code: 1796299339
+* Duration: 3909s 
+* Code: 1796924159
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -1388,7 +1388,7 @@ ClickBench Queries (hits (all rows))
   * Data transfer volume per query is also measured.
   * Import sets statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PgDuckDB'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1411,10 +1411,10 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1237812
-  * datadisk:99906
+  * disk:1291717
+  * datadisk:99901
   * volume_size:1.8T
-  * volume_used:1.2T
+  * volume_used:1.3T
   * cpu_list:0-223
   * args:['-c', 'shared_preload_libraries=pg_duckdb', '-c', 'max_connections=640', '-c', 'max_worker_processes=31', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=8', '-c', 'shared_buffers=8GB', '-c', 'effective_cache_size=24GB', '-c', 'work_mem=64MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'duckdb.force_execution=on', '-c', 'duckdb.max_memory=8GB']
   * requests_cpu:16
@@ -1425,13 +1425,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796299339
+    * code:1796924159
 
 ### Ingestion
 * PgDuckDB-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-pgduckdb-1-1796299339-fcc54bbb6-gxmk4: 0
+* bexhoma-sut-pgduckdb-1-1796924159-8dff4897-llf9r: 0
 
 ### Workflow
 
@@ -1449,7 +1449,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS         |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:-------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PgDuckDB-1-1 |                1 |    1 |     1343.00 |           3.00 |            7.00 |        512.00 |          587.00 |              4 |         0 |             | None           |             0 | False         |                2.68 | False               |
+| PgDuckDB-1-1 |                1 |    1 |     1100.00 |           3.00 |           11.00 |        465.00 |          389.00 |              4 |         0 |             | None           |             0 | False         |                3.27 | False               |
 
 ### Benchmarking
 
@@ -1457,13 +1457,13 @@ ClickBench Queries (hits (all rows))
 
 | connection         | phase          | job              |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-------------------|:---------------|:-----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1-1-1 | pgduckdb-1-1-1 | pgduckdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+| pgduckdb-1-1-1-1-1 | pgduckdb-1-1-1 | pgduckdb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       2564 |           58.62 |               61.42 |             60.37 |          -1 |
 
 #### Per Phase
 
 | DBMS           | phase          |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------|:---------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| pgduckdb-1-1-1 | pgduckdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       2974 |           67.89 |               53.03 |             52.05 |          -1 |
+| pgduckdb-1-1-1 | pgduckdb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       2564 |           58.62 |               61.42 |             60.37 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1477,7 +1477,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection         |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:-------------------|----------------:|----------------:|----------------:|
-| pgduckdb-1-1-1-1-1 |              43 |        2967.761 |          67.885 |
+| pgduckdb-1-1-1-1-1 |              43 |        2561.935 |          58.614 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -1485,96 +1485,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   pgduckdb-1-1-1-1-1 run 1 |
 |:---------------------|---------------------------:|
-| Q1 (ClickBench Q0)   |                     79.417 |
-| Q2 (ClickBench Q1)   |                     87.508 |
-| Q3 (ClickBench Q2)   |                     84.208 |
-| Q4 (ClickBench Q3)   |                     77.765 |
-| Q5 (ClickBench Q4)   |                     59.108 |
-| Q6 (ClickBench Q5)   |                     65.744 |
-| Q7 (ClickBench Q6)   |                     66.232 |
-| Q8 (ClickBench Q7)   |                     63.605 |
-| Q9 (ClickBench Q8)   |                     65.279 |
-| Q10 (ClickBench Q9)  |                     65.729 |
-| Q11 (ClickBench Q10) |                     72.374 |
-| Q12 (ClickBench Q11) |                     70.896 |
-| Q13 (ClickBench Q12) |                     70.258 |
-| Q14 (ClickBench Q13) |                     70.014 |
-| Q15 (ClickBench Q14) |                     65.733 |
-| Q16 (ClickBench Q15) |                     62.530 |
-| Q17 (ClickBench Q16) |                     64.795 |
-| Q18 (ClickBench Q17) |                     67.088 |
-| Q19 (ClickBench Q18) |                     64.654 |
-| Q20 (ClickBench Q19) |                     99.415 |
-| Q21 (ClickBench Q20) |                    104.058 |
-| Q22 (ClickBench Q21) |                     99.622 |
-| Q23 (ClickBench Q22) |                     76.739 |
-| Q24 (ClickBench Q23) |                     94.613 |
-| Q25 (ClickBench Q24) |                     62.443 |
-| Q26 (ClickBench Q25) |                     58.031 |
-| Q27 (ClickBench Q26) |                     57.547 |
-| Q28 (ClickBench Q27) |                     58.036 |
-| Q29 (ClickBench Q28) |                     64.592 |
-| Q30 (ClickBench Q29) |                     57.689 |
-| Q31 (ClickBench Q30) |                     56.866 |
-| Q32 (ClickBench Q31) |                     56.490 |
-| Q33 (ClickBench Q32) |                     57.572 |
-| Q34 (ClickBench Q33) |                     56.414 |
-| Q35 (ClickBench Q34) |                     56.865 |
-| Q36 (ClickBench Q35) |                     55.769 |
-| Q37 (ClickBench Q36) |                     55.657 |
-| Q38 (ClickBench Q37) |                     56.164 |
-| Q39 (ClickBench Q38) |                     81.947 |
-| Q40 (ClickBench Q39) |                     57.001 |
-| Q41 (ClickBench Q40) |                     82.007 |
-| Q42 (ClickBench Q41) |                     82.460 |
-| Q43 (ClickBench Q42) |                     56.828 |
+| Q1 (ClickBench Q0)   |                     56.409 |
+| Q2 (ClickBench Q1)   |                     50.554 |
+| Q3 (ClickBench Q2)   |                     50.588 |
+| Q4 (ClickBench Q3)   |                     61.584 |
+| Q5 (ClickBench Q4)   |                     64.938 |
+| Q6 (ClickBench Q5)   |                     56.966 |
+| Q7 (ClickBench Q6)   |                     59.938 |
+| Q8 (ClickBench Q7)   |                     54.123 |
+| Q9 (ClickBench Q8)   |                     57.125 |
+| Q10 (ClickBench Q9)  |                     57.620 |
+| Q11 (ClickBench Q10) |                     71.384 |
+| Q12 (ClickBench Q11) |                     53.772 |
+| Q13 (ClickBench Q12) |                     53.646 |
+| Q14 (ClickBench Q13) |                     52.190 |
+| Q15 (ClickBench Q14) |                     51.739 |
+| Q16 (ClickBench Q15) |                     52.266 |
+| Q17 (ClickBench Q16) |                     56.416 |
+| Q18 (ClickBench Q17) |                     62.766 |
+| Q19 (ClickBench Q18) |                     56.914 |
+| Q20 (ClickBench Q19) |                     67.656 |
+| Q21 (ClickBench Q20) |                     70.624 |
+| Q22 (ClickBench Q21) |                     77.066 |
+| Q23 (ClickBench Q22) |                     87.017 |
+| Q24 (ClickBench Q23) |                     92.002 |
+| Q25 (ClickBench Q24) |                     54.518 |
+| Q26 (ClickBench Q25) |                     43.821 |
+| Q27 (ClickBench Q26) |                     41.387 |
+| Q28 (ClickBench Q27) |                     40.233 |
+| Q29 (ClickBench Q28) |                     56.658 |
+| Q30 (ClickBench Q29) |                     46.843 |
+| Q31 (ClickBench Q30) |                     46.677 |
+| Q32 (ClickBench Q31) |                     54.117 |
+| Q33 (ClickBench Q32) |                     59.211 |
+| Q34 (ClickBench Q33) |                     54.750 |
+| Q35 (ClickBench Q34) |                     57.085 |
+| Q36 (ClickBench Q35) |                     63.712 |
+| Q37 (ClickBench Q36) |                     72.152 |
+| Q38 (ClickBench Q37) |                     66.477 |
+| Q39 (ClickBench Q38) |                     79.759 |
+| Q40 (ClickBench Q39) |                     55.539 |
+| Q41 (ClickBench Q40) |                     77.800 |
+| Q42 (ClickBench Q41) |                     56.690 |
+| Q43 (ClickBench Q42) |                     59.202 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   pgduckdb-1-1-1-1-1 |
 |:---------------------|---------------------:|
-| Q1 (ClickBench Q0)   |             79416.68 |
-| Q2 (ClickBench Q1)   |             87507.99 |
-| Q3 (ClickBench Q2)   |             84208.01 |
-| Q4 (ClickBench Q3)   |             77765.00 |
-| Q5 (ClickBench Q4)   |             59107.87 |
-| Q6 (ClickBench Q5)   |             65744.16 |
-| Q7 (ClickBench Q6)   |             66231.98 |
-| Q8 (ClickBench Q7)   |             63605.16 |
-| Q9 (ClickBench Q8)   |             65279.47 |
-| Q10 (ClickBench Q9)  |             65728.83 |
-| Q11 (ClickBench Q10) |             72373.90 |
-| Q12 (ClickBench Q11) |             70895.75 |
-| Q13 (ClickBench Q12) |             70257.60 |
-| Q14 (ClickBench Q13) |             70013.54 |
-| Q15 (ClickBench Q14) |             65733.09 |
-| Q16 (ClickBench Q15) |             62529.97 |
-| Q17 (ClickBench Q16) |             64795.26 |
-| Q18 (ClickBench Q17) |             67088.15 |
-| Q19 (ClickBench Q18) |             64653.82 |
-| Q20 (ClickBench Q19) |             99414.98 |
-| Q21 (ClickBench Q20) |            104057.86 |
-| Q22 (ClickBench Q21) |             99622.23 |
-| Q23 (ClickBench Q22) |             76739.41 |
-| Q24 (ClickBench Q23) |             94613.23 |
-| Q25 (ClickBench Q24) |             62442.66 |
-| Q26 (ClickBench Q25) |             58031.30 |
-| Q27 (ClickBench Q26) |             57547.08 |
-| Q28 (ClickBench Q27) |             58036.16 |
-| Q29 (ClickBench Q28) |             64592.11 |
-| Q30 (ClickBench Q29) |             57688.77 |
-| Q31 (ClickBench Q30) |             56865.70 |
-| Q32 (ClickBench Q31) |             56489.60 |
-| Q33 (ClickBench Q32) |             57572.36 |
-| Q34 (ClickBench Q33) |             56413.67 |
-| Q35 (ClickBench Q34) |             56864.60 |
-| Q36 (ClickBench Q35) |             55768.67 |
-| Q37 (ClickBench Q36) |             55657.28 |
-| Q38 (ClickBench Q37) |             56164.33 |
-| Q39 (ClickBench Q38) |             81946.54 |
-| Q40 (ClickBench Q39) |             57001.28 |
-| Q41 (ClickBench Q40) |             82006.50 |
-| Q42 (ClickBench Q41) |             82460.41 |
-| Q43 (ClickBench Q42) |             56828.42 |
+| Q1 (ClickBench Q0)   |             56408.88 |
+| Q2 (ClickBench Q1)   |             50554.06 |
+| Q3 (ClickBench Q2)   |             50587.66 |
+| Q4 (ClickBench Q3)   |             61584.11 |
+| Q5 (ClickBench Q4)   |             64937.88 |
+| Q6 (ClickBench Q5)   |             56965.54 |
+| Q7 (ClickBench Q6)   |             59938.31 |
+| Q8 (ClickBench Q7)   |             54123.37 |
+| Q9 (ClickBench Q8)   |             57124.51 |
+| Q10 (ClickBench Q9)  |             57620.25 |
+| Q11 (ClickBench Q10) |             71383.59 |
+| Q12 (ClickBench Q11) |             53771.94 |
+| Q13 (ClickBench Q12) |             53646.44 |
+| Q14 (ClickBench Q13) |             52189.97 |
+| Q15 (ClickBench Q14) |             51738.98 |
+| Q16 (ClickBench Q15) |             52265.64 |
+| Q17 (ClickBench Q16) |             56415.61 |
+| Q18 (ClickBench Q17) |             62765.74 |
+| Q19 (ClickBench Q18) |             56914.27 |
+| Q20 (ClickBench Q19) |             67655.75 |
+| Q21 (ClickBench Q20) |             70624.05 |
+| Q22 (ClickBench Q21) |             77065.56 |
+| Q23 (ClickBench Q22) |             87017.48 |
+| Q24 (ClickBench Q23) |             92002.49 |
+| Q25 (ClickBench Q24) |             54518.37 |
+| Q26 (ClickBench Q25) |             43820.99 |
+| Q27 (ClickBench Q26) |             41387.37 |
+| Q28 (ClickBench Q27) |             40232.88 |
+| Q29 (ClickBench Q28) |             56657.83 |
+| Q30 (ClickBench Q29) |             46843.41 |
+| Q31 (ClickBench Q30) |             46677.20 |
+| Q32 (ClickBench Q31) |             54117.42 |
+| Q33 (ClickBench Q32) |             59211.40 |
+| Q34 (ClickBench Q33) |             54749.90 |
+| Q35 (ClickBench Q34) |             57084.78 |
+| Q36 (ClickBench Q35) |             63711.51 |
+| Q37 (ClickBench Q36) |             72152.34 |
+| Q38 (ClickBench Q37) |             66477.13 |
+| Q39 (ClickBench Q38) |             79759.32 |
+| Q40 (ClickBench Q39) |             55539.18 |
+| Q41 (ClickBench Q40) |             77799.96 |
+| Q42 (ClickBench Q41) |             56689.93 |
+| Q43 (ClickBench Q42) |             59201.97 |
 
 ### Errors (failed queries)
 
@@ -1634,8 +1634,8 @@ bexhoma clickbench -dbms PostgreSQL -xis -xdt -xqr 1 -xbatch 10000000 -nlp 4 -ms
 ### Workload
 ClickBench Queries (hits (all rows))
 * Type: clickbench
-* Duration: 2858s 
-* Code: 1796299979
+* Duration: 2783s 
+* Code: 1796928104
 * This includes the 43 queries of ClickBench (https://github.com/ClickHouse/ClickBench) on the table hits, with the constants of upstream ClickBench. Each query runs three times: run 1, and the hot run = the smaller of runs 2 and 3.
 * This experiment compares run time and resource consumption of the ClickBench queries in different DBMS.
   * Data is the hits table of ClickBench, downloaded by the generator (URL and SHA-256 in its log).
@@ -1647,7 +1647,7 @@ ClickBench Queries (hits (all rows))
   * Data transfer volume per query is also measured.
   * Import sets statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 4 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1670,8 +1670,8 @@ ClickBench Queries (hits (all rows))
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:1243287
-  * datadisk:99899
+  * disk:1241896
+  * datadisk:99894
   * volume_size:1.8T
   * volume_used:1.2T
   * cpu_list:0-223
@@ -1684,13 +1684,13 @@ ClickBench Queries (hits (all rows))
     * sut: 1 x, 16.0 CPU, 32.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796299979
+    * code:1796928104
 
 ### Ingestion
 * PostgreSQL-1: 4 of 4 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796299979-7f86b7b55f-x4fvc: 0
+* bexhoma-sut-postgresql-1-1796928104-6bc48f7dcd-txv6k: 0
 
 ### Workflow
 
@@ -1708,7 +1708,7 @@ ClickBench Queries (hits (all rows))
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |     1060.00 |           3.00 |            9.00 |        581.00 |          340.00 |              4 |         0 |             | None           |             0 | False         |                3.40 | False               |
+| PostgreSQL-1-1 |                1 |    1 |     1090.00 |           3.00 |            8.00 |        463.00 |          376.00 |              4 |         0 |             | None           |             0 | False         |                3.30 | False               |
 
 ### Benchmarking
 
@@ -1716,13 +1716,13 @@ ClickBench Queries (hits (all rows))
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               43 |                  43 |       1448 |           28.36 |              126.94 |            106.91 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1502 |           29.47 |              122.18 |            103.06 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               43 |                  43 |       1448 |           28.36 |              126.94 |            106.91 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1736,7 +1736,7 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 
 | connection           |   queries run 1 |   run 1 sum [s] |   run 1 geo [s] |
 |:---------------------|----------------:|----------------:|----------------:|
-| postgresql-1-1-1-1-1 |              43 |        1497.811 |          29.465 |
+| postgresql-1-1-1-1-1 |              43 |        1446.456 |          28.360 |
 
 Run 1 = first run of each query; the queries ran fewer than three times (-xqr), so there is no hot run. No caches are dropped before run 1. Sum and geometric mean over the queries with a value; `queries` counts them.
 
@@ -1744,96 +1744,96 @@ Run 1 = first run of each query; the queries ran fewer than three times (-xqr), 
 
 | Queries              |   postgresql-1-1-1-1-1 run 1 |
 |:---------------------|-----------------------------:|
-| Q1 (ClickBench Q0)   |                       22.003 |
-| Q2 (ClickBench Q1)   |                       22.587 |
-| Q3 (ClickBench Q2)   |                       22.252 |
-| Q4 (ClickBench Q3)   |                       22.956 |
-| Q5 (ClickBench Q4)   |                       33.225 |
-| Q6 (ClickBench Q5)   |                       38.881 |
-| Q7 (ClickBench Q6)   |                       21.667 |
-| Q8 (ClickBench Q7)   |                       21.875 |
-| Q9 (ClickBench Q8)   |                       37.574 |
-| Q10 (ClickBench Q9)  |                       38.113 |
-| Q11 (ClickBench Q10) |                       23.633 |
-| Q12 (ClickBench Q11) |                       25.194 |
-| Q13 (ClickBench Q12) |                       27.353 |
-| Q14 (ClickBench Q13) |                       27.735 |
-| Q15 (ClickBench Q14) |                       32.299 |
-| Q16 (ClickBench Q15) |                       30.506 |
-| Q17 (ClickBench Q16) |                      174.879 |
-| Q18 (ClickBench Q17) |                       24.478 |
-| Q19 (ClickBench Q18) |                       54.406 |
-| Q20 (ClickBench Q19) |                       22.013 |
-| Q21 (ClickBench Q20) |                       22.155 |
-| Q22 (ClickBench Q21) |                       21.950 |
-| Q23 (ClickBench Q22) |                       23.019 |
-| Q24 (ClickBench Q23) |                       22.977 |
-| Q25 (ClickBench Q24) |                       22.895 |
-| Q26 (ClickBench Q25) |                       23.098 |
-| Q27 (ClickBench Q26) |                       23.670 |
-| Q28 (ClickBench Q27) |                       23.812 |
-| Q29 (ClickBench Q28) |                       49.930 |
-| Q30 (ClickBench Q29) |                       22.664 |
-| Q31 (ClickBench Q30) |                       30.514 |
-| Q32 (ClickBench Q31) |                       33.873 |
-| Q33 (ClickBench Q32) |                      170.763 |
-| Q34 (ClickBench Q33) |                       49.684 |
-| Q35 (ClickBench Q34) |                       47.569 |
-| Q36 (ClickBench Q35) |                       25.439 |
-| Q37 (ClickBench Q36) |                       25.151 |
-| Q38 (ClickBench Q37) |                       25.289 |
-| Q39 (ClickBench Q38) |                       22.312 |
-| Q40 (ClickBench Q39) |                       22.100 |
-| Q41 (ClickBench Q40) |                       22.023 |
-| Q42 (ClickBench Q41) |                       21.611 |
-| Q43 (ClickBench Q42) |                       21.683 |
+| Q1 (ClickBench Q0)   |                       21.239 |
+| Q2 (ClickBench Q1)   |                       21.011 |
+| Q3 (ClickBench Q2)   |                       21.275 |
+| Q4 (ClickBench Q3)   |                       20.973 |
+| Q5 (ClickBench Q4)   |                       36.679 |
+| Q6 (ClickBench Q5)   |                       37.268 |
+| Q7 (ClickBench Q6)   |                       21.360 |
+| Q8 (ClickBench Q7)   |                       22.743 |
+| Q9 (ClickBench Q8)   |                       40.728 |
+| Q10 (ClickBench Q9)  |                       34.868 |
+| Q11 (ClickBench Q10) |                       32.615 |
+| Q12 (ClickBench Q11) |                       21.338 |
+| Q13 (ClickBench Q12) |                       23.412 |
+| Q14 (ClickBench Q13) |                       24.110 |
+| Q15 (ClickBench Q14) |                       24.576 |
+| Q16 (ClickBench Q15) |                       25.313 |
+| Q17 (ClickBench Q16) |                      136.419 |
+| Q18 (ClickBench Q17) |                       31.740 |
+| Q19 (ClickBench Q18) |                       51.098 |
+| Q20 (ClickBench Q19) |                       24.973 |
+| Q21 (ClickBench Q20) |                       20.745 |
+| Q22 (ClickBench Q21) |                       20.622 |
+| Q23 (ClickBench Q22) |                       19.502 |
+| Q24 (ClickBench Q23) |                       22.593 |
+| Q25 (ClickBench Q24) |                       20.703 |
+| Q26 (ClickBench Q25) |                       20.163 |
+| Q27 (ClickBench Q26) |                       19.627 |
+| Q28 (ClickBench Q27) |                       17.028 |
+| Q29 (ClickBench Q28) |                       53.945 |
+| Q30 (ClickBench Q29) |                       25.846 |
+| Q31 (ClickBench Q30) |                       31.527 |
+| Q32 (ClickBench Q31) |                       34.065 |
+| Q33 (ClickBench Q32) |                      189.275 |
+| Q34 (ClickBench Q33) |                       46.531 |
+| Q35 (ClickBench Q34) |                       48.200 |
+| Q36 (ClickBench Q35) |                       24.328 |
+| Q37 (ClickBench Q36) |                       23.830 |
+| Q38 (ClickBench Q37) |                       24.643 |
+| Q39 (ClickBench Q38) |                       23.595 |
+| Q40 (ClickBench Q39) |                       24.971 |
+| Q41 (ClickBench Q40) |                       17.792 |
+| Q42 (ClickBench Q41) |                       19.360 |
+| Q43 (ClickBench Q42) |                       23.827 |
 
 ### Latency of Timer Execution [ms]
 | Queries              |   postgresql-1-1-1-1-1 |
 |:---------------------|-----------------------:|
-| Q1 (ClickBench Q0)   |               22003.39 |
-| Q2 (ClickBench Q1)   |               22587.22 |
-| Q3 (ClickBench Q2)   |               22252.47 |
-| Q4 (ClickBench Q3)   |               22956.44 |
-| Q5 (ClickBench Q4)   |               33225.15 |
-| Q6 (ClickBench Q5)   |               38881.10 |
-| Q7 (ClickBench Q6)   |               21667.44 |
-| Q8 (ClickBench Q7)   |               21874.77 |
-| Q9 (ClickBench Q8)   |               37574.44 |
-| Q10 (ClickBench Q9)  |               38113.19 |
-| Q11 (ClickBench Q10) |               23632.62 |
-| Q12 (ClickBench Q11) |               25193.99 |
-| Q13 (ClickBench Q12) |               27352.81 |
-| Q14 (ClickBench Q13) |               27735.06 |
-| Q15 (ClickBench Q14) |               32298.91 |
-| Q16 (ClickBench Q15) |               30506.10 |
-| Q17 (ClickBench Q16) |              174878.98 |
-| Q18 (ClickBench Q17) |               24477.81 |
-| Q19 (ClickBench Q18) |               54405.52 |
-| Q20 (ClickBench Q19) |               22013.19 |
-| Q21 (ClickBench Q20) |               22155.19 |
-| Q22 (ClickBench Q21) |               21949.52 |
-| Q23 (ClickBench Q22) |               23019.08 |
-| Q24 (ClickBench Q23) |               22977.26 |
-| Q25 (ClickBench Q24) |               22894.94 |
-| Q26 (ClickBench Q25) |               23097.57 |
-| Q27 (ClickBench Q26) |               23670.29 |
-| Q28 (ClickBench Q27) |               23812.29 |
-| Q29 (ClickBench Q28) |               49930.32 |
-| Q30 (ClickBench Q29) |               22663.99 |
-| Q31 (ClickBench Q30) |               30514.10 |
-| Q32 (ClickBench Q31) |               33872.86 |
-| Q33 (ClickBench Q32) |              170762.66 |
-| Q34 (ClickBench Q33) |               49683.78 |
-| Q35 (ClickBench Q34) |               47569.42 |
-| Q36 (ClickBench Q35) |               25438.51 |
-| Q37 (ClickBench Q36) |               25150.68 |
-| Q38 (ClickBench Q37) |               25289.42 |
-| Q39 (ClickBench Q38) |               22312.27 |
-| Q40 (ClickBench Q39) |               22099.63 |
-| Q41 (ClickBench Q40) |               22022.65 |
-| Q42 (ClickBench Q41) |               21611.10 |
-| Q43 (ClickBench Q42) |               21682.88 |
+| Q1 (ClickBench Q0)   |               21238.72 |
+| Q2 (ClickBench Q1)   |               21010.67 |
+| Q3 (ClickBench Q2)   |               21274.90 |
+| Q4 (ClickBench Q3)   |               20973.16 |
+| Q5 (ClickBench Q4)   |               36679.08 |
+| Q6 (ClickBench Q5)   |               37268.08 |
+| Q7 (ClickBench Q6)   |               21360.45 |
+| Q8 (ClickBench Q7)   |               22742.54 |
+| Q9 (ClickBench Q8)   |               40728.10 |
+| Q10 (ClickBench Q9)  |               34867.94 |
+| Q11 (ClickBench Q10) |               32615.17 |
+| Q12 (ClickBench Q11) |               21338.16 |
+| Q13 (ClickBench Q12) |               23411.99 |
+| Q14 (ClickBench Q13) |               24109.87 |
+| Q15 (ClickBench Q14) |               24575.66 |
+| Q16 (ClickBench Q15) |               25312.86 |
+| Q17 (ClickBench Q16) |              136418.59 |
+| Q18 (ClickBench Q17) |               31740.21 |
+| Q19 (ClickBench Q18) |               51097.98 |
+| Q20 (ClickBench Q19) |               24972.74 |
+| Q21 (ClickBench Q20) |               20744.62 |
+| Q22 (ClickBench Q21) |               20622.40 |
+| Q23 (ClickBench Q22) |               19501.85 |
+| Q24 (ClickBench Q23) |               22593.32 |
+| Q25 (ClickBench Q24) |               20702.68 |
+| Q26 (ClickBench Q25) |               20162.65 |
+| Q27 (ClickBench Q26) |               19627.08 |
+| Q28 (ClickBench Q27) |               17027.79 |
+| Q29 (ClickBench Q28) |               53945.30 |
+| Q30 (ClickBench Q29) |               25846.47 |
+| Q31 (ClickBench Q30) |               31527.28 |
+| Q32 (ClickBench Q31) |               34064.53 |
+| Q33 (ClickBench Q32) |              189274.63 |
+| Q34 (ClickBench Q33) |               46531.00 |
+| Q35 (ClickBench Q34) |               48200.39 |
+| Q36 (ClickBench Q35) |               24328.41 |
+| Q37 (ClickBench Q36) |               23830.00 |
+| Q38 (ClickBench Q37) |               24643.30 |
+| Q39 (ClickBench Q38) |               23595.17 |
+| Q40 (ClickBench Q39) |               24971.04 |
+| Q41 (ClickBench Q40) |               17791.61 |
+| Q42 (ClickBench Q41) |               19360.34 |
+| Q43 (ClickBench Q42) |               23827.18 |
 
 ### Errors (failed queries)
 

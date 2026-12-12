@@ -6,6 +6,6 @@ experiment('42', {})
 experiment.num_tenants = 2
 experiment.tenant_per = 'schema'
 experiment.multi_tenant_volume = False
-experiment.show_summary(){'write_report': False}
+experiment.show_summary(){'write_report': False, 'exports': []}
 experiment.tests_outcome(){}
 --- exit 0

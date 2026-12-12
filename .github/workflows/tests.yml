@@ -38,7 +38,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -r requirements.txt pytest "coverage[toml]>=7.10" -e ".[agent]"
+      # rocrate and roc-validator only check the RO-Crate of a result folder in a test (#1041, D3)
+      - run: pip install -r requirements.txt pytest "coverage[toml]>=7.10" "rocrate==0.17.0; python_version >= '3.11'" roc-validator==0.14.0 -e ".[agent]"
       - if: matrix.python != '3.12'
         run: python -m pytest tests -q
       - if: matrix.python == '3.12'

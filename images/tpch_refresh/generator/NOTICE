@@ -12,8 +12,8 @@ TPC-H dbgen and dists.dss (https://www.tpc.org/tpch/)
   It is distributed under the TPC EULA, clause 9, unchanged except as stated
   in the build files of this image, and without charge.
 
-redis-cli, built from redis-stable (https://redis.io)
-  Licence: RSALv2, SSPLv1 or AGPL-3.0 at the user's choice, /licenses/redis/
+redis-tools, installed from the Debian packages
+  Licence: see /usr/share/doc/redis-tools/copyright
 
 Results obtained with this software are not TPC benchmark results.
 

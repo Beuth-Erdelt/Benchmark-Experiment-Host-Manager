@@ -1,7 +1,7 @@
 # Plan: studies as first-class records
 
-Status: **planned, nothing implemented** (2026-10-10; planned series added
-2026-10-14). The first increment uses citations as *context* only; see
+Status: **M0–M3 implemented 2026-12-11, M4–M9 planned** (2026-10-10; planned
+series added 2026-10-14; lineage reading, decision 12, added 2026-12-11). The first increment uses citations as *context* only; see
 "Scope of the first increment".
 
 Checked 2026-11-22: still nothing implemented. M0's read-scope hole is still open:
@@ -12,6 +12,15 @@ Checked 2026-11-22: still nothing implemented. M0's read-scope hole is still ope
 Checked 2026-11-23 (M0, see there): the `results_root` entry does not serve provenance reads during
 interpretation; it only widens design and follow-up authoring. Whether those phases should read provenance is
 an open decision of the user.
+
+2026-12-11: **M0 done**, with the user's decision: design reads no result folder; follow-up authoring and the
+interpretation of a follow-up read the full reports of the `follow_up_of` chain (decision 12).
+
+2026-12-11: **M1–M3 done** (`agent/harness/study.py`, `tests/test_agent_study.py`), with two limits that
+belong to later milestones: the standing is the harness-derived part of M5 only (sound, qualified, failed;
+no `standing.yml`), and design with `--run` (M4) does not exist, so `study.create` runs at every design. A
+dry-run design leaves the study `running`: it ends at validation by request, which is none of the
+no-experiment reasons. `cites` and the cited part of the answer wait for M6.
 
 ## Goal
 
@@ -38,16 +47,16 @@ study.
   so lineage across studies already works.
 - Directory naming: `agent.py::_new_investigation_directory` creates a
   timestamp name (`%Y%m%dT%H%M%S%f`, with `-NN` on a clash).
-  `agent.py::_label_design_investigation` later renames it to
-  `<timestamp>-sf<scale>-<model>`. The rename can fail on Windows while
-  Bexhoma holds `bexhoma.log` open.
+  It keeps that name: the rename to `<timestamp>-sf<scale>-<model>`
+  (`_label_design_investigation`, which failed on Windows while Bexhoma held
+  `bexhoma.log` open) was removed on 2026-12-11.
 - The bare-model baseline runs as a **separate** investigation, before design.
   `lifecycle.py::_link_baseline` appends one `baseline` event to the design
   trajectory, holding the baseline's absolute path.
 - A model-chosen repeat exists inside a study: a follow-up with
   `independent_repeat: true`. `agent.py::_author_followup` requires every
   execution setting to equal the parent's.
-- **Read-scope hole, found 2026-10-10.** `tools.py::Workspace.__init__` adds
+- **Read-scope hole, found 2026-10-10, closed 2026-12-11 (M0).** `tools.py::Workspace.__init__` added
   `results_root` to `_readable_roots`, so the design and follow-up authoring
   contexts can read *anything* under the result root:
   - every result folder and report;
@@ -93,8 +102,19 @@ study.
     value per experiment. The design phase plans a sequence of sibling
     experiments that differ only in that setting, and the agent **may compare
     numbers across the siblings of one series**. Comparison stays forbidden
-    everywhere else, in particular against cited experiments (decision 10).
-    See "Planned series".
+    everywhere else, in particular against cited experiments (decision 10),
+    except along a lineage (decision 12). See "Planned series".
+12. **A follow-up is read against its lineage** (decided 2026-12-11). The
+    interpretation of a follow-up, and the author of the next one, read the
+    full reports of the `follow_up_of` chain, not a merged table. Levels of two
+    experiments of the chain may be joined into one answer when they share a
+    level that agrees, or when their deployments are identical; the harness
+    lists deployment differences in `lineage.yml` but does not check the shared
+    level (result contract 1.19.0, step `lineage`). A follow-up that extends a
+    range repeats one parent level. Motivation: cpu 1,4,8 followed by 16,32
+    could not answer "how does it scale from 1 to 32" under decision 10/11
+    without rerunning the whole range. Cited experiments outside the chain
+    still need the anchor check.
 
 ## Scope of the first increment
 
@@ -274,10 +294,10 @@ Two special cases:
 - **Baseline:** never part of the study answer. `study.yml` links it.
 
 Numbers are compared across experiments only among the siblings of one
-planned series (decision 11). In the answer, a series appears in part 1 as
-one group, with its harness comparison table, and the model's series verdict
-is part of part 3. Numbers from different series, from follow-ups outside a
-series, or from cited experiments are never merged or compared.
+planned series (decision 11) and along a `follow_up_of` chain (decision 12).
+In the answer, a series appears in part 1 as one group, with its harness
+comparison table, and the model's series verdict is part of part 3. Numbers
+from different series or from cited experiments are never merged or compared.
 
 ## Citations as context
 
@@ -688,11 +708,11 @@ Checked 2026-11-23 (why it was added, and what depends on it):
   `agent/ARCHITECTURE.md` (Capability boundary) says design reads resolve only inside contracts, the inbox and
   the environment file. The follow-up prompt passes the parent's specification, the interpretation and the
   ancestor summaries in the message; it asks for no read under the result root.
-- **Open decision (user, 2026-11-23):** the user thinks the agent is allowed to read files in the result root
-  for provenance. If that is meant for follow-up authoring, M0 becomes: follow-up authoring may read the
-  parent's own result folder (reachable set as in `restrict_to_result`, plus the design roots), design reads
-  nothing under the result root, ARCHITECTURE.md states it, and the tests change to "follow-up authoring reads
-  the parent's provenance, refuses another result and `results/agent/`". If not, M0 stays as written above.
+- **Decided (user, 2026-12-11), done:** follow-up authoring reads the reports of the parent's lineage and the
+  files they link to (`Workspace.restore_design_reads(lineage_reports)`), design reads nothing under the
+  result root, and the interpretation of a follow-up reads its lineage too (decision 12).
+  `Workspace.__init__` no longer adds `results_root` to `_readable_roots`. Tests:
+  `tests/test_agent_harness.py::LineageTest`.
 
 ### M1 — study record
 
@@ -721,7 +741,7 @@ Changes in `agent.py::main`:
   "follow_up" | "repeat", parent, sf)`. The role comes from
   `decision.independent_repeat`. At the final interpretation, call
   `finish("answered" | "incomplete")`, depending on `record_incomplete`.
-- **Delete** `_label_design_investigation`, its call at `main`, the
+- **Delete** (done 2026-12-11) `_label_design_investigation`, its call at `main`, the
   `phase_directory` re-rooting after it, the second `_record_run_directory`
   call, the `investigation_label_skipped` event, and `_name_component`. It is
   the only place that renames an agent folder. Neither the model name nor the

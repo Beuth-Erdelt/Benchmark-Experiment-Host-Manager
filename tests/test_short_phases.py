@@ -23,6 +23,7 @@ import pandas as pd
 
 from bexhoma import missing_metrics
 from bexhoma.evaluators.base import EvaluatorBase
+from bexhoma.benchmarks.base import render_stdout
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.monitoring_math import job_lifetime, min_measurable_window
 from bexhoma.experiments.main_loop import MainLoop
@@ -83,7 +84,7 @@ class JobLifetimeTest(unittest.TestCase):
 
 
 class ShortPhaseSummaryTest(unittest.TestCase):
-    """show_summary_monitoring(): n/a for short phases, test over the measurable ones."""
+    """build_summary_monitoring(): n/a for short phases, test over the measurable ones."""
 
     def summary(self, component: str, windows: dict, cpu: dict, scrape_interval=30, connections=None):
         tmp_dir = tempfile.TemporaryDirectory()
@@ -105,7 +106,7 @@ class ShortPhaseSummaryTest(unittest.TestCase):
         experiment._test_results = []
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            experiment.show_summary_monitoring()
+            render_stdout(experiment.build_summary_monitoring())
         cpu_test = next(result for result in experiment._test_results if 'CPU [CPUs]' in result[1])
         return cpu_test, output.getvalue()
 

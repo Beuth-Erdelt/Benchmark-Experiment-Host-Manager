@@ -12,7 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bexhoma import missing_metrics, report_writer
+from bexhoma import missing_metrics
+from bexhoma.export import report
 
 _URL = "http://bexhoma-service-monitoring-default.perdelt.svc.cluster.local:9090/api/v1/query_range"
 _LINE = ('ERROR:root:Metrics missing for CPU Memory (sum(container_memory_working_set_bytes{container="dbms"}))'
@@ -348,7 +349,7 @@ class CollectMissingMetricsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_dir = Path(tmp_dir)
             (result_dir / missing_metrics.fetch_log_name("PostgreSQL-1-1-1", "benchmarking")).write_text("x")
-            groups = report_writer._group_result_files(result_dir)
+            groups = report._group_result_files(result_dir)
         self.assertEqual([path.name for path in groups["metrics-fetch"]], ["bexhoma-metrics-PostgreSQL-1-1-1-benchmarking.log"])
 
 
@@ -357,7 +358,7 @@ class HealthSummaryTest(unittest.TestCase):
 
     def test_missing_metrics_are_named(self) -> None:
         missing = missing_metrics.parse_missing_metrics(_LINE + "\n" + _LINE_CONNECTION, "a.log")
-        lines = report_writer._build_health_summary_lines(0, {}, None, missing)
+        lines = report._build_health_summary_lines(0, {}, None, missing)
         line = next(line for line in lines if "Missing monitoring metrics" in line)
         self.assertIn(": 2 (CPU Memory, CPU Throttle)", line)
         self.assertIn("monitoring.md", line)
@@ -365,15 +366,15 @@ class HealthSummaryTest(unittest.TestCase):
     def test_expected_gaps_get_their_own_line(self) -> None:
         missing = [missing_metrics.MissingMetric("a.log", "CPU Memory", component="datagenerator",
                                                  expected=missing_metrics.EXPECTED_DATA_PREEXISTING)]
-        lines = report_writer._build_health_summary_lines(0, {}, None, missing)
+        lines = report._build_health_summary_lines(0, {}, None, missing)
         self.assertIn("- Missing monitoring metrics: none", lines)
         self.assertTrue(any(line.startswith("- Expected monitoring gaps: 1 (data pre-existing)") for line in lines))
 
     def test_none_missing(self) -> None:
-        self.assertIn("- Missing monitoring metrics: none", report_writer._build_health_summary_lines(0, {}, None, []))
+        self.assertIn("- Missing monitoring metrics: none", report._build_health_summary_lines(0, {}, None, []))
 
     def test_no_line_without_monitoring(self) -> None:
-        lines = report_writer._build_health_summary_lines(0, {})
+        lines = report._build_health_summary_lines(0, {})
         self.assertFalse(any("monitoring metrics" in line for line in lines))
 
 

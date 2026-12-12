@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma generator for TPC-DS data.
 #
-# Base Image: eclipse-temurin:11
+# Base Image: debian:stable-20251103-slim
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -14,9 +14,9 @@
 # pre-compiled dsdgen binary. In multi-pod mode each pod generates its share
 # (dsdgen -parallel <N> -child <i>). customer.dat is converted from ISO-8859-1 to
 # UTF-8 when TRANSFORM_RAW_DATA=1. The child index is obtained from a Redis queue.
-# redis-cli is built from source.
+# redis-cli (redis-tools) is installed via apt.
 ######################################################################################
-FROM eclipse-temurin:11
+FROM debian:stable-20251103-slim
 
 ######################################################################################
 # Install Redis client for message queue interaction

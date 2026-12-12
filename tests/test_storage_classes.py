@@ -352,7 +352,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
         with mock.patch('builtins.print'):
-            experiment._show_loading_provenance(list(connections))
+            experiment._loading_provenance_sections(list(connections))
         return experiment._test_results
 
     def test_reuse_is_skipped_and_names_the_configurations(self):
@@ -400,7 +400,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         experiment._test_results = []
         experiment.workload = {'info': 'TPC-H data is loaded.\nLoading is skipped.'}
         with mock.patch('builtins.print'):
-            experiment._show_loading_provenance(
+            experiment._loading_provenance_sections(
                 [{'name': 'databaseservice-1-1-1-1', 'configuration': 'DatabaseService-1', 'storage_reused': False}])
         self.assertEqual(experiment._test_results, [
             (None, 'Loading measured in this experiment '
@@ -414,7 +414,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         experiment._test_results = []
         experiment.workload = {'info': 'Hardware benchmark.', 'loading_active': False}
         with mock.patch('builtins.print'):
-            experiment._show_loading_provenance(
+            experiment._loading_provenance_sections(
                 [{'name': f'hardware-{n}-1-1-1', 'configuration': f'Hardware-{n}', 'storage_reused': False,
                   'loading_deactivated': True} for n in (1, 2)])
         self.assertEqual(experiment._test_results, [
@@ -428,7 +428,7 @@ class LoadingProvenanceTest(unittest.TestCase):
         experiment._test_results = []
         experiment.workload = {'info': 'TPC-H data is loaded.\nLoading is skipped.', 'loading_active': True}
         with mock.patch('builtins.print'):
-            experiment._show_loading_provenance(
+            experiment._loading_provenance_sections(
                 [{'name': 'databaseservice-1-1-1-1', 'configuration': 'DatabaseService-1', 'storage_reused': False,
                   'loading_deactivated': True}])
         self.assertEqual(experiment._test_results, [

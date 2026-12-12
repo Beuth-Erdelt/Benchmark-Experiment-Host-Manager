@@ -12,6 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.benchmarks.dbmsbenchmarker.benchmark import DIMENSION_VARIANTS, dimension_folder
@@ -325,6 +326,7 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('tpch')
     parser = build_parser()
     args = parser.parse_args()
     reason = argument_error('tpch', args)

@@ -38,7 +38,7 @@ The package has three layers: benchmark-specific code builds on generic orchestr
 | | `configurations/` | `SutConfiguration`: one DBMS configuration and its helpers, see [Configuration](#configuration) |
 | | `evaluators/`, `collectors/` | generic base classes for the results of one experiment (evaluator) or of several (collector); `evaluators/logger.py` has `LogEvaluator`, which parses benchmarker logs and is the parent of every benchmark-specific evaluator |
 | | `monitoring_math.py` | reduces monitoring time series to one value per connection (counter metrics across pod restarts and leftover pods) |
-| | `report_writer.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `expected_metrics.py`, `test_status.py` | the Markdown report and the checks it shows; they read only the result folder |
+| | `export/report.py`, `failure_timeline.py`, `sut_restarts.py`, `loading_checks.py`, `missing_metrics.py`, `expected_metrics.py`, `test_status.py` | the Markdown report and the checks it shows; they read only the result folder |
 | | `spec.py`, `spec_argv.py`, `environment.py` | catalog contract: validate an `experiment.yml`, build the command line, describe the cluster in `environment.yml` |
 | | `system_descriptors.py`, `ddl_parameters.py`, `load_durability.py` | read DBMS-specific settings from the cluster configuration and the script folders |
 | Cluster access | `clusters.py` | `Kubernetes` (and `AWS`): pods, jobs, deployments, PVCs, `kubectl exec`/`cp`, the dashboard and message queue |
@@ -62,8 +62,8 @@ bexhoma (scripts/cli.py)
               ├─ store_workflow_results()          planned workflow into queries.config
               ├─ work_benchmark_list()             the main loop, see below
               ├─ evaluate_results()                evaluation runs in the dashboard pod
-              └─ show_summary()                    Benchmark.show_summary() per benchmark
-                                                   + report_writer (with -rp)
+              └─ show_summary()                    export.summary.summarize(): build, test,
+                                                   clean, export (report with -ex report/-rp)
 ```
 
 `work_benchmark_list()` is a polling loop: every few seconds it moves each configuration on (start SUT, start monitoring, load, submit benchmarker jobs, stop or repeat) and then harvests finished jobs. It is described step by step in [Main Workflow Loop](WorkBenchmarkList.md).
@@ -104,12 +104,13 @@ Python code does not name a DBMS. Everything specific to a DBMS is in its entry 
 
 ## Results
 
-Every experiment has a code (a timestamp) and a result folder `<resultfolder>/<code>/` in the cluster and locally. It contains `queries.config` (the workload and planned workflow), `connections.config` (one entry per connection with its timings), the experiment dicts, pod logs and descriptions, and the metrics. Everything after the run is computed from that folder alone, so it works on a downloaded result folder too:
+Every experiment has a code (a timestamp) and a result folder `<resultfolder>/<code>/` in the cluster and locally. It contains `bexhoma-call.json` (the calls of the entry script that ran into it), `queries.config` (the workload and planned workflow), `connections.config` (one entry per connection with its timings), the experiment dicts, pod logs and descriptions, and the metrics. Everything after the run is computed from that folder alone, so it works on a downloaded result folder too:
 
 - an evaluator (`evaluators/`, `benchmarks/<name>/evaluator.py`) reads one experiment into DataFrames,
 - a collector (`collectors/`, `benchmarks/<name>/collector.py`) compares several experiments,
 - `bexhoma summary` rebuilds the experiment class of the result folder through the registry and prints the summary again,
-- `report_writer.py` writes the tiered Markdown report in `report/`, whose shape is defined by `contracts/contract_result.yml`, see [Agent Report](AgentReport.md).
+- `bexhoma run -e <code>` runs the experiment again from its `bexhoma-call.json` (`experiments/call.py`, `scripts/rerun.py`),
+- `export/report.py` writes the tiered Markdown report in `report/`, whose shape is defined by `contracts/contract_result.yml`, see [Agent Report](AgentReport.md).
 
 ## Catalog and agent
 

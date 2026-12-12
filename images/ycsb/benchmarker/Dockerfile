@@ -14,7 +14,9 @@
 # Description: Runs the YCSB 'run' phase against a target DBMS.
 #   Configuration is supplied via environment variables.
 #   A Redis message queue is consulted for pod-assignment details.
-#   Java 8 JRE, Python 2, redis-cli, jemalloc, and JDBC drivers are installed.
+#   Java 8 JRE, Python 2 (bin/ycsb), redis-cli and JDBC drivers are installed.
+#   Build and download stages keep compilers and archives out of the image; of the
+#   bindings of YCSB only those Bexhoma uses are kept.
 ######################################################################################
 
 ######################################################################################
@@ -46,6 +48,92 @@ RUN javac -source 8 -target 8 -cp "lib/*:core/*" -d classes src/site/ycsb/db/Aer
     curl -sSfL -o licenses/gnu-crypto-GPL-2.0-or-later.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/GPL-2.0-or-later.txt && \
     curl -sSfL -o licenses/gnu-crypto-Classpath-exception-2.0.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/Classpath-exception-2.0.txt
 
+######################################################################################
+# Build stage: redis-cli from source
+######################################################################################
+FROM alpine:3.15 AS redis-cli
+RUN apk add --no-cache build-base linux-headers
+RUN mkdir -p /out/licenses/redis && cd /tmp && \
+    wget -q http://download.redis.io/redis-stable.tar.gz && \
+    tar xzf redis-stable.tar.gz && \
+    cd redis-stable && \
+    make redis-cli && \
+    cp src/redis-cli /out/redis-cli && \
+    cp LICENSE.txt /out/licenses/redis/ && \
+    { cp REDISCONTRIBUTIONS.txt /out/licenses/redis/ || true; }
+
+######################################################################################
+# Download stage: YCSB with the bindings Bexhoma uses, JDBC drivers, licence texts
+######################################################################################
+FROM alpine:3.15 AS download
+RUN apk add --no-cache curl
+ENV YCSB_VERSION=0.17.0
+WORKDIR /download
+
+# YCSB; Bexhoma runs the bindings jdbc, redis, cassandra-cql and aerospike only,
+# the other bindings (about 840 MB) are removed
+RUN curl -sSfL -O https://github.com/brianfrankcooper/YCSB/releases/download/${YCSB_VERSION}/ycsb-${YCSB_VERSION}.tar.gz && \
+    tar xzf ycsb-${YCSB_VERSION}.tar.gz && \
+    mv ycsb-${YCSB_VERSION} ycsb && \
+    rm ycsb-${YCSB_VERSION}.tar.gz && \
+    cd ycsb && \
+    for d in *-binding; do \
+        case "$d" in \
+            jdbc-binding|redis-binding|cassandra-binding|aerospike-binding) ;; \
+            *) rm -rf "$d" ;; \
+        esac; \
+    done
+
+# aerospike binding from the build stage instead of the one of YCSB 0.17.0
+COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/
+RUN rm -f ycsb/aerospike-binding/lib/*.jar && \
+    mv /tmp/aerospike-lib/*.jar ycsb/aerospike-binding/lib/
+
+# JDBC drivers into jars/:
+# PostgreSQL 42.5.0, MariaDB 3.1.0, MonetDB 3.2 (jre8), SingleStore 1.1.4,
+# YugabyteDB 42.3.5-yb-2,
+# SQL Server 9.4.1 (jre8): the last driver with encrypt=false by default; the JDBC binding of YCSB
+#   splits db.url at ";" (shards), so a SQL Server URL cannot carry encrypt or trustServerCertificate,
+# Oracle Database 23.26.3 (ojdbc8 runs on the Java 8 of YCSB); scans of the JDBC binding use LIMIT,
+#   which Oracle does not have, so workload E does not run
+RUN mkdir -p ycsb/jars && cd ycsb/jars && \
+    curl -sSfL -O https://jdbc.postgresql.org/download/postgresql-42.5.0.jar && \
+    curl -sSfL -O https://dlm.mariadb.com/2678616/Connectors/java/connector-java-3.1.0/mariadb-java-client-3.1.0.jar && \
+    curl -sSfL -O https://www.monetdb.org/downloads/Java/archive/monetdb-jdbc-3.2.jre8.jar && \
+    curl -sSfL -O https://github.com/memsql/S2-JDBC-Connector/releases/download/v1.1.4/singlestore-jdbc-client-1.1.4.jar && \
+    curl -sSfL -O https://github.com/yugabyte/pgjdbc/releases/download/v42.3.5-yb-2/jdbc-yugabytedb-42.3.5-yb-2.jar && \
+    curl -sSfL -O https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/9.4.1.jre8/mssql-jdbc-9.4.1.jre8.jar && \
+    curl -sSfL -O https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc8/23.26.3.0.0/ojdbc8-23.26.3.0.0.jar
+
+# MySQL 8.0.31 and Kinetica 7.1.8.7 come as archives: keep the jar and the licence only
+RUN mkdir -p licenses/jdbc && cd /tmp && \
+    curl -sSfL -O https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-j-8.0.31.tar.gz && \
+    tar xzf mysql-connector-j-8.0.31.tar.gz && \
+    cp mysql-connector-j-8.0.31/mysql-connector-j-8.0.31.jar /download/ycsb/jars/ && \
+    cp mysql-connector-j-8.0.31/LICENSE /download/licenses/jdbc/mysql-connector-j-LICENSE && \
+    curl -sSfL -O https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.8.7.tar.gz && \
+    tar xzf v7.1.8.7.tar.gz && \
+    cp kinetica-client-jdbc-7.1.8.7/kinetica-jdbc-7.1.8.7-jar-with-dependencies.jar /download/ycsb/jars/ && \
+    cp kinetica-client-jdbc-7.1.8.7/LICENSE /download/licenses/jdbc/kinetica-jdbc-LICENSE && \
+    rm -rf /tmp/*
+
+# Licences of the software of others in this image, see NOTICE
+# (texts of the versions above; standard licence texts from SPDX)
+COPY --from=aerospike-binding /build/licenses/ licenses/aerospike/
+RUN mkdir -p licenses/ycsb && \
+    cp ycsb/LICENSE.txt ycsb/NOTICE.txt licenses/ycsb/ && \
+    cd licenses/jdbc && \
+    curl -sSfL -o postgresql-jdbc-LICENSE https://raw.githubusercontent.com/pgjdbc/pgjdbc/REL42.5.0/LICENSE && \
+    curl -sSfL -o mariadb-java-client-LGPL-2.1-or-later.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/LGPL-2.1-or-later.txt && \
+    curl -sSfL -o monetdb-jdbc-MPL-2.0.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/MPL-2.0.txt && \
+    curl -sSfL -o singlestore-jdbc-LICENSE https://raw.githubusercontent.com/memsql/S2-JDBC-Connector/v1.1.4/LICENSE && \
+    curl -sSfL -o yugabytedb-jdbc-LICENSE https://raw.githubusercontent.com/yugabyte/pgjdbc/v42.3.5-yb-2/LICENSE && \
+    curl -sSfL -o mssql-jdbc-LICENSE https://raw.githubusercontent.com/microsoft/mssql-jdbc/v9.4.1/LICENSE && \
+    curl -sSfL -o ojdbc8-oracle-free-use-terms.html https://www.oracle.com/downloads/licenses/oracle-free-license.html
+
+######################################################################################
+# Final image
+######################################################################################
 FROM alpine:3.15
 
 ######################################################################################
@@ -95,136 +183,22 @@ ENV YCSB_USE_HOSTLIST=0
 ENV YCSB_INSERTORDER=hashed
 
 ######################################################################################
-# Install Java 8 JRE and download YCSB
-######################################################################################
-RUN apk update && apk add --update curl openjdk8-jre && \
-    mkdir -p /opt && cd /opt && \
-    curl -O --location https://github.com/brianfrankcooper/YCSB/releases/download/${YCSB_VERSION}/ycsb-${YCSB_VERSION}.tar.gz && \
-    tar xfz *.tar.gz && \
-    rm -rf *.tar.gz
-
-RUN mv "${YCSB}-${YCSB_VERSION}" "${YCSB}"
-
-# aerospike binding from the build stage instead of the one of YCSB 0.17.0
-COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/
-COPY --from=aerospike-binding /build/licenses/ /licenses/aerospike/
-RUN rm -f "${YCSB}"/aerospike-binding/lib/*.jar && \
-    mv /tmp/aerospike-lib/*.jar "${YCSB}"/aerospike-binding/lib/ && \
-    rm -rf /tmp/aerospike-lib
-
-WORKDIR "${YCSB}"
-
-######################################################################################
-# Install shell utilities and C build toolchain
-######################################################################################
-RUN apk add --no-cache \
-    bash \
-    nano \
-    make \
-    cmake \
-    gcc \
-    libc-dev \
-    build-base \
-    git \
-    autoconf \
-    automake \
-    libtool
-
-######################################################################################
-# Build and install jemalloc from source
-######################################################################################
-RUN git clone https://github.com/jemalloc/jemalloc.git /tmp/jemalloc && \
-    cd /tmp/jemalloc && \
-    ./autogen.sh && \
-    ./configure --prefix=/usr/local && \
-    make -j$(nproc) && \
-    make install && \
-    mkdir -p /licenses && cp COPYING /licenses/jemalloc-COPYING && \
-    rm -rf /tmp/jemalloc
-
-######################################################################################
-# Build and install redis-cli from source
-######################################################################################
-RUN cd /tmp && \
-    wget http://download.redis.io/redis-stable.tar.gz && \
-    tar xvzf redis-stable.tar.gz && \
-    cd redis-stable && \
-    make redis-cli && \
-    cp src/redis-cli /usr/local/bin/ && \
-    chmod 755 /usr/local/bin/redis-cli && \
-    mkdir -p /licenses/redis && cp LICENSE.txt /licenses/redis/ && \
-    { cp REDISCONTRIBUTIONS.txt /licenses/redis/ || true; } && \
-    rm -rf /tmp/redis-stable /tmp/redis-stable.tar.gz
-
-######################################################################################
-# Install Python 2
+# Install bash, Java 8 JRE and Python 2 (bin/ycsb is a Python 2 script)
 ######################################################################################
 ENV PYTHONUNBUFFERED=1
-RUN apk add --update --no-cache python2 && \
-    ln -sf /usr/bin/python2.7 /usr/bin/python && \
-    python2 -m ensurepip && \
-    pip install --no-cache --upgrade pip setuptools
+RUN apk add --no-cache bash openjdk8-jre python2 && \
+    ln -sf /usr/bin/python2.7 /usr/bin/python
 
 ######################################################################################
-# Install JDBC drivers into jars/
+# YCSB, JDBC drivers, redis-cli and licence texts from the build stages
 ######################################################################################
-RUN mkdir -p jars
-
-# PostgreSQL 42.5.0
-RUN wget https://jdbc.postgresql.org/download/postgresql-42.5.0.jar --no-check-certificate && \
-    cp postgresql-42.5.0.jar jars/
-
-# MySQL 8.0.31
-RUN wget https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-j-8.0.31.tar.gz && \
-    tar -zxvf mysql-connector-j-8.0.31.tar.gz && \
-    cp mysql-connector-j-8.0.31/mysql-connector-j-8.0.31.jar jars/
-
-# MariaDB 3.1.0
-RUN wget https://dlm.mariadb.com/2678616/Connectors/java/connector-java-3.1.0/mariadb-java-client-3.1.0.jar && \
-    cp mariadb-java-client-3.1.0.jar jars/
-
-# MonetDB 3.2 (jre8)
-RUN wget https://www.monetdb.org/downloads/Java/archive/monetdb-jdbc-3.2.jre8.jar --no-check-certificate && \
-    cp monetdb-jdbc-3.2.jre8.jar jars/
-
-# SingleStore 1.1.4
-RUN wget https://github.com/memsql/S2-JDBC-Connector/releases/download/v1.1.4/singlestore-jdbc-client-1.1.4.jar && \
-    cp singlestore-jdbc-client-1.1.4.jar jars/
-
-# Kinetica 7.1.8.7
-RUN wget https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.8.7.tar.gz && \
-    tar -zxvf v7.1.8.7.tar.gz && \
-    cp kinetica-client-jdbc-7.1.8.7/kinetica-jdbc-7.1.8.7-jar-with-dependencies.jar jars/
-
-# YugabyteDB 42.3.5-yb-2
-RUN wget https://github.com/yugabyte/pgjdbc/releases/download/v42.3.5-yb-2/jdbc-yugabytedb-42.3.5-yb-2.jar && \
-    cp jdbc-yugabytedb-42.3.5-yb-2.jar jars/
-
-# SQL Server 9.4.1 (jre8): the last driver with encrypt=false by default; the JDBC binding of YCSB
-# splits db.url at ";" (shards), so a SQL Server URL cannot carry encrypt or trustServerCertificate
-RUN wget https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/9.4.1.jre8/mssql-jdbc-9.4.1.jre8.jar && \
-    cp mssql-jdbc-9.4.1.jre8.jar jars/
-
-# Oracle Database 23.26.3 (ojdbc8 runs on the Java 8 of YCSB); scans of the JDBC binding use LIMIT,
-# which Oracle does not have, so workload E does not run
-RUN wget https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc8/23.26.3.0.0/ojdbc8-23.26.3.0.0.jar && \
-    cp ojdbc8-23.26.3.0.0.jar jars/
-
-# Licences of the software of others in this image, see NOTICE
-# (texts of the versions above; standard licence texts from SPDX)
+COPY --from=download /download/ycsb/ ${YCSB}/
+COPY --from=download /download/licenses/ /licenses/
+COPY --from=redis-cli /out/redis-cli /usr/local/bin/redis-cli
+COPY --from=redis-cli /out/licenses/ /licenses/
 COPY ./NOTICE /licenses/NOTICE
-RUN mkdir -p /licenses/jdbc /licenses/ycsb && \
-    cp LICENSE.txt NOTICE.txt /licenses/ycsb/ && \
-    cp mysql-connector-j-8.0.31/LICENSE /licenses/jdbc/mysql-connector-j-LICENSE && \
-    cp kinetica-client-jdbc-7.1.8.7/LICENSE /licenses/jdbc/kinetica-jdbc-LICENSE && \
-    cd /licenses/jdbc && \
-    wget -q -O postgresql-jdbc-LICENSE https://raw.githubusercontent.com/pgjdbc/pgjdbc/REL42.5.0/LICENSE && \
-    wget -q -O mariadb-java-client-LGPL-2.1-or-later.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/LGPL-2.1-or-later.txt && \
-    wget -q -O monetdb-jdbc-MPL-2.0.txt https://raw.githubusercontent.com/spdx/license-list-data/v3.25.0/text/MPL-2.0.txt && \
-    wget -q -O singlestore-jdbc-LICENSE https://raw.githubusercontent.com/memsql/S2-JDBC-Connector/v1.1.4/LICENSE && \
-    wget -q -O yugabytedb-jdbc-LICENSE https://raw.githubusercontent.com/yugabyte/pgjdbc/v42.3.5-yb-2/LICENSE && \
-    wget -q -O mssql-jdbc-LICENSE https://raw.githubusercontent.com/microsoft/mssql-jdbc/v9.4.1/LICENSE && \
-    wget -q -O ojdbc8-oracle-free-use-terms.html https://www.oracle.com/downloads/licenses/oracle-free-license.html
+
+WORKDIR "${YCSB}"
 
 ######################################################################################
 # Copy workload templates and entrypoint script

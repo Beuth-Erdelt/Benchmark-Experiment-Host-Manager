@@ -554,17 +554,6 @@ class YcsbEvaluator(LogEvaluator):
             #df_grp = pd.DataFrame(dict_grp, index=[key[0]])
             df_aggregated = pd.concat([df_aggregated, df_grp])
         return df_aggregated
-    def get_df_loading(self):
-        """
-        Returns the DataFrame containing all loading-phase results.
-
-        :return: DataFrame of loading results, or empty DataFrame when unavailable.
-        :rtype: pandas.DataFrame
-        """
-        pickle_path = self.path + "/bexhoma-loading.all.df.pickle"
-        if os.path.isfile(pickle_path):
-            return self.unify_columns(pd.read_pickle(pickle_path))
-        return pd.DataFrame()
     def parse_log_file(self, file_path):
         """
         Scans the lines of a YCSB log file.

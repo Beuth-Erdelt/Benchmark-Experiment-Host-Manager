@@ -663,6 +663,7 @@ experiment: client=0 workload={'sut_stopped': {'pg-1': 'stopped instead of kept:
     "containers": {
       "dbms": 0
     },
-    "uid": "uid-pg-1-init-job-pod"
+    "uid": "uid-pg-1-init-job-pod",
+    "job": "pg-1-init-job"
   }
 }

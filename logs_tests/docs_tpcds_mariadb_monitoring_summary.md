@@ -3,8 +3,8 @@
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 1074s 
-* Code: 1796468215
+* Duration: 1069s 
+* Code: 1796926287
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -14,7 +14,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MariaDB'].
   * Import is handled by 8 processes (pods).
@@ -37,10 +37,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:885743
-  * datadisk:4474
+  * disk:1264907
+  * datadisk:4466
   * volume_size:1.8T
-  * volume_used:865G
+  * volume_used:1.3T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--innodb-read-io-threads=64', '--innodb-write-io-threads=64', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-io-capacity=200', '--innodb-io-capacity-max=1000', '--innodb-log-buffer-size=1G', '--tmp-table-size=1G', '--max-heap-table-size=1G']
   * requests_cpu:4
@@ -50,13 +50,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796468215
+    * code:1796926287
 
 ### Ingestion
 * MariaDB-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796468215-79d9c79d7-kclzw: 0
+* bexhoma-sut-mariadb-1-1796926287-5f45c8f6f9-r2488: 0
 
 ### Workflow
 
@@ -74,7 +74,7 @@ TPC-DS Queries SF=1
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |    1 |      211.00 |           6.00 |            1.00 |         76.00 |          117.00 |              8 |         0 |             | None           |             0 | False         |               17.06 | False               |
+| MariaDB-1-1 |                1 |    1 |      218.00 |           3.00 |            1.00 |         85.00 |          118.00 |              8 |         0 |             | None           |             0 | False         |               16.51 | False               |
 
 ### Benchmarking
 
@@ -82,13 +82,13 @@ TPC-DS Queries SF=1
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        408 |            0.83 |             4392.89 |            873.53 |          -1 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        364 |            0.84 |             4324.27 |            979.12 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        408 |            0.83 |             4392.89 |            873.53 |          -1 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        364 |            0.84 |             4324.27 |            979.12 |          -1 |
 
 #### Query Completion per Phase
 
@@ -101,105 +101,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mariadb-1-1-1-1-1 |
 |:--------------|--------------------:|
-| TPC-DS Q1     |               16.07 |
-| TPC-DS Q2     |             5200.02 |
-| TPC-DS Q3     |               19.05 |
-| TPC-DS Q4     |            12951.35 |
-| TPC-DS Q5     |            10027.98 |
-| TPC-DS Q6     |             1084.50 |
-| TPC-DS Q7     |             3925.15 |
-| TPC-DS Q8     |              389.46 |
-| TPC-DS Q9     |             5145.53 |
-| TPC-DS Q10    |               57.08 |
-| TPC-DS Q11    |             8863.83 |
-| TPC-DS Q12    |              272.75 |
-| TPC-DS Q13    |             1100.55 |
-| TPC-DS Q14a+b |            59276.95 |
-| TPC-DS Q15    |              176.34 |
-| TPC-DS Q16    |            12156.58 |
-| TPC-DS Q17    |              812.48 |
-| TPC-DS Q18    |             2042.67 |
-| TPC-DS Q19    |              223.61 |
-| TPC-DS Q20    |              849.59 |
-| TPC-DS Q21    |             1234.12 |
-| TPC-DS Q22    |            18813.26 |
-| TPC-DS Q23a+b |            69013.57 |
-| TPC-DS Q24a+b |               61.59 |
-| TPC-DS Q25    |              176.05 |
-| TPC-DS Q26    |              900.39 |
-| TPC-DS Q27    |             3636.45 |
-| TPC-DS Q28    |             3600.87 |
-| TPC-DS Q29    |               95.48 |
-| TPC-DS Q30    |              113.25 |
-| TPC-DS Q31    |             1425.14 |
-| TPC-DS Q32    |                9.95 |
-| TPC-DS Q33    |              187.18 |
-| TPC-DS Q34    |             3089.17 |
-| TPC-DS Q35    |             1275.88 |
-| TPC-DS Q36    |             3285.69 |
-| TPC-DS Q37    |             4138.49 |
-| TPC-DS Q38    |             7571.85 |
-| TPC-DS Q39a+b |             1237.90 |
-| TPC-DS Q40    |              192.61 |
-| TPC-DS Q41    |              256.70 |
-| TPC-DS Q42    |              220.34 |
-| TPC-DS Q43    |             1120.22 |
-| TPC-DS Q44    |                1.20 |
-| TPC-DS Q45    |              139.44 |
-| TPC-DS Q46    |             3957.40 |
-| TPC-DS Q47    |            19094.42 |
-| TPC-DS Q48    |             1314.56 |
-| TPC-DS Q49    |              137.88 |
-| TPC-DS Q50    |               33.40 |
-| TPC-DS Q51    |             8960.37 |
-| TPC-DS Q52    |              244.10 |
-| TPC-DS Q53    |              170.56 |
-| TPC-DS Q54    |             1358.23 |
-| TPC-DS Q55    |              221.86 |
-| TPC-DS Q56    |              155.02 |
-| TPC-DS Q57    |             6544.65 |
-| TPC-DS Q58    |             6151.84 |
-| TPC-DS Q59    |             9751.89 |
-| TPC-DS Q60    |              594.93 |
-| TPC-DS Q61    |              269.36 |
-| TPC-DS Q62    |             1387.81 |
-| TPC-DS Q63    |              103.74 |
-| TPC-DS Q64    |              510.95 |
-| TPC-DS Q65    |             4365.02 |
-| TPC-DS Q66    |              919.19 |
-| TPC-DS Q67    |             5330.08 |
-| TPC-DS Q68    |             2528.23 |
-| TPC-DS Q69    |              287.25 |
-| TPC-DS Q70    |             6188.75 |
-| TPC-DS Q71    |              374.27 |
-| TPC-DS Q72    |              605.58 |
-| TPC-DS Q73    |             2223.52 |
-| TPC-DS Q74    |             4506.12 |
-| TPC-DS Q75    |             4034.19 |
-| TPC-DS Q76    |              339.76 |
-| TPC-DS Q77    |             4737.12 |
-| TPC-DS Q78    |             4278.29 |
-| TPC-DS Q79    |             2713.14 |
-| TPC-DS Q80    |              415.35 |
-| TPC-DS Q81    |              156.67 |
-| TPC-DS Q82    |             3075.07 |
-| TPC-DS Q83    |              716.74 |
-| TPC-DS Q84    |               38.86 |
-| TPC-DS Q85    |              130.84 |
-| TPC-DS Q86    |              653.42 |
-| TPC-DS Q87    |             6321.08 |
-| TPC-DS Q88    |            19227.03 |
-| TPC-DS Q89    |             1070.56 |
-| TPC-DS Q90    |              108.89 |
-| TPC-DS Q91    |               17.37 |
-| TPC-DS Q92    |                5.52 |
-| TPC-DS Q93    |               32.35 |
-| TPC-DS Q94    |              366.47 |
-| TPC-DS Q95    |              570.99 |
-| TPC-DS Q96    |             2068.97 |
-| TPC-DS Q97    |             4644.75 |
-| TPC-DS Q98    |              648.68 |
-| TPC-DS Q99    |             2572.26 |
+| TPC-DS Q1     |               17.09 |
+| TPC-DS Q2     |             4758.84 |
+| TPC-DS Q3     |                8.03 |
+| TPC-DS Q4     |             9613.46 |
+| TPC-DS Q5     |             6958.70 |
+| TPC-DS Q6     |              734.17 |
+| TPC-DS Q7     |             2591.46 |
+| TPC-DS Q8     |              290.65 |
+| TPC-DS Q9     |             3551.05 |
+| TPC-DS Q10    |               39.20 |
+| TPC-DS Q11    |             6606.04 |
+| TPC-DS Q12    |              187.70 |
+| TPC-DS Q13    |              829.37 |
+| TPC-DS Q14a+b |            45661.99 |
+| TPC-DS Q15    |              170.54 |
+| TPC-DS Q16    |            10321.23 |
+| TPC-DS Q17    |              660.20 |
+| TPC-DS Q18    |             1970.54 |
+| TPC-DS Q19    |              202.64 |
+| TPC-DS Q20    |              472.08 |
+| TPC-DS Q21    |             4426.58 |
+| TPC-DS Q22    |            10826.08 |
+| TPC-DS Q23a+b |            62472.65 |
+| TPC-DS Q24a+b |               27.35 |
+| TPC-DS Q25    |              139.76 |
+| TPC-DS Q26    |              764.54 |
+| TPC-DS Q27    |             3087.11 |
+| TPC-DS Q28    |             3206.46 |
+| TPC-DS Q29    |               78.44 |
+| TPC-DS Q30    |               91.56 |
+| TPC-DS Q31    |             1235.60 |
+| TPC-DS Q32    |                4.85 |
+| TPC-DS Q33    |              129.76 |
+| TPC-DS Q34    |             3000.48 |
+| TPC-DS Q35    |              990.11 |
+| TPC-DS Q36    |             2812.27 |
+| TPC-DS Q37    |             3901.40 |
+| TPC-DS Q38    |             5244.48 |
+| TPC-DS Q39a+b |              966.60 |
+| TPC-DS Q40    |              132.08 |
+| TPC-DS Q41    |              400.75 |
+| TPC-DS Q42    |              155.45 |
+| TPC-DS Q43    |              752.68 |
+| TPC-DS Q44    |             1265.47 |
+| TPC-DS Q45    |               93.35 |
+| TPC-DS Q46    |             2428.98 |
+| TPC-DS Q47    |            10100.11 |
+| TPC-DS Q48    |              848.23 |
+| TPC-DS Q49    |               89.31 |
+| TPC-DS Q50    |               22.21 |
+| TPC-DS Q51    |             7049.90 |
+| TPC-DS Q52    |              216.23 |
+| TPC-DS Q53    |              149.98 |
+| TPC-DS Q54    |             1126.40 |
+| TPC-DS Q55    |              204.87 |
+| TPC-DS Q56    |              170.94 |
+| TPC-DS Q57    |             6354.46 |
+| TPC-DS Q58    |             5813.80 |
+| TPC-DS Q59    |             8874.26 |
+| TPC-DS Q60    |              671.79 |
+| TPC-DS Q61    |              333.78 |
+| TPC-DS Q62    |             1678.55 |
+| TPC-DS Q63    |              156.37 |
+| TPC-DS Q64    |              544.38 |
+| TPC-DS Q65    |             5858.21 |
+| TPC-DS Q66    |             1176.69 |
+| TPC-DS Q67    |             6784.36 |
+| TPC-DS Q68    |             3209.38 |
+| TPC-DS Q69    |              359.76 |
+| TPC-DS Q70    |             7999.33 |
+| TPC-DS Q71    |              414.72 |
+| TPC-DS Q72    |              790.67 |
+| TPC-DS Q73    |             2823.92 |
+| TPC-DS Q74    |             5864.49 |
+| TPC-DS Q75    |             5334.90 |
+| TPC-DS Q76    |              448.44 |
+| TPC-DS Q77    |             6226.72 |
+| TPC-DS Q78    |             5652.39 |
+| TPC-DS Q79    |             3545.59 |
+| TPC-DS Q80    |              545.20 |
+| TPC-DS Q81    |               91.71 |
+| TPC-DS Q82    |             3857.35 |
+| TPC-DS Q83    |              943.29 |
+| TPC-DS Q84    |               50.68 |
+| TPC-DS Q85    |              124.54 |
+| TPC-DS Q86    |              856.76 |
+| TPC-DS Q87    |             7004.62 |
+| TPC-DS Q88    |            23864.45 |
+| TPC-DS Q89    |             1336.27 |
+| TPC-DS Q90    |              337.48 |
+| TPC-DS Q91    |               12.77 |
+| TPC-DS Q92    |                5.36 |
+| TPC-DS Q93    |               38.62 |
+| TPC-DS Q94    |              441.86 |
+| TPC-DS Q95    |              743.11 |
+| TPC-DS Q96    |             2463.37 |
+| TPC-DS Q97    |             5262.15 |
+| TPC-DS Q98    |              862.25 |
+| TPC-DS Q99    |             3300.93 |
 
 ### Errors (failed queries)
 
@@ -215,13 +215,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       280.58 |      2.43 |           3.86 |                  3.94 |
+| mariadb-1-1-1-1 |       274.30 |      2.61 |           4.24 |                  4.27 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |       361.15 |      1.00 |           4.36 |                  4.37 |
+| mariadb-1-1-1-1 |       349.41 |      1.00 |           4.59 |                  4.60 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

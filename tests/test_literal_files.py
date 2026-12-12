@@ -1,11 +1,12 @@
 """
-bexhoma.literal_files: a file holding one Python literal is parsed once per version.
+bexhoma.literal_files: configs of a result folder are JSON or a Python literal, read once per version, written as JSON.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import json
 import os
 import tempfile
 import unittest
@@ -32,8 +33,7 @@ class ReadLiteralFileTest(unittest.TestCase):
             os.utime(self.path, ns=(mtime_ns, mtime_ns))
 
     def test_parses_once_while_the_file_is_unchanged(self):
-        with mock.patch.object(literal_files.ast, "literal_eval",
-                               wraps=literal_files.ast.literal_eval) as parse:
+        with mock.patch.object(literal_files, "parse_config", wraps=literal_files.parse_config) as parse:
             first = literal_files.read_literal_file(self.path)
             second = literal_files.read_literal_file(self.path)
         self.assertEqual(parse.call_count, 1)
@@ -69,6 +69,35 @@ class ReadLiteralFileTest(unittest.TestCase):
                     file.write(str(index))
                 self.assertEqual(literal_files.read_literal_file(path), index)
             self.assertEqual(len(literal_files._cache), 2)
+
+
+class ConfigFileTest(unittest.TestCase):
+    def setUp(self):
+        literal_files.clear_cache()
+        self.folder = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.folder.name, "connections.config")
+
+    def tearDown(self):
+        literal_files.clear_cache()
+        self.folder.cleanup()
+
+    def test_written_as_json_and_read_back(self):
+        config = [{'name': 'a', 'active': True, 'timeout': None, 'jar': ('x.jar',)}]
+        literal_files.write_config_file(self.path, config)
+        with open(self.path, encoding="utf-8") as file:
+            written = json.load(file)
+        # tuples become lists
+        self.assertEqual(written, [{'name': 'a', 'active': True, 'timeout': None, 'jar': ['x.jar']}])
+        self.assertEqual(literal_files.read_config_file(self.path), written)
+        self.assertEqual(literal_files.read_literal_file(self.path), written)
+        self.assertFalse(os.path.exists(self.path + '.tmp'))
+
+    def test_a_python_literal_of_an_older_result_folder_is_read(self):
+        with open(self.path, "w", encoding="utf-8") as file:
+            file.write("[{'name': 'a', 'active': True, 'timeout': None}]")
+        expected = [{'name': 'a', 'active': True, 'timeout': None}]
+        self.assertEqual(literal_files.read_config_file(self.path), expected)
+        self.assertEqual(literal_files.read_literal_file(self.path), expected)
 
 
 if __name__ == "__main__":

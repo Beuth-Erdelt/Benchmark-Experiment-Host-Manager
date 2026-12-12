@@ -1,0 +1,3 @@
+print: This tool helps managing running Bexhoma experiments in a Kubernetes cluster.
+    
+--- exit 2

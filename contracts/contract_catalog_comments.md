@@ -58,6 +58,41 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
+## DDL parameters and `observe:` parked in a draft (2026-12-10, 1.16.0)
+
+The catalog contract is slimmed down to the options that experiments have
+verified. Two parts are taken out:
+
+- DDL parameters: `catalog_concepts.ddl`, `systems[].ddl`,
+  `systems.PostgreSQL.ddl` and `ddl` in `discriminates.values`;
+- monitoring: the whole `observe:` block.
+
+They stay, unchanged, in `contracts/contract_catalog_draft.yml`. That file is
+the catalog contract plus these parts and nothing else:
+`tests/test_catalog_draft.py` removes them from the draft and compares the
+rest with `contract_catalog.yml`, so a change made to only one of the files
+fails. Its version is the catalog contract's with `-draft` appended. Once an
+experiment has verified a part, it moves back into `contract_catalog.yml`
+and the catalog contract's version gets a minor bump.
+
+Effects:
+
+- The agent's validator (`_check_contract_shape`) refuses `observe:` and
+  `systems[].ddl` as unknown fields against the catalog contract, and
+  accepts them with `--catalog contracts/contract_catalog_draft.yml`.
+- `spec.validate_ddl()` reads the capability from the catalog it gets, so
+  against the catalog contract every system declares no DDL parameter and
+  `validate_experiment.py` refuses `systems[].ddl` too. It has no
+  unknown-field check, so it still accepts `observe:`.
+- `build_argv()` still maps `observe:` to `-m`/`-mc`/`-ma`/`-mm` and
+  `systems[].ddl` to `-xddl`, so the draft runs through `experiment.py`.
+- The catalog contract shrinks from 54,315 to 49,066 characters, which leaves
+  room under the agent's whole-file limit (56,000).
+
+Minor bump (1.15.1 -> 1.16.0), as for the `loading.split` removal and the
+first parking of `observe:` below: a specification that validated before
+is refused now.
+
 ## Own collector: network, not disk I/O (2026-11-29, 1.15.1)
 
 The `observe.metrics` note said bexhoma's own collector reports no disk or

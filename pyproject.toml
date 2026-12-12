@@ -153,7 +153,7 @@ select = [
 "bexhoma/environment.py" = ["E501"]  # 1
 "bexhoma/experiments/base.py" = ["E501"]  # 89
 "bexhoma/metric_fetching.py" = ["E501"]  # 2
-"bexhoma/report_writer.py" = ["E501"]  # 23
+"bexhoma/export/report.py" = ["E501"]  # 23
 "bexhoma/scripts/cli.py" = ["E501"]  # 1
 "bexhoma/scripts/experimentsmanager.py" = ["E501"]  # 10
 "bexhoma/spec_argv.py" = ["E501"]  # 1
@@ -178,8 +178,11 @@ files = [
     "bexhoma/spec_argv.py",
     "bexhoma/system_descriptors.py",
     "bexhoma/benchmarks/registry.py",
+    "bexhoma/experiments/call.py",
+    "bexhoma/export/rocrate.py",
     "bexhoma/experiments/results.py",
     "bexhoma/experiments/system_builder.py",
+    "bexhoma/scripts/rerun.py",
 ]
 # Imported modules that are not in `files` yet are not reported.
 follow_imports = "silent"

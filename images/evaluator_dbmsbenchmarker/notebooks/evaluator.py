@@ -32,9 +32,9 @@ import pickle
 import json
 import traceback
 import ast
-from colour import Color
 
 from dbmsbenchmarker import monitor
+from dbmsbenchmarker.inspector import color_range
 
 color_ranges = [
     ["#ff0000", "#ffcccc"],
@@ -282,13 +282,10 @@ class evaluator:
     def get_experiment_list_connection_colors(list_connections):
         #list_connections_dbms = self.get_experiment_list_connections_by_dbms()
         dbms_colors={}
-        list_colors = []
-        num_colorset = 0
-        for i,j in list_connections.items():
-            list_colors.append(list(Color(color_ranges[num_colorset][0]).range_to(Color(color_ranges[num_colorset][1]), len(j))))
+        for num_colorset, j in enumerate(list_connections.values()):
+            colors = color_range(color_ranges[num_colorset][0], color_ranges[num_colorset][1], len(j))
             for k,c in enumerate(j):
-                dbms_colors[c] = '#%02x%02x%02x' % (int(255*list_colors[num_colorset][k].red), int(255*list_colors[num_colorset][k].green), int(255*list_colors[num_colorset][k].blue))
-            num_colorset = num_colorset + 1
+                dbms_colors[c] = colors[k]
         return dbms_colors
     def get_dict_color_by_connection_property(self, connection_property):
         """

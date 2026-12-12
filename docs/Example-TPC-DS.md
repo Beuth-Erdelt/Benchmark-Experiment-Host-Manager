@@ -142,8 +142,8 @@ At the end of a benchmark you will see a summary like
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 591s 
-* Code: 1796556284
+* Duration: 582s 
+* Code: 1796914713
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -153,7 +153,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -176,10 +176,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:933099
-  * datadisk:5787
+  * disk:1122069
+  * datadisk:5790
   * volume_size:1.8T
-  * volume_used:912G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -189,13 +189,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796556284
+    * code:1796914713
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796556284-b965dc5fb-64gbt: 0
+* bexhoma-sut-postgresql-1-1796914713-bcf8d7777-8kw2g: 0
 
 ### Workflow
 
@@ -213,7 +213,7 @@ TPC-DS Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       93.00 |           5.00 |            1.00 |         43.00 |           37.00 |              8 |         0 |             | None           |             0 | False         |               38.71 | False               |
+| PostgreSQL-1-1 |                1 |    1 |       89.00 |           4.00 |            1.00 |         40.00 |           36.00 |              8 |         0 |             | None           |             0 | False         |               40.45 | False               |
 
 ### Benchmarking
 
@@ -221,13 +221,13 @@ TPC-DS Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        140 |            0.33 |            11120.95 |           2545.71 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        160 |            0.35 |            10635.98 |           2227.50 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        140 |            0.33 |            11120.95 |           2545.71 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        160 |            0.35 |            10635.98 |           2227.50 |          -1 |
 
 #### Query Completion per Phase
 
@@ -240,105 +240,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |
 |:--------------|-----------------------:|
-| TPC-DS Q1     |                 104.69 |
-| TPC-DS Q2     |                 345.64 |
-| TPC-DS Q3     |                 194.32 |
-| TPC-DS Q4     |                5729.07 |
-| TPC-DS Q5     |                 483.42 |
-| TPC-DS Q6     |               49775.15 |
-| TPC-DS Q7     |                 338.87 |
-| TPC-DS Q8     |                  51.57 |
-| TPC-DS Q9     |                1841.62 |
-| TPC-DS Q10    |                 917.13 |
-| TPC-DS Q11    |                3125.12 |
-| TPC-DS Q12    |                  58.00 |
-| TPC-DS Q13    |                 497.52 |
-| TPC-DS Q14a+b |                2175.66 |
-| TPC-DS Q15    |                 107.96 |
-| TPC-DS Q16    |                 194.20 |
-| TPC-DS Q17    |                 264.05 |
-| TPC-DS Q18    |                 355.16 |
-| TPC-DS Q19    |                 145.54 |
-| TPC-DS Q20    |                  84.67 |
-| TPC-DS Q21    |                 320.04 |
-| TPC-DS Q22    |                2635.94 |
-| TPC-DS Q23a+b |                3578.60 |
-| TPC-DS Q24a+b |                 671.83 |
-| TPC-DS Q25    |                 304.93 |
-| TPC-DS Q26    |                 193.77 |
-| TPC-DS Q27    |                 308.95 |
-| TPC-DS Q28    |                1530.40 |
-| TPC-DS Q29    |                 292.85 |
-| TPC-DS Q30    |                8914.06 |
-| TPC-DS Q31    |                1778.44 |
-| TPC-DS Q32    |                 113.72 |
-| TPC-DS Q33    |                 341.48 |
-| TPC-DS Q34    |                  19.96 |
-| TPC-DS Q35    |                1048.85 |
-| TPC-DS Q36    |                 304.89 |
-| TPC-DS Q37    |                 364.66 |
-| TPC-DS Q38    |                 888.18 |
-| TPC-DS Q39a+b |                2321.77 |
-| TPC-DS Q40    |                 111.62 |
-| TPC-DS Q41    |                 889.94 |
-| TPC-DS Q42    |                 101.52 |
-| TPC-DS Q43    |                  21.66 |
-| TPC-DS Q44    |                   3.34 |
-| TPC-DS Q45    |                 160.79 |
-| TPC-DS Q46    |                  38.09 |
-| TPC-DS Q47    |                1261.25 |
-| TPC-DS Q48    |                 515.32 |
-| TPC-DS Q49    |                 438.52 |
-| TPC-DS Q50    |                 489.05 |
-| TPC-DS Q51    |                 735.19 |
-| TPC-DS Q52    |                 101.36 |
-| TPC-DS Q53    |                 132.82 |
-| TPC-DS Q54    |                  69.76 |
-| TPC-DS Q55    |                  91.05 |
-| TPC-DS Q56    |                 324.82 |
-| TPC-DS Q57    |                 749.16 |
-| TPC-DS Q58    |                 374.78 |
-| TPC-DS Q59    |                 452.60 |
-| TPC-DS Q60    |                 304.25 |
-| TPC-DS Q61    |                 118.73 |
-| TPC-DS Q62    |                  99.96 |
-| TPC-DS Q63    |                 124.08 |
-| TPC-DS Q64    |                 633.90 |
-| TPC-DS Q65    |                 545.56 |
-| TPC-DS Q66    |                 174.37 |
-| TPC-DS Q67    |                2651.11 |
-| TPC-DS Q68    |                  32.99 |
-| TPC-DS Q69    |                 338.49 |
-| TPC-DS Q70    |                 382.96 |
-| TPC-DS Q71    |                 284.45 |
-| TPC-DS Q72    |                 868.63 |
-| TPC-DS Q73    |                  24.09 |
-| TPC-DS Q74    |                 853.89 |
-| TPC-DS Q75    |                 844.89 |
-| TPC-DS Q76    |                 239.12 |
-| TPC-DS Q77    |                 314.18 |
-| TPC-DS Q78    |                1073.61 |
-| TPC-DS Q79    |                 142.16 |
-| TPC-DS Q80    |                 388.82 |
-| TPC-DS Q81    |                6399.25 |
-| TPC-DS Q82    |                 281.15 |
-| TPC-DS Q83    |                  68.44 |
-| TPC-DS Q84    |                  68.89 |
-| TPC-DS Q85    |                 278.01 |
-| TPC-DS Q86    |                 199.60 |
-| TPC-DS Q87    |                 854.01 |
-| TPC-DS Q88    |                2167.09 |
-| TPC-DS Q89    |                 121.33 |
-| TPC-DS Q90    |                 103.79 |
-| TPC-DS Q91    |                 114.72 |
-| TPC-DS Q92    |                  47.20 |
-| TPC-DS Q93    |                 273.31 |
-| TPC-DS Q94    |                 143.43 |
-| TPC-DS Q95    |                2767.04 |
-| TPC-DS Q96    |                 100.40 |
-| TPC-DS Q97    |                 343.76 |
-| TPC-DS Q98    |                 134.07 |
-| TPC-DS Q99    |                 170.28 |
+| TPC-DS Q1     |                 127.92 |
+| TPC-DS Q2     |                 387.54 |
+| TPC-DS Q3     |                 117.06 |
+| TPC-DS Q4     |                5906.48 |
+| TPC-DS Q5     |                 440.76 |
+| TPC-DS Q6     |               50397.21 |
+| TPC-DS Q7     |                 362.76 |
+| TPC-DS Q8     |                  54.67 |
+| TPC-DS Q9     |                2139.93 |
+| TPC-DS Q10    |                1057.49 |
+| TPC-DS Q11    |                4138.27 |
+| TPC-DS Q12    |                  63.08 |
+| TPC-DS Q13    |                 539.78 |
+| TPC-DS Q14a+b |                2488.18 |
+| TPC-DS Q15    |                 110.54 |
+| TPC-DS Q16    |                 214.26 |
+| TPC-DS Q17    |                 298.87 |
+| TPC-DS Q18    |                 386.52 |
+| TPC-DS Q19    |                 145.37 |
+| TPC-DS Q20    |                 129.99 |
+| TPC-DS Q21    |                 299.47 |
+| TPC-DS Q22    |                3444.78 |
+| TPC-DS Q23a+b |                3623.83 |
+| TPC-DS Q24a+b |                 359.52 |
+| TPC-DS Q25    |                 285.17 |
+| TPC-DS Q26    |                 220.94 |
+| TPC-DS Q27    |                 365.86 |
+| TPC-DS Q28    |                1567.16 |
+| TPC-DS Q29    |                 307.76 |
+| TPC-DS Q30    |                 954.21 |
+| TPC-DS Q31    |                1545.84 |
+| TPC-DS Q32    |                 116.58 |
+| TPC-DS Q33    |                 363.57 |
+| TPC-DS Q34    |                  22.17 |
+| TPC-DS Q35    |                1122.38 |
+| TPC-DS Q36    |                 308.08 |
+| TPC-DS Q37    |                 346.25 |
+| TPC-DS Q38    |                 811.09 |
+| TPC-DS Q39a+b |                2026.70 |
+| TPC-DS Q40    |                  99.56 |
+| TPC-DS Q41    |                 715.72 |
+| TPC-DS Q42    |                  88.02 |
+| TPC-DS Q43    |                  18.66 |
+| TPC-DS Q44    |                 375.50 |
+| TPC-DS Q45    |                  65.46 |
+| TPC-DS Q46    |                  25.07 |
+| TPC-DS Q47    |                1153.71 |
+| TPC-DS Q48    |                 461.50 |
+| TPC-DS Q49    |                 407.58 |
+| TPC-DS Q50    |                 307.82 |
+| TPC-DS Q51    |                 684.25 |
+| TPC-DS Q52    |                  89.87 |
+| TPC-DS Q53    |                 116.23 |
+| TPC-DS Q54    |                  65.25 |
+| TPC-DS Q55    |                  91.51 |
+| TPC-DS Q56    |                 303.88 |
+| TPC-DS Q57    |                 875.39 |
+| TPC-DS Q58    |                 526.76 |
+| TPC-DS Q59    |                 479.53 |
+| TPC-DS Q60    |                 420.37 |
+| TPC-DS Q61    |                 149.24 |
+| TPC-DS Q62    |                 111.37 |
+| TPC-DS Q63    |                 126.70 |
+| TPC-DS Q64    |                 801.18 |
+| TPC-DS Q65    |                 665.70 |
+| TPC-DS Q66    |                 190.47 |
+| TPC-DS Q67    |                3191.15 |
+| TPC-DS Q68    |                  38.52 |
+| TPC-DS Q69    |                 354.97 |
+| TPC-DS Q70    |                 442.87 |
+| TPC-DS Q71    |                 318.52 |
+| TPC-DS Q72    |                 890.50 |
+| TPC-DS Q73    |                  24.59 |
+| TPC-DS Q74    |                1029.33 |
+| TPC-DS Q75    |                 716.77 |
+| TPC-DS Q76    |                 161.86 |
+| TPC-DS Q77    |                 339.29 |
+| TPC-DS Q78    |                1599.84 |
+| TPC-DS Q79    |                 130.37 |
+| TPC-DS Q80    |                 438.41 |
+| TPC-DS Q81    |               37092.54 |
+| TPC-DS Q82    |                 349.65 |
+| TPC-DS Q83    |                  64.41 |
+| TPC-DS Q84    |                  66.69 |
+| TPC-DS Q85    |                 255.67 |
+| TPC-DS Q86    |                 152.70 |
+| TPC-DS Q87    |                 806.48 |
+| TPC-DS Q88    |                1971.66 |
+| TPC-DS Q89    |                 118.03 |
+| TPC-DS Q90    |                  95.18 |
+| TPC-DS Q91    |                 114.97 |
+| TPC-DS Q92    |                  58.15 |
+| TPC-DS Q93    |                 196.70 |
+| TPC-DS Q94    |                 123.71 |
+| TPC-DS Q95    |                2728.20 |
+| TPC-DS Q96    |                  92.62 |
+| TPC-DS Q97    |                 328.98 |
+| TPC-DS Q98    |                 205.03 |
+| TPC-DS Q99    |                 156.97 |
 
 ### Errors (failed queries)
 
@@ -732,8 +732,8 @@ If monitoring is activated, the summary also contains a section like this:
 ### Workload
 TPC-DS Queries SF=3
 * Type: tpcds
-* Duration: 1146s 
-* Code: 1796556933
+* Duration: 1388s 
+* Code: 1796915342
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=3) data is loaded and benchmark is executed.
@@ -743,7 +743,7 @@ TPC-DS Queries SF=3
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
@@ -767,10 +767,10 @@ TPC-DS Queries SF=3
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:974434
-  * datadisk:14228
+  * disk:1125712
+  * datadisk:14225
   * volume_size:1.8T
-  * volume_used:952G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -780,13 +780,13 @@ TPC-DS Queries SF=3
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796556933
+    * code:1796915342
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796556933-67c68ffb89-7pwjg: 0
+* bexhoma-sut-postgresql-1-1796915342-657dfc69d8-p7ccf: 0
 
 ### Workflow
 
@@ -804,7 +804,7 @@ TPC-DS Queries SF=3
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    3 |      229.00 |           6.00 |            0.00 |        135.00 |           80.00 |              8 |         0 |             | None           |             0 | False         |               47.16 | False               |
+| PostgreSQL-1-1 |                1 |    3 |      221.00 |           3.00 |            1.00 |        127.00 |           79.00 |              8 |         0 |             | None           |             0 | False         |               48.87 | False               |
 
 ### Benchmarking
 
@@ -812,13 +812,13 @@ TPC-DS Queries SF=3
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        536 |            0.84 |            13037.51 |           1994.78 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 3.00 |               99 |                  99 |        843 |            0.92 |            11854.83 |           1268.33 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        536 |            0.84 |            13037.51 |           1994.78 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 3.00 |               99 |                  99 |        843 |            0.92 |            11854.83 |           1268.33 |          -1 |
 
 #### Query Completion per Phase
 
@@ -831,105 +831,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |
 |:--------------|-----------------------:|
-| TPC-DS Q1     |                 220.07 |
-| TPC-DS Q2     |                 884.25 |
-| TPC-DS Q3     |                 715.26 |
-| TPC-DS Q4     |               18016.80 |
-| TPC-DS Q5     |                1985.86 |
-| TPC-DS Q6     |              223974.91 |
-| TPC-DS Q7     |                 599.59 |
-| TPC-DS Q8     |                 113.96 |
-| TPC-DS Q9     |                3750.99 |
-| TPC-DS Q10    |                1237.87 |
-| TPC-DS Q11    |               11624.62 |
-| TPC-DS Q12    |                 147.25 |
-| TPC-DS Q13    |                1127.18 |
-| TPC-DS Q14a+b |                9721.28 |
-| TPC-DS Q15    |                 312.20 |
-| TPC-DS Q16    |                 459.48 |
-| TPC-DS Q17    |                 742.52 |
-| TPC-DS Q18    |                 833.66 |
-| TPC-DS Q19    |                 427.54 |
-| TPC-DS Q20    |                 252.61 |
-| TPC-DS Q21    |                 517.79 |
-| TPC-DS Q22    |                7645.49 |
-| TPC-DS Q23a+b |               13714.25 |
-| TPC-DS Q24a+b |                1009.61 |
-| TPC-DS Q25    |                 646.71 |
-| TPC-DS Q26    |                 427.39 |
-| TPC-DS Q27    |                 606.08 |
-| TPC-DS Q28    |                2671.67 |
-| TPC-DS Q29    |                 851.73 |
-| TPC-DS Q30    |               73458.55 |
-| TPC-DS Q31    |                4035.90 |
-| TPC-DS Q32    |                 459.15 |
-| TPC-DS Q33    |                1036.22 |
-| TPC-DS Q34    |                  39.99 |
-| TPC-DS Q35    |                1374.56 |
-| TPC-DS Q36    |                 886.00 |
-| TPC-DS Q37    |                 737.18 |
-| TPC-DS Q38    |                3260.97 |
-| TPC-DS Q39a+b |                6381.75 |
-| TPC-DS Q40    |                 292.49 |
-| TPC-DS Q41    |                2263.10 |
-| TPC-DS Q42    |                 390.00 |
-| TPC-DS Q43    |                  54.06 |
-| TPC-DS Q44    |                   2.39 |
-| TPC-DS Q45    |                 189.65 |
-| TPC-DS Q46    |                  55.06 |
-| TPC-DS Q47    |                4525.02 |
-| TPC-DS Q48    |                1072.00 |
-| TPC-DS Q49    |                1188.70 |
-| TPC-DS Q50    |                1844.26 |
-| TPC-DS Q51    |                2254.80 |
-| TPC-DS Q52    |                 304.78 |
-| TPC-DS Q53    |                 590.30 |
-| TPC-DS Q54    |                 565.54 |
-| TPC-DS Q55    |                 250.84 |
-| TPC-DS Q56    |                 722.32 |
-| TPC-DS Q57    |                1867.56 |
-| TPC-DS Q58    |                 823.91 |
-| TPC-DS Q59    |                1361.02 |
-| TPC-DS Q60    |                 846.81 |
-| TPC-DS Q61    |                 111.58 |
-| TPC-DS Q62    |                 254.68 |
-| TPC-DS Q63    |                 333.40 |
-| TPC-DS Q64    |                1088.65 |
-| TPC-DS Q65    |                1923.23 |
-| TPC-DS Q66    |                 538.84 |
-| TPC-DS Q67    |                9401.32 |
-| TPC-DS Q68    |                  64.25 |
-| TPC-DS Q69    |                 789.60 |
-| TPC-DS Q70    |                1104.25 |
-| TPC-DS Q71    |                 650.55 |
-| TPC-DS Q72    |                2600.39 |
-| TPC-DS Q73    |                  36.93 |
-| TPC-DS Q74    |                1515.69 |
-| TPC-DS Q75    |                2983.02 |
-| TPC-DS Q76    |                 362.91 |
-| TPC-DS Q77    |                 618.35 |
-| TPC-DS Q78    |                3047.27 |
-| TPC-DS Q79    |                 427.68 |
-| TPC-DS Q80    |                 789.53 |
-| TPC-DS Q81    |               54565.22 |
-| TPC-DS Q82    |                 981.58 |
-| TPC-DS Q83    |                 127.19 |
-| TPC-DS Q84    |                 210.95 |
-| TPC-DS Q85    |                 501.98 |
-| TPC-DS Q86    |                 529.50 |
-| TPC-DS Q87    |                1855.35 |
-| TPC-DS Q88    |                3101.21 |
-| TPC-DS Q89    |                 375.67 |
-| TPC-DS Q90    |                 282.54 |
-| TPC-DS Q91    |                 136.77 |
-| TPC-DS Q92    |                 167.66 |
-| TPC-DS Q93    |                 674.17 |
-| TPC-DS Q94    |                 306.08 |
-| TPC-DS Q95    |                6934.16 |
-| TPC-DS Q96    |                 270.79 |
-| TPC-DS Q97    |                 931.14 |
-| TPC-DS Q98    |                 427.90 |
-| TPC-DS Q99    |                 692.16 |
+| TPC-DS Q1     |                 173.57 |
+| TPC-DS Q2     |                 869.14 |
+| TPC-DS Q3     |                 534.50 |
+| TPC-DS Q4     |               17259.99 |
+| TPC-DS Q5     |                2129.56 |
+| TPC-DS Q6     |              213810.77 |
+| TPC-DS Q7     |                 668.55 |
+| TPC-DS Q8     |                 129.84 |
+| TPC-DS Q9     |                3814.35 |
+| TPC-DS Q10    |                1411.46 |
+| TPC-DS Q11    |               12628.88 |
+| TPC-DS Q12    |                 151.40 |
+| TPC-DS Q13    |                1286.35 |
+| TPC-DS Q14a+b |                9994.27 |
+| TPC-DS Q15    |                 320.18 |
+| TPC-DS Q16    |                 477.03 |
+| TPC-DS Q17    |                 801.27 |
+| TPC-DS Q18    |                 734.84 |
+| TPC-DS Q19    |                 458.32 |
+| TPC-DS Q20    |                 303.32 |
+| TPC-DS Q21    |                 662.18 |
+| TPC-DS Q22    |                8163.77 |
+| TPC-DS Q23a+b |               15456.35 |
+| TPC-DS Q24a+b |                1659.51 |
+| TPC-DS Q25    |                 775.03 |
+| TPC-DS Q26    |                 526.59 |
+| TPC-DS Q27    |                 647.96 |
+| TPC-DS Q28    |                2836.60 |
+| TPC-DS Q29    |                 793.75 |
+| TPC-DS Q30    |               91234.32 |
+| TPC-DS Q31    |                4610.12 |
+| TPC-DS Q32    |                 537.88 |
+| TPC-DS Q33    |                 787.67 |
+| TPC-DS Q34    |                  40.20 |
+| TPC-DS Q35    |                1703.72 |
+| TPC-DS Q36    |                1087.60 |
+| TPC-DS Q37    |                 909.61 |
+| TPC-DS Q38    |                3832.28 |
+| TPC-DS Q39a+b |                6169.75 |
+| TPC-DS Q40    |                 298.34 |
+| TPC-DS Q41    |                2995.52 |
+| TPC-DS Q42    |                 288.72 |
+| TPC-DS Q43    |                 692.86 |
+| TPC-DS Q44    |                   2.75 |
+| TPC-DS Q45    |                 164.24 |
+| TPC-DS Q46    |                  59.16 |
+| TPC-DS Q47    |                4234.76 |
+| TPC-DS Q48    |                1200.54 |
+| TPC-DS Q49    |                1318.51 |
+| TPC-DS Q50    |                1553.02 |
+| TPC-DS Q51    |                2445.72 |
+| TPC-DS Q52    |                 324.86 |
+| TPC-DS Q53    |                 503.41 |
+| TPC-DS Q54    |                  72.91 |
+| TPC-DS Q55    |                 341.58 |
+| TPC-DS Q56    |                 740.87 |
+| TPC-DS Q57    |                2196.54 |
+| TPC-DS Q58    |                 971.74 |
+| TPC-DS Q59    |                1532.71 |
+| TPC-DS Q60    |                 919.61 |
+| TPC-DS Q61    |                 128.09 |
+| TPC-DS Q62    |                 292.95 |
+| TPC-DS Q63    |                 371.44 |
+| TPC-DS Q64    |                1211.51 |
+| TPC-DS Q65    |                1818.65 |
+| TPC-DS Q66    |                 633.07 |
+| TPC-DS Q67    |               10941.32 |
+| TPC-DS Q68    |                  76.44 |
+| TPC-DS Q69    |                 827.75 |
+| TPC-DS Q70    |                1201.79 |
+| TPC-DS Q71    |                 814.69 |
+| TPC-DS Q72    |                2912.53 |
+| TPC-DS Q73    |                  42.27 |
+| TPC-DS Q74    |                2854.34 |
+| TPC-DS Q75    |                3555.59 |
+| TPC-DS Q76    |                 601.78 |
+| TPC-DS Q77    |                 732.62 |
+| TPC-DS Q78    |                4649.99 |
+| TPC-DS Q79    |                 588.85 |
+| TPC-DS Q80    |                 898.87 |
+| TPC-DS Q81    |              345122.73 |
+| TPC-DS Q82    |                1062.64 |
+| TPC-DS Q83    |                 140.17 |
+| TPC-DS Q84    |                  93.68 |
+| TPC-DS Q85    |                 435.71 |
+| TPC-DS Q86    |                 261.25 |
+| TPC-DS Q87    |                2506.51 |
+| TPC-DS Q88    |                3270.77 |
+| TPC-DS Q89    |                 486.65 |
+| TPC-DS Q90    |                 429.98 |
+| TPC-DS Q91    |                 140.44 |
+| TPC-DS Q92    |                 154.02 |
+| TPC-DS Q93    |                 695.96 |
+| TPC-DS Q94    |                 340.29 |
+| TPC-DS Q95    |                7414.24 |
+| TPC-DS Q96    |                 269.18 |
+| TPC-DS Q97    |                1062.18 |
+| TPC-DS Q98    |                 401.44 |
+| TPC-DS Q99    |                 566.78 |
 
 ### Errors (failed queries)
 
@@ -945,13 +945,13 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       245.11 |      2.02 |           6.37 |                 13.05 |
+| postgresql-1-1-1-1 |       272.00 |      2.39 |           7.19 |                 13.42 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       652.92 |      2.00 |           6.82 |                 13.92 |
+| postgresql-1-1-1-1 |       978.74 |      2.00 |           7.56 |                 14.65 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)
@@ -1044,8 +1044,8 @@ This runs 3 streams (`-ne`), the first one as a single stream and the following 
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 862s 
-* Code: 1796558163
+* Duration: 863s 
+* Code: 1796916796
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -1055,7 +1055,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1078,10 +1078,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:972238
-  * datadisk:5787
+  * disk:1130624
+  * datadisk:5790
   * volume_size:1.8T
-  * volume_used:950G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -1091,17 +1091,17 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796558163
+    * code:1796916796
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:972239
-  * datadisk:5787
+  * disk:1135858
+  * datadisk:5790
   * volume_size:1.8T
-  * volume_used:950G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -1111,17 +1111,17 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796558163
+    * code:1796916796
 * postgresql-1-1-2-1-2 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:972239
-  * datadisk:5787
+  * disk:1135858
+  * datadisk:5790
   * volume_size:1.8T
-  * volume_used:950G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=6', '-c', 'max_parallel_workers=4', '-c', 'max_parallel_workers_per_gather=2', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=20GB', '-c', 'effective_cache_size=48GB', '-c', 'work_mem=1GB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'random_page_cost=1.1', '-c', 'effective_io_concurrency=200', '-c', 'io_method=io_uring']
   * requests_cpu:4
@@ -1131,13 +1131,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796558163
+    * code:1796916796
 
 ### Ingestion
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796558163-6d45dff9d9-qkl9q: 0
+* bexhoma-sut-postgresql-1-1796916796-5996bdffcc-dtdk9: 0
 
 ### Workflow
 
@@ -1157,7 +1157,7 @@ TPC-DS Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |      101.00 |           5.00 |            1.00 |         46.00 |           41.00 |              8 |         0 |             | None           |             0 | False         |               35.64 | False               |
+| PostgreSQL-1-1 |                1 |    1 |      100.00 |           3.00 |            1.00 |         44.00 |           44.00 |              8 |         0 |             | None           |             0 | False         |               36.00 | False               |
 
 ### Benchmarking
 
@@ -1165,16 +1165,16 @@ TPC-DS Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        161 |            0.33 |            11274.18 |           2213.66 |          -1 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        168 |            0.33 |            11225.17 |           2121.43 |          -1 |
-| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        172 |            0.34 |            10923.23 |           2072.09 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        173 |            0.36 |            10170.05 |           2060.12 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 1.00 |               99 |                  99 |        186 |            0.38 |             9612.58 |           1916.13 |          -1 |
+| postgresql-1-1-2-1-2 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       2 | 1.00 |               99 |                  99 |        180 |            0.39 |             9483.93 |           1980.00 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        161 |            0.33 |            11274.18 |           2213.66 |          -1 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        172 |            0.33 |            11073.17 |           4144.19 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        173 |            0.36 |            10170.05 |           2060.12 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           2 | 1.00 |              198 |                 198 |        186 |            0.39 |             9548.04 |           3832.26 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1188,105 +1188,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |   postgresql-1-1-2-1-2 |
 |:--------------|-----------------------:|-----------------------:|-----------------------:|
-| TPC-DS Q1     |                  96.18 |                  99.69 |                  95.13 |
-| TPC-DS Q2     |                 340.94 |                 337.83 |                 338.74 |
-| TPC-DS Q3     |                 114.25 |                 111.54 |                 109.01 |
-| TPC-DS Q4     |                5504.02 |                5715.40 |                5807.28 |
-| TPC-DS Q5     |                 464.11 |                 474.14 |                 484.41 |
-| TPC-DS Q6     |               50135.38 |               49582.29 |               53095.48 |
-| TPC-DS Q7     |                 315.04 |                 610.70 |                 323.70 |
-| TPC-DS Q8     |                 122.20 |                 121.95 |                 120.82 |
-| TPC-DS Q9     |                1896.75 |                1869.92 |                1844.68 |
-| TPC-DS Q10    |                 885.74 |                 874.94 |                 892.13 |
-| TPC-DS Q11    |                3120.19 |                3103.90 |                3139.40 |
-| TPC-DS Q12    |                  55.12 |                  55.61 |                  58.81 |
-| TPC-DS Q13    |                 482.79 |                 477.31 |                 481.68 |
-| TPC-DS Q14a+b |                2196.28 |                2209.98 |                3056.18 |
-| TPC-DS Q15    |                 101.86 |                  99.91 |                  93.92 |
-| TPC-DS Q16    |                 192.48 |                 196.61 |                 197.27 |
-| TPC-DS Q17    |                 338.07 |                 265.14 |                 250.50 |
-| TPC-DS Q18    |                 350.24 |                 299.67 |                 300.38 |
-| TPC-DS Q19    |                 138.29 |                 181.53 |                 140.23 |
-| TPC-DS Q20    |                  87.04 |                  85.07 |                  82.72 |
-| TPC-DS Q21    |                 243.81 |                 557.38 |                 236.96 |
-| TPC-DS Q22    |                2679.55 |                2966.91 |                3203.24 |
-| TPC-DS Q23a+b |                4404.79 |                4941.94 |                4425.90 |
-| TPC-DS Q24a+b |                  98.51 |                  85.04 |                  87.19 |
-| TPC-DS Q25    |                 262.70 |                 248.46 |                 347.39 |
-| TPC-DS Q26    |                 204.66 |                 206.44 |                 196.85 |
-| TPC-DS Q27    |                 314.29 |                 332.45 |                 568.98 |
-| TPC-DS Q28    |                1350.76 |                1380.31 |                1345.03 |
-| TPC-DS Q29    |                 283.86 |                 273.88 |                 268.29 |
-| TPC-DS Q30    |                7906.11 |                8077.17 |                7623.37 |
-| TPC-DS Q31    |                1303.25 |                1383.52 |                1325.36 |
-| TPC-DS Q32    |                 100.09 |                  97.81 |                 107.15 |
-| TPC-DS Q33    |                 337.44 |                 329.50 |                 369.38 |
-| TPC-DS Q34    |                  19.87 |                  18.00 |                  17.16 |
-| TPC-DS Q35    |                 997.66 |                 954.60 |                1287.49 |
-| TPC-DS Q36    |                 262.44 |                 266.54 |                 288.74 |
-| TPC-DS Q37    |                 344.51 |                 337.56 |                 344.41 |
-| TPC-DS Q38    |                 825.56 |                 835.21 |                 793.73 |
-| TPC-DS Q39a+b |                2351.74 |                2388.71 |                2120.17 |
-| TPC-DS Q40    |                 112.90 |                  98.31 |                 100.36 |
-| TPC-DS Q41    |                 741.35 |                 748.51 |                 756.65 |
-| TPC-DS Q42    |                  92.20 |                  94.72 |                  88.76 |
-| TPC-DS Q43    |                  21.15 |                  21.10 |                  18.95 |
-| TPC-DS Q44    |                 383.07 |                 395.55 |                 405.37 |
-| TPC-DS Q45    |                  78.19 |                  76.39 |                  67.73 |
-| TPC-DS Q46    |                  29.89 |                  28.31 |                  31.15 |
-| TPC-DS Q47    |                1287.01 |                1289.62 |                1526.32 |
-| TPC-DS Q48    |                 477.03 |                 484.53 |                 482.02 |
-| TPC-DS Q49    |                 439.75 |                 433.82 |                 509.93 |
-| TPC-DS Q50    |                 429.23 |                 313.02 |                 320.92 |
-| TPC-DS Q51    |                 713.39 |                 757.85 |                 740.43 |
-| TPC-DS Q52    |                  94.44 |                  89.64 |                  85.87 |
-| TPC-DS Q53    |                 121.35 |                 123.96 |                 116.10 |
-| TPC-DS Q54    |                  68.76 |                  68.17 |                 147.63 |
-| TPC-DS Q55    |                  91.42 |                  87.94 |                 153.57 |
-| TPC-DS Q56    |                 286.56 |                 296.41 |                 277.95 |
-| TPC-DS Q57    |                 744.32 |                 784.15 |                 719.43 |
-| TPC-DS Q58    |                 313.53 |                 352.03 |                 313.87 |
-| TPC-DS Q59    |                 417.35 |                 581.89 |                 413.53 |
-| TPC-DS Q60    |                 332.85 |                 656.12 |                 400.92 |
-| TPC-DS Q61    |                 108.80 |                 104.31 |                 103.78 |
-| TPC-DS Q62    |                  86.41 |                  82.76 |                  85.68 |
-| TPC-DS Q63    |                 123.06 |                 123.03 |                 119.77 |
-| TPC-DS Q64    |                 620.77 |                 621.80 |                 649.81 |
-| TPC-DS Q65    |                 530.75 |                 512.15 |                 695.77 |
-| TPC-DS Q66    |                 166.69 |                 162.50 |                 167.70 |
-| TPC-DS Q67    |                2564.73 |                2498.85 |                2470.34 |
-| TPC-DS Q68    |                  31.80 |                  30.80 |                  30.96 |
-| TPC-DS Q69    |                 311.02 |                 388.67 |                 296.76 |
-| TPC-DS Q70    |                 414.04 |                 539.88 |                 410.36 |
-| TPC-DS Q71    |                 312.30 |                 271.23 |                 253.09 |
-| TPC-DS Q72    |                 801.72 |                 794.13 |                 800.78 |
-| TPC-DS Q73    |                  23.15 |                   2.64 |                  20.41 |
-| TPC-DS Q74    |                 829.14 |                 832.38 |                 839.77 |
-| TPC-DS Q75    |                 596.80 |                 582.91 |                 583.05 |
-| TPC-DS Q76    |                 248.73 |                 252.59 |                 418.61 |
-| TPC-DS Q77    |                 281.68 |                 280.86 |                 300.28 |
-| TPC-DS Q78    |                1035.41 |                1014.04 |                1059.17 |
-| TPC-DS Q79    |                 148.26 |                 147.72 |                 148.48 |
-| TPC-DS Q80    |                 357.65 |                 382.27 |                 372.28 |
-| TPC-DS Q81    |               32614.63 |               33290.54 |               33509.23 |
-| TPC-DS Q82    |                 351.29 |                 360.84 |                 348.86 |
-| TPC-DS Q83    |                  70.49 |                  68.16 |                  71.43 |
-| TPC-DS Q84    |                  20.95 |                  17.52 |                  18.46 |
-| TPC-DS Q85    |                 270.26 |                 273.79 |                 414.09 |
-| TPC-DS Q86    |                 164.85 |                 177.80 |                 179.86 |
-| TPC-DS Q87    |                 863.50 |                 844.44 |                 861.55 |
-| TPC-DS Q88    |                1990.65 |                1923.92 |                2228.74 |
-| TPC-DS Q89    |                 109.53 |                 112.61 |                 116.54 |
-| TPC-DS Q90    |                 104.79 |                  99.31 |                 100.38 |
-| TPC-DS Q91    |                  86.77 |                  91.70 |                  90.13 |
-| TPC-DS Q92    |                  43.89 |                  50.27 |                  41.93 |
-| TPC-DS Q93    |                 267.54 |                 281.99 |                 243.42 |
-| TPC-DS Q94    |                 133.51 |                 138.49 |                 144.22 |
-| TPC-DS Q95    |                2645.34 |                3011.63 |                2776.53 |
-| TPC-DS Q96    |                  98.18 |                  98.61 |                 101.60 |
-| TPC-DS Q97    |                 330.06 |                 362.70 |                 350.94 |
-| TPC-DS Q98    |                 137.62 |                 137.79 |                 146.79 |
-| TPC-DS Q99    |                 165.54 |                 167.12 |                 164.31 |
+| TPC-DS Q1     |                 131.58 |                 109.88 |                 105.44 |
+| TPC-DS Q2     |                 448.14 |                 372.08 |                 370.74 |
+| TPC-DS Q3     |                 125.46 |                 110.17 |                 142.97 |
+| TPC-DS Q4     |                6243.46 |                6592.04 |                6322.34 |
+| TPC-DS Q5     |                 541.37 |                 684.99 |                 527.29 |
+| TPC-DS Q6     |               54431.97 |               60643.49 |               57001.60 |
+| TPC-DS Q7     |                 369.16 |                 340.28 |                 429.52 |
+| TPC-DS Q8     |                  51.79 |                  52.14 |                  64.85 |
+| TPC-DS Q9     |                2097.26 |                2086.20 |                2126.95 |
+| TPC-DS Q10    |                1176.44 |                 996.69 |                1018.54 |
+| TPC-DS Q11    |                3489.55 |                3549.67 |                3514.59 |
+| TPC-DS Q12    |                  58.94 |                  60.17 |                  60.04 |
+| TPC-DS Q13    |                 554.71 |                 555.26 |                 565.58 |
+| TPC-DS Q14a+b |                2427.45 |                3220.99 |                2460.74 |
+| TPC-DS Q15    |                 107.05 |                 106.59 |                 111.71 |
+| TPC-DS Q16    |                 215.59 |                 204.77 |                 220.26 |
+| TPC-DS Q17    |                 284.12 |                 289.39 |                 293.50 |
+| TPC-DS Q18    |                 373.88 |                 379.80 |                 378.57 |
+| TPC-DS Q19    |                 140.64 |                 138.93 |                 211.37 |
+| TPC-DS Q20    |                  88.84 |                 209.91 |                 108.37 |
+| TPC-DS Q21    |                 263.00 |                 275.51 |                 272.03 |
+| TPC-DS Q22    |                3119.78 |                3046.14 |                3123.97 |
+| TPC-DS Q23a+b |                3458.52 |                3809.39 |                3733.69 |
+| TPC-DS Q24a+b |                 614.02 |                 582.59 |                 543.80 |
+| TPC-DS Q25    |                 277.90 |                 305.50 |                 292.88 |
+| TPC-DS Q26    |                 228.30 |                 230.35 |                 221.38 |
+| TPC-DS Q27    |                 337.20 |                 374.11 |                 397.23 |
+| TPC-DS Q28    |                1714.22 |                1874.37 |                1765.52 |
+| TPC-DS Q29    |                 293.64 |                 328.14 |                 332.35 |
+| TPC-DS Q30    |                8593.14 |               10031.75 |                9621.74 |
+| TPC-DS Q31    |                1506.27 |                1650.16 |                1589.33 |
+| TPC-DS Q32    |                 103.75 |                 106.58 |                 111.92 |
+| TPC-DS Q33    |                 336.85 |                 379.81 |                 366.15 |
+| TPC-DS Q34    |                  21.36 |                  29.85 |                  24.35 |
+| TPC-DS Q35    |                1073.42 |                1440.53 |                1196.36 |
+| TPC-DS Q36    |                 311.19 |                 333.93 |                 331.41 |
+| TPC-DS Q37    |                 375.13 |                 410.65 |                 403.85 |
+| TPC-DS Q38    |                 948.58 |                1042.89 |                1004.49 |
+| TPC-DS Q39a+b |                2189.82 |                2647.36 |                2527.91 |
+| TPC-DS Q40    |                 104.09 |                 117.94 |                 117.55 |
+| TPC-DS Q41    |                 812.51 |                 915.99 |                 862.11 |
+| TPC-DS Q42    |                 103.03 |                 197.95 |                 104.03 |
+| TPC-DS Q43    |                  22.28 |                  24.70 |                  24.25 |
+| TPC-DS Q44    |                 380.31 |                 410.01 |                 414.21 |
+| TPC-DS Q45    |                  71.95 |                  84.85 |                  83.82 |
+| TPC-DS Q46    |                  28.71 |                  30.43 |                  32.19 |
+| TPC-DS Q47    |                1795.35 |                1942.60 |                1854.35 |
+| TPC-DS Q48    |                 535.66 |                 595.93 |                 585.06 |
+| TPC-DS Q49    |                 487.02 |                 712.97 |                 520.77 |
+| TPC-DS Q50    |                 348.95 |                 657.41 |                 429.86 |
+| TPC-DS Q51    |                 790.47 |                 815.93 |                 843.18 |
+| TPC-DS Q52    |                 100.49 |                 102.78 |                 105.45 |
+| TPC-DS Q53    |                 131.59 |                 126.62 |                 135.17 |
+| TPC-DS Q54    |                 281.13 |                 352.26 |                 306.29 |
+| TPC-DS Q55    |                  97.98 |                  99.21 |                 103.19 |
+| TPC-DS Q56    |                 352.49 |                 352.91 |                 378.88 |
+| TPC-DS Q57    |                 822.00 |                 835.41 |                 944.75 |
+| TPC-DS Q58    |                 328.73 |                 376.47 |                 369.99 |
+| TPC-DS Q59    |                 476.62 |                 485.70 |                 534.25 |
+| TPC-DS Q60    |                 374.27 |                 367.50 |                 420.81 |
+| TPC-DS Q61    |                 119.86 |                 125.78 |                 128.25 |
+| TPC-DS Q62    |                 101.96 |                 108.77 |                 129.94 |
+| TPC-DS Q63    |                 126.44 |                 128.48 |                 209.19 |
+| TPC-DS Q64    |                 735.41 |                 771.05 |                 927.70 |
+| TPC-DS Q65    |                 579.29 |                 581.10 |                 805.57 |
+| TPC-DS Q66    |                 184.41 |                 183.89 |                 189.45 |
+| TPC-DS Q67    |                2838.19 |                2811.10 |                2902.49 |
+| TPC-DS Q68    |                  33.75 |                  31.55 |                  32.87 |
+| TPC-DS Q69    |                 127.08 |                 121.48 |                 125.42 |
+| TPC-DS Q70    |                 401.17 |                 396.79 |                 457.22 |
+| TPC-DS Q71    |                 288.32 |                 285.97 |                 307.20 |
+| TPC-DS Q72    |                 992.86 |                 958.73 |                1497.40 |
+| TPC-DS Q73    |                  26.56 |                  23.63 |                  25.00 |
+| TPC-DS Q74    |                 936.52 |                 928.92 |                 941.01 |
+| TPC-DS Q75    |                 674.39 |                 663.56 |                 677.14 |
+| TPC-DS Q76    |                 219.03 |                 211.02 |                 231.95 |
+| TPC-DS Q77    |                 319.64 |                 308.90 |                 390.11 |
+| TPC-DS Q78    |                1162.68 |                1275.66 |                1151.08 |
+| TPC-DS Q79    |                 118.87 |                 112.60 |                 120.56 |
+| TPC-DS Q80    |                 679.38 |                 423.18 |                 449.43 |
+| TPC-DS Q81    |               37123.96 |               39631.39 |               38661.58 |
+| TPC-DS Q82    |                 393.79 |                 414.82 |                 410.52 |
+| TPC-DS Q83    |                  77.50 |                  81.44 |                  78.40 |
+| TPC-DS Q84    |                  21.55 |                  22.83 |                  21.33 |
+| TPC-DS Q85    |                 299.23 |                 326.62 |                 330.88 |
+| TPC-DS Q86    |                 194.61 |                 193.47 |                 220.01 |
+| TPC-DS Q87    |                 947.40 |                1213.33 |                1039.11 |
+| TPC-DS Q88    |                2281.69 |                2556.68 |                2487.70 |
+| TPC-DS Q89    |                 146.87 |                 151.92 |                 153.46 |
+| TPC-DS Q90    |                 107.85 |                 108.73 |                 110.48 |
+| TPC-DS Q91    |                 129.81 |                 141.15 |                 137.34 |
+| TPC-DS Q92    |                  49.63 |                  45.91 |                  48.74 |
+| TPC-DS Q93    |                 275.29 |                 226.35 |                 244.80 |
+| TPC-DS Q94    |                 137.32 |                 141.14 |                 140.71 |
+| TPC-DS Q95    |                3072.39 |                2991.94 |                3366.84 |
+| TPC-DS Q96    |                 111.15 |                 109.02 |                 111.07 |
+| TPC-DS Q97    |                 380.53 |                 385.02 |                 408.69 |
+| TPC-DS Q98    |                 149.82 |                 154.51 |                 256.07 |
+| TPC-DS Q99    |                 165.03 |                 170.47 |                 176.17 |
 
 ### Errors (failed queries)
 
@@ -1406,8 +1406,8 @@ The result looks something like
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 1126s 
-* Code: 1796559109
+* Duration: 1090s 
+* Code: 1796917745
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -1417,7 +1417,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -1440,8 +1440,8 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:931748
-  * datadisk:5794
+  * disk:1132846
+  * datadisk:5791
   * volume_size:49G
   * volume_used:5.7G
   * cpu_list:0-223
@@ -1453,15 +1453,15 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796559109
+    * code:1796917745
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:931790
-  * datadisk:5794
+  * disk:1170261
+  * datadisk:5791
   * volume_size:49G
   * volume_used:5.7G
   * cpu_list:0-223
@@ -1473,7 +1473,7 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796559109
+    * code:1796917745
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
@@ -1486,8 +1486,8 @@ TPC-DS Queries SF=1
 * PostgreSQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796559109-5f8494b7d5-8xcbg: 0
-* bexhoma-sut-postgresql-1-1796559109-8646445768-7lj66: 0
+* bexhoma-sut-postgresql-1-1796917745-64f785dc45-2xvtc: 0
+* bexhoma-sut-postgresql-1-1796917745-7ff698bdb-vkzj5: 0
 
 ### Workflow
 
@@ -1507,8 +1507,8 @@ TPC-DS Queries SF=1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 |    1 |       99.00 |           7.00 |            0.00 |         41.00 |           39.00 |              8 |         0 |             | None           |             0 | False         |               36.36 | False               |
-| PostgreSQL-1-2 |                2 |    1 |       99.00 |           7.00 |            0.00 |         41.00 |           39.00 |              8 |         0 |             | None           |             0 | False         |               36.36 | True                |
+| PostgreSQL-1-1 |                1 |    1 |       92.00 |           3.00 |            0.00 |         37.00 |           43.00 |              8 |         0 |             | None           |             0 | False         |               39.13 | False               |
+| PostgreSQL-1-2 |                2 |    1 |       92.00 |           3.00 |            0.00 |         37.00 |           43.00 |              8 |         0 |             | None           |             0 | False         |               39.13 | True                |
 
 ### Benchmarking
 
@@ -1516,15 +1516,15 @@ TPC-DS Queries SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        162 |            0.33 |            11122.84 |           2200.00 |          -1 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        182 |            0.38 |             9820.77 |           1958.24 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        191 |            0.40 |             9299.92 |           1865.97 |          -1 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        188 |            0.41 |             9026.42 |           1895.74 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        162 |            0.33 |            11122.84 |           2200.00 |          -1 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        182 |            0.38 |             9820.77 |           1958.24 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        191 |            0.40 |             9299.92 |           1865.97 |          -1 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        188 |            0.41 |             9026.42 |           1895.74 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1538,105 +1538,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   postgresql-1-1-1-1-1 |   postgresql-1-2-1-1-1 |
 |:--------------|-----------------------:|-----------------------:|
-| TPC-DS Q1     |                  89.34 |                 212.66 |
-| TPC-DS Q2     |                 342.11 |                 721.96 |
-| TPC-DS Q3     |                 171.43 |                 244.22 |
-| TPC-DS Q4     |                5500.10 |                6311.89 |
-| TPC-DS Q5     |                 470.92 |                 735.97 |
-| TPC-DS Q6     |               49434.19 |               54947.19 |
-| TPC-DS Q7     |                 327.22 |                 522.15 |
-| TPC-DS Q8     |                 125.59 |                 261.58 |
-| TPC-DS Q9     |                1858.06 |                2142.84 |
-| TPC-DS Q10    |                 875.09 |                2824.42 |
-| TPC-DS Q11    |                3127.60 |                3394.26 |
-| TPC-DS Q12    |                  55.18 |                  57.32 |
-| TPC-DS Q13    |                 484.94 |                 490.35 |
-| TPC-DS Q14a+b |                2169.95 |                2699.66 |
-| TPC-DS Q15    |                  96.44 |                 106.79 |
-| TPC-DS Q16    |                 198.16 |                 202.53 |
-| TPC-DS Q17    |                 271.70 |                 272.11 |
-| TPC-DS Q18    |                 359.46 |                 338.05 |
-| TPC-DS Q19    |                 191.50 |                 150.70 |
-| TPC-DS Q20    |                  89.38 |                  83.74 |
-| TPC-DS Q21    |                 242.60 |                 546.25 |
-| TPC-DS Q22    |                2680.55 |                2743.16 |
-| TPC-DS Q23a+b |                3613.70 |                4529.08 |
-| TPC-DS Q24a+b |                 580.12 |                 662.64 |
-| TPC-DS Q25    |                 271.10 |                 266.08 |
-| TPC-DS Q26    |                 190.18 |                 208.60 |
-| TPC-DS Q27    |                 327.61 |                 352.97 |
-| TPC-DS Q28    |                1348.78 |                1929.30 |
-| TPC-DS Q29    |                 293.23 |                 278.01 |
-| TPC-DS Q30    |                7544.39 |                8114.99 |
-| TPC-DS Q31    |                1306.22 |                2102.80 |
-| TPC-DS Q32    |                  83.45 |                 100.81 |
-| TPC-DS Q33    |                 320.26 |                 324.51 |
-| TPC-DS Q34    |                  17.38 |                  23.05 |
-| TPC-DS Q35    |                 972.64 |                 995.06 |
-| TPC-DS Q36    |                 284.94 |                 487.92 |
-| TPC-DS Q37    |                 273.65 |                 279.07 |
-| TPC-DS Q38    |                 824.75 |                 796.95 |
-| TPC-DS Q39a+b |                2287.56 |                2586.83 |
-| TPC-DS Q40    |                 112.18 |                 111.90 |
-| TPC-DS Q41    |                 754.63 |                 758.87 |
-| TPC-DS Q42    |                  94.33 |                  92.58 |
-| TPC-DS Q43    |                  23.38 |                  20.90 |
-| TPC-DS Q44    |                 359.10 |                 356.08 |
-| TPC-DS Q45    |                  74.45 |                  67.75 |
-| TPC-DS Q46    |                  28.54 |                  26.30 |
-| TPC-DS Q47    |                1311.77 |                1635.89 |
-| TPC-DS Q48    |                 496.13 |                 497.42 |
-| TPC-DS Q49    |                 431.31 |                 433.94 |
-| TPC-DS Q50    |                 410.82 |                 328.55 |
-| TPC-DS Q51    |                 700.11 |                 685.80 |
-| TPC-DS Q52    |                  90.63 |                  85.16 |
-| TPC-DS Q53    |                 121.31 |                 183.92 |
-| TPC-DS Q54    |                  66.35 |                 101.58 |
-| TPC-DS Q55    |                  88.40 |                  90.35 |
-| TPC-DS Q56    |                 308.78 |                 306.27 |
-| TPC-DS Q57    |                 755.53 |                 753.01 |
-| TPC-DS Q58    |                 359.35 |                 365.29 |
-| TPC-DS Q59    |                 415.94 |                 420.30 |
-| TPC-DS Q60    |                 291.85 |                 296.46 |
-| TPC-DS Q61    |                 105.17 |                  98.24 |
-| TPC-DS Q62    |                  91.85 |                  97.22 |
-| TPC-DS Q63    |                 120.59 |                 183.92 |
-| TPC-DS Q64    |                 647.53 |                 821.95 |
-| TPC-DS Q65    |                 563.47 |                 527.45 |
-| TPC-DS Q66    |                 166.15 |                 201.67 |
-| TPC-DS Q67    |                2546.32 |                2842.24 |
-| TPC-DS Q68    |                  33.37 |                  32.24 |
-| TPC-DS Q69    |                 115.19 |                 119.10 |
-| TPC-DS Q70    |                 356.12 |                 357.99 |
-| TPC-DS Q71    |                 245.38 |                 247.58 |
-| TPC-DS Q72    |                 801.20 |                 866.08 |
-| TPC-DS Q73    |                  22.42 |                  23.45 |
-| TPC-DS Q74    |                 858.69 |                 947.72 |
-| TPC-DS Q75    |                 592.26 |                 592.50 |
-| TPC-DS Q76    |                 128.93 |                 133.83 |
-| TPC-DS Q77    |                 284.47 |                 289.45 |
-| TPC-DS Q78    |                1006.35 |                1014.58 |
-| TPC-DS Q79    |                 170.11 |                 370.49 |
-| TPC-DS Q80    |                 368.78 |                 532.83 |
-| TPC-DS Q81    |               33023.54 |               35600.69 |
-| TPC-DS Q82    |                 355.55 |                 351.64 |
-| TPC-DS Q83    |                  70.39 |                  73.30 |
-| TPC-DS Q84    |                  71.93 |                  72.56 |
-| TPC-DS Q85    |                 269.65 |                 286.68 |
-| TPC-DS Q86    |                 163.70 |                 166.93 |
-| TPC-DS Q87    |                 845.89 |                 879.75 |
-| TPC-DS Q88    |                1985.52 |                2298.56 |
-| TPC-DS Q89    |                 113.78 |                 108.86 |
-| TPC-DS Q90    |                 103.39 |                 100.83 |
-| TPC-DS Q91    |                 120.86 |                 124.09 |
-| TPC-DS Q92    |                  47.80 |                  52.07 |
-| TPC-DS Q93    |                 261.07 |                 203.82 |
-| TPC-DS Q94    |                 134.30 |                 134.64 |
-| TPC-DS Q95    |                2635.30 |                3745.66 |
-| TPC-DS Q96    |                  98.85 |                  95.38 |
-| TPC-DS Q97    |                 344.12 |                 406.20 |
-| TPC-DS Q98    |                 135.96 |                 166.12 |
-| TPC-DS Q99    |                 164.60 |                 164.47 |
+| TPC-DS Q1     |                 140.15 |                 224.65 |
+| TPC-DS Q2     |                 510.80 |                 511.39 |
+| TPC-DS Q3     |                 115.69 |                 244.68 |
+| TPC-DS Q4     |                6189.93 |                7636.07 |
+| TPC-DS Q5     |                 526.84 |                 592.57 |
+| TPC-DS Q6     |               62676.81 |               60805.66 |
+| TPC-DS Q7     |                 435.71 |                 398.00 |
+| TPC-DS Q8     |                  57.77 |                  59.71 |
+| TPC-DS Q9     |                2360.79 |                2320.21 |
+| TPC-DS Q10    |                1103.80 |                2915.41 |
+| TPC-DS Q11    |                4103.58 |                3987.17 |
+| TPC-DS Q12    |                  65.11 |                  60.39 |
+| TPC-DS Q13    |                 674.25 |                 552.06 |
+| TPC-DS Q14a+b |                2711.75 |                2716.02 |
+| TPC-DS Q15    |                 121.39 |                 117.55 |
+| TPC-DS Q16    |                 239.85 |                 223.04 |
+| TPC-DS Q17    |                 310.33 |                 341.87 |
+| TPC-DS Q18    |                 452.92 |                 428.43 |
+| TPC-DS Q19    |                 159.90 |                 141.66 |
+| TPC-DS Q20    |                  94.42 |                  93.51 |
+| TPC-DS Q21    |                 277.11 |                 389.98 |
+| TPC-DS Q22    |                4065.26 |                3210.89 |
+| TPC-DS Q23a+b |                3947.01 |                3997.66 |
+| TPC-DS Q24a+b |                 129.92 |                 103.45 |
+| TPC-DS Q25    |                 318.91 |                 288.63 |
+| TPC-DS Q26    |                 279.14 |                 220.45 |
+| TPC-DS Q27    |                 399.93 |                 417.39 |
+| TPC-DS Q28    |                1777.71 |                1659.19 |
+| TPC-DS Q29    |                 343.02 |                 306.68 |
+| TPC-DS Q30    |                9188.57 |                9284.84 |
+| TPC-DS Q31    |                1607.91 |                1633.26 |
+| TPC-DS Q32    |                 113.32 |                 133.18 |
+| TPC-DS Q33    |                 375.57 |                 367.95 |
+| TPC-DS Q34    |                  37.22 |                  24.99 |
+| TPC-DS Q35    |                1129.91 |                1134.31 |
+| TPC-DS Q36    |                 347.10 |                 316.14 |
+| TPC-DS Q37    |                 402.76 |                 411.17 |
+| TPC-DS Q38    |                1021.62 |                 985.61 |
+| TPC-DS Q39a+b |                2548.02 |                2429.34 |
+| TPC-DS Q40    |                 133.12 |                 113.62 |
+| TPC-DS Q41    |                1084.57 |                 980.51 |
+| TPC-DS Q42    |                 107.69 |                  97.11 |
+| TPC-DS Q43    |                 247.88 |                 221.28 |
+| TPC-DS Q44    |                 453.44 |                 462.07 |
+| TPC-DS Q45    |                  84.68 |                  78.73 |
+| TPC-DS Q46    |                  34.88 |                  28.09 |
+| TPC-DS Q47    |                1620.53 |                1591.74 |
+| TPC-DS Q48    |                 615.80 |                 577.22 |
+| TPC-DS Q49    |                 517.62 |                 554.21 |
+| TPC-DS Q50    |                 415.05 |                 450.96 |
+| TPC-DS Q51    |                 881.00 |                 876.54 |
+| TPC-DS Q52    |                 103.29 |                 102.74 |
+| TPC-DS Q53    |                 140.54 |                 129.86 |
+| TPC-DS Q54    |                  75.63 |                  78.95 |
+| TPC-DS Q55    |                 100.72 |                  97.67 |
+| TPC-DS Q56    |                 322.46 |                 344.60 |
+| TPC-DS Q57    |                 916.96 |                 939.39 |
+| TPC-DS Q58    |                 364.64 |                 402.34 |
+| TPC-DS Q59    |                 516.60 |                 541.17 |
+| TPC-DS Q60    |                 415.59 |                 395.49 |
+| TPC-DS Q61    |                 119.36 |                 128.85 |
+| TPC-DS Q62    |                  92.81 |                  91.25 |
+| TPC-DS Q63    |                 132.72 |                 127.23 |
+| TPC-DS Q64    |                 675.01 |                 702.70 |
+| TPC-DS Q65    |                 630.53 |                 574.14 |
+| TPC-DS Q66    |                 183.27 |                 452.70 |
+| TPC-DS Q67    |                3015.61 |                3457.21 |
+| TPC-DS Q68    |                  36.52 |                  33.53 |
+| TPC-DS Q69    |                 328.56 |                 336.73 |
+| TPC-DS Q70    |                 414.88 |                 420.39 |
+| TPC-DS Q71    |                 444.78 |                 283.17 |
+| TPC-DS Q72    |                 870.20 |                1025.03 |
+| TPC-DS Q73    |                  22.94 |                  24.85 |
+| TPC-DS Q74    |                 918.68 |                 995.75 |
+| TPC-DS Q75    |                 666.44 |                 684.23 |
+| TPC-DS Q76    |                 141.82 |                 172.57 |
+| TPC-DS Q77    |                 316.23 |                 402.66 |
+| TPC-DS Q78    |                1665.05 |                1768.20 |
+| TPC-DS Q79    |                 235.54 |                 178.99 |
+| TPC-DS Q80    |                 739.04 |                 397.71 |
+| TPC-DS Q81    |               38021.58 |               37381.47 |
+| TPC-DS Q82    |                 399.13 |                 678.12 |
+| TPC-DS Q83    |                  74.83 |                 136.50 |
+| TPC-DS Q84    |                  22.47 |                  21.43 |
+| TPC-DS Q85    |                 325.50 |                 299.86 |
+| TPC-DS Q86    |                 194.92 |                 170.65 |
+| TPC-DS Q87    |                 919.10 |                 935.60 |
+| TPC-DS Q88    |                2697.37 |                2322.29 |
+| TPC-DS Q89    |                 145.21 |                 135.05 |
+| TPC-DS Q90    |                  97.32 |                 147.92 |
+| TPC-DS Q91    |                 118.02 |                 292.23 |
+| TPC-DS Q92    |                  62.28 |                 123.60 |
+| TPC-DS Q93    |                 280.89 |                 281.05 |
+| TPC-DS Q94    |                 166.93 |                 171.54 |
+| TPC-DS Q95    |                3009.25 |                2929.59 |
+| TPC-DS Q96    |                 112.27 |                 108.21 |
+| TPC-DS Q97    |                 653.60 |                 385.57 |
+| TPC-DS Q98    |                 154.05 |                 158.74 |
+| TPC-DS Q99    |                 191.66 |                 189.46 |
 
 ### Errors (failed queries)
 
@@ -1742,8 +1742,8 @@ bexhoma tpcds \
 ### Workload
 TPC-DS Data Profiling SF=10
 * Type: tpcds
-* Duration: 2380s 
-* Code: 1796560318
+* Duration: 1969s 
+* Code: 1796918913
 * We compute for all columns: Minimum, maximum, average, count, count distinct, count NULL and non NULL entries and coefficient of variation.
 * This experiment compares imported TPC-DS data sets in different DBMS.
   * TPC-DS (SF=10) data is loaded and benchmark is executed.
@@ -1753,7 +1753,7 @@ TPC-DS Data Profiling SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
@@ -1777,7 +1777,7 @@ TPC-DS Data Profiling SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927350
+  * disk:1160839
   * datadisk:60749
   * volume_size:98G
   * volume_used:60G
@@ -1789,14 +1789,14 @@ TPC-DS Data Profiling SF=10
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796560318
+    * code:1796918913
 * postgresql-1-1-2-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927321
+  * disk:1155095
   * datadisk:60749
   * volume_size:98G
   * volume_used:60G
@@ -1808,7 +1808,7 @@ TPC-DS Data Profiling SF=10
   * resources_total: 4.0 CPU, 64.0 GiB RAM requested in 1 pods
     * sut: 1 x, 4.0 CPU, 64.0 GiB RAM
   * eval_parameters
-    * code:1796560318
+    * code:1796918913
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: PostgreSQL-1
@@ -1818,7 +1818,7 @@ TPC-DS Data Profiling SF=10
 * no label on the volume (loaded before the labels existed), assumed as requested: PostgreSQL-1 index_method
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796560318-74f9d69779-k9qh7: 0
+* bexhoma-sut-postgresql-1-1796918913-7f6dc857b9-9wzcb: 0
 
 ### Workflow
 
@@ -1846,15 +1846,15 @@ TPC-DS Data Profiling SF=10
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
-| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |              429 |                 429 |       1056 |            0.06 |           633736.09 |          14625.00 |          -1 |
+| postgresql-1-1-2-1-1 | postgresql-1-1-2 | postgresql-1-1-2-1 |                1 |        2 |               1 |       1 | 10.00 |              429 |                 429 |        630 |            0.05 |           746616.14 |          24514.29 |          -1 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |              429 |                 429 |       1243 |            0.06 |           585543.40 |          12424.78 |          -1 |
-| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           1 | 10.00 |              429 |                 429 |        667 |            0.06 |           635038.64 |          23154.42 |          -1 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |              429 |                 429 |       1056 |            0.06 |           633736.09 |          14625.00 |          -1 |
+| postgresql-1-1-2 | postgresql-1-1-2 |                1 |        2 |               1 |           1 | 10.00 |              429 |                 429 |        630 |            0.05 |           746616.14 |          24514.29 |          -1 |
 
 #### Query Completion per Phase
 
@@ -1868,435 +1868,435 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                                                |   postgresql-1-1-1-1-1 |   postgresql-1-1-2-1-1 |
 |:-----------------------------------------------------------------------|-----------------------:|-----------------------:|
-| statistics_tab about call_center.cc_call_center_sk - all               |                 153.05 |                 121.05 |
-| statistics_tab about call_center.cc_call_center_id - all               |                   4.32 |                   2.55 |
-| statistics_tab about call_center.cc_rec_start_date - all               |                   1.83 |                   2.28 |
-| statistics_tab about call_center.cc_rec_end_date - all                 |                   1.77 |                   1.83 |
-| statistics_tab about call_center.cc_closed_date_sk - all               |                   1.55 |                   1.36 |
-| statistics_tab about call_center.cc_open_date_sk - all                 |                   1.55 |                   1.44 |
-| statistics_tab about call_center.cc_name - all                         |                   1.83 |                   1.93 |
-| statistics_tab about call_center.cc_class - all                        |                   1.85 |                   1.79 |
-| statistics_tab about call_center.cc_employees - all                    |                   1.87 |                   1.70 |
-| statistics_tab about call_center.cc_sq_ft - all                        |                   1.75 |                   1.54 |
-| statistics_tab about call_center.cc_hours - all                        |                   1.66 |                   1.66 |
-| statistics_tab about call_center.cc_manager - all                      |                   1.78 |                   1.86 |
-| statistics_tab about call_center.cc_mkt_id - all                       |                   1.65 |                   1.76 |
-| statistics_tab about call_center.cc_mkt_class - all                    |                   1.76 |                   2.01 |
-| statistics_tab about call_center.cc_mkt_desc - all                     |                   3.79 |                   1.90 |
-| statistics_tab about call_center.cc_market_manager - all               |                   2.15 |                   1.70 |
-| statistics_tab about call_center.cc_division - all                     |                   1.73 |                   1.62 |
-| statistics_tab about call_center.cc_division_name - all                |                   2.00 |                   1.77 |
-| statistics_tab about call_center.cc_company - all                      |                   1.63 |                   1.83 |
-| statistics_tab about call_center.cc_company_name - all                 |                   1.96 |                   2.24 |
-| statistics_tab about call_center.cc_street_number - all                |                   1.87 |                   1.96 |
-| statistics_tab about call_center.cc_street_name - all                  |                   1.62 |                   1.62 |
-| statistics_tab about call_center.cc_street_type - all                  |                   2.12 |                   1.66 |
-| statistics_tab about call_center.cc_suite_number - all                 |                   1.48 |                   1.66 |
-| statistics_tab about call_center.cc_city - all                         |                   1.65 |                   1.56 |
-| statistics_tab about call_center.cc_county - all                       |                   1.78 |                   1.74 |
-| statistics_tab about call_center.cc_state - all                        |                   1.35 |                   1.41 |
-| statistics_tab about call_center.cc_zip - all                          |                   2.22 |                   1.52 |
-| statistics_tab about call_center.cc_country - all                      |                   1.66 |                   1.25 |
-| statistics_tab about call_center.cc_gmt_offset - all                   |                   2.77 |                   1.58 |
-| statistics_tab about call_center.cc_tax_percentage - all               |                   1.50 |                   1.26 |
-| statistics_tab about catalog_page.cp_catalog_page_sk - all             |                  17.39 |                   5.37 |
-| statistics_tab about catalog_page.cp_catalog_page_id - all             |                  15.63 |                  13.10 |
-| statistics_tab about catalog_page.cp_start_date_sk - all               |                   3.17 |                   3.16 |
-| statistics_tab about catalog_page.cp_end_date_sk - all                 |                   3.14 |                   3.06 |
-| statistics_tab about catalog_page.cp_department - all                  |                   4.84 |                   4.17 |
-| statistics_tab about catalog_page.cp_catalog_number - all              |                   3.23 |                   3.15 |
-| statistics_tab about catalog_page.cp_catalog_page_number - all         |                  55.21 |                   3.39 |
-| statistics_tab about catalog_page.cp_description - all                 |                 310.25 |                  13.61 |
-| statistics_tab about catalog_page.cp_type - all                        |                   4.51 |                   4.37 |
-| statistics_tab about catalog_returns.cr_returned_date_sk - all         |               10056.46 |                 686.98 |
-| statistics_tab about catalog_returns.cr_returned_time_sk - all         |                 323.94 |                 308.62 |
-| statistics_tab about catalog_returns.cr_item_sk - all                  |                 700.35 |                 792.81 |
-| statistics_tab about catalog_returns.cr_refunded_customer_sk - all     |                 329.27 |                 324.35 |
-| statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all        |                 319.55 |                 376.92 |
-| statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all        |                 266.95 |                 394.30 |
-| statistics_tab about catalog_returns.cr_refunded_addr_sk - all         |                 301.41 |                 455.06 |
-| statistics_tab about catalog_returns.cr_returning_customer_sk - all    |                 755.52 |                 826.53 |
-| statistics_tab about catalog_returns.cr_returning_cdemo_sk - all       |                 338.90 |                 329.43 |
-| statistics_tab about catalog_returns.cr_returning_hdemo_sk - all       |                 289.82 |                 307.28 |
-| statistics_tab about catalog_returns.cr_returning_addr_sk - all        |                 334.65 |                 307.74 |
-| statistics_tab about catalog_returns.cr_call_center_sk - all           |                 275.15 |                 264.77 |
-| statistics_tab about catalog_returns.cr_catalog_page_sk - all          |                 264.14 |                 272.54 |
-| statistics_tab about catalog_returns.cr_ship_mode_sk - all             |                 268.19 |                 266.92 |
-| statistics_tab about catalog_returns.cr_warehouse_sk - all             |                 543.18 |                 642.60 |
-| statistics_tab about catalog_returns.cr_reason_sk - all                |                 268.01 |                 411.18 |
-| statistics_tab about catalog_returns.cr_order_number - all             |                 418.97 |                 469.18 |
-| statistics_tab about catalog_returns.cr_return_quantity - all          |                 277.74 |                 280.80 |
-| statistics_tab about catalog_returns.cr_return_amount - all            |                 485.63 |                 502.16 |
-| statistics_tab about catalog_returns.cr_return_tax - all               |                 440.30 |                 451.30 |
-| statistics_tab about catalog_returns.cr_return_amt_inc_tax - all       |                 500.35 |                 513.04 |
-| statistics_tab about catalog_returns.cr_fee - all                      |                 455.86 |                 466.01 |
-| statistics_tab about catalog_returns.cr_return_ship_cost - all         |                 474.32 |                 486.98 |
-| statistics_tab about catalog_returns.cr_refunded_cash - all            |                 494.82 |                 498.88 |
-| statistics_tab about catalog_returns.cr_reversed_charge - all          |                 467.70 |                 475.47 |
-| statistics_tab about catalog_returns.cr_store_credit - all             |                 475.03 |                 478.35 |
-| statistics_tab about catalog_returns.cr_net_loss - all                 |                 500.59 |                 495.93 |
-| statistics_tab about catalog_sales.cs_sold_date_sk - all               |               40815.72 |                3726.19 |
-| statistics_tab about catalog_sales.cs_sold_time_sk - all               |                2502.68 |                2909.46 |
-| statistics_tab about catalog_sales.cs_ship_date_sk - all               |                2843.92 |                2455.81 |
-| statistics_tab about catalog_sales.cs_bill_customer_sk - all           |                4243.56 |                4859.96 |
-| statistics_tab about catalog_sales.cs_bill_cdemo_sk - all              |                2364.25 |                2873.71 |
-| statistics_tab about catalog_sales.cs_bill_hdemo_sk - all              |                2136.36 |                2164.94 |
-| statistics_tab about catalog_sales.cs_bill_addr_sk - all               |                2628.70 |                2358.85 |
-| statistics_tab about catalog_sales.cs_ship_customer_sk - all           |                4391.25 |                4772.25 |
-| statistics_tab about catalog_sales.cs_ship_cdemo_sk - all              |                2484.79 |                2603.47 |
-| statistics_tab about catalog_sales.cs_ship_hdemo_sk - all              |                2311.30 |                2591.56 |
-| statistics_tab about catalog_sales.cs_ship_addr_sk - all               |                4278.74 |                3974.52 |
-| statistics_tab about catalog_sales.cs_call_center_sk - all             |                3798.68 |                3560.81 |
-| statistics_tab about catalog_sales.cs_catalog_page_sk - all            |                2751.42 |                2366.05 |
-| statistics_tab about catalog_sales.cs_ship_mode_sk - all               |                2228.48 |                2575.11 |
-| statistics_tab about catalog_sales.cs_warehouse_sk - all               |                5584.71 |                5236.52 |
-| statistics_tab about catalog_sales.cs_item_sk - all                    |                8968.52 |                8329.15 |
-| statistics_tab about catalog_sales.cs_promo_sk - all                   |                9748.14 |                8355.41 |
-| statistics_tab about catalog_sales.cs_order_number - all               |                4858.53 |                3545.66 |
-| statistics_tab about catalog_sales.cs_quantity - all                   |                2430.51 |                3210.46 |
-| statistics_tab about catalog_sales.cs_wholesale_cost - all             |                4676.04 |                4646.54 |
-| statistics_tab about catalog_sales.cs_list_price - all                 |                4263.35 |                5069.93 |
-| statistics_tab about catalog_sales.cs_sales_price - all                |                4324.37 |                4910.89 |
-| statistics_tab about catalog_sales.cs_ext_discount_amt - all           |                4812.85 |                4848.01 |
-| statistics_tab about catalog_sales.cs_ext_sales_price - all            |                4665.13 |                4840.93 |
-| statistics_tab about catalog_sales.cs_ext_wholesale_cost - all         |                4668.95 |                5805.56 |
-| statistics_tab about catalog_sales.cs_ext_list_price - all             |                5507.68 |                5993.92 |
-| statistics_tab about catalog_sales.cs_ext_tax - all                    |                4200.55 |                4643.83 |
-| statistics_tab about catalog_sales.cs_coupon_amt - all                 |                3710.90 |                5043.44 |
-| statistics_tab about catalog_sales.cs_ext_ship_cost - all              |                4931.13 |                5123.14 |
-| statistics_tab about catalog_sales.cs_net_paid - all                   |                4958.98 |                5664.70 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_tax - all           |                4955.97 |                5819.74 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_ship - all          |                5534.55 |                6116.65 |
-| statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all      |                5157.16 |                5970.76 |
-| statistics_tab about catalog_sales.cs_net_profit - all                 |                5080.33 |                5352.05 |
-| statistics_tab about customer.c_customer_sk - all                      |                1475.42 |                 139.48 |
-| statistics_tab about customer.c_customer_id - all                      |                 626.69 |                1129.45 |
-| statistics_tab about customer.c_current_cdemo_sk - all                 |                 362.81 |                 246.72 |
-| statistics_tab about customer.c_current_hdemo_sk - all                 |                 104.51 |                 109.71 |
-| statistics_tab about customer.c_current_addr_sk - all                  |                 314.61 |                 240.58 |
-| statistics_tab about customer.c_first_shipto_date_sk - all             |                  95.23 |                  99.98 |
-| statistics_tab about customer.c_first_sales_date_sk - all              |                  95.18 |                 192.30 |
-| statistics_tab about customer.c_salutation - all                       |                 116.09 |                 136.87 |
-| statistics_tab about customer.c_first_name - all                       |                 170.60 |                 179.30 |
-| statistics_tab about customer.c_last_name - all                        |                 193.39 |                 192.53 |
-| statistics_tab about customer.c_preferred_cust_flag - all              |                 110.81 |                 123.53 |
-| statistics_tab about customer.c_birth_day - all                        |                  89.88 |                  94.42 |
-| statistics_tab about customer.c_birth_month - all                      |                  86.01 |                  94.50 |
-| statistics_tab about customer.c_birth_year - all                       |                  90.01 |                 100.67 |
-| statistics_tab about customer.c_birth_country - all                    |                 199.43 |                 394.77 |
-| statistics_tab about customer.c_login - all                            |                  81.80 |                  89.28 |
-| statistics_tab about customer.c_email_address - all                    |                 717.36 |                1131.98 |
-| statistics_tab about customer.c_last_review_date - all                 |                 177.22 |                 197.12 |
-| statistics_tab about customer_address.ca_address_sk - all              |                 525.12 |                 108.21 |
-| statistics_tab about customer_address.ca_address_id - all              |                 278.87 |                 282.90 |
-| statistics_tab about customer_address.ca_street_number - all           |                  76.57 |                  95.58 |
-| statistics_tab about customer_address.ca_street_name - all             |                  77.31 |                  82.58 |
-| statistics_tab about customer_address.ca_street_type - all             |                  67.47 |                  72.53 |
-| statistics_tab about customer_address.ca_suite_number - all            |                  66.38 |                  68.58 |
-| statistics_tab about customer_address.ca_city - all                    |                  69.94 |                  66.51 |
-| statistics_tab about customer_address.ca_county - all                  |                 104.67 |                  85.02 |
-| statistics_tab about customer_address.ca_state - all                   |                  61.12 |                 117.71 |
-| statistics_tab about customer_address.ca_zip - all                     |                  74.51 |                  84.27 |
-| statistics_tab about customer_address.ca_country - all                 |                  57.81 |                  67.24 |
-| statistics_tab about customer_address.ca_gmt_offset - all              |                  55.92 |                  70.77 |
-| statistics_tab about customer_address.ca_location_type - all           |                  72.61 |                 121.87 |
-| statistics_tab about customer_demographics.cd_demo_sk - all            |                4887.72 |                 572.15 |
-| statistics_tab about customer_demographics.cd_gender - all             |                 328.48 |                 416.44 |
-| statistics_tab about customer_demographics.cd_marital_status - all     |                 321.01 |                 426.14 |
-| statistics_tab about customer_demographics.cd_education_status - all   |                 412.88 |                 441.03 |
-| statistics_tab about customer_demographics.cd_purchase_estimate - all  |                 309.39 |                 304.36 |
-| statistics_tab about customer_demographics.cd_credit_rating - all      |                 405.93 |                 420.40 |
-| statistics_tab about customer_demographics.cd_dep_count - all          |                 296.77 |                 294.49 |
-| statistics_tab about customer_demographics.cd_dep_employed_count - all |                 307.03 |                 290.64 |
-| statistics_tab about customer_demographics.cd_dep_college_count - all  |                 299.27 |                 302.43 |
-| statistics_tab about date_dim.d_date_sk - all                          |                 163.96 |                  18.53 |
-| statistics_tab about date_dim.d_date_id - all                          |                  70.82 |                 137.67 |
-| statistics_tab about date_dim.d_date - all                             |                  40.06 |                  41.29 |
-| statistics_tab about date_dim.d_month_seq - all                        |                  12.98 |                  17.48 |
-| statistics_tab about date_dim.d_week_seq - all                         |                  10.55 |                  14.99 |
-| statistics_tab about date_dim.d_quarter_seq - all                      |                  10.40 |                  17.84 |
-| statistics_tab about date_dim.d_year - all                             |                  20.53 |                  16.83 |
-| statistics_tab about date_dim.d_dow - all                              |                  10.98 |                  12.32 |
-| statistics_tab about date_dim.d_moy - all                              |                  11.20 |                  11.87 |
-| statistics_tab about date_dim.d_dom - all                              |                  12.09 |                  12.24 |
-| statistics_tab about date_dim.d_qoy - all                              |                  11.24 |                  13.20 |
-| statistics_tab about date_dim.d_fy_year - all                          |                  11.36 |                  11.50 |
-| statistics_tab about date_dim.d_fy_quarter_seq - all                   |                  11.21 |                  21.08 |
-| statistics_tab about date_dim.d_fy_week_seq - all                      |                  11.64 |                  17.32 |
-| statistics_tab about date_dim.d_day_name - all                         |                  18.87 |                  19.15 |
-| statistics_tab about date_dim.d_quarter_name - all                     |                  19.29 |                  20.55 |
-| statistics_tab about date_dim.d_holiday - all                          |                  17.99 |                  17.98 |
-| statistics_tab about date_dim.d_weekend - all                          |                  18.58 |                  18.66 |
-| statistics_tab about date_dim.d_following_holiday - all                |                  18.77 |                  21.43 |
-| statistics_tab about date_dim.d_first_dom - all                        |                  12.43 |                  13.06 |
-| statistics_tab about date_dim.d_last_dom - all                         |                  13.63 |                  14.22 |
-| statistics_tab about date_dim.d_same_day_ly - all                      |                  12.59 |                  13.00 |
-| statistics_tab about date_dim.d_same_day_lq - all                      |                  12.90 |                  13.17 |
-| statistics_tab about date_dim.d_current_day - all                      |                  20.16 |                  20.43 |
-| statistics_tab about date_dim.d_current_week - all                     |                  20.30 |                  20.56 |
-| statistics_tab about date_dim.d_current_month - all                    |                  21.69 |                  21.19 |
-| statistics_tab about date_dim.d_current_quarter - all                  |                  21.85 |                  21.47 |
-| statistics_tab about date_dim.d_current_year - all                     |                  21.87 |                  21.66 |
-| statistics_tab about dbgen_version.dv_version - all                    |                   5.06 |                   1.96 |
-| statistics_tab about dbgen_version.dv_create_date - all                |                   1.77 |                   2.00 |
-| statistics_tab about dbgen_version.dv_create_time - all                |                   1.80 |                   3.71 |
-| statistics_tab about dbgen_version.dv_cmdline_args - all               |                   1.90 |                   1.82 |
-| statistics_tab about household_demographics.hd_demo_sk - all           |                  15.59 |                   4.00 |
-| statistics_tab about household_demographics.hd_income_band_sk - all    |                   2.56 |                   4.65 |
-| statistics_tab about household_demographics.hd_buy_potential - all     |                   3.29 |                   6.80 |
-| statistics_tab about household_demographics.hd_dep_count - all         |                   2.66 |                   4.19 |
-| statistics_tab about household_demographics.hd_vehicle_count - all     |                   2.90 |                   4.37 |
-| statistics_tab about income_band.ib_income_band_sk - all               |                  11.40 |                   2.33 |
-| statistics_tab about income_band.ib_lower_bound - all                  |                   1.75 |                   1.67 |
-| statistics_tab about income_band.ib_upper_bound - all                  |                   1.51 |                   1.50 |
-| statistics_tab about inventory.inv_date_sk - all                       |              145857.45 |               22672.31 |
-| statistics_tab about inventory.inv_item_sk - all                       |               68165.31 |               53746.78 |
-| statistics_tab about inventory.inv_warehouse_sk - all                  |               35052.48 |               21564.53 |
-| statistics_tab about inventory.inv_quantity_on_hand - all              |               21662.61 |               23316.11 |
-| statistics_tab about item.i_item_sk - all                              |                 266.49 |                  36.66 |
-| statistics_tab about item.i_item_id - all                              |                  85.27 |                  79.97 |
-| statistics_tab about item.i_rec_start_date - all                       |                  34.92 |                  30.45 |
-| statistics_tab about item.i_rec_end_date - all                         |                  27.78 |                  35.49 |
-| statistics_tab about item.i_item_desc - all                            |                 198.06 |                 265.47 |
-| statistics_tab about item.i_current_price - all                        |                  54.22 |                  36.69 |
-| statistics_tab about item.i_wholesale_cost - all                       |                  42.71 |                  35.11 |
-| statistics_tab about item.i_brand_id - all                             |                  29.20 |                  24.67 |
-| statistics_tab about item.i_brand - all                                |                  87.58 |                  83.25 |
-| statistics_tab about item.i_class_id - all                             |                  21.51 |                  22.31 |
-| statistics_tab about item.i_class - all                                |                  54.37 |                  64.20 |
-| statistics_tab about item.i_category_id - all                          |                  21.08 |                  21.29 |
-| statistics_tab about item.i_category - all                             |                  48.56 |                  63.26 |
-| statistics_tab about item.i_manufact_id - all                          |                  33.01 |                  24.64 |
-| statistics_tab about item.i_manufact - all                             |                  85.20 |                  62.46 |
-| statistics_tab about item.i_size - all                                 |                  60.22 |                  41.23 |
-| statistics_tab about item.i_formulation - all                          |                  97.54 |                  84.44 |
-| statistics_tab about item.i_color - all                                |                  55.10 |                  62.15 |
-| statistics_tab about item.i_units - all                                |                  51.58 |                  53.72 |
-| statistics_tab about item.i_container - all                            |                  50.63 |                  39.14 |
-| statistics_tab about item.i_manager_id - all                           |                  25.37 |                  27.06 |
-| statistics_tab about item.i_product_name - all                         |                 201.21 |                 200.75 |
-| statistics_tab about promotion.p_promo_sk - all                        |                   8.49 |                   1.71 |
-| statistics_tab about promotion.p_promo_id - all                        |                   1.88 |                   2.03 |
-| statistics_tab about promotion.p_start_date_sk - all                   |                   1.54 |                   1.40 |
-| statistics_tab about promotion.p_end_date_sk - all                     |                   1.34 |                   1.47 |
-| statistics_tab about promotion.p_item_sk - all                         |                   1.34 |                   2.15 |
-| statistics_tab about promotion.p_cost - all                            |                   1.36 |                   1.55 |
-| statistics_tab about promotion.p_response_target - all                 |                   1.41 |                   1.43 |
-| statistics_tab about promotion.p_promo_name - all                      |                   2.13 |                   1.52 |
-| statistics_tab about promotion.p_channel_dmail - all                   |                   1.45 |                   1.62 |
-| statistics_tab about promotion.p_channel_email - all                   |                   1.43 |                   1.64 |
-| statistics_tab about promotion.p_channel_catalog - all                 |                   1.41 |                   1.56 |
-| statistics_tab about promotion.p_channel_tv - all                      |                   1.49 |                   1.76 |
-| statistics_tab about promotion.p_channel_radio - all                   |                   1.51 |                   1.85 |
-| statistics_tab about promotion.p_channel_press - all                   |                   1.70 |                   1.90 |
-| statistics_tab about promotion.p_channel_event - all                   |                   2.12 |                   1.65 |
-| statistics_tab about promotion.p_channel_demo - all                    |                   2.26 |                   2.23 |
-| statistics_tab about promotion.p_channel_details - all                 |                   2.12 |                   3.40 |
-| statistics_tab about promotion.p_purpose - all                         |                   1.58 |                   2.79 |
-| statistics_tab about promotion.p_discount_active - all                 |                  12.31 |                   7.22 |
-| statistics_tab about reason.r_reason_sk - all                          |                   3.84 |                   7.90 |
-| statistics_tab about reason.r_reason_id - all                          |                   1.42 |                   1.58 |
-| statistics_tab about reason.r_reason_desc - all                        |                   1.38 |                   1.53 |
-| statistics_tab about ship_mode.sm_ship_mode_sk - all                   |                   2.69 |                   1.49 |
-| statistics_tab about ship_mode.sm_ship_mode_id - all                   |                   1.37 |                   1.55 |
-| statistics_tab about ship_mode.sm_type - all                           |                   1.29 |                   1.47 |
-| statistics_tab about ship_mode.sm_code - all                           |                   1.08 |                   1.54 |
-| statistics_tab about ship_mode.sm_carrier - all                        |                   1.91 |                   1.16 |
-| statistics_tab about ship_mode.sm_contract - all                       |                   1.77 |                   1.39 |
-| statistics_tab about store.s_store_sk - all                            |                 136.47 |                   1.42 |
-| statistics_tab about store.s_store_id - all                            |                   1.42 |                   1.40 |
-| statistics_tab about store.s_rec_start_date - all                      |                   1.59 |                   1.59 |
-| statistics_tab about store.s_rec_end_date - all                        |                   1.43 |                   1.55 |
-| statistics_tab about store.s_closed_date_sk - all                      |                   1.37 |                   1.80 |
-| statistics_tab about store.s_store_name - all                          |                   1.58 |                   1.52 |
-| statistics_tab about store.s_number_employees - all                    |                   1.29 |                   1.39 |
-| statistics_tab about store.s_floor_space - all                         |                   2.30 |                   1.63 |
-| statistics_tab about store.s_hours - all                               |                   2.52 |                   1.56 |
-| statistics_tab about store.s_manager - all                             |                   1.69 |                   1.80 |
-| statistics_tab about store.s_market_id - all                           |                   1.40 |                   1.57 |
-| statistics_tab about store.s_geography_class - all                     |                   1.66 |                   1.52 |
-| statistics_tab about store.s_market_desc - all                         |                   1.69 |                   1.57 |
-| statistics_tab about store.s_market_manager - all                      |                   1.68 |                   1.71 |
-| statistics_tab about store.s_division_id - all                         |                   1.78 |                   1.56 |
-| statistics_tab about store.s_division_name - all                       |                   1.72 |                   1.36 |
-| statistics_tab about store.s_company_id - all                          |                   1.40 |                   1.55 |
-| statistics_tab about store.s_company_name - all                        |                   1.60 |                   1.66 |
-| statistics_tab about store.s_street_number - all                       |                   1.56 |                   1.69 |
-| statistics_tab about store.s_street_name - all                         |                   2.10 |                   1.93 |
-| statistics_tab about store.s_street_type - all                         |                   1.76 |                   2.10 |
-| statistics_tab about store.s_suite_number - all                        |                   1.90 |                   3.00 |
-| statistics_tab about store.s_city - all                                |                   1.80 |                   1.72 |
-| statistics_tab about store.s_county - all                              |                   1.61 |                   1.59 |
-| statistics_tab about store.s_state - all                               |                   1.54 |                   2.49 |
-| statistics_tab about store.s_zip - all                                 |                   1.89 |                   1.72 |
-| statistics_tab about store.s_country - all                             |                   1.85 |                   1.62 |
-| statistics_tab about store.s_gmt_offset - all                          |                   1.66 |                   1.60 |
-| statistics_tab about store.s_tax_precentage - all                      |                   1.54 |                   1.54 |
-| statistics_tab about store_returns.sr_returned_date_sk - all           |               74398.11 |                1749.42 |
-| statistics_tab about store_returns.sr_return_time_sk - all             |                 534.40 |                 531.65 |
-| statistics_tab about store_returns.sr_item_sk - all                    |                1472.99 |                1591.11 |
-| statistics_tab about store_returns.sr_customer_sk - all                |                1295.99 |                1392.65 |
-| statistics_tab about store_returns.sr_cdemo_sk - all                   |                 623.45 |                 641.04 |
-| statistics_tab about store_returns.sr_hdemo_sk - all                   |                 510.86 |                 557.25 |
-| statistics_tab about store_returns.sr_addr_sk - all                    |                 563.37 |                 563.11 |
-| statistics_tab about store_returns.sr_store_sk - all                   |                1149.76 |                1235.89 |
-| statistics_tab about store_returns.sr_reason_sk - all                  |                 500.79 |                 548.04 |
-| statistics_tab about store_returns.sr_ticket_number - all              |                 812.59 |                 634.11 |
-| statistics_tab about store_returns.sr_return_quantity - all            |                 539.10 |                 786.46 |
-| statistics_tab about store_returns.sr_return_amt - all                 |                 882.44 |                1020.55 |
-| statistics_tab about store_returns.sr_return_tax - all                 |                 844.90 |                 866.15 |
-| statistics_tab about store_returns.sr_return_amt_inc_tax - all         |                1088.85 |                1018.90 |
-| statistics_tab about store_returns.sr_fee - all                        |                 858.44 |                 951.47 |
-| statistics_tab about store_returns.sr_return_ship_cost - all           |                 905.94 |                 889.59 |
-| statistics_tab about store_returns.sr_refunded_cash - all              |                 958.01 |                 935.23 |
-| statistics_tab about store_returns.sr_reversed_charge - all            |                 901.45 |                 901.37 |
-| statistics_tab about store_returns.sr_store_credit - all               |                 941.44 |                 977.18 |
-| statistics_tab about store_returns.sr_net_loss - all                   |                 989.30 |                 976.54 |
-| statistics_tab about store_sales.ss_sold_date_sk - all                 |              258847.97 |                8491.47 |
-| statistics_tab about store_sales.ss_sold_time_sk - all                 |                4455.75 |                4610.21 |
-| statistics_tab about store_sales.ss_item_sk - all                      |               22277.43 |               20706.98 |
-| statistics_tab about store_sales.ss_customer_sk - all                  |                8686.47 |                8626.06 |
-| statistics_tab about store_sales.ss_cdemo_sk - all                     |                4939.50 |                5100.50 |
-| statistics_tab about store_sales.ss_hdemo_sk - all                     |                4652.52 |                4975.55 |
-| statistics_tab about store_sales.ss_addr_sk - all                      |                4765.99 |                4869.81 |
-| statistics_tab about store_sales.ss_store_sk - all                     |                8518.53 |                8392.28 |
-| statistics_tab about store_sales.ss_promo_sk - all                     |               19125.19 |               19609.16 |
-| statistics_tab about store_sales.ss_ticket_number - all                |                5042.92 |                5255.85 |
-| statistics_tab about store_sales.ss_quantity - all                     |                4643.67 |                4940.06 |
-| statistics_tab about store_sales.ss_wholesale_cost - all               |                8584.51 |                8635.60 |
-| statistics_tab about store_sales.ss_list_price - all                   |                8465.64 |                8856.68 |
-| statistics_tab about store_sales.ss_sales_price - all                  |                8931.84 |                8470.04 |
-| statistics_tab about store_sales.ss_ext_discount_amt - all             |                7703.84 |                7196.95 |
-| statistics_tab about store_sales.ss_ext_sales_price - all              |                9121.90 |                9473.36 |
-| statistics_tab about store_sales.ss_ext_wholesale_cost - all           |                9598.40 |                9637.49 |
-| statistics_tab about store_sales.ss_ext_list_price - all               |               10384.07 |               10300.80 |
-| statistics_tab about store_sales.ss_ext_tax - all                      |                8534.63 |                9364.96 |
-| statistics_tab about store_sales.ss_coupon_amt - all                   |                7541.29 |                8401.13 |
-| statistics_tab about store_sales.ss_net_paid - all                     |                9768.61 |                9653.92 |
-| statistics_tab about store_sales.ss_net_paid_inc_tax - all             |                9505.95 |                9661.26 |
-| statistics_tab about store_sales.ss_net_profit - all                   |               10022.34 |                9830.51 |
-| statistics_tab about time_dim.t_time_sk - all                          |                  74.95 |                  20.87 |
-| statistics_tab about time_dim.t_time_id - all                          |                  83.92 |                  85.01 |
-| statistics_tab about time_dim.t_time - all                             |                  13.17 |                  12.96 |
-| statistics_tab about time_dim.t_hour - all                             |                  12.54 |                  12.24 |
-| statistics_tab about time_dim.t_minute - all                           |                  13.12 |                  15.17 |
-| statistics_tab about time_dim.t_second - all                           |                  13.90 |                  15.39 |
-| statistics_tab about time_dim.t_am_pm - all                            |                  30.66 |                  30.14 |
-| statistics_tab about time_dim.t_shift - all                            |                  29.59 |                  34.06 |
-| statistics_tab about time_dim.t_sub_shift - all                        |                  29.68 |                  30.64 |
-| statistics_tab about time_dim.t_meal_time - all                        |                  25.68 |                  33.23 |
-| statistics_tab about warehouse.w_warehouse_sk - all                    |                   2.93 |                   1.64 |
-| statistics_tab about warehouse.w_warehouse_id - all                    |                   1.64 |                   1.78 |
-| statistics_tab about warehouse.w_warehouse_name - all                  |                   1.59 |                   1.60 |
-| statistics_tab about warehouse.w_warehouse_sq_ft - all                 |                   1.37 |                   1.31 |
-| statistics_tab about warehouse.w_street_number - all                   |                   1.53 |                   1.41 |
-| statistics_tab about warehouse.w_street_name - all                     |                   1.63 |                   2.63 |
-| statistics_tab about warehouse.w_street_type - all                     |                   1.52 |                   1.43 |
-| statistics_tab about warehouse.w_suite_number - all                    |                   1.52 |                   1.87 |
-| statistics_tab about warehouse.w_city - all                            |                   1.43 |                   1.43 |
-| statistics_tab about warehouse.w_county - all                          |                   1.41 |                   1.44 |
-| statistics_tab about warehouse.w_state - all                           |                   1.60 |                   1.39 |
-| statistics_tab about warehouse.w_zip - all                             |                   1.50 |                   1.32 |
-| statistics_tab about warehouse.w_country - all                         |                   1.56 |                   1.32 |
-| statistics_tab about warehouse.w_gmt_offset - all                      |                   1.46 |                   1.31 |
-| statistics_tab about web_page.wp_web_page_sk - all                     |                   4.60 |                   1.76 |
-| statistics_tab about web_page.wp_web_page_id - all                     |                   1.63 |                   1.78 |
-| statistics_tab about web_page.wp_rec_start_date - all                  |                   1.73 |                   1.24 |
-| statistics_tab about web_page.wp_rec_end_date - all                    |                   1.68 |                   1.31 |
-| statistics_tab about web_page.wp_creation_date_sk - all                |                   1.37 |                   1.28 |
-| statistics_tab about web_page.wp_access_date_sk - all                  |                   1.50 |                   1.36 |
-| statistics_tab about web_page.wp_autogen_flag - all                    |                   1.47 |                   1.12 |
-| statistics_tab about web_page.wp_customer_sk - all                     |                   1.44 |                   1.41 |
-| statistics_tab about web_page.wp_url - all                             |                   1.38 |                   1.69 |
-| statistics_tab about web_page.wp_type - all                            |                   1.60 |                   1.55 |
-| statistics_tab about web_page.wp_char_count - all                      |                   1.53 |                   1.54 |
-| statistics_tab about web_page.wp_link_count - all                      |                   1.57 |                   1.35 |
-| statistics_tab about web_page.wp_image_count - all                     |                   1.58 |                   1.63 |
-| statistics_tab about web_page.wp_max_ad_count - all                    |                   1.63 |                   1.55 |
-| statistics_tab about web_returns.wr_returned_date_sk - all             |                6089.40 |                 338.01 |
-| statistics_tab about web_returns.wr_returned_time_sk - all             |                 165.74 |                 165.13 |
-| statistics_tab about web_returns.wr_item_sk - all                      |                 323.28 |                 307.86 |
-| statistics_tab about web_returns.wr_refunded_customer_sk - all         |                 175.27 |                 211.43 |
-| statistics_tab about web_returns.wr_refunded_cdemo_sk - all            |                 171.09 |                 217.00 |
-| statistics_tab about web_returns.wr_refunded_hdemo_sk - all            |                 139.84 |                 148.00 |
-| statistics_tab about web_returns.wr_refunded_addr_sk - all             |                 169.18 |                 244.75 |
-| statistics_tab about web_returns.wr_returning_customer_sk - all        |                 322.38 |                 337.81 |
-| statistics_tab about web_returns.wr_returning_cdemo_sk - all           |                 169.88 |                 181.67 |
-| statistics_tab about web_returns.wr_returning_hdemo_sk - all           |                 146.95 |                 147.83 |
-| statistics_tab about web_returns.wr_returning_addr_sk - all            |                 173.58 |                 169.69 |
-| statistics_tab about web_returns.wr_web_page_sk - all                  |                 130.34 |                 132.57 |
-| statistics_tab about web_returns.wr_reason_sk - all                    |                 128.72 |                 125.88 |
-| statistics_tab about web_returns.wr_order_number - all                 |                 196.84 |                 146.36 |
-| statistics_tab about web_returns.wr_return_quantity - all              |                 133.45 |                 132.86 |
-| statistics_tab about web_returns.wr_return_amt - all                   |                 264.62 |                 286.66 |
-| statistics_tab about web_returns.wr_return_tax - all                   |                 235.33 |                 222.92 |
-| statistics_tab about web_returns.wr_return_amt_inc_tax - all           |                 263.13 |                 247.94 |
-| statistics_tab about web_returns.wr_fee - all                          |                 235.96 |                 243.94 |
-| statistics_tab about web_returns.wr_return_ship_cost - all             |                 255.12 |                 259.14 |
-| statistics_tab about web_returns.wr_refunded_cash - all                |                 257.58 |                 321.09 |
-| statistics_tab about web_returns.wr_reversed_charge - all              |                 250.50 |                 255.19 |
-| statistics_tab about web_returns.wr_account_credit - all               |                 246.66 |                 261.81 |
-| statistics_tab about web_returns.wr_net_loss - all                     |                 336.99 |                 269.35 |
-| statistics_tab about web_sales.ws_sold_date_sk - all                   |               64318.21 |                2084.07 |
-| statistics_tab about web_sales.ws_sold_time_sk - all                   |                1273.98 |                1299.61 |
-| statistics_tab about web_sales.ws_ship_date_sk - all                   |                4306.73 |                3972.31 |
-| statistics_tab about web_sales.ws_item_sk - all                        |                4267.01 |                4330.19 |
-| statistics_tab about web_sales.ws_bill_customer_sk - all               |                1721.95 |                1712.56 |
-| statistics_tab about web_sales.ws_bill_cdemo_sk - all                  |                1320.50 |                1431.53 |
-| statistics_tab about web_sales.ws_bill_hdemo_sk - all                  |                1222.55 |                1212.77 |
-| statistics_tab about web_sales.ws_bill_addr_sk - all                   |                1545.00 |                1310.69 |
-| statistics_tab about web_sales.ws_ship_customer_sk - all               |                2084.99 |                2147.59 |
-| statistics_tab about web_sales.ws_ship_cdemo_sk - all                  |                1327.33 |                1326.71 |
-| statistics_tab about web_sales.ws_ship_hdemo_sk - all                  |                1228.64 |                1284.25 |
-| statistics_tab about web_sales.ws_ship_addr_sk - all                   |                2027.15 |                2079.14 |
-| statistics_tab about web_sales.ws_web_page_sk - all                    |                1297.47 |                1366.92 |
-| statistics_tab about web_sales.ws_web_site_sk - all                    |                3980.46 |                3717.70 |
-| statistics_tab about web_sales.ws_ship_mode_sk - all                   |                1358.09 |                1345.52 |
-| statistics_tab about web_sales.ws_warehouse_sk - all                   |                3179.15 |                2871.39 |
-| statistics_tab about web_sales.ws_promo_sk - all                       |                4271.36 |                4238.42 |
-| statistics_tab about web_sales.ws_order_number - all                   |                1491.59 |                1388.50 |
-| statistics_tab about web_sales.ws_quantity - all                       |                1321.27 |                1418.02 |
-| statistics_tab about web_sales.ws_wholesale_cost - all                 |                2342.61 |                2427.68 |
-| statistics_tab about web_sales.ws_list_price - all                     |                2228.30 |                2260.06 |
-| statistics_tab about web_sales.ws_sales_price - all                    |                2192.26 |                2214.56 |
-| statistics_tab about web_sales.ws_ext_discount_amt - all               |                2507.05 |                2490.68 |
-| statistics_tab about web_sales.ws_ext_sales_price - all                |                2512.99 |                2599.26 |
-| statistics_tab about web_sales.ws_ext_wholesale_cost - all             |                2575.96 |                2688.00 |
-| statistics_tab about web_sales.ws_ext_list_price - all                 |                2842.41 |                2951.86 |
-| statistics_tab about web_sales.ws_ext_tax - all                        |                2245.22 |                2231.47 |
-| statistics_tab about web_sales.ws_coupon_amt - all                     |                2008.06 |                2002.72 |
-| statistics_tab about web_sales.ws_ext_ship_cost - all                  |                2390.60 |                2370.32 |
-| statistics_tab about web_sales.ws_net_paid - all                       |                2676.85 |                2761.79 |
-| statistics_tab about web_sales.ws_net_paid_inc_tax - all               |                2538.33 |                2535.90 |
-| statistics_tab about web_sales.ws_net_paid_inc_ship - all              |                2690.93 |                2796.21 |
-| statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all          |                2803.39 |                2842.85 |
-| statistics_tab about web_sales.ws_net_profit - all                     |                2588.22 |                2541.06 |
-| statistics_tab about web_site.web_site_sk - all                        |                   5.54 |                   1.89 |
-| statistics_tab about web_site.web_site_id - all                        |                   1.80 |                   1.61 |
-| statistics_tab about web_site.web_rec_start_date - all                 |                   1.57 |                   1.44 |
-| statistics_tab about web_site.web_rec_end_date - all                   |                   1.50 |                   1.57 |
-| statistics_tab about web_site.web_name - all                           |                   1.30 |                   1.82 |
-| statistics_tab about web_site.web_open_date_sk - all                   |                   1.26 |                   1.48 |
-| statistics_tab about web_site.web_close_date_sk - all                  |                   1.48 |                   1.73 |
-| statistics_tab about web_site.web_class - all                          |                   1.20 |                   1.56 |
-| statistics_tab about web_site.web_manager - all                        |                   1.65 |                   1.67 |
-| statistics_tab about web_site.web_mkt_id - all                         |                   1.42 |                   1.51 |
-| statistics_tab about web_site.web_mkt_class - all                      |                   1.44 |                   1.78 |
-| statistics_tab about web_site.web_mkt_desc - all                       |                   1.37 |                   2.03 |
-| statistics_tab about web_site.web_market_manager - all                 |                   1.50 |                   1.48 |
-| statistics_tab about web_site.web_company_id - all                     |                   1.48 |                   1.27 |
-| statistics_tab about web_site.web_company_name - all                   |                   1.66 |                   1.68 |
-| statistics_tab about web_site.web_street_number - all                  |                   1.41 |                   1.59 |
-| statistics_tab about web_site.web_street_name - all                    |                   1.96 |                   1.59 |
-| statistics_tab about web_site.web_street_type - all                    |                   1.51 |                   1.68 |
-| statistics_tab about web_site.web_suite_number - all                   |                   1.52 |                   1.81 |
-| statistics_tab about web_site.web_city - all                           |                   1.37 |                   1.45 |
-| statistics_tab about web_site.web_county - all                         |                   1.73 |                   1.83 |
-| statistics_tab about web_site.web_state - all                          |                   1.35 |                   1.94 |
-| statistics_tab about web_site.web_zip - all                            |                   1.22 |                   1.73 |
-| statistics_tab about web_site.web_country - all                        |                   1.19 |                   1.76 |
-| statistics_tab about web_site.web_gmt_offset - all                     |                   1.06 |                   2.74 |
-| statistics_tab about web_site.web_tax_percentage - all                 |                   1.26 |                   1.52 |
+| statistics_tab about call_center.cc_call_center_sk - all               |                 206.02 |                  95.99 |
+| statistics_tab about call_center.cc_call_center_id - all               |                   4.83 |                   1.69 |
+| statistics_tab about call_center.cc_rec_start_date - all               |                   1.68 |                   1.47 |
+| statistics_tab about call_center.cc_rec_end_date - all                 |                   2.05 |                   1.11 |
+| statistics_tab about call_center.cc_closed_date_sk - all               |                   1.73 |                   0.96 |
+| statistics_tab about call_center.cc_open_date_sk - all                 |                   1.44 |                   0.84 |
+| statistics_tab about call_center.cc_name - all                         |                   1.60 |                   1.35 |
+| statistics_tab about call_center.cc_class - all                        |                   1.58 |                   1.07 |
+| statistics_tab about call_center.cc_employees - all                    |                   1.58 |                   0.89 |
+| statistics_tab about call_center.cc_sq_ft - all                        |                   1.48 |                   0.94 |
+| statistics_tab about call_center.cc_hours - all                        |                   1.80 |                   0.99 |
+| statistics_tab about call_center.cc_manager - all                      |                   2.04 |                   1.04 |
+| statistics_tab about call_center.cc_mkt_id - all                       |                   1.86 |                   0.92 |
+| statistics_tab about call_center.cc_mkt_class - all                    |                   1.62 |                   1.14 |
+| statistics_tab about call_center.cc_mkt_desc - all                     |                   3.37 |                   1.06 |
+| statistics_tab about call_center.cc_market_manager - all               |                   1.72 |                   1.27 |
+| statistics_tab about call_center.cc_division - all                     |                   1.35 |                   1.06 |
+| statistics_tab about call_center.cc_division_name - all                |                   1.61 |                   1.20 |
+| statistics_tab about call_center.cc_company - all                      |                   1.63 |                   1.39 |
+| statistics_tab about call_center.cc_company_name - all                 |                   1.63 |                   1.27 |
+| statistics_tab about call_center.cc_street_number - all                |                   1.39 |                   1.24 |
+| statistics_tab about call_center.cc_street_name - all                  |                   1.56 |                   1.16 |
+| statistics_tab about call_center.cc_street_type - all                  |                   1.29 |                   1.09 |
+| statistics_tab about call_center.cc_suite_number - all                 |                   2.06 |                   1.26 |
+| statistics_tab about call_center.cc_city - all                         |                   1.72 |                   1.27 |
+| statistics_tab about call_center.cc_county - all                       |                   1.33 |                   1.23 |
+| statistics_tab about call_center.cc_state - all                        |                   1.37 |                   1.23 |
+| statistics_tab about call_center.cc_zip - all                          |                   1.53 |                   1.22 |
+| statistics_tab about call_center.cc_country - all                      |                   1.29 |                   1.18 |
+| statistics_tab about call_center.cc_gmt_offset - all                   |                   2.64 |                   1.39 |
+| statistics_tab about call_center.cc_tax_percentage - all               |                   1.15 |                   1.08 |
+| statistics_tab about catalog_page.cp_catalog_page_sk - all             |                  30.43 |                   5.07 |
+| statistics_tab about catalog_page.cp_catalog_page_id - all             |                  23.88 |                  12.61 |
+| statistics_tab about catalog_page.cp_start_date_sk - all               |                   4.62 |                   2.83 |
+| statistics_tab about catalog_page.cp_end_date_sk - all                 |                   4.68 |                   2.86 |
+| statistics_tab about catalog_page.cp_department - all                  |                   6.05 |                   3.77 |
+| statistics_tab about catalog_page.cp_catalog_number - all              |                   5.69 |                   2.80 |
+| statistics_tab about catalog_page.cp_catalog_page_number - all         |                   3.21 |                   3.08 |
+| statistics_tab about catalog_page.cp_description - all                 |                  16.82 |                  13.15 |
+| statistics_tab about catalog_page.cp_type - all                        |                   4.96 |                   3.98 |
+| statistics_tab about catalog_returns.cr_returned_date_sk - all         |                9818.06 |                 642.51 |
+| statistics_tab about catalog_returns.cr_returned_time_sk - all         |                 342.10 |                 308.20 |
+| statistics_tab about catalog_returns.cr_item_sk - all                  |                 779.70 |                 737.38 |
+| statistics_tab about catalog_returns.cr_refunded_customer_sk - all     |                 344.19 |                 318.44 |
+| statistics_tab about catalog_returns.cr_refunded_cdemo_sk - all        |                 329.49 |                 315.94 |
+| statistics_tab about catalog_returns.cr_refunded_hdemo_sk - all        |                 310.54 |                 260.37 |
+| statistics_tab about catalog_returns.cr_refunded_addr_sk - all         |                 327.57 |                 300.92 |
+| statistics_tab about catalog_returns.cr_returning_customer_sk - all    |                 838.67 |                 710.55 |
+| statistics_tab about catalog_returns.cr_returning_cdemo_sk - all       |                 352.98 |                 327.59 |
+| statistics_tab about catalog_returns.cr_returning_hdemo_sk - all       |                 363.24 |                 267.04 |
+| statistics_tab about catalog_returns.cr_returning_addr_sk - all        |                 331.43 |                 307.71 |
+| statistics_tab about catalog_returns.cr_call_center_sk - all           |                 268.42 |                 255.46 |
+| statistics_tab about catalog_returns.cr_catalog_page_sk - all          |                 281.17 |                 266.34 |
+| statistics_tab about catalog_returns.cr_ship_mode_sk - all             |                 304.09 |                 266.30 |
+| statistics_tab about catalog_returns.cr_warehouse_sk - all             |                 572.92 |                 464.40 |
+| statistics_tab about catalog_returns.cr_reason_sk - all                |                 322.25 |                 268.55 |
+| statistics_tab about catalog_returns.cr_order_number - all             |                 440.82 |                 295.07 |
+| statistics_tab about catalog_returns.cr_return_quantity - all          |                 364.55 |                 458.32 |
+| statistics_tab about catalog_returns.cr_return_amount - all            |                 585.81 |                 483.46 |
+| statistics_tab about catalog_returns.cr_return_tax - all               |                 544.69 |                 439.69 |
+| statistics_tab about catalog_returns.cr_return_amt_inc_tax - all       |                 573.66 |                 486.12 |
+| statistics_tab about catalog_returns.cr_fee - all                      |                 504.36 |                 446.66 |
+| statistics_tab about catalog_returns.cr_return_ship_cost - all         |                 520.76 |                 472.45 |
+| statistics_tab about catalog_returns.cr_refunded_cash - all            |                 514.50 |                 494.90 |
+| statistics_tab about catalog_returns.cr_reversed_charge - all          |                 506.02 |                 482.19 |
+| statistics_tab about catalog_returns.cr_store_credit - all             |                 588.22 |                 503.79 |
+| statistics_tab about catalog_returns.cr_net_loss - all                 |                 535.87 |                 512.61 |
+| statistics_tab about catalog_sales.cs_sold_date_sk - all               |               39489.46 |                2972.81 |
+| statistics_tab about catalog_sales.cs_sold_time_sk - all               |                2403.12 |                2380.95 |
+| statistics_tab about catalog_sales.cs_ship_date_sk - all               |                3134.12 |                2561.13 |
+| statistics_tab about catalog_sales.cs_bill_customer_sk - all           |                4378.82 |                4579.89 |
+| statistics_tab about catalog_sales.cs_bill_cdemo_sk - all              |                2625.41 |                2475.97 |
+| statistics_tab about catalog_sales.cs_bill_hdemo_sk - all              |                2161.96 |                2259.49 |
+| statistics_tab about catalog_sales.cs_bill_addr_sk - all               |                2473.66 |                2369.99 |
+| statistics_tab about catalog_sales.cs_ship_customer_sk - all           |                4674.16 |                4100.81 |
+| statistics_tab about catalog_sales.cs_ship_cdemo_sk - all              |                2600.11 |                2683.39 |
+| statistics_tab about catalog_sales.cs_ship_hdemo_sk - all              |                2264.54 |                2185.99 |
+| statistics_tab about catalog_sales.cs_ship_addr_sk - all               |                4388.93 |                3982.29 |
+| statistics_tab about catalog_sales.cs_call_center_sk - all             |                3878.24 |                3714.08 |
+| statistics_tab about catalog_sales.cs_catalog_page_sk - all            |                2395.21 |                2499.68 |
+| statistics_tab about catalog_sales.cs_ship_mode_sk - all               |                2366.74 |                2551.36 |
+| statistics_tab about catalog_sales.cs_warehouse_sk - all               |                5395.93 |                4947.33 |
+| statistics_tab about catalog_sales.cs_item_sk - all                    |                9768.14 |                9645.47 |
+| statistics_tab about catalog_sales.cs_promo_sk - all                   |                8837.87 |                8354.36 |
+| statistics_tab about catalog_sales.cs_order_number - all               |                5036.42 |                3593.40 |
+| statistics_tab about catalog_sales.cs_quantity - all                   |                2564.71 |                2477.96 |
+| statistics_tab about catalog_sales.cs_wholesale_cost - all             |                4108.46 |                4091.47 |
+| statistics_tab about catalog_sales.cs_list_price - all                 |                4391.94 |                4518.47 |
+| statistics_tab about catalog_sales.cs_sales_price - all                |                4595.26 |                4067.94 |
+| statistics_tab about catalog_sales.cs_ext_discount_amt - all           |                4752.34 |                4763.35 |
+| statistics_tab about catalog_sales.cs_ext_sales_price - all            |                5099.23 |                4957.31 |
+| statistics_tab about catalog_sales.cs_ext_wholesale_cost - all         |                4510.18 |                4499.00 |
+| statistics_tab about catalog_sales.cs_ext_list_price - all             |                5310.28 |                5470.26 |
+| statistics_tab about catalog_sales.cs_ext_tax - all                    |                4308.63 |                4189.48 |
+| statistics_tab about catalog_sales.cs_coupon_amt - all                 |                3911.96 |                3779.03 |
+| statistics_tab about catalog_sales.cs_ext_ship_cost - all              |                4676.83 |                4602.82 |
+| statistics_tab about catalog_sales.cs_net_paid - all                   |                4804.53 |                4841.99 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_tax - all           |                4821.10 |                4818.24 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship - all          |                5236.82 |                5119.62 |
+| statistics_tab about catalog_sales.cs_net_paid_inc_ship_tax - all      |                5169.27 |                5201.88 |
+| statistics_tab about catalog_sales.cs_net_profit - all                 |                4727.42 |                4742.15 |
+| statistics_tab about customer.c_customer_sk - all                      |                 623.98 |                 171.98 |
+| statistics_tab about customer.c_customer_id - all                      |                 623.95 |                 694.77 |
+| statistics_tab about customer.c_current_cdemo_sk - all                 |                 426.09 |                 277.84 |
+| statistics_tab about customer.c_current_hdemo_sk - all                 |                 109.11 |                 110.89 |
+| statistics_tab about customer.c_current_addr_sk - all                  |                 245.78 |                 232.46 |
+| statistics_tab about customer.c_first_shipto_date_sk - all             |                  99.34 |                 100.89 |
+| statistics_tab about customer.c_first_sales_date_sk - all              |                  94.35 |                  99.89 |
+| statistics_tab about customer.c_salutation - all                       |                 116.09 |                 128.77 |
+| statistics_tab about customer.c_first_name - all                       |                 167.49 |                 177.06 |
+| statistics_tab about customer.c_last_name - all                        |                 183.97 |                 195.39 |
+| statistics_tab about customer.c_preferred_cust_flag - all              |                 100.03 |                 114.46 |
+| statistics_tab about customer.c_birth_day - all                        |                  84.50 |                  88.82 |
+| statistics_tab about customer.c_birth_month - all                      |                  82.02 |                  91.16 |
+| statistics_tab about customer.c_birth_year - all                       |                  87.80 |                  99.07 |
+| statistics_tab about customer.c_birth_country - all                    |                 184.82 |                 200.81 |
+| statistics_tab about customer.c_login - all                            |                  80.30 |                  80.84 |
+| statistics_tab about customer.c_email_address - all                    |                 674.32 |                 721.54 |
+| statistics_tab about customer.c_last_review_date - all                 |                 161.40 |                 174.50 |
+| statistics_tab about customer_address.ca_address_sk - all              |                 261.11 |                  62.57 |
+| statistics_tab about customer_address.ca_address_id - all              |                 269.86 |                 273.55 |
+| statistics_tab about customer_address.ca_street_number - all           |                  75.68 |                  73.07 |
+| statistics_tab about customer_address.ca_street_name - all             |                  75.92 |                  76.27 |
+| statistics_tab about customer_address.ca_street_type - all             |                  65.17 |                  64.40 |
+| statistics_tab about customer_address.ca_suite_number - all            |                  63.45 |                  65.21 |
+| statistics_tab about customer_address.ca_city - all                    |                  65.36 |                  67.69 |
+| statistics_tab about customer_address.ca_county - all                  |                  90.06 |                  85.39 |
+| statistics_tab about customer_address.ca_state - all                   |                  58.67 |                  57.61 |
+| statistics_tab about customer_address.ca_zip - all                     |                  75.30 |                  72.35 |
+| statistics_tab about customer_address.ca_country - all                 |                  55.43 |                  52.84 |
+| statistics_tab about customer_address.ca_gmt_offset - all              |                  55.63 |                  55.25 |
+| statistics_tab about customer_address.ca_location_type - all           |                  68.92 |                  66.49 |
+| statistics_tab about customer_demographics.cd_demo_sk - all            |                1908.61 |                 436.63 |
+| statistics_tab about customer_demographics.cd_gender - all             |                 329.49 |                 315.37 |
+| statistics_tab about customer_demographics.cd_marital_status - all     |                 324.85 |                 337.70 |
+| statistics_tab about customer_demographics.cd_education_status - all   |                 424.25 |                 419.69 |
+| statistics_tab about customer_demographics.cd_purchase_estimate - all  |                 298.67 |                 322.57 |
+| statistics_tab about customer_demographics.cd_credit_rating - all      |                 393.19 |                 399.79 |
+| statistics_tab about customer_demographics.cd_dep_count - all          |                 312.66 |                 321.62 |
+| statistics_tab about customer_demographics.cd_dep_employed_count - all |                 314.06 |                 309.61 |
+| statistics_tab about customer_demographics.cd_dep_college_count - all  |                 310.41 |                 316.11 |
+| statistics_tab about date_dim.d_date_sk - all                          |                  77.62 |                  18.10 |
+| statistics_tab about date_dim.d_date_id - all                          |                  68.92 |                  73.43 |
+| statistics_tab about date_dim.d_date - all                             |                  39.67 |                  40.70 |
+| statistics_tab about date_dim.d_month_seq - all                        |                  10.46 |                  10.25 |
+| statistics_tab about date_dim.d_week_seq - all                         |                  10.46 |                  10.59 |
+| statistics_tab about date_dim.d_quarter_seq - all                      |                  10.12 |                  10.80 |
+| statistics_tab about date_dim.d_year - all                             |                  18.08 |                  42.33 |
+| statistics_tab about date_dim.d_dow - all                              |                  10.52 |                  17.60 |
+| statistics_tab about date_dim.d_moy - all                              |                  10.72 |                  18.61 |
+| statistics_tab about date_dim.d_dom - all                              |                  11.20 |                  12.75 |
+| statistics_tab about date_dim.d_qoy - all                              |                  10.77 |                  11.09 |
+| statistics_tab about date_dim.d_fy_year - all                          |                  10.62 |                  10.82 |
+| statistics_tab about date_dim.d_fy_quarter_seq - all                   |                  10.72 |                  11.46 |
+| statistics_tab about date_dim.d_fy_week_seq - all                      |                  11.02 |                  13.18 |
+| statistics_tab about date_dim.d_day_name - all                         |                  19.20 |                  20.16 |
+| statistics_tab about date_dim.d_quarter_name - all                     |                  17.93 |                  18.95 |
+| statistics_tab about date_dim.d_holiday - all                          |                  17.26 |                  19.29 |
+| statistics_tab about date_dim.d_weekend - all                          |                  17.88 |                  18.02 |
+| statistics_tab about date_dim.d_following_holiday - all                |                  66.83 |                  19.68 |
+| statistics_tab about date_dim.d_first_dom - all                        |                  39.42 |                  12.66 |
+| statistics_tab about date_dim.d_last_dom - all                         |                  29.17 |                  14.51 |
+| statistics_tab about date_dim.d_same_day_ly - all                      |                  13.09 |                  17.13 |
+| statistics_tab about date_dim.d_same_day_lq - all                      |                  12.92 |                  13.80 |
+| statistics_tab about date_dim.d_current_day - all                      |                  20.00 |                  20.69 |
+| statistics_tab about date_dim.d_current_week - all                     |                  20.96 |                  20.39 |
+| statistics_tab about date_dim.d_current_month - all                    |                  21.38 |                  21.72 |
+| statistics_tab about date_dim.d_current_quarter - all                  |                  21.41 |                  21.04 |
+| statistics_tab about date_dim.d_current_year - all                     |                  21.39 |                  21.35 |
+| statistics_tab about dbgen_version.dv_version - all                    |                   3.15 |                   1.21 |
+| statistics_tab about dbgen_version.dv_create_date - all                |                   1.29 |                   1.00 |
+| statistics_tab about dbgen_version.dv_create_time - all                |                   1.80 |                   1.40 |
+| statistics_tab about dbgen_version.dv_cmdline_args - all               |                   1.08 |                   0.90 |
+| statistics_tab about household_demographics.hd_demo_sk - all           |                  11.20 |                   2.54 |
+| statistics_tab about household_demographics.hd_income_band_sk - all    |                   2.32 |                   2.12 |
+| statistics_tab about household_demographics.hd_buy_potential - all     |                   2.77 |                   2.89 |
+| statistics_tab about household_demographics.hd_dep_count - all         |                   2.06 |                   2.07 |
+| statistics_tab about household_demographics.hd_vehicle_count - all     |                   2.04 |                  12.88 |
+| statistics_tab about income_band.ib_income_band_sk - all               |                   2.91 |                   1.56 |
+| statistics_tab about income_band.ib_lower_bound - all                  |                   1.24 |                   8.96 |
+| statistics_tab about income_band.ib_upper_bound - all                  |                   0.92 |                   1.09 |
+| statistics_tab about inventory.inv_date_sk - all                       |              114627.43 |               20762.32 |
+| statistics_tab about inventory.inv_item_sk - all                       |               52776.36 |               50083.95 |
+| statistics_tab about inventory.inv_warehouse_sk - all                  |               22310.56 |               19968.77 |
+| statistics_tab about inventory.inv_quantity_on_hand - all              |               22379.39 |               22862.42 |
+| statistics_tab about item.i_item_sk - all                              |                 269.25 |                  46.03 |
+| statistics_tab about item.i_item_id - all                              |                  88.16 |                  98.37 |
+| statistics_tab about item.i_rec_start_date - all                       |                  30.37 |                  33.49 |
+| statistics_tab about item.i_rec_end_date - all                         |                  24.96 |                  33.35 |
+| statistics_tab about item.i_item_desc - all                            |                 118.28 |                 122.41 |
+| statistics_tab about item.i_current_price - all                        |                  36.54 |                  55.18 |
+| statistics_tab about item.i_wholesale_cost - all                       |                  37.16 |                  74.48 |
+| statistics_tab about item.i_brand_id - all                             |                  24.28 |                  72.08 |
+| statistics_tab about item.i_brand - all                                |                 108.91 |                  89.46 |
+| statistics_tab about item.i_class_id - all                             |                  27.78 |                  21.99 |
+| statistics_tab about item.i_class - all                                |                  68.93 |                  62.52 |
+| statistics_tab about item.i_category_id - all                          |                  28.30 |                  23.59 |
+| statistics_tab about item.i_category - all                             |                  55.02 |                  55.45 |
+| statistics_tab about item.i_manufact_id - all                          |                  27.78 |                  40.78 |
+| statistics_tab about item.i_manufact - all                             |                  63.51 |                  75.18 |
+| statistics_tab about item.i_size - all                                 |                  42.85 |                  44.59 |
+| statistics_tab about item.i_formulation - all                          |                  86.43 |                  88.85 |
+| statistics_tab about item.i_color - all                                |                  46.35 |                  49.83 |
+| statistics_tab about item.i_units - all                                |                  43.16 |                  41.48 |
+| statistics_tab about item.i_container - all                            |                  37.70 |                  46.42 |
+| statistics_tab about item.i_manager_id - all                           |                  24.00 |                  27.14 |
+| statistics_tab about item.i_product_name - all                         |                 187.80 |                 228.27 |
+| statistics_tab about promotion.p_promo_sk - all                        |                   6.75 |                   2.19 |
+| statistics_tab about promotion.p_promo_id - all                        |                   1.76 |                   2.32 |
+| statistics_tab about promotion.p_start_date_sk - all                   |                   1.46 |                   1.79 |
+| statistics_tab about promotion.p_end_date_sk - all                     |                   1.35 |                   1.21 |
+| statistics_tab about promotion.p_item_sk - all                         |                   1.36 |                   1.38 |
+| statistics_tab about promotion.p_cost - all                            |                   1.19 |                   1.49 |
+| statistics_tab about promotion.p_response_target - all                 |                   1.44 |                   1.63 |
+| statistics_tab about promotion.p_promo_name - all                      |                   1.50 |                   1.55 |
+| statistics_tab about promotion.p_channel_dmail - all                   |                   1.28 |                   1.43 |
+| statistics_tab about promotion.p_channel_email - all                   |                   1.42 |                   1.24 |
+| statistics_tab about promotion.p_channel_catalog - all                 |                   1.49 |                   1.31 |
+| statistics_tab about promotion.p_channel_tv - all                      |                   1.30 |                   1.57 |
+| statistics_tab about promotion.p_channel_radio - all                   |                   1.34 |                   1.40 |
+| statistics_tab about promotion.p_channel_press - all                   |                   1.39 |                   1.02 |
+| statistics_tab about promotion.p_channel_event - all                   |                   1.34 |                   1.15 |
+| statistics_tab about promotion.p_channel_demo - all                    |                   1.68 |                   1.31 |
+| statistics_tab about promotion.p_channel_details - all                 |                   1.92 |                   1.56 |
+| statistics_tab about promotion.p_purpose - all                         |                   1.83 |                   0.89 |
+| statistics_tab about promotion.p_discount_active - all                 |                   1.48 |                   1.26 |
+| statistics_tab about reason.r_reason_sk - all                          |                   3.28 |                   1.11 |
+| statistics_tab about reason.r_reason_id - all                          |                   1.06 |                   1.00 |
+| statistics_tab about reason.r_reason_desc - all                        |                   1.25 |                   0.81 |
+| statistics_tab about ship_mode.sm_ship_mode_sk - all                   |                   2.96 |                   1.11 |
+| statistics_tab about ship_mode.sm_ship_mode_id - all                   |                   1.27 |                   1.01 |
+| statistics_tab about ship_mode.sm_type - all                           |                   1.13 |                   1.01 |
+| statistics_tab about ship_mode.sm_code - all                           |                   0.93 |                   0.90 |
+| statistics_tab about ship_mode.sm_carrier - all                        |                   1.13 |                   0.84 |
+| statistics_tab about ship_mode.sm_contract - all                       |                   0.99 |                   0.99 |
+| statistics_tab about store.s_store_sk - all                            |                   3.84 |                   1.16 |
+| statistics_tab about store.s_store_id - all                            |                   1.08 |                   1.17 |
+| statistics_tab about store.s_rec_start_date - all                      |                   1.06 |                   1.99 |
+| statistics_tab about store.s_rec_end_date - all                        |                   1.05 |                   1.66 |
+| statistics_tab about store.s_closed_date_sk - all                      |                   0.93 |                   1.26 |
+| statistics_tab about store.s_store_name - all                          |                   1.07 |                   1.58 |
+| statistics_tab about store.s_number_employees - all                    |                   0.91 |                   1.18 |
+| statistics_tab about store.s_floor_space - all                         |                   0.99 |                   1.13 |
+| statistics_tab about store.s_hours - all                               |                   1.00 |                   1.00 |
+| statistics_tab about store.s_manager - all                             |                   1.13 |                   1.21 |
+| statistics_tab about store.s_market_id - all                           |                   0.90 |                   1.13 |
+| statistics_tab about store.s_geography_class - all                     |                   1.08 |                   1.22 |
+| statistics_tab about store.s_market_desc - all                         |                   1.08 |                   1.39 |
+| statistics_tab about store.s_market_manager - all                      |                   1.22 |                   1.23 |
+| statistics_tab about store.s_division_id - all                         |                   0.91 |                   1.34 |
+| statistics_tab about store.s_division_name - all                       |                   1.25 |                   1.47 |
+| statistics_tab about store.s_company_id - all                          |                   1.17 |                   1.49 |
+| statistics_tab about store.s_company_name - all                        |                   1.08 |                   1.50 |
+| statistics_tab about store.s_street_number - all                       |                   1.17 |                   1.45 |
+| statistics_tab about store.s_street_name - all                         |                   1.14 |                   1.77 |
+| statistics_tab about store.s_street_type - all                         |                   1.32 |                   1.23 |
+| statistics_tab about store.s_suite_number - all                        |                   1.61 |                   1.67 |
+| statistics_tab about store.s_city - all                                |                   1.14 |                   1.22 |
+| statistics_tab about store.s_county - all                              |                   1.20 |                   1.22 |
+| statistics_tab about store.s_state - all                               |                   0.78 |                   1.77 |
+| statistics_tab about store.s_zip - all                                 |                   1.07 |                   1.60 |
+| statistics_tab about store.s_country - all                             |                   1.03 |                   1.54 |
+| statistics_tab about store.s_gmt_offset - all                          |                   0.89 |                   1.09 |
+| statistics_tab about store.s_tax_precentage - all                      |                   0.74 |                   1.15 |
+| statistics_tab about store_returns.sr_returned_date_sk - all           |               24299.54 |                1461.93 |
+| statistics_tab about store_returns.sr_return_time_sk - all             |                 539.98 |                 524.38 |
+| statistics_tab about store_returns.sr_item_sk - all                    |                1570.38 |                1834.17 |
+| statistics_tab about store_returns.sr_customer_sk - all                |                1315.52 |                1305.09 |
+| statistics_tab about store_returns.sr_cdemo_sk - all                   |                 622.79 |                 699.82 |
+| statistics_tab about store_returns.sr_hdemo_sk - all                   |                 514.69 |                 509.86 |
+| statistics_tab about store_returns.sr_addr_sk - all                    |                 586.53 |                 605.62 |
+| statistics_tab about store_returns.sr_store_sk - all                   |                1265.67 |                1552.75 |
+| statistics_tab about store_returns.sr_reason_sk - all                  |                 496.78 |                 539.66 |
+| statistics_tab about store_returns.sr_ticket_number - all              |                 803.52 |                 589.50 |
+| statistics_tab about store_returns.sr_return_quantity - all            |                 530.03 |                 582.95 |
+| statistics_tab about store_returns.sr_return_amt - all                 |                 933.39 |                 942.11 |
+| statistics_tab about store_returns.sr_return_tax - all                 |                 848.01 |                 824.98 |
+| statistics_tab about store_returns.sr_return_amt_inc_tax - all         |                 948.49 |                1064.15 |
+| statistics_tab about store_returns.sr_fee - all                        |                 865.77 |                 897.53 |
+| statistics_tab about store_returns.sr_return_ship_cost - all           |                1030.25 |                 903.54 |
+| statistics_tab about store_returns.sr_refunded_cash - all              |                 925.69 |                 918.44 |
+| statistics_tab about store_returns.sr_reversed_charge - all            |                 881.71 |                1132.54 |
+| statistics_tab about store_returns.sr_store_credit - all               |                 880.73 |                 990.66 |
+| statistics_tab about store_returns.sr_net_loss - all                   |                 964.03 |                 956.21 |
+| statistics_tab about store_sales.ss_sold_date_sk - all                 |              207108.63 |                8015.79 |
+| statistics_tab about store_sales.ss_sold_time_sk - all                 |                4433.67 |                4930.68 |
+| statistics_tab about store_sales.ss_item_sk - all                      |               20719.93 |               19704.62 |
+| statistics_tab about store_sales.ss_customer_sk - all                  |                7592.92 |                7897.70 |
+| statistics_tab about store_sales.ss_cdemo_sk - all                     |                4921.20 |                5315.71 |
+| statistics_tab about store_sales.ss_hdemo_sk - all                     |                5002.15 |                4882.80 |
+| statistics_tab about store_sales.ss_addr_sk - all                      |                4764.58 |                4981.03 |
+| statistics_tab about store_sales.ss_store_sk - all                     |                7781.49 |                7756.24 |
+| statistics_tab about store_sales.ss_promo_sk - all                     |               18988.25 |               18952.47 |
+| statistics_tab about store_sales.ss_ticket_number - all                |                4949.18 |                5285.99 |
+| statistics_tab about store_sales.ss_quantity - all                     |                4589.99 |                4980.38 |
+| statistics_tab about store_sales.ss_wholesale_cost - all               |                8876.35 |                8778.17 |
+| statistics_tab about store_sales.ss_list_price - all                   |                8689.16 |                9228.09 |
+| statistics_tab about store_sales.ss_sales_price - all                  |                9536.63 |                9454.70 |
+| statistics_tab about store_sales.ss_ext_discount_amt - all             |                7437.10 |                7460.23 |
+| statistics_tab about store_sales.ss_ext_sales_price - all              |                9223.05 |                9759.16 |
+| statistics_tab about store_sales.ss_ext_wholesale_cost - all           |                9497.19 |               10044.52 |
+| statistics_tab about store_sales.ss_ext_list_price - all               |                9988.06 |               10541.28 |
+| statistics_tab about store_sales.ss_ext_tax - all                      |                8665.31 |                9178.94 |
+| statistics_tab about store_sales.ss_coupon_amt - all                   |                7693.21 |                7624.52 |
+| statistics_tab about store_sales.ss_net_paid - all                     |                9427.76 |               10681.08 |
+| statistics_tab about store_sales.ss_net_paid_inc_tax - all             |                9679.07 |               10448.44 |
+| statistics_tab about store_sales.ss_net_profit - all                   |                9714.16 |               10068.37 |
+| statistics_tab about time_dim.t_time_sk - all                          |                  81.14 |                  20.26 |
+| statistics_tab about time_dim.t_time_id - all                          |                  87.87 |                  91.44 |
+| statistics_tab about time_dim.t_time - all                             |                  13.95 |                  12.72 |
+| statistics_tab about time_dim.t_hour - all                             |                  13.17 |                  11.99 |
+| statistics_tab about time_dim.t_minute - all                           |                  17.78 |                  12.64 |
+| statistics_tab about time_dim.t_second - all                           |                  14.74 |                  14.14 |
+| statistics_tab about time_dim.t_am_pm - all                            |                  32.09 |                  31.36 |
+| statistics_tab about time_dim.t_shift - all                            |                  30.39 |                  28.67 |
+| statistics_tab about time_dim.t_sub_shift - all                        |                  33.24 |                  29.97 |
+| statistics_tab about time_dim.t_meal_time - all                        |                  27.14 |                  26.33 |
+| statistics_tab about warehouse.w_warehouse_sk - all                    |                   4.02 |                   1.31 |
+| statistics_tab about warehouse.w_warehouse_id - all                    |                   1.31 |                   1.07 |
+| statistics_tab about warehouse.w_warehouse_name - all                  |                   1.58 |                   1.01 |
+| statistics_tab about warehouse.w_warehouse_sq_ft - all                 |                   1.54 |                   0.93 |
+| statistics_tab about warehouse.w_street_number - all                   |                   1.52 |                   1.14 |
+| statistics_tab about warehouse.w_street_name - all                     |                   1.57 |                   1.24 |
+| statistics_tab about warehouse.w_street_type - all                     |                   1.64 |                   1.01 |
+| statistics_tab about warehouse.w_suite_number - all                    |                   1.68 |                   0.85 |
+| statistics_tab about warehouse.w_city - all                            |                   1.47 |                   0.97 |
+| statistics_tab about warehouse.w_county - all                          |                   1.73 |                   1.00 |
+| statistics_tab about warehouse.w_state - all                           |                   1.53 |                   1.05 |
+| statistics_tab about warehouse.w_zip - all                             |                   1.43 |                   0.93 |
+| statistics_tab about warehouse.w_country - all                         |                   1.68 |                   1.19 |
+| statistics_tab about warehouse.w_gmt_offset - all                      |                   1.56 |                   0.99 |
+| statistics_tab about web_page.wp_web_page_sk - all                     |                   4.55 |                   0.87 |
+| statistics_tab about web_page.wp_web_page_id - all                     |                   1.64 |                   1.12 |
+| statistics_tab about web_page.wp_rec_start_date - all                  |                   1.68 |                   0.95 |
+| statistics_tab about web_page.wp_rec_end_date - all                    |                   2.01 |                   1.13 |
+| statistics_tab about web_page.wp_creation_date_sk - all                |                   1.60 |                   0.95 |
+| statistics_tab about web_page.wp_access_date_sk - all                  |                   1.58 |                   0.93 |
+| statistics_tab about web_page.wp_autogen_flag - all                    |                   1.76 |                   1.14 |
+| statistics_tab about web_page.wp_customer_sk - all                     |                   1.56 |                   1.21 |
+| statistics_tab about web_page.wp_url - all                             |                   1.72 |                   3.10 |
+| statistics_tab about web_page.wp_type - all                            |                   1.83 |                   1.42 |
+| statistics_tab about web_page.wp_char_count - all                      |                   1.57 |                   1.01 |
+| statistics_tab about web_page.wp_link_count - all                      |                   1.87 |                   0.83 |
+| statistics_tab about web_page.wp_image_count - all                     |                   1.95 |                   0.89 |
+| statistics_tab about web_page.wp_max_ad_count - all                    |                   1.54 |                   1.00 |
+| statistics_tab about web_returns.wr_returned_date_sk - all             |                5805.10 |                 352.52 |
+| statistics_tab about web_returns.wr_returned_time_sk - all             |                 175.69 |                 159.86 |
+| statistics_tab about web_returns.wr_item_sk - all                      |                 360.27 |                 333.59 |
+| statistics_tab about web_returns.wr_refunded_customer_sk - all         |                 177.43 |                 169.66 |
+| statistics_tab about web_returns.wr_refunded_cdemo_sk - all            |                 176.62 |                 176.75 |
+| statistics_tab about web_returns.wr_refunded_hdemo_sk - all            |                 150.26 |                 146.91 |
+| statistics_tab about web_returns.wr_refunded_addr_sk - all             |                 171.76 |                 172.89 |
+| statistics_tab about web_returns.wr_returning_customer_sk - all        |                 388.64 |                 345.14 |
+| statistics_tab about web_returns.wr_returning_cdemo_sk - all           |                 179.03 |                 174.78 |
+| statistics_tab about web_returns.wr_returning_hdemo_sk - all           |                 151.82 |                 149.36 |
+| statistics_tab about web_returns.wr_returning_addr_sk - all            |                 166.30 |                 339.27 |
+| statistics_tab about web_returns.wr_web_page_sk - all                  |                 136.41 |                 184.26 |
+| statistics_tab about web_returns.wr_reason_sk - all                    |                 136.40 |                 137.32 |
+| statistics_tab about web_returns.wr_order_number - all                 |                 218.74 |                 153.52 |
+| statistics_tab about web_returns.wr_return_quantity - all              |                 141.56 |                 178.47 |
+| statistics_tab about web_returns.wr_return_amt - all                   |                 258.67 |                 262.44 |
+| statistics_tab about web_returns.wr_return_tax - all                   |                 229.79 |                 238.57 |
+| statistics_tab about web_returns.wr_return_amt_inc_tax - all           |                 255.91 |                 260.30 |
+| statistics_tab about web_returns.wr_fee - all                          |                 236.44 |                 245.26 |
+| statistics_tab about web_returns.wr_return_ship_cost - all             |                 265.58 |                 261.28 |
+| statistics_tab about web_returns.wr_refunded_cash - all                |                 263.98 |                 310.50 |
+| statistics_tab about web_returns.wr_reversed_charge - all              |                 246.38 |                 291.80 |
+| statistics_tab about web_returns.wr_account_credit - all               |                 310.38 |                 276.54 |
+| statistics_tab about web_returns.wr_net_loss - all                     |                 315.55 |                 267.02 |
+| statistics_tab about web_sales.ws_sold_date_sk - all                   |               65312.09 |                2127.99 |
+| statistics_tab about web_sales.ws_sold_time_sk - all                   |                1214.88 |                1251.13 |
+| statistics_tab about web_sales.ws_ship_date_sk - all                   |                4018.88 |                3937.45 |
+| statistics_tab about web_sales.ws_item_sk - all                        |                4490.02 |                4381.35 |
+| statistics_tab about web_sales.ws_bill_customer_sk - all               |                1811.46 |                1959.55 |
+| statistics_tab about web_sales.ws_bill_cdemo_sk - all                  |                1355.61 |                1299.15 |
+| statistics_tab about web_sales.ws_bill_hdemo_sk - all                  |                1214.45 |                1166.05 |
+| statistics_tab about web_sales.ws_bill_addr_sk - all                   |                1325.82 |                1569.55 |
+| statistics_tab about web_sales.ws_ship_customer_sk - all               |                1971.45 |                2027.68 |
+| statistics_tab about web_sales.ws_ship_cdemo_sk - all                  |                1529.45 |                1346.46 |
+| statistics_tab about web_sales.ws_ship_hdemo_sk - all                  |                1217.30 |                1160.70 |
+| statistics_tab about web_sales.ws_ship_addr_sk - all                   |                1914.15 |                1911.12 |
+| statistics_tab about web_sales.ws_web_page_sk - all                    |                1347.41 |                1363.05 |
+| statistics_tab about web_sales.ws_web_site_sk - all                    |                3607.82 |                3665.59 |
+| statistics_tab about web_sales.ws_ship_mode_sk - all                   |                1227.96 |                1259.78 |
+| statistics_tab about web_sales.ws_warehouse_sk - all                   |                3047.79 |                2842.91 |
+| statistics_tab about web_sales.ws_promo_sk - all                       |                4304.47 |                4721.25 |
+| statistics_tab about web_sales.ws_order_number - all                   |                1491.90 |                1708.50 |
+| statistics_tab about web_sales.ws_quantity - all                       |                1447.17 |                1489.46 |
+| statistics_tab about web_sales.ws_wholesale_cost - all                 |                2214.63 |                2363.81 |
+| statistics_tab about web_sales.ws_list_price - all                     |                2441.25 |                2400.95 |
+| statistics_tab about web_sales.ws_sales_price - all                    |                2218.71 |                2411.76 |
+| statistics_tab about web_sales.ws_ext_discount_amt - all               |                2510.62 |                2614.46 |
+| statistics_tab about web_sales.ws_ext_sales_price - all                |                2566.21 |                2554.16 |
+| statistics_tab about web_sales.ws_ext_wholesale_cost - all             |                2446.42 |                2451.59 |
+| statistics_tab about web_sales.ws_ext_list_price - all                 |                2788.67 |                3352.23 |
+| statistics_tab about web_sales.ws_ext_tax - all                        |                2230.43 |                2416.14 |
+| statistics_tab about web_sales.ws_coupon_amt - all                     |                2063.00 |                2051.56 |
+| statistics_tab about web_sales.ws_ext_ship_cost - all                  |                2398.18 |                2590.85 |
+| statistics_tab about web_sales.ws_net_paid - all                       |                2493.43 |                2675.84 |
+| statistics_tab about web_sales.ws_net_paid_inc_tax - all               |                2649.27 |                2578.46 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship - all              |                2670.40 |                2695.22 |
+| statistics_tab about web_sales.ws_net_paid_inc_ship_tax - all          |                2702.72 |                2987.79 |
+| statistics_tab about web_sales.ws_net_profit - all                     |                2597.53 |                2688.62 |
+| statistics_tab about web_site.web_site_sk - all                        |                   5.85 |                   1.47 |
+| statistics_tab about web_site.web_site_id - all                        |                   1.53 |                   1.18 |
+| statistics_tab about web_site.web_rec_start_date - all                 |                   1.58 |                   0.88 |
+| statistics_tab about web_site.web_rec_end_date - all                   |                   1.24 |                   0.79 |
+| statistics_tab about web_site.web_name - all                           |                   1.47 |                   0.78 |
+| statistics_tab about web_site.web_open_date_sk - all                   |                   1.12 |                   0.66 |
+| statistics_tab about web_site.web_close_date_sk - all                  |                   1.28 |                   0.75 |
+| statistics_tab about web_site.web_class - all                          |                   1.11 |                   1.21 |
+| statistics_tab about web_site.web_manager - all                        |                   1.29 |                   1.01 |
+| statistics_tab about web_site.web_mkt_id - all                         |                   1.10 |                   0.81 |
+| statistics_tab about web_site.web_mkt_class - all                      |                   1.60 |                   0.94 |
+| statistics_tab about web_site.web_mkt_desc - all                       |                   1.65 |                   0.96 |
+| statistics_tab about web_site.web_market_manager - all                 |                   1.43 |                   0.90 |
+| statistics_tab about web_site.web_company_id - all                     |                   1.51 |                   0.61 |
+| statistics_tab about web_site.web_company_name - all                   |                   1.40 |                   0.63 |
+| statistics_tab about web_site.web_street_number - all                  |                   1.43 |                   0.58 |
+| statistics_tab about web_site.web_street_name - all                    |                   1.47 |                   1.15 |
+| statistics_tab about web_site.web_street_type - all                    |                   1.40 |                   0.93 |
+| statistics_tab about web_site.web_suite_number - all                   |                   1.40 |                   0.94 |
+| statistics_tab about web_site.web_city - all                           |                   1.51 |                   1.11 |
+| statistics_tab about web_site.web_county - all                         |                   1.42 |                   0.95 |
+| statistics_tab about web_site.web_state - all                          |                   1.27 |                   1.03 |
+| statistics_tab about web_site.web_zip - all                            |                   1.36 |                   0.80 |
+| statistics_tab about web_site.web_country - all                        |                   1.22 |                   0.64 |
+| statistics_tab about web_site.web_gmt_offset - all                     |                   1.45 |                   0.82 |
+| statistics_tab about web_site.web_tax_percentage - all                 |                   1.60 |                   0.78 |
 
 ### Errors (failed queries)
 
@@ -2312,8 +2312,8 @@ No warnings
 
 | DBMS               |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:-------------------|-------------:|----------:|---------------:|----------------------:|
-| postgresql-1-1-1-1 |       875.98 |      1.96 |          20.92 |                 41.18 |
-| postgresql-1-1-2-1 |       907.35 |      1.92 |          23.72 |                 44.31 |
+| postgresql-1-1-1-1 |       898.90 |      1.94 |          20.93 |                 41.18 |
+| postgresql-1-1-2-1 |       866.56 |      1.90 |          23.70 |                 43.96 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection postgresql-1-1-1-1 (bexhoma-metrics-postgresql-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

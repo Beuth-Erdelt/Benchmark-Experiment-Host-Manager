@@ -15,7 +15,7 @@ from unittest import mock
 
 import pandas as pd
 
-from bexhoma import report_writer
+from bexhoma.export import report
 from bexhoma.benchmarks.tpch.benchmark import TPCH
 from bexhoma.benchmarks.dbmsbenchmarker.evaluator import DbmsBenchmarkerEvaluator
 
@@ -225,7 +225,7 @@ class HealthSummaryCompletionTest(unittest.TestCase):
     """index.md points to the complete phases when some phase failed."""
 
     def test_incomplete_phases_are_pointed_to(self) -> None:
-        lines = report_writer._build_health_summary_lines(
+        lines = report._build_health_summary_lines(
             0, {"num_errors": 1, "num_warnings": 0, "phases_complete": 9, "phases_total": 12})
         line = next(line for line in lines if line.startswith("- Phases"))
         self.assertIn("9 of 12", line)

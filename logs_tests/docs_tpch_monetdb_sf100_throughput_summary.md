@@ -3,8 +3,8 @@
 ### Workload
 TPC-H Queries SF=100
 * Type: tpch
-* Duration: 4218s 
-* Code: 1796516598
+* Duration: 2506s 
+* Code: 1796938849
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=100) data is loaded and benchmark is executed.
@@ -14,7 +14,7 @@ TPC-H Queries SF=100
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Experiment is limited to DBMS ['MonetDB'].
   * Import is handled by 8 processes (pods).
@@ -31,16 +31,16 @@ TPC-H Queries SF=100
 
 ### Connections
 * monetdb-1-1-1-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:505819
-  * datadisk:194687
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:264114
+  * datadisk:189792
   * volume_size:984G
-  * volume_used:191G
-  * cpu_list:0-255
+  * volume_used:186G
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -48,18 +48,18 @@ TPC-H Queries SF=100
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 1 pods
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * eval_parameters
-    * code:1796516598
+    * code:1796938849
 * monetdb-1-1-2-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:504834
-  * datadisk:194687
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:264078
+  * datadisk:189792
   * volume_size:984G
-  * volume_used:191G
-  * cpu_list:0-255
+  * volume_used:186G
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -67,18 +67,18 @@ TPC-H Queries SF=100
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 1 pods
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * eval_parameters
-    * code:1796516598
+    * code:1796938849
 * monetdb-1-1-3-1-1 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:504834
-  * datadisk:194688
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:264078
+  * datadisk:189792
   * volume_size:984G
-  * volume_used:191G
-  * cpu_list:0-255
+  * volume_used:186G
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -86,18 +86,18 @@ TPC-H Queries SF=100
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 1 pods
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * eval_parameters
-    * code:1796516598
+    * code:1796938849
 * monetdb-1-1-3-1-2 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:504834
-  * datadisk:194688
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:264078
+  * datadisk:189792
   * volume_size:984G
-  * volume_used:191G
-  * cpu_list:0-255
+  * volume_used:186G
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -105,18 +105,18 @@ TPC-H Queries SF=100
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 1 pods
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * eval_parameters
-    * code:1796516598
+    * code:1796938849
 * monetdb-1-1-3-1-3 uses docker image monetdb/monetdb:Dec2025-SP3
-  * RAM:1077381263360
-  * CPU:AMD EPYC 7742 64-Core Processor
-  * Cores:256
-  * host:6.8.0-137-generic
-  * node:cl-worker27
-  * disk:504834
-  * datadisk:194688
+  * RAM:1081742733312
+  * CPU:AMD EPYC 7502 32-Core Processor
+  * Cores:128
+  * host:6.8.0-146-generic
+  * node:cl-worker29
+  * disk:264078
+  * datadisk:189792
   * volume_size:984G
-  * volume_used:191G
-  * cpu_list:0-255
+  * volume_used:186G
+  * cpu_list:0-127
   * requests_cpu:16
   * requests_memory:256Gi
   * limits_cpu:16
@@ -124,7 +124,7 @@ TPC-H Queries SF=100
   * resources_total: 16.0 CPU, 256.0 GiB RAM requested in 1 pods
     * sut: 1 x, 16.0 CPU, 256.0 GiB RAM
   * eval_parameters
-    * code:1796516598
+    * code:1796938849
 
 ### Reused Storage
 * loading skipped, loading times inherited from an earlier experiment: MonetDB-1
@@ -133,7 +133,7 @@ TPC-H Queries SF=100
 * MonetDB-1: loading values of the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
 
 ### SUT Container Restarts
-* bexhoma-sut-monetdb-1-1796516598-9f88fcb67-t9mmr: 0
+* bexhoma-sut-monetdb-1-1796938849-bc74d4bfc-lp4jj: 0
 
 ### Workflow
 
@@ -155,7 +155,7 @@ TPC-H Queries SF=100
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MonetDB-1-1 |                1 |  100 |     5863.00 |           7.00 |           22.00 |        907.00 |         4920.00 |              0 |         0 |             | None           |             0 | False         |               61.40 | True                |
+| MonetDB-1-1 |                1 |  100 |     5538.00 |           4.00 |           23.00 |       1322.00 |         4181.00 |              0 |         0 |             | None           |             0 | False         |               65.01 | True                |
 
 ### Benchmarking
 
@@ -163,19 +163,19 @@ TPC-H Queries SF=100
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |     SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|-------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 100.00 |               22 |                  22 |       1018 |           13.65 |            27413.41 |           7779.96 |          -1 |
-| monetdb-1-1-2-1-1 | monetdb-1-1-2 | monetdb-1-1-2-1 |                1 |        2 |               1 |       1 | 100.00 |               22 |                  22 |        706 |            7.56 |            50470.21 |          11218.13 |          -1 |
-| monetdb-1-1-3-1-1 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       1 | 100.00 |               22 |                  22 |       1283 |           17.71 |            21073.81 |           6173.03 |          -1 |
-| monetdb-1-1-3-1-2 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       2 | 100.00 |               22 |                  22 |       2097 |           19.72 |            18766.17 |           3776.82 |          -1 |
-| monetdb-1-1-3-1-3 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       3 | 100.00 |               22 |                  22 |       2170 |           18.05 |            20563.45 |           3649.77 |          -1 |
+| monetdb-1-1-1-1-1 | monetdb-1-1-1 | monetdb-1-1-1-1 |                1 |        1 |               1 |       1 | 100.00 |               22 |                  22 |        740 |           12.48 |            29892.55 |          10702.70 |          -1 |
+| monetdb-1-1-2-1-1 | monetdb-1-1-2 | monetdb-1-1-2-1 |                1 |        2 |               1 |       1 | 100.00 |               22 |                  22 |        417 |            6.54 |            58408.66 |          18992.81 |          -1 |
+| monetdb-1-1-3-1-1 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       1 | 100.00 |               22 |                  22 |       1132 |           15.54 |            23881.31 |           6996.47 |          -1 |
+| monetdb-1-1-3-1-2 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       2 | 100.00 |               22 |                  22 |       1096 |           16.66 |            22252.07 |           7226.28 |          -1 |
+| monetdb-1-1-3-1-3 | monetdb-1-1-3 | monetdb-1-1-3-1 |                1 |        3 |               1 |       3 | 100.00 |               22 |                  22 |       1147 |           15.16 |            24611.83 |           6904.97 |          -1 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |     SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|-------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 100.00 |               22 |                  22 |       1018 |           13.65 |            27413.41 |           7779.96 |          -1 |
-| monetdb-1-1-2 | monetdb-1-1-2 |                1 |        2 |               1 |           1 | 100.00 |               22 |                  22 |        706 |            7.56 |            50470.21 |          11218.13 |          -1 |
-| monetdb-1-1-3 | monetdb-1-1-3 |                1 |        3 |               1 |           3 | 100.00 |               66 |                  66 |       2170 |           18.47 |            20109.67 |          10949.31 |          -1 |
+| monetdb-1-1-1 | monetdb-1-1-1 |                1 |        1 |               1 |           1 | 100.00 |               22 |                  22 |        740 |           12.48 |            29892.55 |          10702.70 |          -1 |
+| monetdb-1-1-2 | monetdb-1-1-2 |                1 |        2 |               1 |           1 | 100.00 |               22 |                  22 |        417 |            6.54 |            58408.66 |          18992.81 |          -1 |
+| monetdb-1-1-3 | monetdb-1-1-3 |                1 |        3 |               1 |           3 | 100.00 |               66 |                  66 |       1147 |           15.77 |            23560.84 |          20714.91 |          -1 |
 
 #### Query Completion per Phase
 
@@ -190,28 +190,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   monetdb-1-1-1-1-1 |   monetdb-1-1-2-1-1 |   monetdb-1-1-3-1-1 |   monetdb-1-1-3-1-2 |   monetdb-1-1-3-1-3 |
 |:----------------------------------------------------|--------------------:|--------------------:|--------------------:|--------------------:|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |           182084.28 |           158066.94 |           414278.64 |           431120.93 |           432101.85 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             7354.28 |              618.52 |             4226.81 |             2511.75 |             1493.25 |
-| Shipping Priority (TPC-H Q3)                        |            24797.36 |             6515.59 |            31620.38 |            14692.09 |            20837.72 |
-| Order Priority Checking Query (TPC-H Q4)            |            19050.29 |            10606.14 |            24659.16 |            21750.10 |            16828.13 |
-| Local Supplier Volume (TPC-H Q5)                    |            10706.82 |             3364.16 |            12636.04 |            13459.38 |            12717.88 |
-| Forecasting Revenue Change (TPC-H Q6)               |             2482.13 |             2400.64 |            13488.12 |            15359.95 |            15236.53 |
-| Volume Shipping Query (TPC-H Q7)                    |             9974.96 |             6591.89 |            13282.22 |            16540.38 |            12751.56 |
-| National Market Share (TPC-H Q8)                    |            39193.86 |            15619.23 |            38898.29 |            34563.46 |            38348.01 |
-| Product Type Profit Measure (TPC-H Q9)              |            20071.73 |             9834.93 |            41629.82 |            41632.69 |            43977.01 |
-| Returned Item Reporting Query (TPC-H Q10)           |            16270.60 |            13045.03 |            18182.40 |            17975.67 |            16240.11 |
-| Important Stock Identification (TPC-H Q11)          |             1978.60 |              770.83 |             2599.70 |             2845.26 |             2445.39 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |             2801.76 |             2264.30 |             6947.32 |             5703.07 |             5492.84 |
-| Customer Distribution (TPC-H Q13)                   |            79104.81 |            53848.10 |           101014.72 |            91596.43 |            89606.07 |
-| Promotion Effect Query (TPC-H Q14)                  |             1181.90 |             1177.68 |             1021.06 |             4298.15 |             1024.08 |
-| Top Supplier Query (TPC-H Q15)                      |             7422.80 |             5009.39 |             4271.27 |             5424.05 |             9768.98 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             7389.71 |             7612.04 |             8274.13 |             8677.12 |             9249.99 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |            94719.75 |             7471.17 |            95690.70 |           102777.77 |           102889.02 |
-| Large Volume Customer (TPC-H Q18)                   |            13800.46 |            11234.06 |            28004.52 |            21188.53 |            21582.54 |
-| Discounted Revenue (TPC-H Q19)                      |             3565.50 |             2708.17 |             3168.00 |             6463.47 |             6380.83 |
-| Potential Part Promotion (TPC-H Q20)                |             5735.90 |             5558.63 |            12079.15 |            16023.32 |            16607.40 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           442372.78 |           361832.21 |           378384.58 |          1190892.07 |          1266398.91 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             5560.75 |             4252.37 |             5622.51 |             6782.60 |             4410.51 |
+| Pricing Summary Report (TPC-H Q1)                   |           223211.14 |           167201.30 |           530311.68 |           520339.39 |           524129.83 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |             8445.88 |              618.71 |             3933.32 |             5300.00 |             1493.07 |
+| Shipping Priority (TPC-H Q3)                        |            38032.37 |             6046.27 |            20364.48 |            31141.13 |            29510.90 |
+| Order Priority Checking Query (TPC-H Q4)            |            23562.38 |            11337.37 |            22780.94 |            19715.88 |            20181.69 |
+| Local Supplier Volume (TPC-H Q5)                    |             6693.55 |             6207.18 |            11050.92 |            11641.12 |            12326.98 |
+| Forecasting Revenue Change (TPC-H Q6)               |             1202.68 |             1344.56 |             5788.30 |             6021.79 |             6972.63 |
+| Volume Shipping Query (TPC-H Q7)                    |             8476.12 |             9238.50 |            13568.99 |            18194.59 |            15988.38 |
+| National Market Share (TPC-H Q8)                    |            46868.87 |            18909.07 |            47505.61 |            42687.39 |            44231.37 |
+| Product Type Profit Measure (TPC-H Q9)              |            18566.58 |             7707.51 |            40930.97 |            37779.79 |            39743.35 |
+| Returned Item Reporting Query (TPC-H Q10)           |            15654.65 |            10032.15 |            14727.68 |            17693.50 |            16376.74 |
+| Important Stock Identification (TPC-H Q11)          |             1899.49 |              872.05 |             2116.40 |             2503.81 |             1860.11 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |             5904.74 |             1827.54 |             4942.73 |             4930.18 |             6050.28 |
+| Customer Distribution (TPC-H Q13)                   |           118717.61 |            52867.39 |           132301.24 |           128185.82 |           135031.14 |
+| Promotion Effect Query (TPC-H Q14)                  |              800.33 |              872.30 |             1623.48 |              866.87 |             1369.95 |
+| Top Supplier Query (TPC-H Q15)                      |             5946.18 |             3077.37 |             6203.51 |            10353.04 |             4938.28 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             7392.34 |             7683.65 |             8852.95 |             8274.01 |             7629.53 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |            49301.82 |             3767.98 |            56165.92 |            57353.68 |            60168.75 |
+| Large Volume Customer (TPC-H Q18)                   |            17018.55 |            11839.39 |            30675.23 |            25588.56 |            29335.06 |
+| Discounted Revenue (TPC-H Q19)                      |             2500.49 |             2589.95 |             1904.59 |             3579.61 |             2815.23 |
+| Potential Part Promotion (TPC-H Q20)                |             5847.92 |             4645.77 |            11711.18 |            15240.85 |             7832.10 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           116186.22 |            72903.78 |           146815.41 |           109208.37 |           160720.82 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             5697.24 |             4373.53 |             4982.82 |             6237.44 |             4753.40 |
 
 ### Errors (failed queries)
 
@@ -227,9 +227,9 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| monetdb-1-1-1-1 |      3501.10 |     16.03 |         121.01 |                121.01 |
-| monetdb-1-1-2-1 |      1545.03 |      7.06 |         208.59 |                208.59 |
-| monetdb-1-1-3-1 |      7719.24 |     15.99 |         245.80 |                256.00 |
+| monetdb-1-1-1-1 |      2001.82 |     14.99 |         113.45 |                113.45 |
+| monetdb-1-1-2-1 |      1058.88 |      7.76 |         198.49 |                198.49 |
+| monetdb-1-1-3-1 |      5038.62 |     14.94 |         254.25 |                256.00 |
 
 ### Tests
 * TEST skipped: Loading measured in this experiment (storage reused, loading times inherited: MonetDB-1)

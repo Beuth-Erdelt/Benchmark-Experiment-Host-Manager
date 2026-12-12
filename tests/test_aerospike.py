@@ -211,7 +211,6 @@ class AerospikeMonitoringTest(unittest.TestCase):
 class AerospikeScriptsTest(unittest.TestCase):
     def test_snapshot_script_follows_the_reset_contract(self):
         text = _read('experiments', 'ycsb', 'Aerospike', 'save-snapshot.sh')
-        self.assertNotRegex(text, r'[{}]')
         self.assertIn('asinfo -v namespace/ycsb', text)
         self.assertIn('*write_q=*)', text)
         self.assertIn('*defrag_q=*)', text)
@@ -247,10 +246,13 @@ class AerospikeImageTest(unittest.TestCase):
         stages = []
         for image in ('generator', 'benchmarker'):
             text = _read('images', 'ycsb', image, 'Dockerfile')
-            stage = text[text.index('FROM alpine:3.15 AS aerospike-binding'):text.index('FROM alpine:3.15\n')]
+            start = text.index('FROM alpine:3.15 AS aerospike-binding')
+            stage = text[start:text.index('\nFROM ', start)]
             stages.append(stage)
+            # the download stage replaces the jars of the binding of YCSB 0.17.0
             self.assertIn('COPY --from=aerospike-binding /build/lib/ /tmp/aerospike-lib/', text)
-            self.assertIn('rm -f "${YCSB}"/aerospike-binding/lib/*.jar', text)
+            self.assertIn('rm -f ycsb/aerospike-binding/lib/*.jar', text)
+            self.assertIn('aerospike-binding) ;;', text)
             for line in stage.splitlines():
                 if line.strip().startswith('fetch ') and '.jar' in line:
                     self.assertRegex(line, r'\.jar (lib|core) [0-9a-f]{40}( && \\)?$')

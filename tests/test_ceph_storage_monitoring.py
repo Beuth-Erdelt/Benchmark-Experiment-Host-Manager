@@ -29,7 +29,8 @@ from unittest import mock
 import pandas as pd
 from kubernetes.client.rest import ApiException
 
-from bexhoma import ceph_storage, clusters, environment, report_writer
+from bexhoma import ceph_storage, clusters, environment
+from bexhoma.export import report
 from bexhoma import spec as catalog_spec
 from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.exec import ClusterExec
@@ -406,8 +407,8 @@ class MixedSweepTest(unittest.TestCase):
     def test_report_definitions_merge_active(self) -> None:
         for ramdisk_first in (True, False):
             with self.subTest(ramdisk_first=ramdisk_first):
-                definitions = report_writer._get_metric_definitions(self._connections(ramdisk_first))
-                self.assertTrue(report_writer._metric_is_active(definitions["ceph_volume_write"]))
+                definitions = report._get_metric_definitions(self._connections(ramdisk_first))
+                self.assertTrue(report._metric_is_active(definitions["ceph_volume_write"]))
 
     def test_collector_metadata_merges_active(self) -> None:
         for ramdisk_first in (True, False):
@@ -421,19 +422,19 @@ class MixedSweepTest(unittest.TestCase):
 
     def test_not_applicable_rows(self) -> None:
         connections = self._connections(True)
-        inactive = report_writer._inactive_connections(connections, "ceph_volume_write")
+        inactive = report._inactive_connections(connections, "ceph_volume_write")
         self.assertEqual(inactive, {"PostgreSQL-ramdisk": "ramdisk: no Ceph volume"})
         df = pd.DataFrame({"Ceph Volume Write, This SUT [MiB]": [123.0]}, index=["PostgreSQL-nvme"])
-        df = report_writer._add_not_applicable(df, inactive)
+        df = report._add_not_applicable(df, inactive)
         self.assertEqual(df.loc["PostgreSQL-ramdisk"].iloc[0], "n/a (ramdisk: no Ceph volume)")
         self.assertEqual(df.loc["PostgreSQL-nvme"].iloc[0], 123.0)
 
     def test_ceph_storage_section(self) -> None:
         connections = self._connections(True)
-        definitions = report_writer._get_metric_definitions(connections)
+        definitions = report._get_metric_definitions(connections)
         series = pd.DataFrame({"PostgreSQL-nvme": [100.0, 160.0]})
         evaluator = types.SimpleNamespace(get_monitoring_metric=lambda metric, component: series.copy())
-        section = report_writer._build_ceph_storage_section(
+        section = report._build_ceph_storage_section(
             evaluator, connections, definitions, {"benchmarking": "Benchmarking phase: SUT deployment"})
         table = section.children[0].dataframe
         self.assertEqual(table.loc["PostgreSQL-nvme", "Ceph Volume Write, This SUT [MiB]"], 60.0)
@@ -442,10 +443,10 @@ class MixedSweepTest(unittest.TestCase):
 
     def test_ceph_storage_section_only_for_sut_components(self) -> None:
         connections = self._connections(True)
-        definitions = report_writer._get_metric_definitions(connections)
+        definitions = report._get_metric_definitions(connections)
         series = pd.DataFrame({"PostgreSQL-nvme": [100.0, 160.0]})
         evaluator = types.SimpleNamespace(get_monitoring_metric=lambda metric, component: series.copy())
-        section = report_writer._build_ceph_storage_section(evaluator, connections, definitions, {
+        section = report._build_ceph_storage_section(evaluator, connections, definitions, {
             "loading": "Loading phase: SUT deployment",
             "datagenerator": "Loading phase: component data generator",
             "loader": "Loading phase: component loader",
@@ -457,9 +458,9 @@ class MixedSweepTest(unittest.TestCase):
 
     def test_no_section_without_ceph_metrics(self) -> None:
         connections = [_connection("a", False, "ephemeral storage: no Ceph volume")]
-        definitions = report_writer._get_metric_definitions(connections)
+        definitions = report._get_metric_definitions(connections)
         evaluator = types.SimpleNamespace(get_monitoring_metric=lambda metric, component: pd.DataFrame())
-        self.assertIsNone(report_writer._build_ceph_storage_section(evaluator, connections, definitions, {"b": "B"}))
+        self.assertIsNone(report._build_ceph_storage_section(evaluator, connections, definitions, {"b": "B"}))
 
 
 class SharedMetricsTest(unittest.TestCase):

@@ -6,7 +6,7 @@
   "sysbench": 5,
   "tpch": 1
  },
- "bexhoma/report_writer.py": {
+ "bexhoma/export/report.py": {
   "tpcds": 1,
   "tpch": 1
  },
