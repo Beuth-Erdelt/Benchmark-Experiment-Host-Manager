@@ -2165,6 +2165,37 @@ resources:
         self.assertTrue((result_dir / "contract_catalog.yml").is_file())
         self.assertTrue((result_dir / "contract_result.yml").is_file())
         self.assertEqual((self.run / "submitted-experiment.yml").read_text(), _SPEC)
+        # A design without a handbook archives none.
+        self.assertFalse((result_dir / "handbook.md").exists())
+        self.assertFalse((result_dir / "handbook_appendix.md").exists())
+
+    def test_submit_archives_the_handbook_and_its_appendix(self) -> None:
+        """The handbook that shaped the design travels with its result."""
+        handbook = self.root / "agent" / "handbook" / "handbook.md"
+        handbook.parent.mkdir(parents=True)
+        handbook.write_text("# Handbook\n")
+        handbook.with_name("handbook_appendix.md").write_text("# Appendix\n")
+        workspace = Workspace(
+            root=str(self.root), inbox="inbox",
+            catalog_path="contracts/contract_catalog.yml",
+            environment_path="environment.yml",
+            method_path="agent/handbook/handbook.md",
+            results_root=str(self.root / "results"), run_directory=self.run,
+        )
+        workspace.write_file(self.path, _SPEC)
+        self.assertTrue(workspace.validate(self.path)["valid"])
+
+        def launch(argv, **_kwargs):
+            code = argv[argv.index("--experiment-code") + 1]
+            (self.root / "results" / code).mkdir()
+            return _Process()
+
+        with mock.patch("agent.harness.tools.subprocess.Popen", side_effect=launch):
+            result = workspace.submit(self.path)
+
+        result_dir = self.root / "results" / result["code"]
+        self.assertEqual((result_dir / "handbook.md").read_text(), "# Handbook\n")
+        self.assertEqual((result_dir / "handbook_appendix.md").read_text(), "# Appendix\n")
 
     def test_submit_names_a_run_it_launched_but_could_not_confirm(self) -> None:
         """A slow start must be reported as a live run, not as nothing having happened."""

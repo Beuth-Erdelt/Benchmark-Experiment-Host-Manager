@@ -84,8 +84,13 @@ former `const: "1.0.0"`: a reader accepts every summary of the same major
 version, because a summary is written by the harness that interprets a result,
 later than the archived contract that describes it.
 
-Minor bump: the result folder is unchanged; only the answer shape and the
-optional summary fields change.
+An agent-designed result folder also carries `handbook.md` and
+`handbook_appendix.md` as they were at submission (`provenance.workflow`,
+`also_copied`): the trajectory held only their digest, and the handbook changes
+between releases.
+
+Minor bump: the answer shape and the optional summary fields change; the result
+folder gains only the two optional handbook files.
 
 ## See also
 

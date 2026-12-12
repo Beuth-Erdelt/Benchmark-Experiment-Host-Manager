@@ -873,7 +873,10 @@ Every refusal carries a stable `kind` beside its message, e.g.
 versions, the kinds do not.
 
 Each submitted result folder archives the exact experiment, input catalog,
-result contract, and environment descriptor used for validation.
+result contract, and environment descriptor used for validation, and the
+`handbook.md` and `handbook_appendix.md` the design was written under (none
+when it ran without a handbook). The interpretation reads the current handbook;
+the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
 validity, and unresolved next question. Its evidence paths are relative to that

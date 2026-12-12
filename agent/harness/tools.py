@@ -84,6 +84,10 @@ _VALIDATED_SPEC = "validated-experiment.yml"
 _STAGED_CATALOG = "submitted-contract_catalog.yml"
 _STAGED_RESULT_CONTRACT = "submitted-contract_result.yml"
 _STAGED_ENVIRONMENT = "submitted-environment.yml"
+#: The handbook and its appendix travel with the result as they were when the
+#: design was written: they shaped it, and the trajectory holds only a digest.
+_ARCHIVED_HANDBOOK = "handbook.md"
+_ARCHIVED_HANDBOOK_APPENDIX = "handbook_appendix.md"
 
 #: Largest slice of a single file handed back by :meth:`Workspace.read_file`.
 #: bexhoma's report is written for a human with a scrollbar: its six pages come
@@ -1010,12 +1014,21 @@ class Workspace:
             sources["contract_result.yml"] = result_contract
         if self.environment_path:
             sources["environment.yml"] = Path(self.environment_path)
+        # A design without a handbook (the ablation's other arm) archives none,
+        # so the result folder shows which kind of run it was.
+        if self.method_path:
+            sources[_ARCHIVED_HANDBOOK] = Path(self.method_path)
+        if self.method_appendix_path:
+            sources[_ARCHIVED_HANDBOOK_APPENDIX] = Path(self.method_appendix_path)
 
         staged_paths = {
             "experiment.yml": submitted,
             "contract_catalog.yml": staging_directory / _STAGED_CATALOG,
             "contract_result.yml": staging_directory / _STAGED_RESULT_CONTRACT,
             "environment.yml": staging_directory / _STAGED_ENVIRONMENT,
+            _ARCHIVED_HANDBOOK: staging_directory / f"submitted-{_ARCHIVED_HANDBOOK}",
+            _ARCHIVED_HANDBOOK_APPENDIX:
+                staging_directory / f"submitted-{_ARCHIVED_HANDBOOK_APPENDIX}",
         }
         for destination, source in sources.items():
             staged = staged_paths[destination]
