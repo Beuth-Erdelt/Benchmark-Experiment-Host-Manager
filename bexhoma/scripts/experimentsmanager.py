@@ -14,6 +14,7 @@ from bexhoma import clusters, evaluators, experiments
 from bexhoma.benchmarks import registry
 from bexhoma.cli_args import export_names
 from bexhoma.experiments import call as run_call
+from bexhoma.literal_files import read_config_file
 from bexhoma.scripts.cli import EXPERIMENT_MODES, _find_script
 from bexhoma.scripts.rerun import RerunError, rerun
 from dbmsbenchmarker import benchmarker, inspector
@@ -26,7 +27,6 @@ from tabulate import tabulate
 from datetime import datetime
 from types import SimpleNamespace
 from prettytable import PrettyTable, ALL
-import ast
 
 urllib3.disable_warnings()
 logging.basicConfig(level=logging.ERROR)
@@ -249,18 +249,18 @@ def _summary(args) -> None:
     cluster = _cluster(args, connect=args.force_evaluate)
     resultfolder = cluster.config['benchmarker']['resultfolder']
     code = args.experiment
-    with open(resultfolder+"/"+code+"/queries.config", 'r') as inp:
-        workload_properties = ast.literal_eval(inp.read())
-        experiment = _experiment_of_result(cluster, code, workload_properties)
-        if args.force_evaluate:
-            experiment.evaluate_results()
-            # workflow_planned is only persisted to queries.config here, not by
-            # evaluate_results() itself; without it show_summary() raises KeyError
-            # if the original run crashed before reaching this point.
-            experiment.store_workflow_results()
-        experiment.show_summary(write_report=args.report, exports=args.export)
-        # exit 1 when a test of the summary failed, like a run
-        sys.exit(experiment.tests_outcome())
+    # JSON since DBMS-Benchmarker stores its configs so, a Python literal in older result folders
+    workload_properties = read_config_file(resultfolder+"/"+code+"/queries.config")
+    experiment = _experiment_of_result(cluster, code, workload_properties)
+    if args.force_evaluate:
+        experiment.evaluate_results()
+        # workflow_planned is only persisted to queries.config here, not by
+        # evaluate_results() itself; without it show_summary() raises KeyError
+        # if the original run crashed before reaching this point.
+        experiment.store_workflow_results()
+    experiment.show_summary(write_report=args.report, exports=args.export)
+    # exit 1 when a test of the summary failed, like a run
+    sys.exit(experiment.tests_outcome())
 
 
 def _run(args) -> None:
