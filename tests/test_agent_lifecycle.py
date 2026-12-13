@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,6 +19,7 @@ import yaml
 from agent import lifecycle as lifecycle_module
 from agent.lifecycle import (
     AgentLifecycle,
+    CohortServer,
     LifecycleConfig,
     LifecycleError,
     ModelServer,
@@ -168,6 +170,7 @@ class AgentLifecycleTest(unittest.TestCase):
                 enable_thinking=False,
                 allow_parallel_runs=False,
                 baseline=False,
+                replicas=1,
             )
             parser = mock.Mock()
             parser.parse_args.return_value = arguments
@@ -230,7 +233,7 @@ class AgentLifecycleTest(unittest.TestCase):
             max_tokens=1024, catalog="contracts/contract_catalog.yml",
             environment="dev/catalog/environment.yml", method="", inbox="inbox",
             dry_run=True, enable_thinking=False, allow_parallel_runs=False,
-            baseline=False,
+            baseline=False, replicas=1,
         )
         for name, value in overrides.items():
             setattr(arguments, name, value)
@@ -1734,6 +1737,191 @@ if (Test-Path (Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.y
                          if line.strip() == "- name: IDLE_SHUTDOWN_SECONDS"]
                 self.assertEqual(len(names), 1)
                 self.assertTrue(lines[names[0] + 1].strip().startswith("value:"))
+
+
+class CohortServerTest(unittest.TestCase):
+    """Replicas in step share each start and stop of one model server."""
+
+    def _vote(self, cohort: CohortServer, state: str,
+              errors: list[BaseException]) -> threading.Thread:
+        def vote() -> None:
+            try:
+                cohort.switch(state)
+            except BaseException as error:  # noqa: BLE001 -- inspected by the test
+                errors.append(error)
+
+        thread = threading.Thread(target=vote, daemon=True)
+        thread.start()
+        return thread
+
+    def test_the_server_switches_once_every_member_asked(self) -> None:
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        self.assertTrue(waiting.is_alive())
+        self.assertEqual(server.actions, [])
+
+        cohort.switch("up")
+        waiting.join(timeout=5)
+
+        self.assertFalse(waiting.is_alive())
+        self.assertEqual(server.actions, ["up"])
+        self.assertEqual(errors, [])
+
+    def test_asking_for_the_current_state_returns_at_once(self) -> None:
+        """A replica repeating a phase while others wait for down goes on."""
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        cohort.switch("down")
+        self.assertEqual(server.actions, [])
+
+    def test_a_leaving_member_completes_the_vote_it_held_up(self) -> None:
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        cohort.leave()
+        waiting.join(timeout=5)
+
+        self.assertFalse(waiting.is_alive())
+        self.assertEqual(server.actions, ["up"])
+        self.assertEqual(cohort.members, 1)
+
+    def test_a_failed_switch_is_raised_in_every_voter(self) -> None:
+        server = _FlakyServer(failed_starts=1)
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        with self.assertRaisesRegex(LifecycleError, "no GPU capacity"):
+            cohort.switch("up")
+        waiting.join(timeout=5)
+        self.assertEqual(len(errors), 1)
+
+        # Both retry, as each lifecycle's start loop does, and now succeed.
+        waiting = self._vote(cohort, "up", errors)
+        cohort.switch("up")
+        waiting.join(timeout=5)
+        self.assertEqual(server.actions, ["up", "up"])
+        self.assertEqual(len(errors), 1)
+
+    def test_an_external_endpoint_is_not_waited_for(self) -> None:
+        server = _Server()
+        server.bundled = False
+        cohort = CohortServer(server, 3)
+        cohort.switch("up")
+        self.assertEqual(server.actions, ["up"])
+
+
+class CohortRunTest(unittest.TestCase):
+    """Three replicas; one proposes a follow-up, the others finish."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.trajectories = self.root / "trajectories"
+        self.results = self.root / "results"
+        for path in (self.trajectories, self.results, self.root / "status",
+                     self.root / "inbox"):
+            path.mkdir()
+        self.config = LifecycleConfig(
+            root=self.root, trajectories=self.trajectories, results=self.results,
+            status=self.root / "status", inbox=self.root / "inbox",
+            server_script=self.root / "server.sh", poll_seconds=0.001)
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
+
+    def _staged(self, name: str, phase: str, **outcome) -> Path:
+        return _trajectory(self.root / "staged" / name, phase, **outcome)
+
+    def _report(self, code: str) -> None:
+        report = self.results / code / "report" / "index.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("done\n", encoding="utf-8")
+
+    def _arguments(self, replicas: int) -> argparse.Namespace:
+        return argparse.Namespace(replicas=replicas, task="question",
+                                  interpret_model=None, baseline=False,
+                                  base_url=None)
+
+    def test_a_follow_up_round_runs_with_the_replicas_that_proposed_one(self) -> None:
+        final = {"code": None, "summary": "final answer", "phase_complete": True}
+        staged = {
+            1: [self._staged("d1", "design", code="201", summary="submitted"),
+                self._staged("f1", "interpret", **final)],
+            2: [self._staged("d2", "design", code="202", summary="submitted"),
+                self._staged("f2", "interpret", **final)],
+            3: [self._staged("d3", "design", code="203", summary="submitted"),
+                self._staged("i3", "interpret", code="204", summary="follow-up"),
+                self._staged("f3", "interpret", **final)],
+        }
+        for code in ("201", "202", "203", "204"):
+            self._report(code)
+        server = _Server()
+        built: dict[int, _Lifecycle] = {}
+
+        def build(*args, label: str, **kwargs) -> _Lifecycle:
+            number = int(label.split()[1].rstrip("]"))
+            built[number] = _Lifecycle(*args, runs=staged[number], label=label,
+                                       **kwargs)
+            return built[number]
+
+        code = lifecycle_module._run_cohort(
+            self._arguments(3), self.config, ["agent"], server, lifecycle_type=build)
+
+        self.assertEqual(code, 0)
+        # Designs, benchmarks, interpretations, the follow-up's benchmark and
+        # its interpretation: each pays for one start or stop, not three.
+        self.assertEqual(server.actions, ["up", "down", "up", "down", "up", "down"])
+        self.assertEqual([phase for phase, _ in built[3].invocations],
+                         ["design", "interpret", "interpret"])
+        self.assertEqual([phase for phase, _ in built[1].invocations],
+                         ["design", "interpret"])
+        logs = list((self.trajectories / "cohorts").glob("*/replica-*.log"))
+        self.assertEqual(len(logs), 3)
+
+    def test_a_failing_replica_does_not_hold_up_the_others(self) -> None:
+        final = {"code": None, "summary": "final answer", "phase_complete": True}
+        staged = {
+            1: [self._staged("d1", "design", code="201", summary="submitted"),
+                self._staged("f1", "interpret", **final)],
+            # Designed, but submitted nothing: the lifecycle raises.
+            2: [self._staged("d2", "design", code=None, summary="gave up")],
+        }
+        self._report("201")
+        server = _Server()
+
+        def build(*args, label: str, **kwargs) -> _Lifecycle:
+            number = int(label.split()[1].rstrip("]"))
+            return _Lifecycle(*args, runs=staged[number], label=label, **kwargs)
+
+        code = lifecycle_module._run_cohort(
+            self._arguments(2), self.config, ["agent"], server, lifecycle_type=build)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(server.actions, ["up", "down", "up", "down"])
+
+    def test_replicas_need_parallel_runs_and_no_resume(self) -> None:
+        cases = (
+            {"replicas": 2},
+            {"replicas": 2, "allow_parallel_runs": True, "task": None,
+             "resume": "run"},
+            {"replicas": 0, "allow_parallel_runs": True},
+        )
+        helper = AgentLifecycleTest()
+        for overrides in cases:
+            code = helper._run_main(
+                helper._wrapper_arguments(self.root, **overrides), {})
+            self.assertEqual(code, 2, overrides)
 
 
 if __name__ == "__main__":
