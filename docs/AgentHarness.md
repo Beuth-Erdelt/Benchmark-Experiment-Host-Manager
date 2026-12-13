@@ -59,6 +59,7 @@ the baseline on.
 | `--poll-seconds S` | 30 | how often a running benchmark is checked |
 | `--benchmark-timeout-seconds S` | 0 = wait forever | give a benchmark up after S; failed benchmarks are cleaned up by experiment code |
 | `--unschedulable-timeout-seconds S` | 0 = wait forever | give a benchmark up once its pods were unschedulable for S |
+| `--replicas N` | 1 | run N investigations of the task in step on one model server; needs `--allow-parallel-runs`, not with `--resume` |
 | `--root`, `--trajectories`, `--status`, `--inbox` | repository, `<results>/agent/…` | working locations |
 
 ### `agent.harness.agent` (one phase)
@@ -201,6 +202,21 @@ AGENT_MODEL_SERVER=shared bexhoma agent lifecycle --allow-parallel-runs --task "
 
 All shells must use the same manifest. A draft name already taken in the shared
 inbox is saved as `name_01.yml`, `name_02.yml`, …
+
+To ask the same question several times, run the investigations in step:
+
+```sh
+bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --task "<question>"
+```
+
+The model server starts once when every replica needs it and stops once when
+none does: all designs share one start, the benchmarks run without it, and all
+interpretations, including the design of a follow-up, share the next. A replica
+that reaches its final verdict, or fails, leaves; a follow-up round runs with
+the replicas that proposed one. Each experiment starts as soon as its design
+submits it. Each replica's phases write to
+`<trajectories>/cohorts/<timestamp>/replica-<i>.log`; the console shows the
+lifecycle messages, labelled by replica.
 
 ## Internals
 

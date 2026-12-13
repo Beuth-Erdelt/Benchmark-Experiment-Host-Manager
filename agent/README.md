@@ -577,6 +577,23 @@ GPU once no lifecycle has sent a request for a while, typically during the
 benchmarks, and the next lifecycle that needs the model starts it again. When
 the lifecycles run in step, that restart is paid once for all of them.
 
+To ask one question several times, let one process keep the lifecycles in
+step:
+
+```sh
+python agent/lifecycle.py --replicas 3 --allow-parallel-runs --task "<question>"
+```
+
+The replicas share one server, which starts once when every replica needs it
+and stops once when none does. The designs share one start, the server is down
+while the benchmarks run, and the interpretations share the next start. The
+design of a follow-up is part of the interpretation phase, so it uses the same
+start. A replica that reaches its final verdict, or fails, leaves the cohort,
+and a follow-up round runs with the replicas that proposed one. Each experiment
+starts as soon as its own design has submitted it. Each replica's phases write
+to `<trajectories>/cohorts/<timestamp>/replica-<i>.log`. `--resume` continues
+one investigation, so it does not combine with `--replicas`.
+
 ## Autonomous Kubernetes lifecycle
 
 For an unattended investigation, use the Kubernetes Job in
