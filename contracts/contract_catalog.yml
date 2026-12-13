@@ -861,7 +861,7 @@ systems:
       catalog_concepts.extends)"
     extends: PostgreSQL
     deployment: bexhoma-deployment-pg-duck
-    image: pgduckdb/pgduckdb:18-v1.1.1
+    image: pgduckdb/pgduckdb:18-v1.2.2
     arg_style: pg-guc
     memory_budget:
       semantics: "PostgreSQL's memory_budget plus DuckDB's own: every
