@@ -42,7 +42,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_pgbouncer_newconn.log | Example-PGBouncer.md | 2026-12-06 | 0.13.5 | 1599s |  |
 | passed | docs_benchbase_pgbouncer_newconn_pool.log | Example-PGBouncer.md | 2026-12-06 | 0.13.5 | 1572s |  |
 | passed | docs_benchbase_pgbouncer_pool_sweep.log | Example-PGBouncer.md | 2026-12-06 | 0.13.5 | 770s |  |
-| passed | docs_benchbase_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-10 | 0.13.6 | 1014s |  |
+| passed | docs_benchbase_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-12 | 0.14.0 | 1004s |  |
 | passed | docs_benchbase_postgresql_auctionmark_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 414s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_scale.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 7349s |  |
 | passed | docs_benchbase_postgresql_chbenchmark_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 736s |  |
@@ -62,7 +62,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_benchbase_postgresql_otmetrics_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 443s |  |
 | passed | docs_benchbase_postgresql_reset.log | Example-Benchbase.md | 2026-12-06 | 0.13.5 | 963s |  |
 | passed | docs_benchbase_postgresql_resourcestresser_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 469s |  |
-| passed | docs_benchbase_postgresql_run.log | Prepare-Testbeds.md | 2026-12-10 | 0.13.6 | 609s |  |
+| passed | docs_benchbase_postgresql_run.log | Prepare-Testbeds.md | 2026-12-12 | 0.14.0 | 582s |  |
 | passed | docs_benchbase_postgresql_scale.log | Example-Benchbase.md | 2026-12-06 | 0.13.5 | 1040s |  |
 | passed | docs_benchbase_postgresql_seats_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 427s |  |
 | passed | docs_benchbase_postgresql_sibench_simple.log | Example-Benchbase-Others.md | 2026-12-05 | 0.13.5 | 425s |  |
@@ -147,7 +147,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hammerdb_postgresql_keytime.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 6776s |  |
 | passed | docs_hammerdb_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 278s |  |
 | passed | docs_hammerdb_postgresql_monitoring.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1285s |  |
-| passed | docs_hammerdb_postgresql_run.log | Prepare-Testbeds.md | 2026-12-10 | 0.13.6 | 676s |  |
+| passed | docs_hammerdb_postgresql_run.log | Prepare-Testbeds.md | 2026-12-12 | 0.14.0 | 730s |  |
 | passed | docs_hammerdb_postgresql_scale.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1217s |  |
 | passed | docs_hammerdb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 141s |  |
 | passed | docs_hammerdb_postgresql_storage.log | Example-HammerDB.md | 2026-12-06 | 0.13.5 | 1418s |  |
@@ -162,7 +162,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_hardware_fio_random_page_cost.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 264s |  |
 | passed | docs_hardware_fio_wal_group_commit.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 846s |  |
 | passed | docs_hardware_fio_wal_record_size.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 580s |  |
-| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-10 | 0.13.6 | 186s |  |
+| passed | docs_hardware_fio_wal_sync_fdatasync.log | Example-Hardware.md | 2026-12-12 | 0.14.0 | 154s |  |
 | passed | docs_hardware_fio_wal_sync_fsync.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 158s |  |
 | passed | docs_hardware_netperf_postgresql_connection_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 541s |  |
 | passed | docs_hardware_netperf_postgresql_pod_scaling_sweep.log | Example-Hardware.md | 2026-12-07 | 0.13.5 | 253s |  |
@@ -224,7 +224,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ssb_monitoring.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 1357s |  |
 | passed | docs_ssb_mysql.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 563s |  |
 | passed | docs_ssb_pgduckdb.log | Example-SSB.md | 2026-12-06 | 0.13.5 | 361s |  |
-| passed | docs_ssb_postgresql.log | Example-SSB.md | 2026-12-10 | 0.13.6 | 361s |  |
+| passed | docs_ssb_postgresql.log | Example-SSB.md | 2026-12-12 | 0.14.0 | 353s |  |
 | passed | docs_ssb_postgresql_collector_1.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 830s |  |
 | passed | docs_ssb_postgresql_collector_2.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 959s |  |
 | passed | docs_ssb_postgresql_collector_3.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 661s |  |
@@ -253,7 +253,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpcds_mysql_appmetrics.log | Example-Metrics.md | 2026-12-06 | 0.13.5 | 2478s |  |
 | passed | docs_tpcds_mysql_monitoring.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 2115s |  |
 | passed | docs_tpcds_mysql_storage.log | Example-MySQL.md | 2026-12-10 | 0.13.6 | 4203s |  |
-| passed | docs_tpcds_postgresql.log | Example-TPC-DS.md | 2026-12-10 | 0.13.6 | 582s |  |
+| passed | docs_tpcds_postgresql.log | Example-TPC-DS.md | 2026-12-12 | 0.14.0 | 644s |  |
 | passed | docs_tpcds_postgresql_appmetrics.log | Example-Metrics.md | 2026-12-05 | 0.13.5 | 1305s |  |
 | passed | docs_tpcds_postgresql_collector_1.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 1123s |  |
 | passed | docs_tpcds_postgresql_collector_2.log | Example-Collectors.md | 2026-12-05 | 0.13.5 | 1161s |  |
@@ -324,12 +324,12 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_tpch_postgresql_collector_tenants_schema.log | Example-Collectors.md | 2026-11-02 | 0.11.12 | 1515s |  |
 | passed | docs_tpch_postgresql_fractional.log | Example-TPC-H.md | 2026-12-10 | 0.13.6 | 612s |  |
 | passed | docs_tpch_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 326s |  |
-| passed | docs_tpch_postgresql_monitoring.log | Example-PostgreSQL.md | 2026-12-10 | 0.13.6 | 713s |  |
+| passed | docs_tpch_postgresql_monitoring.log | Example-PostgreSQL.md | 2026-12-12 | 0.14.0 | 875s |  |
 | passed | docs_tpch_postgresql_ramdisk.log | Example-PostgreSQL.md | 2026-12-10 | 0.13.6 | 431s |  |
-| passed | docs_tpch_postgresql_refresh.log | Example-TPC-H.md | 2026-12-10 | 0.13.6 | 409s |  |
+| passed | docs_tpch_postgresql_refresh.log | Example-TPC-H.md | 2026-12-12 | 0.14.0 | 437s |  |
 | passed | docs_tpch_postgresql_run.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 361s |  |
 | passed | docs_tpch_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 174s |  |
-| passed | docs_tpch_postgresql_storage.log | Example-PostgreSQL.md | 2026-12-10 | 0.13.6 | 612s |  |
+| passed | docs_tpch_postgresql_storage.log | Example-PostgreSQL.md | 2026-12-12 | 0.14.0 | 670s |  |
 | passed | docs_tpch_postgresql_subset.log | Example-TPC-H.md | 2026-12-10 | 0.13.6 | 682s |  |
 | passed | docs_tpch_postgresql_tenants_container.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 484s |  |
 | passed | docs_tpch_postgresql_tenants_database.log | Example-Multi-Tenant.md | 2026-12-06 | 0.13.5 | 450s |  |
@@ -406,7 +406,7 @@ so it shows what the runs looked like when they were recorded, not whether the c
 | passed | docs_ycsb_postgresql_load.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 358s |  |
 | passed | docs_ycsb_postgresql_loading.log | Example-YCSB.md | 2026-12-10 | 0.13.6 | 430s |  |
 | passed | docs_ycsb_postgresql_loading_patch.log | Example-YCSB.md | 2026-12-10 | 0.13.6 | 379s |  |
-| passed | docs_ycsb_postgresql_monitoring.log | Example-YCSB.md | 2026-12-10 | 0.13.6 | 808s |  |
+| passed | docs_ycsb_postgresql_monitoring.log | Example-YCSB.md | 2026-12-12 | 0.14.0 | 780s |  |
 | passed | docs_ycsb_postgresql_reset.log | Example-YCSB.md | 2026-12-10 | 0.13.6 | 2763s |  |
 | passed | docs_ycsb_postgresql_run.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 501s |  |
 | passed | docs_ycsb_postgresql_start.log | Prepare-Testbeds.md | 2026-11-13 | 0.11.17 | 170s |  |
