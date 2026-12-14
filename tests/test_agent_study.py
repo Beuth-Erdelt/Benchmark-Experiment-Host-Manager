@@ -91,6 +91,18 @@ class StudyTest(unittest.TestCase):
         study.finish(record, "no_experiment", "refused", answer="answer.md")
         self.assertEqual(record["no_experiment_reason"], "refused")
 
+    def test_a_failure_goes_with_and_only_with_failed(self) -> None:
+        record = study.create(self.directory, "m")
+        with self.assertRaises(ValueError):
+            study.finish(record, "failed")
+        with self.assertRaises(ValueError):
+            study.finish(record, "answered", failure="no record")
+        study.finish(record, "failed", failure="no record")
+        self.assertEqual((record["status"], record["failure"]), ("failed", "no record"))
+        # A rerun that answers drops the earlier failure.
+        study.finish(record, "answered", answer="answer.md")
+        self.assertNotIn("failure", record)
+
     def test_every_derived_standing(self) -> None:
         cases = {
             "no report": (self._result("1", _summary("1"), report=False), ("failed", "no report")),
@@ -240,6 +252,47 @@ class RecordInterpretationTest(unittest.TestCase):
                      "scaling_factor": 10, "standing": "sound"},
                     {"code": "102", "role": role, "follow_up_of": "101", "scaling_factor": 30},
                 ])
+
+    def test_a_rerun_after_a_failed_interpretation_resumes_the_study(self) -> None:
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.finish(record, "failed", failure="interpretation of 101: no record")
+        agent_module._record_interpretation(
+            record, self.directory, self.result, _CPU_SWEEP,
+            {"code": "102", "submitted_spec": str(self.spec), "followup_decision": {}})
+        saved = study.load(self.directory)
+        self.assertEqual(saved["status"], "running")
+        self.assertNotIn("failure", saved)
+        self.assertNotIn("finished", saved)
+
+    def test_an_interpretation_without_a_record_fails_the_study(self) -> None:
+        """Without a record there is no answer and no follow-up; "running" would
+        claim the study still has something to run."""
+        investigation = self.root / "investigations" / "20261214T084801587204"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", ""]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", side_effect=(
+                agent_module.InterpretationIncomplete("ended without a record"))),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(agent_main(), 1)
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "failed")
+        self.assertEqual(saved["failure"], "interpretation of 101: ended without a record")
 
 
 class DesignBlockTest(unittest.TestCase):

@@ -229,8 +229,13 @@ lifecycle messages, labelled by replica.
 | follow-up authoring | fresh | 6 × attempts + 2 | as design |
 | baseline | fresh | 4 | none |
 
-- A reply with only reasoning (no tool call, no answer) is nudged; three in a
-  row end the phase.
+- A reply with only reasoning (no tool call, no answer) is nudged, and the
+  next turn is sent with the chat template's reasoning switched off
+  (`enable_thinking: false`) so the model acts instead of deliberating again.
+  A stall on the last turn adds one turn for that retry. Three stalls in a row
+  end the phase.
+- An interpretation that ends without a structured record sets the study
+  status to `failed`; rerunning that interpretation resumes the study.
 - File text per context is capped at 60% of (context window − `--max-tokens`),
   at about 3.5 characters per token, or 110,000 characters when the server does
   not publish its window. Rereading unchanged text is free.

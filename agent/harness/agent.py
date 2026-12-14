@@ -108,15 +108,37 @@ _EXHAUSTED_DRY_RUN_PASS_NOTICE = (
 #: read as the model's closing answer and end the phase with nothing done.
 _STALLED_TURN_NOTICE = (
     "Your previous turn produced only internal reasoning -- no tool call and no "
-    "answer. Stop deliberating and act now: make a single tool call, or write "
-    "your closing answer, on this turn. If a design decision is still open, pick "
-    "the reasonable default and move on rather than weighing it further."
+    "answer -- and none of it was kept. Stop deliberating and act now: make a "
+    "single tool call, or write your closing answer, on this turn. If a decision "
+    "is still open, pick the reasonable default and move on rather than weighing "
+    "it further."
 )
 
 #: Consecutive reasoning-only turns tolerated before the phase is left to end.
 #: One nudge is usually enough; a model that ignores several in a row is stuck,
 #: and each of its turns is expensive, so the loop stops paying for them.
 _MAX_CONSECUTIVE_STALLS = 3
+
+
+def _reply(model: model_client.ChatModel, messages: list[dict[str, Any]],
+           tools: list[dict[str, Any]] | None, quiet: bool) -> model_client.Reply:
+    """Ask the model for its next turn, without reasoning after a stalled one.
+
+    A reasoning model at temperature 0 that deliberated itself into the token
+    ceiling tends to repeat that deliberation word for word when asked again,
+    nudge or not. The turn after a stall therefore asks the chat template to
+    skip reasoning, so the model has to act on what it already concluded.
+
+    :param model: The chat model.
+    :param messages: The conversation so far.
+    :param tools: Tool schemas offered this turn, or ``None``.
+    :param quiet: Whether the previous turn stalled.
+    :return: The model's turn.
+    :rtype: model_client.Reply
+    """
+    if quiet:
+        return model.reply(messages, tools, thinking=False)
+    return model.reply(messages, tools)
 
 #: Turns a baseline answer may take. One is the norm; the slack lets a reasoning
 #: model that spent its first turn thinking be nudged into actually answering.
@@ -441,15 +463,19 @@ def _converse(
                               handover_pending=pending)
             notified = True
         _progress("waiting for the model", stage, turn)
-        reply = model.reply(
-            messages, None if (finished or (spent and not pending)) else tool_schemas)
+        quiet = stalls > 0
+        reply = _reply(
+            model, messages,
+            None if (finished or (spent and not pending)) else tool_schemas, quiet)
         stage_field = {"stage": stage} if stage else {}
+        quiet_field = {"thinking_disabled": True} if quiet else {}
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning,
                           tool_calls=[asdict(call) for call in reply.tool_calls],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, **stage_field)
+                          response_model=reply.response_model,
+                          **quiet_field, **stage_field)
         messages.append(reply.message)
 
         # A turn that produced only reasoning -- no tool call, no visible answer
@@ -460,11 +486,16 @@ def _converse(
         # done, so instead the model is told what happened and given another
         # turn. A model that does this several times in a row is stuck and each
         # of its turns is costly, so after a few nudges the loop stops and lets
-        # the phase end.
+        # the phase end. A stall on the last turn would leave the nudge no turn
+        # to act on, so it brings one more; the cap on consecutive stalls bounds
+        # these as well.
         stalled = (not reply.tool_calls and not reply.text.strip()
                    and reply.reasoning.strip() and not finished)
-        if stalled and turn < max_turns and stalls < _MAX_CONSECUTIVE_STALLS:
+        if stalled and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
+            if turn == max_turns:
+                max_turns += 1
+                trajectory.record("stall_turn_granted", turn=turn, **stage_field)
             # A replayed assistant turn with neither content nor tool calls is
             # rejected by some servers; a reasoning-only turn has both missing,
             # so give it an empty string to keep the exchange valid.
@@ -1048,12 +1079,15 @@ def run_baseline(
     while turn < _BASELINE_MAX_TURNS:
         turn += 1
         _progress("waiting for the model", "baseline", turn)
-        reply = model.reply(messages, None)
+        quiet = stalls > 0
+        reply = _reply(model, messages, None, quiet)
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning, tool_calls=[],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, stage="baseline")
+                          response_model=reply.response_model,
+                          **({"thinking_disabled": True} if quiet else {}),
+                          stage="baseline")
         messages.append(reply.message)
         if reply.text.strip():
             answer = reply.text
@@ -2947,6 +2981,11 @@ def _record_interpretation(
     :param outcome: What :func:`run_interpret` returned.
     """
     code = result_directory.name
+    # A rerun of an interpretation that failed resumes the study.
+    if record.get("status") == "failed":
+        record["status"] = "running"
+        for key in ("failure", "finished"):
+            record.pop(key, None)
     try:
         experiment = yaml.safe_load(specification) if specification else None
     except yaml.YAMLError:
@@ -3203,6 +3242,12 @@ def main() -> int:
             return _report_context_exhausted(error, args.max_tokens, trajectory)
         except InterpretationIncomplete as error:
             print(f"error: {error}", file=sys.stderr)
+            # Without a record there is neither an answer nor a follow-up, so the
+            # study would otherwise stay "running" with nothing left to run.
+            if record is not None:
+                study.finish(record, "failed", failure=(
+                    f"interpretation of {result_directory.name}: {error}"))
+                study.save(run_directory, record)
             return 1
         if record is not None:
             _record_interpretation(record, run_directory, result_directory,

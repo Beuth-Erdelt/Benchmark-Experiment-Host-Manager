@@ -136,9 +136,11 @@ class _Model:
         self.extra_body: dict[str, Any] = {}
         self.tool_sets: list[set[str]] = []
         self.messages: list[list[dict[str, Any]]] = []
+        self.thinking: list[bool | None] = []
 
-    def reply(self, _messages, tools=None):
+    def reply(self, _messages, tools=None, thinking=None):
         self.messages.append(list(_messages))
+        self.thinking.append(thinking)
         self.tool_sets.append({tool["function"]["name"] for tool in (tools or [])})
         return self.replies.pop(0)
 
@@ -3225,6 +3227,39 @@ resources:
         self.assertEqual(stalled[0]["consecutive"], 1)
         self.assertEqual(stalled[0]["finish_reason"], "stop")
         self.assertEqual(stalled[0]["completion_tokens"], 4096)
+        # Only the turn right after the stall is asked to skip its reasoning.
+        self.assertEqual(model.thinking, [None, False, None, None])
+        assistant = [event for event in events if event["type"] == "assistant"]
+        self.assertEqual([event.get("thinking_disabled") for event in assistant],
+                         [None, True, None, None])
+
+    def test_a_stall_on_the_last_turn_still_gets_its_retry(self) -> None:
+        """A model that reasons into the token ceiling on the last turn is not
+        cut off by the turn ceiling before the nudge can take effect."""
+        model = _Model([
+            _reasoning_only_reply("length"),
+            _tool_reply(ToolCall("record", "record", {})),
+            _text_reply("Recorded."),
+        ])
+        handled = []
+
+        def handler(name, arguments):
+            handled.append(name)
+            return {"recorded": True}
+
+        summary, turns, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=1, tool_handler=handler, require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+
+        self.assertEqual(handled, ["record"])
+        self.assertEqual(summary, "Recorded.")
+        self.assertEqual(model.thinking, [None, False, None])
+        types = [json.loads(line)["type"]
+                 for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertIn("stall_turn_granted", types)
 
     def test_a_model_that_only_ever_reasons_is_not_nudged_forever(self) -> None:
         """Each stalled turn is costly; a model ignoring the nudges is let go."""
@@ -5908,6 +5943,22 @@ class ChatModelTest(unittest.TestCase):
             "provider": {"quantizations": ["bf16"]},
             "chat_template_kwargs": {"enable_thinking": True},
         })
+        self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
+
+    def test_thinking_false_turns_reasoning_off_for_that_request_only(self) -> None:
+        """The retry after a stalled turn; the configured switch is not changed."""
+        model = self._model()
+        model.extra_body = {"provider": {"quantizations": ["bf16"]}}
+        model.enable_thinking = True
+
+        model.reply([{"role": "user", "content": "question"}], thinking=False)
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["extra_body"], {
+            "provider": {"quantizations": ["bf16"]},
+            "chat_template_kwargs": {"enable_thinking": False},
+        })
+        self.assertTrue(model.enable_thinking)
         self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
 
     def test_a_named_window_with_no_room_left_is_reported_not_crashed(self) -> None:

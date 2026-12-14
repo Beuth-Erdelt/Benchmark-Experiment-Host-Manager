@@ -798,8 +798,9 @@ changes and is the study ID. Every interpretation and follow-up appends to the
 same directory:
 
 - `study.yml`: the study record, written only by the harness: the design
-  model, the status (`running`, `answered`, `incomplete`, or `no_experiment`
-  with its reason `refused`, `design_failed` or `budget_exhausted`), and each
+  model, the status (`running`, `answered`, `incomplete`, `no_experiment`
+  with its reason `refused`, `design_failed` or `budget_exhausted`, or `failed`
+  with a `failure` text when an interpretation ended without a record), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
   from the result folder);
