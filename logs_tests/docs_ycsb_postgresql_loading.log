@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796320279
-Experiment                    : starts at 2026-12-03 18:51:19.127045 (1581719.9444537)
+Experiment                    : has code 1796914833
+Experiment                    : starts at 2026-12-10 16:00:33.382252 (142007.933449)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 1000000.
@@ -15,7 +15,7 @@ Factors for loading are [1, 4].
 Factors for benchmarking are [2].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.4.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 1 and 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -34,188 +34,196 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796320279
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796320279
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796914833
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796914833
 PostgreSQL-2                  : will start now
 PostgreSQL-2                  : deployments ['sut']
 PostgreSQL-2                  : stateful sets []
 PostgreSQL-2                  : pvcs ['sut']
-PostgreSQL-2                  : name of SUT pods = bexhoma-sut-postgresql-2-1796320279
-PostgreSQL-2                  : name of SUT service = bexhoma-sut-postgresql-2-1796320279
+PostgreSQL-2                  : name of SUT pods = bexhoma-sut-postgresql-2-1796914833
+PostgreSQL-2                  : name of SUT service = bexhoma-sut-postgresql-2-1796914833
 PostgreSQL-3                  : will start now
 PostgreSQL-3                  : deployments ['sut']
 PostgreSQL-3                  : stateful sets []
 PostgreSQL-3                  : pvcs ['sut']
-PostgreSQL-3                  : name of SUT pods = bexhoma-sut-postgresql-3-1796320279
-PostgreSQL-3                  : name of SUT service = bexhoma-sut-postgresql-3-1796320279
+PostgreSQL-3                  : name of SUT pods = bexhoma-sut-postgresql-3-1796914833
+PostgreSQL-3                  : name of SUT service = bexhoma-sut-postgresql-3-1796914833
 PostgreSQL-4                  : will start now
 PostgreSQL-4                  : deployments ['sut']
 PostgreSQL-4                  : stateful sets []
 PostgreSQL-4                  : pvcs ['sut']
-PostgreSQL-4                  : name of SUT pods = bexhoma-sut-postgresql-4-1796320279
-PostgreSQL-4                  : name of SUT service = bexhoma-sut-postgresql-4-1796320279
-Loop pass                     : took 4.2s (4 kubectl calls 2.7s, 24 API requests 1.5s)
+PostgreSQL-4                  : name of SUT pods = bexhoma-sut-postgresql-4-1796914833
+PostgreSQL-4                  : name of SUT service = bexhoma-sut-postgresql-4-1796914833
+Loop pass                     : took 5.2s (4 kubectl calls 3.5s, 24 API requests 1.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 PostgreSQL-2                  : waits for health check to succeed
 PostgreSQL-3                  : waits for health check to succeed
 PostgreSQL-4                  : waits for health check to succeed
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 52 API requests 2.0s)
+Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 52 API requests 2.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 PostgreSQL-2                  : waits for health check to succeed
 PostgreSQL-3                  : waits for health check to succeed
 PostgreSQL-4                  : waits for health check to succeed
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 52 API requests 2.1s)
+Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 52 API requests 2.6s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 PostgreSQL-2                  : waits for health check to succeed
 PostgreSQL-3                  : waits for health check to succeed
 PostgreSQL-4                  : waits for health check to succeed
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 52 API requests 2.3s)
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 52 API requests 2.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 PostgreSQL-2                  : waits for health check to succeed
 PostgreSQL-3                  : waits for health check to succeed
-PostgreSQL-4                  : is not loaded yet
-PostgreSQL-4                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-4                  : connect to pod bexhoma-sut-postgresql-4-1796320279-655d595f6c-kwkbv to load scripts
-PostgreSQL-4                  : start asynch loading scripts of type schema
-PostgreSQL-4                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-4                  : Schema scripts done after 4s
-PostgreSQL-4                  : is loading
-Loop pass                     : took 14.5s (10 kubectl calls 7.6s, 75 API requests 3.8s)
+PostgreSQL-4                  : waits for health check to succeed
+Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 52 API requests 2.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796320279-677bb66c4b-6w5qm to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796914833-8655d5f98c-rvfsz to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods_labels, new access token
-- waiting 2s -                : done
-PostgreSQL-1                  : Schema scripts done after 6s
+PostgreSQL-1                  : Schema scripts done after 4s
 PostgreSQL-1                  : is loading
 PostgreSQL-2                  : is not loaded yet
 PostgreSQL-2                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-2                  : connect to pod bexhoma-sut-postgresql-2-1796320279-f64dc7d45-j9bx6 to load scripts
+PostgreSQL-2                  : connect to pod bexhoma-sut-postgresql-2-1796914833-6c59d8f448-zfdzq to load scripts
 PostgreSQL-2                  : start asynch loading scripts of type schema
 PostgreSQL-2                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-2                  : Schema scripts done after 4s
+PostgreSQL-2                  : Schema scripts done after 6s
 PostgreSQL-2                  : is loading
 PostgreSQL-3                  : is not loaded yet
 PostgreSQL-3                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-3                  : connect to pod bexhoma-sut-postgresql-3-1796320279-6d6589876d-jx5ww to load scripts
+PostgreSQL-3                  : connect to pod bexhoma-sut-postgresql-3-1796914833-748bcf9f7c-x2wqc to load scripts
 PostgreSQL-3                  : start asynch loading scripts of type schema
 PostgreSQL-3                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 PostgreSQL-3                  : Schema scripts done after 4s
 PostgreSQL-3                  : is loading
-PostgreSQL-4                  : showing loader times (ycsb-loader)
-PostgreSQL-4                  : generator times (start/end per pod and container) []
-PostgreSQL-4                  : loader times (start/end per pod and container) [(1796320434, 1796320450), (1796320433, 1796320449), (1796320433, 1796320449), (1796320434, 1796320449), (1796320434, 1796320449), (1796320433, 1796320449), (1796320433, 1796320449), (1796320434, 1796320450)]
-PostgreSQL-4                  : total times (start/end per pod and container) [(1796320434, 1796320450), (1796320433, 1796320449), (1796320433, 1796320449), (1796320434, 1796320449), (1796320434, 1796320449), (1796320433, 1796320449), (1796320433, 1796320449), (1796320434, 1796320450)]
-PostgreSQL-4                  : loader timespan (first to last [s]) = 17
-PostgreSQL-4                  : connect to pod bexhoma-sut-postgresql-4-1796320279-655d595f6c-kwkbv to load scripts
-PostgreSQL-4                  : start asynch loading scripts of type index
+PostgreSQL-4                  : is not loaded yet
+PostgreSQL-4                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
+PostgreSQL-4                  : connect to pod bexhoma-sut-postgresql-4-1796914833-9ccc4769d-v62gx to load scripts
+PostgreSQL-4                  : start asynch loading scripts of type schema
+PostgreSQL-4                  : waits for the Schema scripts (schema=True) before starting the loading jobs
+PostgreSQL-4                  : Schema scripts done after 4s
 PostgreSQL-4                  : is loading
-Loop pass                     : took 50.4s (45 kubectl calls 31.0s, 177 API requests 9.7s)
+Loop pass                     : took 48.2s (40 kubectl calls 23.3s, 145 API requests 10.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
 PostgreSQL-2                  : showing loader times (ycsb-loader)
 PostgreSQL-2                  : generator times (start/end per pod and container) []
-PostgreSQL-2                  : loader times (start/end per pod and container) [(1796320483, 1796320499)]
-PostgreSQL-2                  : total times (start/end per pod and container) [(1796320483, 1796320499)]
-PostgreSQL-2                  : loader timespan (first to last [s]) = 16
-PostgreSQL-2                  : connect to pod bexhoma-sut-postgresql-2-1796320279-f64dc7d45-j9bx6 to load scripts
+PostgreSQL-2                  : loader times (start/end per pod and container) [(1796915027, 1796915044)]
+PostgreSQL-2                  : total times (start/end per pod and container) [(1796915027, 1796915044)]
+PostgreSQL-2                  : loader timespan (first to last [s]) = 17
+PostgreSQL-2                  : connect to pod bexhoma-sut-postgresql-2-1796914833-6c59d8f448-zfdzq to load scripts
 PostgreSQL-2                  : start asynch loading scripts of type index
 PostgreSQL-2                  : is loading
 PostgreSQL-3                  : is loading
-Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-4-1796320279 initialized to 1.
-PostgreSQL-4                  : benchmarks done 0 of 1. This will be client 1
-postgresql-4-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-4                  : benchmarking results in folder D:\data\benchmarks/1796320279
-PostgreSQL-4                  : submitted benchmarker job in 5.0s (4 kubectl calls 2.5s, 24 API requests 2.4s)
-Loop pass                     : took 15.6s (14 kubectl calls 9.0s, 123 API requests 6.9s)
+PostgreSQL-4                  : is loading
+Loop pass                     : took 12.8s (10 kubectl calls 9.8s, 111 API requests 4.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (ycsb-loader)
 PostgreSQL-1                  : generator times (start/end per pod and container) []
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1796320471, 1796320533)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1796320471, 1796320533)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796915013, 1796915075)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796915013, 1796915075)]
 PostgreSQL-1                  : loader timespan (first to last [s]) = 62
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796320279-677bb66c4b-6w5qm to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796914833-8655d5f98c-rvfsz to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-2-1796320279 initialized to 1.
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-2-1796914833 initialized to 1.
 PostgreSQL-2                  : benchmarks done 0 of 1. This will be client 1
 PostgreSQL-3                  : showing loader times (ycsb-loader)
 PostgreSQL-3                  : generator times (start/end per pod and container) []
-PostgreSQL-3                  : loader times (start/end per pod and container) [(1796320502, 1796320563), (1796320501, 1796320562), (1796320501, 1796320562), (1796320501, 1796320562), (1796320501, 1796320563), (1796320501, 1796320563), (1796320501, 1796320563), (1796320501, 1796320562)]
-PostgreSQL-3                  : total times (start/end per pod and container) [(1796320502, 1796320563), (1796320501, 1796320562), (1796320501, 1796320562), (1796320501, 1796320562), (1796320501, 1796320563), (1796320501, 1796320563), (1796320501, 1796320563), (1796320501, 1796320562)]
+PostgreSQL-3                  : loader times (start/end per pod and container) [(1796915045, 1796915107), (1796915045, 1796915107), (1796915046, 1796915107), (1796915045, 1796915107), (1796915045, 1796915107), (1796915045, 1796915106), (1796915045, 1796915106), (1796915045, 1796915107)]
+PostgreSQL-3                  : total times (start/end per pod and container) [(1796915045, 1796915107), (1796915045, 1796915107), (1796915046, 1796915107), (1796915045, 1796915107), (1796915045, 1796915107), (1796915045, 1796915106), (1796915045, 1796915106), (1796915045, 1796915107)]
 PostgreSQL-3                  : loader timespan (first to last [s]) = 62
-PostgreSQL-3                  : connect to pod bexhoma-sut-postgresql-3-1796320279-6d6589876d-jx5ww to load scripts
+PostgreSQL-3                  : connect to pod bexhoma-sut-postgresql-3-1796914833-748bcf9f7c-x2wqc to load scripts
 PostgreSQL-3                  : start asynch loading scripts of type index
 PostgreSQL-3                  : is loading
+PostgreSQL-4                  : showing loader times (ycsb-loader)
+PostgreSQL-4                  : generator times (start/end per pod and container) []
+PostgreSQL-4                  : loader times (start/end per pod and container) [(1796915059, 1796915076), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075)]
+PostgreSQL-4                  : total times (start/end per pod and container) [(1796915059, 1796915076), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075), (1796915059, 1796915075)]
+PostgreSQL-4                  : loader timespan (first to last [s]) = 17
+PostgreSQL-4                  : connect to pod bexhoma-sut-postgresql-4-1796914833-9ccc4769d-v62gx to load scripts
+PostgreSQL-4                  : start asynch loading scripts of type index
+PostgreSQL-4                  : is loading
 postgresql-2-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-2                  : benchmarking results in folder D:\data\benchmarks/1796320279
-PostgreSQL-2                  : submitted benchmarker job in 4.5s (3 kubectl calls 1.9s, 23 API requests 2.6s)
-postgresql-4-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796320279/postgresql-4-1-1-1.config
-postgresql-4-1-1-1            : showing benchmarker times
-postgresql-4-1-1-1            : benchmarker timespan job from 1796320550 to 1796320609
-postgresql-4-1-1-1            : benchmarker timespan pods from 1796320553 to 1796320584
-postgresql-4-1-1-1            : benchmarker timespan (start to end single container [s]) = 31
-postgresql-4-1-1-1            : benchmarker times (start/end per pod and container) = [(1796320553, 1796320584)]
-postgresql-4-1-1-1            : found and updated times {'benchmarker': [(1796320553, 1796320584)]}
-Loop pass                     : took 29.1s (31 kubectl calls 21.9s, 158 API requests 8.7s)
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796320279 initialized to 1.
+PostgreSQL-2                  : benchmarking results in folder D:\data\benchmarks/1796914833
+PostgreSQL-2                  : submitted benchmarker job in 5.0s (4 kubectl calls 2.5s, 24 API requests 2.4s)
+Loop pass                     : took 36.6s (46 kubectl calls 28.1s, 206 API requests 10.3s)
+- waiting 30s -               : done
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796914833 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
 PostgreSQL-2                  : has running benchmarks
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-3-1796320279 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-3-1796914833 initialized to 1.
 PostgreSQL-3                  : benchmarks done 0 of 1. This will be client 1
-PostgreSQL-4                  : can be stopped
-PostgreSQL-4                  : had 0 restarts at worker bexhoma-sut-postgresql-4-1796320279-655d595f6c-kwkbv
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-4-1796914833 initialized to 1.
+PostgreSQL-4                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
 postgresql-3-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796320279
-PostgreSQL-3                  : benchmarking results in folder D:\data\benchmarks/1796320279
-PostgreSQL-1                  : submitted benchmarker job in 4.2s (3 kubectl calls 1.9s, 23 API requests 2.3s)
-PostgreSQL-3                  : submitted benchmarker job in 5.6s (3 kubectl calls 2.0s, 23 API requests 2.8s)
-Experiment                    : submitted 2 benchmark rounds in 5.7s (2 at once; 6 kubectl calls 3.9s, 48 API requests 5.1s)
-Loop pass                     : took 10.0s (7 kubectl calls 4.6s, 134 API requests 9.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : has running benchmarks
-PostgreSQL-3                  : has running benchmarks
-postgresql-2-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796320279/postgresql-2-1-1-1.config
+postgresql-4-1-1-1            : start benchmarking (benchmark_run=1)
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796914833
+PostgreSQL-4                  : benchmarking results in folder D:\data\benchmarks/1796914833
+PostgreSQL-3                  : benchmarking results in folder D:\data\benchmarks/1796914833
+PostgreSQL-1                  : submitted benchmarker job in 5.2s (3 kubectl calls 2.8s, 23 API requests 2.2s)
+PostgreSQL-4                  : submitted benchmarker job in 6.4s (3 kubectl calls 1.8s, 23 API requests 2.6s)
+PostgreSQL-3                  : submitted benchmarker job in 6.5s (1 kubectl calls 0.5s, 23 API requests 2.7s)
+Experiment                    : submitted 3 benchmark rounds in 6.6s (3 at once; 7 kubectl calls 5.1s, 72 API requests 7.6s)
+postgresql-2-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796914833/postgresql-2-1-1-1.config
 postgresql-2-1-1-1            : showing benchmarker times
-postgresql-2-1-1-1            : benchmarker timespan job from 1796320607 to 1796320654
-postgresql-2-1-1-1            : benchmarker timespan pods from 1796320610 to 1796320641
+postgresql-2-1-1-1            : benchmarker timespan job from 1796915156 to 1796915199
+postgresql-2-1-1-1            : benchmarker timespan pods from 1796915159 to 1796915190
 postgresql-2-1-1-1            : benchmarker timespan (start to end single container [s]) = 31
-postgresql-2-1-1-1            : benchmarker times (start/end per pod and container) = [(1796320610, 1796320641)]
-postgresql-2-1-1-1            : found and updated times {'benchmarker': [(1796320610, 1796320641)]}
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796320279/postgresql-1-1-1-1.config
-postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1796320618 to 1796320654
-postgresql-1-1-1-1            : benchmarker timespan pods from 1796320620 to 1796320651
-postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 31
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796320620, 1796320651)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796320620, 1796320651)]}
-Experiment                    : ended 2 benchmarker jobs in 1.1s (4 at once; 2 kubectl calls 1.3s, 29 API requests 1.1s)
-Loop pass                     : took 4.8s (4 kubectl calls 2.6s, 68 API requests 3.3s)
-PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796320279-677bb66c4b-6w5qm
+postgresql-2-1-1-1            : benchmarker times (start/end per pod and container) = [(1796915159, 1796915190)]
+postgresql-2-1-1-1            : found and updated times {'benchmarker': [(1796915159, 1796915190)]}
+Loop pass                     : took 13.4s (10 kubectl calls 7.9s, 153 API requests 11.6s)
+PostgreSQL-1                  : has running benchmarks
 PostgreSQL-2                  : can be stopped
-PostgreSQL-2                  : had 0 restarts at worker bexhoma-sut-postgresql-2-1796320279-f64dc7d45-j9bx6
-postgresql-3-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796320279/postgresql-3-1-1-1.config
+PostgreSQL-2                  : had 0 restarts at worker bexhoma-sut-postgresql-2-1796914833-6c59d8f448-zfdzq
+PostgreSQL-3                  : has running benchmarks
+PostgreSQL-4                  : has running benchmarks
+Loop pass                     : took 4.9s (1 kubectl calls 0.5s, 85 API requests 4.3s)
+- waiting 30s -               : done
+PostgreSQL-3                  : has running benchmarks
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796914833/postgresql-1-1-1-1.config
+postgresql-1-1-1-1            : showing benchmarker times
+postgresql-1-1-1-1            : benchmarker timespan job from 1796915195 to 1796915239
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796915198 to 1796915230
+postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 32
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796915198, 1796915230)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796915198, 1796915230)]}
+postgresql-4-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796914833/postgresql-4-1-1-1.config
+postgresql-4-1-1-1            : showing benchmarker times
+postgresql-4-1-1-1            : benchmarker timespan job from 1796915197 to 1796915239
+postgresql-4-1-1-1            : benchmarker timespan pods from 1796915200 to 1796915232
+postgresql-4-1-1-1            : benchmarker timespan (start to end single container [s]) = 32
+postgresql-4-1-1-1            : benchmarker times (start/end per pod and container) = [(1796915200, 1796915232)]
+postgresql-4-1-1-1            : found and updated times {'benchmarker': [(1796915200, 1796915232)]}
+Experiment                    : ended 2 benchmarker jobs in 1.2s (4 at once; 2 kubectl calls 1.1s, 29 API requests 1.2s)
+Loop pass                     : took 4.4s (4 kubectl calls 2.3s, 64 API requests 3.2s)
+PostgreSQL-1                  : can be stopped
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796914833-8655d5f98c-rvfsz
+PostgreSQL-4                  : can be stopped
+PostgreSQL-4                  : had 0 restarts at worker bexhoma-sut-postgresql-4-1796914833-9ccc4769d-v62gx
+postgresql-3-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796914833/postgresql-3-1-1-1.config
 postgresql-3-1-1-1            : showing benchmarker times
-postgresql-3-1-1-1            : benchmarker timespan job from 1796320619 to 1796320661
-postgresql-3-1-1-1            : benchmarker timespan pods from 1796320622 to 1796320653
+postgresql-3-1-1-1            : benchmarker timespan job from 1796915197 to 1796915246
+postgresql-3-1-1-1            : benchmarker timespan pods from 1796915201 to 1796915232
 postgresql-3-1-1-1            : benchmarker timespan (start to end single container [s]) = 31
-postgresql-3-1-1-1            : benchmarker times (start/end per pod and container) = [(1796320622, 1796320653)]
-postgresql-3-1-1-1            : found and updated times {'benchmarker': [(1796320622, 1796320653)]}
-Loop pass                     : took 6.6s (5 kubectl calls 3.3s, 86 API requests 3.3s)
+postgresql-3-1-1-1            : benchmarker times (start/end per pod and container) = [(1796915201, 1796915232)]
+postgresql-3-1-1-1            : found and updated times {'benchmarker': [(1796915201, 1796915232)]}
+Loop pass                     : took 12.2s (5 kubectl calls 8.4s, 88 API requests 4.0s)
+PostgreSQL-1                  : can be stopped
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796914833-8655d5f98c-rvfsz
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods_labels, new access token
+- waiting 2s -                : done
 PostgreSQL-3                  : can be stopped
-PostgreSQL-3                  : had 0 restarts at worker bexhoma-sut-postgresql-3-1796320279-6d6589876d-jx5ww
-Loop pass                     : took 2.4s (1 kubectl calls 0.7s, 42 API requests 1.9s)
-Experiment                    : ends at 2026-12-03 18:57:45.854667 (1582106.6637175) - 386.72s total
+PostgreSQL-3                  : had 0 restarts at worker bexhoma-sut-postgresql-3-1796914833-748bcf9f7c-x2wqc
+Loop pass                     : took 8.9s (2 kubectl calls 1.4s, 67 API requests 3.6s)
+Experiment                    : ends at 2026-12-10 16:07:43.147907 (142437.6919758) - 429.76s total
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -225,8 +233,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 387s 
-* Code: 1796320279
+* Duration: 430s 
+* Code: 1796914833
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -239,7 +247,7 @@ YCSB SF=1
   * Factors for benchmarking are [2].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 and 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -261,10 +269,10 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:865455
-  * datadisk:2397
+  * disk:1127236
+  * datadisk:2401
   * volume_size:1.8T
-  * volume_used:846G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -273,17 +281,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320279
+    * code:1796914833
 * postgresql-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:865174
-  * datadisk:2392
+  * disk:1126885
+  * datadisk:2393
   * volume_size:1.8T
-  * volume_used:845G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -292,17 +300,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320279
+    * code:1796914833
 * postgresql-3-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:865461
-  * datadisk:2391
+  * disk:1127236
+  * datadisk:2390
   * volume_size:1.8T
-  * volume_used:846G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -311,17 +319,17 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320279
+    * code:1796914833
 * postgresql-4-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:864078
+  * disk:1127236
   * datadisk:2391
   * volume_size:1.8T
-  * volume_used:844G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000']
   * requests_cpu:4
@@ -330,7 +338,7 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796320279
+    * code:1796914833
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
@@ -339,10 +347,10 @@ YCSB SF=1
 * PostgreSQL-4: 8 of 8 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796320279-677bb66c4b-6w5qm: 0
-* bexhoma-sut-postgresql-2-1796320279-f64dc7d45-j9bx6: 0
-* bexhoma-sut-postgresql-3-1796320279-6d6589876d-jx5ww: 0
-* bexhoma-sut-postgresql-4-1796320279-655d595f6c-kwkbv: 0
+* bexhoma-sut-postgresql-1-1796914833-8655d5f98c-rvfsz: 0
+* bexhoma-sut-postgresql-2-1796914833-6c59d8f448-zfdzq: 0
+* bexhoma-sut-postgresql-3-1796914833-748bcf9f7c-x2wqc: 0
+* bexhoma-sut-postgresql-4-1796914833-9ccc4769d-v62gx: 0
 
 ### Workflow
 
@@ -366,33 +374,33 @@ YCSB SF=1
 
 | connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| postgresql-1-1-0-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 |                        16249.86 |                61539.00 |           1000000.00 |                               626.00 | 1.00 |               58.50 |
-| postgresql-2-1-0-1-1 |             1.00 |     64.00 | 65536.00 |        1.00 |     0.00 |                        63431.65 |                15765.00 |           1000000.00 |                               923.00 | 1.00 |              228.35 |
-| postgresql-3-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.72 |                61223.00 |            125000.00 |                               677.00 | 1.00 |               58.80 |
-| postgresql-3-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.35 |                61234.00 |            125000.00 |                               673.00 | 1.00 |               58.79 |
-| postgresql-3-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.58 |                61227.00 |            125000.00 |                               631.00 | 1.00 |               58.80 |
-| postgresql-3-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.35 |                61234.00 |            125000.00 |                               662.00 | 1.00 |               58.79 |
-| postgresql-3-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.72 |                61223.00 |            125000.00 |                               611.00 | 1.00 |               58.80 |
-| postgresql-3-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.32 |                61235.00 |            125000.00 |                               647.00 | 1.00 |               58.79 |
-| postgresql-3-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.42 |                61232.00 |            125000.00 |                               669.00 | 1.00 |               58.79 |
-| postgresql-3-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2041.08 |                61242.00 |            125000.00 |                               592.00 | 1.00 |               58.78 |
-| postgresql-4-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8086.43 |                15458.00 |            125000.00 |                               748.00 | 1.00 |              232.89 |
-| postgresql-4-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8081.72 |                15467.00 |            125000.00 |                               817.00 | 1.00 |              232.75 |
-| postgresql-4-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8084.34 |                15462.00 |            125000.00 |                               752.00 | 1.00 |              232.83 |
-| postgresql-4-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8076.50 |                15477.00 |            125000.00 |                               869.00 | 1.00 |              232.60 |
-| postgresql-4-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8085.38 |                15460.00 |            125000.00 |                               715.00 | 1.00 |              232.86 |
-| postgresql-4-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8079.63 |                15471.00 |            125000.00 |                               831.00 | 1.00 |              232.69 |
-| postgresql-4-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8083.29 |                15464.00 |            125000.00 |                               740.00 | 1.00 |              232.80 |
-| postgresql-4-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8083.81 |                15463.00 |            125000.00 |                               888.00 | 1.00 |              232.81 |
+| postgresql-1-1-0-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 |                        16215.60 |                61669.00 |           1000000.00 |                               754.00 | 1.00 |               58.38 |
+| postgresql-2-1-0-1-1 |             1.00 |     64.00 | 65536.00 |        1.00 |     0.00 |                        63043.75 |                15862.00 |           1000000.00 |                              1008.00 | 1.00 |              226.96 |
+| postgresql-3-1-0-1-1 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2037.99 |                61335.00 |            125000.00 |                               806.00 | 1.00 |               58.69 |
+| postgresql-3-1-0-1-2 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2038.95 |                61306.00 |            125000.00 |                               802.00 | 1.00 |               58.72 |
+| postgresql-3-1-0-1-3 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2038.99 |                61305.00 |            125000.00 |                               753.00 | 1.00 |               58.72 |
+| postgresql-3-1-0-1-4 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2038.82 |                61310.00 |            125000.00 |                               782.00 | 1.00 |               58.72 |
+| postgresql-3-1-0-1-5 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2038.92 |                61307.00 |            125000.00 |                               799.00 | 1.00 |               58.72 |
+| postgresql-3-1-0-1-6 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2039.52 |                61289.00 |            125000.00 |                               786.00 | 1.00 |               58.74 |
+| postgresql-3-1-0-1-7 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2038.35 |                61324.00 |            125000.00 |                               707.00 | 1.00 |               58.70 |
+| postgresql-3-1-0-1-8 |             1.00 |      8.00 |  2048.00 |        8.00 |     0.00 |                         2039.68 |                61284.00 |            125000.00 |                               785.00 | 1.00 |               58.74 |
+| postgresql-4-1-0-1-1 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8036.52 |                15554.00 |            125000.00 |                               497.00 | 1.00 |              231.45 |
+| postgresql-4-1-0-1-2 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8034.97 |                15557.00 |            125000.00 |                               570.00 | 1.00 |              231.41 |
+| postgresql-4-1-0-1-3 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8056.20 |                15516.00 |            125000.00 |                               522.00 | 1.00 |              232.02 |
+| postgresql-4-1-0-1-4 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8050.49 |                15527.00 |            125000.00 |                               523.00 | 1.00 |              231.85 |
+| postgresql-4-1-0-1-5 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8047.38 |                15533.00 |            125000.00 |                               511.00 | 1.00 |              231.76 |
+| postgresql-4-1-0-1-6 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8032.39 |                15562.00 |            125000.00 |                               536.00 | 1.00 |              231.33 |
+| postgresql-4-1-0-1-7 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8036.00 |                15555.00 |            125000.00 |                               538.00 | 1.00 |              231.44 |
+| postgresql-4-1-0-1-8 |             1.00 |      8.00 |  8192.00 |        8.00 |     0.00 |                         8043.76 |                15540.00 |            125000.00 |                               545.00 | 1.00 |              231.66 |
 
 #### Per Run
 
 | DBMS           |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:---------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| PostgreSQL-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 | 1.00 |               58.50 |                        16249.86 |                61539.00 |           1000000.00 |                               626.00 |
-| PostgreSQL-2-1 |             1.00 |     64.00 | 65536.00 |        1.00 |     0.00 | 1.00 |              228.35 |                        63431.65 |                15765.00 |           1000000.00 |                               923.00 |
-| PostgreSQL-3-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               58.78 |                        16331.53 |                61242.00 |           1000000.00 |                               645.25 |
-| PostgreSQL-4-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |              232.60 |                        64661.10 |                15477.00 |           1000000.00 |                               795.00 |
+| PostgreSQL-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 | 1.00 |               58.38 |                        16215.60 |                61669.00 |           1000000.00 |                               754.00 |
+| PostgreSQL-2-1 |             1.00 |     64.00 | 65536.00 |        1.00 |     0.00 | 1.00 |              226.96 |                        63043.75 |                15862.00 |           1000000.00 |                              1008.00 |
+| PostgreSQL-3-1 |             1.00 |     64.00 | 16384.00 |        8.00 |     0.00 | 1.00 |               58.69 |                        16311.22 |                61335.00 |           1000000.00 |                               777.50 |
+| PostgreSQL-4-1 |             1.00 |     64.00 | 65536.00 |        8.00 |     0.00 | 1.00 |              231.33 |                        64337.71 |                15562.00 |           1000000.00 |                               530.25 |
 
 ### Benchmarking
 
@@ -400,19 +408,19 @@ YCSB SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32299.74 |                30960.00 |             500091 |                             327.00 |               499909 |                             17071.00 |
-| postgresql-2-1-1-1-1 | postgresql-2-1-1 | postgresql-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32231.03 |                31026.00 |             500373 |                             336.00 |               499627 |                             17999.00 |
-| postgresql-3-1-1-1-1 | postgresql-3-1-1 | postgresql-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32364.55 |                30898.00 |             501352 |                             339.00 |               498648 |                             17503.00 |
-| postgresql-4-1-1-1-1 | postgresql-4-1-1 | postgresql-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32248.70 |                31009.00 |             499857 |                             557.00 |               500143 |                             21183.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32177.10 |                31078.00 |             500195 |                             515.00 |               499805 |                             19135.00 |
+| postgresql-2-1-1-1-1 | postgresql-2-1-1 | postgresql-2-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32184.35 |                31071.00 |             499898 |                             620.00 |               500102 |                              1888.00 |
+| postgresql-3-1-1-1-1 | postgresql-3-1-1 | postgresql-3-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32248.70 |                31009.00 |             499978 |                             509.00 |               500022 |                             19231.00 |
+| postgresql-4-1-1-1-1 | postgresql-4-1-1 | postgresql-4-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32208.19 |                31048.00 |             500334 |                             486.00 |               499666 |                             19279.00 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32299.74 |                30960.00 |             500091 |                             327.00 |               499909 |                             17071.00 |
-| postgresql-2-1-1 | postgresql-2-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32231.03 |                31026.00 |             500373 |                             336.00 |               499627 |                             17999.00 |
-| postgresql-3-1-1 | postgresql-3-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32364.55 |                30898.00 |             501352 |                             339.00 |               498648 |                             17503.00 |
-| postgresql-4-1-1 | postgresql-4-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32248.70 |                31009.00 |             499857 |                             557.00 |               500143 |                             21183.00 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32177.10 |                31078.00 |             500195 |                             515.00 |               499805 |                             19135.00 |
+| postgresql-2-1-1 | postgresql-2-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32184.35 |                31071.00 |             499898 |                             620.00 |               500102 |                              1888.00 |
+| postgresql-3-1-1 | postgresql-3-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32248.70 |                31009.00 |             499978 |                             509.00 |               500022 |                             19231.00 |
+| postgresql-4-1-1 | postgresql-4-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32208.19 |                31048.00 |             500334 |                             486.00 |               499666 |                             19279.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

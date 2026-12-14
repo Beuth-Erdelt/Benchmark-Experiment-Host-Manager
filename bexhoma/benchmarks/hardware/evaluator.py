@@ -239,7 +239,7 @@ class HardwareEvaluator(LogEvaluator):
         ``NaN`` into the literal text ``'0'`` before this method ever sees it.
 
         Adds a ``tenant_id`` column (value ``-1``) and a ``duration`` column (value
-        ``0``) when absent, so DataFrames loaded from older pickles (predating
+        ``0``) when absent, so DataFrames of older result folders (predating
         ``-mtb container`` support / ``BEXHOMA_DURATION`` parsing) remain compatible.
 
         :param df: DataFrame of raw Hardware benchmarking results.

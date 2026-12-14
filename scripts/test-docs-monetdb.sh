@@ -449,7 +449,7 @@ report_result $? "TPC-DS MonetDB throughput  sf=3  ne=1,2"
 # -lr 1024Gi                    RAM limit for the SUT container
 # -rr 900Gi                     RAM requested for the SUT container
 # -rsr                          delete and recreate the PVC at experiment start
-# -rss 3000Gi                   size of the persistent volume claim
+# -rss 4000Gi                   size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
 bexhoma tpcds \
   -dbms MonetDB \
@@ -466,7 +466,7 @@ bexhoma tpcds \
   -lr 1024Gi \
   -rr 900Gi \
   -rsr \
-  -rss 3000Gi \
+  -rss 4000Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30.log
 
@@ -489,7 +489,7 @@ report_result $? "TPC-DS MonetDB power  sf=30  nc=1  ne=1"
 # -t 14400                      query timeout in seconds
 # -lr 1024Gi                    RAM limit for the SUT container
 # -rr 900Gi                     RAM requested for the SUT container
-# -rss 3000Gi                   size of the persistent volume claim
+# -rss 4000Gi                   size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
 bexhoma tpcds \
   -dbms MonetDB \
@@ -505,7 +505,7 @@ bexhoma tpcds \
   -t 14400 \
   -lr 1024Gi \
   -rr 900Gi \
-  -rss 3000Gi \
+  -rss 4000Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30_repeated.log
 
@@ -528,7 +528,7 @@ report_result $? "TPC-DS MonetDB power  sf=30  nc=2  ne=1,1"
 # -t 14400                      query timeout in seconds
 # -lr 1024Gi                    RAM limit for the SUT container
 # -rr 900Gi                     RAM requested for the SUT container
-# -rss 3000Gi                   size of the persistent volume claim
+# -rss 4000Gi                   size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
 bexhoma tpcds \
   -dbms MonetDB \
@@ -544,7 +544,7 @@ bexhoma tpcds \
   -t 14400 \
   -lr 1024Gi \
   -rr 900Gi \
-  -rss 3000Gi \
+  -rss 4000Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   run &>$LOG_DIR/docs_tpcds_monetdb_sf30_throughput.log
 

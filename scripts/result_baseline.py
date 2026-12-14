@@ -14,7 +14,7 @@ runs it re-runs ``bexhoma summary -e <code> -rp`` on a copy of the result folder
 Everything but the tables is taken from stdout and from files, nothing from bexhoma's
 classes, so the tool keeps working while the classes are moved and renamed. The tables
 are taken where the sections are rendered (``_render_section_stdout`` of
-:mod:`bexhoma.benchmarks.base`, and the sections handed to the report writer); if that
+:mod:`bexhoma.export.sections`, before #1041 :mod:`bexhoma.benchmarks.base`, and the sections handed to the report writer); if that
 function is ever moved, the tool says so instead of silently recording no tables.
 
 A run is summarized twice:
@@ -22,7 +22,7 @@ A run is summarized twice:
 ``cached``
     The result folder as it is. Exercises the summary, the tests and the report.
 ``recompute``
-    Without the ``*.df.pickle`` files, so the evaluators parse the logs again. Exercises
+    Without the ``*.df.parquet`` files (``*.df.pickle`` in older folders), so the evaluators parse the logs again. Exercises
     the log parsers; the DataFrames are dumped only in this mode.
 
 The runs are the ones recorded in ``logs_tests/`` (:data:`RUNS`); the experiment code is
@@ -211,8 +211,16 @@ clusters.Kubernetes.__init__ = init
 
 # the table of every summary section, as data: dumped where a section is rendered
 import os, re
-from bexhoma.benchmarks import base as benchmark_base
-from bexhoma import report_writer
+# where the report is written: bexhoma.export.report since #1041, before bexhoma.report_writer
+try:
+    from bexhoma.export import report as report_writer
+except ImportError:
+    from bexhoma import report_writer
+# where the sections are rendered: bexhoma.export.sections since #1041, before in benchmarks.base
+try:
+    from bexhoma.export import sections as benchmark_base
+except ImportError:
+    from bexhoma.benchmarks import base as benchmark_base
 tables_folder = os.environ['BEXHOMA_BASELINE_TABLES']
 os.makedirs(tables_folder, exist_ok=True)
 counter = [0]
@@ -293,7 +301,7 @@ def summarize(code: str, mode: str, source_root: str, target: str) -> dict:
         _rename_workload_types(folder)
         if mode == 'recompute':
             for name in os.listdir(folder):
-                if name.endswith('.df.pickle'):
+                if name.endswith(('.df.parquet', '.df.pickle')):
                     os.remove(os.path.join(folder, name))
         start = time.time()
         done = subprocess.run([sys.executable, '-c', _RUNNER, copy_root, 'summary', '-e', code, '-rp'],
@@ -325,12 +333,12 @@ def summarize(code: str, mode: str, source_root: str, target: str) -> dict:
         if mode == 'recompute':
             os.makedirs(os.path.join(target, 'frames'))
             for name in sorted(os.listdir(folder)):
-                if name.endswith('.all.df.pickle'):
+                if name.endswith('.all.df.parquet'):
                     try:
-                        frame = pd.read_pickle(os.path.join(folder, name))
+                        frame = pd.read_parquet(os.path.join(folder, name))
                     except Exception as error:  # the baseline then records that it cannot be read
                         frame = pd.DataFrame({'unreadable': [type(error).__name__]})
-                    frame.to_csv(os.path.join(target, 'frames', name[:-len('.pickle')] + '.csv'),
+                    frame.to_csv(os.path.join(target, 'frames', name[:-len('.parquet')] + '.csv'),
                                  lineterminator='\n', float_format='%.12g')
     return {'returncode': done.returncode, 'seconds': seconds}
 

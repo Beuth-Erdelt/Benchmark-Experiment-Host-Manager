@@ -142,7 +142,7 @@ spec:
           value: bx-w-<configuration>-<code>
         - name: BEXHOMA_SUT_NAME
           value: bexhoma-sut-<configuration>-<code>
-        image: pgduckdb/pgduckdb:18-v1.1.1
+        image: pgduckdb/pgduckdb:18-v1.2.2
         lifecycle:
           postStart:
             exec:

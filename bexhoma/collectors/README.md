@@ -8,7 +8,7 @@ Each collector wraps a benchmark-specific evaluator from `bexhoma/evaluators/`.
 ```
 collectors.<benchmark>(path, codes)   ← spans N experiment codes
     └── get_evaluator(code)           ← delegates to evaluators.<benchmark>
-            └── log parsing, pickle files, DataFrames
+            └── log parsing, Parquet files, DataFrames
 ```
 
 ---

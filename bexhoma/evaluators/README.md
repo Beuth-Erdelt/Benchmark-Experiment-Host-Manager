@@ -8,7 +8,7 @@ exposes its data as structured pandas DataFrames.
 ```
 evaluators.<benchmark>(code, path)
     ├── log parsing (log_to_df, parse_*_log_file)
-    ├── pickle caching (end_benchmarking, end_loading, _collect_dfs)
+    ├── Parquet caching (end_benchmarking, end_loading, _collect_dfs)
     ├── DataFrame access (get_df_benchmarking, get_df_loading)
     ├── connection metadata (get_connections_of_experiment)
     └── aggregation helpers (benchmarking_set_datatypes,
@@ -22,7 +22,7 @@ evaluators.<benchmark>(code, path)
 | Evaluator | Module | Benchmark tool | Extra capabilities |
 |---|---|---|---|
 | `EvaluatorBase` | `bexhoma.evaluators.base` | — | connection metadata, loading throughput |
-| `LogEvaluator` | `bexhoma.evaluators.logger` | — | log file → pickle pipeline, `plot()`, the interface of a benchmark's evaluator |
+| `LogEvaluator` | `bexhoma.evaluators.logger` | — | log file → Parquet pipeline, `plot()`, the interface of a benchmark's evaluator |
 | `BenchbaseEvaluator` | `bexhoma.benchmarks.benchbase.evaluator` | Benchbase | per-second throughput time series |
 | `HammerdbEvaluator` | `bexhoma.benchmarks.hammerdb.evaluator` | HammerDB TPC-C | NOPM/TPM + optional latency stats |
 | `YcsbEvaluator` | `bexhoma.benchmarks.ycsb.evaluator` | YCSB | per-second throughput time series (bench + loading) |
@@ -160,11 +160,14 @@ def my_method(self, param='default'):
    `benchmarking_aggregate_by_parallel_pods(df)` as needed.
 4. Declare all instance attributes in `__init__` before calling `super().__init__`.
 
-### Pickle caching
-Results are cached as `bexhoma-benchmarker.all.df.pickle` and
-`bexhoma-loading.all.df.pickle` in the experiment folder.  `get_df_benchmarking()`
+### Parquet caching
+Results are cached as `bexhoma-benchmarker.{N}.all.df.parquet` and
+`bexhoma-loading.all.df.parquet` in the experiment folder (one
+`<log>.df.parquet` per pod log before they are combined).  `get_df_benchmarking()`
 and `get_df_loading()` read from these files; they are created on first access by
 `evaluate_results()` → `transform_all_logs_*()` → `end_benchmarking/loading()`.
+They are caches of the logs: a folder without them (or with `*.df.pickle` of an
+older version, which are not read) is parsed again.
 
 ### Local variable naming
 - `df` — working DataFrame inside a method

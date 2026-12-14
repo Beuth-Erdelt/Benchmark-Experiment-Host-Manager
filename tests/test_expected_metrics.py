@@ -301,13 +301,13 @@ class SummaryTest(unittest.TestCase):
         shutil.rmtree(self.folder, ignore_errors=True)
 
     def test_older_result_skipped(self):
-        self.experiment._show_expected_metrics_check()
+        self.experiment._expected_metrics_sections()
         self.assertEqual(self.experiment._test_results,
                          [(None, "All expected metrics present (no expected-metrics list (older result))")])
 
     def test_monitoring_off_no_test(self):
         self.experiment.workload = {'monitoring_components': {}}
-        self.experiment._show_expected_metrics_check()
+        self.experiment._expected_metrics_sections()
         self.assertEqual(self.experiment._test_results, [])
 
     def test_missing_file_fails_with_log_lines(self):
@@ -317,14 +317,14 @@ class SummaryTest(unittest.TestCase):
         (Path(self.folder) / "bexhoma-metrics-pg-1-loading.log").write_text(
             "### python metrics.py\nTraceback (most recent call last)\nKeyError: 'ram'\n", encoding="utf-8")
         self.experiment.workload[em.WORKLOAD_KEY] = 2
-        self.experiment._show_expected_metrics_check()
+        self.experiment._expected_metrics_sections()
         passed, label = self.experiment._test_results[-1]
         self.assertIs(passed, False)
         self.assertEqual(label, "All expected metrics present (missing: 1 of 2; pg-1 loading)")
 
     def test_list_missing_fails(self):
         self.experiment.workload[em.WORKLOAD_KEY] = 12
-        self.experiment._show_expected_metrics_check()
+        self.experiment._expected_metrics_sections()
         self.assertIs(self.experiment._test_results[-1][0], False)
         self.assertIn("list missing", self.experiment._test_results[-1][1])
 

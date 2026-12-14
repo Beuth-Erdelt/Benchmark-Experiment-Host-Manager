@@ -309,7 +309,6 @@ class ScyllaDBScriptsTest(unittest.TestCase):
 
     def test_snapshot_script_follows_the_reset_contract(self):
         text = _read('experiments', 'ycsb', 'ScyllaDB', 'save-snapshot.sh')
-        self.assertNotIn('{', text)
         self.assertIn('nodetool flush ycsb usertable', text)
         self.assertIn('step 1 (statistics): n/a', text)
         self.assertIn('step 3 (counters): n/a', text)

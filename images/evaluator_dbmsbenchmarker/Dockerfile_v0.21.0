@@ -1,0 +1,87 @@
+######################################################################################
+# Dockerfile template for Bexhoma - Evaluator DBMSBenchmarker
+######################################################################################
+#
+# This Dockerfile template builds an image for a Bexhoma evaluator that runs
+# the DBMSBenchmarker dashboard and a Jupyter Notebook server.
+#
+# Base Image: python:3.12.8-slim (build stage: python:3.12.8)
+#   (python:3.14.2 is not compatible with flask: 'pkgutil' has no attribute 'get_loader')
+#
+# NOTE: This is a template processed by create_Dockerfiles.py.
+#       The placeholder {version} is replaced with the DBMSBenchmarker version tag.
+#       Use: python create_Dockerfiles.py -v <version> -i <image-tag>
+#
+# Author: Patrick K. Erdelt
+# Email: patrick.erdelt@bht-berlin.de
+# Date: 2025-05-18
+# Version: 1.0
+# Description: Serves the DBMSBenchmarker dashboard (port 8050) and a Jupyter
+#   Notebook server (port 8888, password = admin) for experiment evaluation.
+#   The build stage installs DBMSBenchmarker and Jupyter into one venv and clones the
+#   repository; the final stage copies both and adds git (bexhoma runs git pull in the
+#   repository) and curl (bexhoma queries Prometheus from the dashboard container).
+#   No Java runtime: the evaluator reads result folders and never opens a JDBC
+#   connection, and JPype imports without a JVM.
+######################################################################################
+
+######################################################################################
+# Build stage
+######################################################################################
+FROM python:3.12.8 AS build
+
+# DBMSBenchmarker Python package (v0.21.0) with the dashboard, and Jupyter Notebook,
+# in one venv; without pip and wheel (nothing installs at run time) and without the
+# test suites of the packages
+RUN python -m venv /opt/venv && \
+    /opt/venv/bin/pip install --no-cache-dir "dbmsbenchmarker[dashboard] @ git+https://github.com/Beuth-Erdelt/DBMS-Benchmarker@v0.21.0" && \
+    /opt/venv/bin/pip install --no-cache-dir jupyter jupyter_contrib_nbextensions && \
+    for p in pandas numpy scipy matplotlib pyarrow; do \
+        find /opt/venv/lib/python3.12/site-packages/$p -depth -type d -name tests -exec rm -rf {} + ; \
+    done && \
+    /opt/venv/bin/python -m pip uninstall -y pip wheel
+
+# DBMSBenchmarker repository: working directory with dashboard.py, benchmark.py,
+# merge.py and metrics.evaluation.py
+RUN git clone --branch v0.21.0 https://github.com/Beuth-Erdelt/DBMS-Benchmarker /build/DBMS-Benchmarker
+
+######################################################################################
+# Final image
+######################################################################################
+FROM python:3.12.8-slim
+
+######################################################################################
+# Install system dependencies (git, curl)
+# curl: bexhoma queries Prometheus from inside the dashboard container
+######################################################################################
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+######################################################################################
+# DBMSBenchmarker (v0.21.0), Jupyter and the repository from the build stage
+######################################################################################
+ENV VIRTUAL_ENV=/opt/venv
+COPY --from=build /opt/venv /opt/venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+COPY --from=build /build/DBMS-Benchmarker /usr/src/app/DBMS-Benchmarker
+
+WORKDIR /usr/src/app/DBMS-Benchmarker
+
+######################################################################################
+# Licences of the software of others in this image, see NOTICE
+######################################################################################
+COPY ./NOTICE /licenses/NOTICE
+RUN cp LICENSE /licenses/DBMS-Benchmarker-LICENSE
+
+######################################################################################
+# Copy evaluation notebooks
+######################################################################################
+COPY ./notebooks /usr/src/app/DBMS-Benchmarker/notebooks
+
+######################################################################################
+# Start the DBMSBenchmarker dashboard
+# --host 0.0.0.0: since DBMSBenchmarker 0.19.0 the dashboard listens on 127.0.0.1
+# by default, which is not reachable through the service of the pod
+######################################################################################
+CMD ls /usr/src/app/DBMS-Benchmarker -lh; python ./dashboard.py -r /results --host 0.0.0.0

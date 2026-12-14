@@ -20,44 +20,14 @@
 FROM debian:stable-20240110-slim
 
 ######################################################################################
-# Install build dependencies and build Redis CLI
-######################################################################################
-RUN apt-get clean \
-    && apt-get -y update \
-    && apt-get clean all
-
-RUN apt-get install -y --no-install-recommends build-essential wget \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN wget -q http://download.redis.io/redis-stable.tar.gz \
-    && tar xvzf redis-stable.tar.gz \
-    && cd redis-stable \
-    && make redis-cli \
-    && cp src/redis-cli /usr/local/bin/ \
-    && chmod 755 /usr/local/bin/redis-cli \
-    && mkdir -p /licenses/redis && cp LICENSE.txt /licenses/redis/ \
-    && { cp REDISCONTRIBUTIONS.txt /licenses/redis/ || true; } \
-    && cd / \
-    && rm -rf redis-stable redis-stable.tar.gz
-
-######################################################################################
-# Set locale
+# Install dependencies: redis-cli, MySQL client, locale
 ######################################################################################
 ENV DEBIAN_FRONTEND=noninteractive
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends locales ca-certificates && \
+RUN apt-get update --allow-releaseinfo-change && \
+    apt-get install -y --no-install-recommends locales ca-certificates redis-tools default-mysql-client && \
     rm -rf /var/lib/apt/lists/* && \
     localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
 ENV LANG=en_US.utf8
-
-######################################################################################
-# Install MySQL client
-######################################################################################
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        default-mysql-client \
-    && rm -rf /var/lib/apt/lists/*
 
 ######################################################################################
 # Environment variables — runtime configuration

@@ -1,6 +1,11 @@
 # Plan: identify the harness of an agent run without git
 
-Status: **planned** (2026-11-24), not implemented.
+Status: **partly implemented** (2026-12-08, #1059) in `agent/harness/revision.py`:
+`HARNESS_VERSION`, a digest of the model-visible text (guarded by a test),
+`sources_sha256` over the harness and `bexhoma/spec.py`, `spec_argv.py`,
+`environment.py` with normalised line endings, and `bexhoma_version`. The git
+commit is no longer recorded. Still open: the release build stamp (step 3),
+`dbmsbenchmarker_version`, and the per-file `files` map.
 
 ## Problem
 

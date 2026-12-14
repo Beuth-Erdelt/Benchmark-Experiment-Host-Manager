@@ -70,6 +70,8 @@ class CounterTotalTest(unittest.TestCase):
         for component in ('loading', 'benchmarking', 'workerloading', 'poolbenchmarking'):
             with self.subTest(component):
                 self.assertAlmostEqual(counter_total(df, component)['c'], 487.2)
+                # a SUT component ignores scoping
+                self.assertAlmostEqual(counter_total(df, component, {'c'})['c'], 487.2)
 
     def test_job_components_keep_max_minus_min(self):
         """TPC-C 1792023056 loader: first scrape already shows the job's CPU, then padding."""

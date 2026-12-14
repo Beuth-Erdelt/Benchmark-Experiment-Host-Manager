@@ -607,19 +607,19 @@ class ResetInAgentReportTest(unittest.TestCase):
     """The agent report explains a failed reset and links the reset logs."""
 
     def test_validity_rule(self):
-        from bexhoma import report_writer
-        self.assertIn('| `Reset scripts ran without errors` |', report_writer._VALIDITY_RULES_MD)
+        from bexhoma.export import report
+        self.assertIn('| `Reset scripts ran without errors` |', report._VALIDITY_RULES_MD)
 
     def test_reset_logs_have_their_own_group(self):
         from pathlib import Path
-        from bexhoma import report_writer
+        from bexhoma.export import report
         with tempfile.TemporaryDirectory() as tmp_dir:
             names = ['bexhoma-reset_1_1_1-mysql-1-reset-flush-mysql.sh.stdout.log',
                      'bexhoma-reset_1_2_1-mysql-1-reset-ycsb-ycsb.sql.stderr.log',
                      'bexhoma-loading-mysql-1-reset-flush-mysql.sh.log']   # uploaded script, not output
             for name in names:
                 open(os.path.join(tmp_dir, name), 'w').close()
-            groups = report_writer._group_result_files(Path(tmp_dir))
+            groups = report._group_result_files(Path(tmp_dir))
         self.assertEqual(sorted(p.name for p in groups['reset-output']), sorted(names[:2]))
         self.assertEqual([p.name for p in groups['loading-scripts']], names[2:])
 

@@ -1,0 +1,379 @@
+"""The study record: one question, the experiments that answered it, and the answer.
+
+An investigation directory is a study. Its name, the timestamp it was created
+at, is the study ID and never changes. ``study.yml`` beside the trajectory says
+which experiments the study ran, in which role, and how it ended; only the
+harness writes it, never the model. The final ``answer.md`` opens with a list of
+those experiments, built from each one's ``agent_summary.yml``, followed by the
+model's answer unchanged.
+
+Nothing here reaches the model.
+
+    python -m agent.harness.study list [--model TEXT] [--status STATUS]
+
+Authors: Leonhard Liu
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+__all__ = [
+    "STUDY_FILE", "STUDY_VERSION", "add_experiment", "create", "derive_standing",
+    "finish", "load", "render_answer", "save", "set_standing", "study_id",
+]
+
+STUDY_FILE = "study.yml"
+STUDY_VERSION = 1
+
+#: How an experiment came into the study.
+ROLES = ("initial", "follow_up", "repeat")
+#: How a study stands: still running, answered, answered on an incomplete record,
+#: or ended before any experiment ran.
+STATUSES = ("running", "answered", "incomplete", "no_experiment")
+#: Why a study ended without an experiment.
+NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
+
+#: Written by the agent harness beside a result's report after interpreting it.
+_AGENT_SUMMARY_NAME = "agent_summary.yml"
+
+
+def _now() -> str:
+    """Return the current UTC time in ISO 8601 form."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def study_id(directory: Path) -> str:
+    """Return the study ID of an investigation directory.
+
+    Directories once carried ``-sf<scale>-<model>`` after the timestamp; the
+    ID of such a directory is the timestamp part.
+
+    :param directory: The investigation directory.
+    :return: Its timestamp name.
+    :rtype: str
+    """
+    return directory.name.split("-sf", 1)[0]
+
+
+def create(directory: Path, model: str) -> dict[str, Any]:
+    """Start the record of a new study and write it.
+
+    :param directory: The new investigation directory.
+    :param model: The served model id of the design phase.
+    :return: The record.
+    :rtype: dict[str, Any]
+    """
+    record = {
+        "study_version": STUDY_VERSION,
+        "study_id": study_id(directory),
+        "question_ref": "task.txt",
+        "created": _now(),
+        "model": model,
+        "status": "running",
+        "experiments": [],
+    }
+    save(directory, record)
+    return record
+
+
+def load(directory: Path) -> dict[str, Any] | None:
+    """Read a study record.
+
+    :param directory: The investigation directory.
+    :return: The record, or ``None`` for an investigation that has none (one
+        made before study records existed, or a bare-model baseline).
+    :rtype: dict[str, Any] | None
+    """
+    try:
+        record = yaml.safe_load((directory / STUDY_FILE).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def save(directory: Path, record: dict[str, Any]) -> None:
+    """Write a study record atomically.
+
+    :param directory: The investigation directory.
+    :param record: The record to write.
+    """
+    target = directory / STUDY_FILE
+    temporary = directory / f".{STUDY_FILE}.tmp"
+    temporary.write_text(yaml.safe_dump(record, sort_keys=False, allow_unicode=True),
+                         encoding="utf-8")
+    temporary.replace(target)
+
+
+def _experiment(record: dict[str, Any], code: str) -> dict[str, Any] | None:
+    return next((entry for entry in record.get("experiments", [])
+                 if entry.get("code") == code), None)
+
+
+def add_experiment(
+    record: dict[str, Any], code: str, role: str, follow_up_of: str | None,
+    scaling_factor: Any,
+) -> None:
+    """Append an experiment the study ran; a code already listed is left alone.
+
+    :param record: The study record.
+    :param code: The experiment code.
+    :param role: One of :data:`ROLES`.
+    :param follow_up_of: The parent's code, ``None`` for the initial experiment.
+    :param scaling_factor: The experiment's scale factor, when it has one.
+    :raises ValueError: For an unknown role.
+    """
+    if role not in ROLES:
+        raise ValueError(f"unknown experiment role {role!r}")
+    if _experiment(record, code) is not None:
+        return
+    record.setdefault("experiments", []).append({
+        "code": code, "role": role, "follow_up_of": follow_up_of,
+        "scaling_factor": scaling_factor,
+    })
+
+
+def set_standing(
+    record: dict[str, Any], code: str, standing: str, failure: str | None = None,
+) -> None:
+    """Record how an experiment of the study stands, as derived just now.
+
+    :param record: The study record.
+    :param code: A code listed in the record.
+    :param standing: ``sound``, ``qualified`` or ``failed``.
+    :param failure: Why it failed; only with ``failed``.
+    """
+    entry = _experiment(record, code)
+    if entry is None:
+        return
+    entry["standing"] = standing
+    if failure:
+        entry["failure"] = failure
+    else:
+        entry.pop("failure", None)
+
+
+def finish(
+    record: dict[str, Any], status: str, no_experiment_reason: str | None = None,
+    answer: str | None = None,
+) -> None:
+    """Close a study.
+
+    :param record: The study record.
+    :param status: One of :data:`STATUSES` other than ``running``.
+    :param no_experiment_reason: One of :data:`NO_EXPERIMENT_REASONS`; only
+        with ``no_experiment``.
+    :param answer: The answer file, relative to the study directory.
+    :raises ValueError: For an unknown status or reason, or a reason given
+        with another status.
+    """
+    if status not in STATUSES or status == "running":
+        raise ValueError(f"a study cannot finish as {status!r}")
+    if (status == "no_experiment") != (no_experiment_reason is not None):
+        raise ValueError("a no-experiment reason goes with, and only with, no_experiment")
+    if no_experiment_reason is not None and no_experiment_reason not in NO_EXPERIMENT_REASONS:
+        raise ValueError(f"unknown no-experiment reason {no_experiment_reason!r}")
+    record["status"] = status
+    if no_experiment_reason:
+        record["no_experiment_reason"] = no_experiment_reason
+    if answer:
+        record["answer"] = answer
+    record["finished"] = _now()
+
+
+def _summary(result_directory: Path) -> dict[str, Any] | None:
+    """Read an experiment's agent summary, or ``None`` when it has no usable one."""
+    try:
+        summary = yaml.safe_load(
+            (result_directory / _AGENT_SUMMARY_NAME).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    if not isinstance(summary, dict) or not isinstance(summary.get("verdict"), dict):
+        return None
+    return summary
+
+
+def derive_standing(result_directory: Path) -> tuple[str, str | None]:
+    """Derive an experiment's standing from its result folder alone.
+
+    ``sound``: a report and a complete summary, no failed checks, no
+    restriction. ``qualified``: a report, but failed checks, an incomplete
+    record or a measurement restriction. ``failed``: no report, or no
+    successful interpretation. Operator decisions (withdrawn, superseded) are
+    not part of this.
+
+    :param result_directory: The experiment's result folder.
+    :return: The standing and, for ``failed``, why.
+    :rtype: tuple[str, str | None]
+    """
+    if not (result_directory / "report" / "index.md").is_file():
+        return "failed", "no report"
+    summary = _summary(result_directory)
+    if summary is None:
+        return "failed", "not interpreted"
+    validity = summary.get("technical_validity")
+    failed_checks = validity.get("failed_checks") if isinstance(validity, dict) else None
+    if (
+        failed_checks != 0 or summary.get("incomplete_record")
+        or summary.get("measurement_restriction")
+    ):
+        return "qualified", None
+    return "sound", None
+
+
+def _bullet(label: str, value: Any) -> str:
+    return f"- {label}: {value}"
+
+
+def _experiment_section(
+    index: int, entry: dict[str, Any], results_root: Path | None,
+) -> list[str]:
+    """Render one experiment of the study from its summary, never from the trajectory."""
+    code = entry.get("code")
+    lines = [f"### {index}. Experiment {code} ({entry.get('role')})", ""]
+    if entry.get("follow_up_of"):
+        lines.append(_bullet("Follow-up of", entry["follow_up_of"]))
+    standing = entry.get("standing", "not derived")
+    if entry.get("failure"):
+        standing += f" ({entry['failure']})"
+    lines.append(_bullet("Standing", standing))
+    result_directory = results_root / str(code) if results_root else None
+    summary = _summary(result_directory) if result_directory else None
+    if summary is None:
+        lines.append("- No `agent_summary.yml`: this experiment was not interpreted.")
+    else:
+        verdict = summary["verdict"]
+        lines.append(_bullet("Hypothesis", summary.get("hypothesis") or "none recorded"))
+        lines.append(_bullet("Verdict", f"{verdict.get('status')}. {verdict.get('conclusion')}"))
+        validity = summary.get("technical_validity") or {}
+        checks = f"{validity.get('failed_checks')} failed"
+        if validity.get("scope"):
+            checks += f"; {validity['scope']}"
+        lines.append(_bullet("Validity checks", checks))
+        design = summary.get("design")
+        if isinstance(design, dict) and design.get("levels"):
+            levels = "; ".join(
+                f"{factor} {values}" if values is not None else f"{factor} unknown"
+                for factor, values in design["levels"].items())
+            lines.append(_bullet("Levels", levels))
+        if summary.get("incomplete_record"):
+            lines.append(_bullet("Incomplete record", ", ".join(
+                summary["incomplete_record"].get("omitted", {}))))
+        if summary.get("measurement_restriction"):
+            lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
+    if result_directory is not None:
+        lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+    return lines
+
+
+def render_answer(
+    directory: Path, record: dict[str, Any], results_root: Path | None, model_answer: str,
+) -> str:
+    """Build a study's ``answer.md``: its experiments, then the model's answer.
+
+    The list of experiments is the harness's, from each experiment's summary; a
+    missing summary is reported as missing. The model's answer follows
+    unchanged. A study without an experiment gives its reason instead, followed
+    by the design phase's own account.
+
+    :param directory: The study directory.
+    :param record: The study record.
+    :param results_root: Bexhoma's result folder.
+    :param model_answer: The model's closing answer for the last phase.
+    :return: The Markdown text.
+    :rtype: str
+    """
+    lines = [f"# Study {record.get('study_id') or study_id(directory)}", ""]
+    experiments = record.get("experiments") or []
+    if record.get("status") == "no_experiment" or not experiments:
+        lines += [
+            "## No experiment",
+            "",
+            f"The study ended without an experiment: "
+            f"{record.get('no_experiment_reason', 'unknown')}.",
+            "",
+            "## Design account",
+            "",
+            model_answer.strip(),
+        ]
+        return "\n".join(lines) + "\n"
+    lines += [
+        "## Experiments of this study",
+        "",
+        "_Listed by the harness from each experiment's `agent_summary.yml`, in the "
+        "order the study ran them._",
+    ]
+    for index, entry in enumerate(experiments, 1):
+        lines += [""] + _experiment_section(index, entry, results_root)
+    lines += ["", "## Answer", "", model_answer.strip()]
+    return "\n".join(lines) + "\n"
+
+
+def _studies(trajectories: Path) -> list[tuple[Path, dict[str, Any]]]:
+    """Return every study under a trajectories folder, oldest first."""
+    found = []
+    for directory in sorted(path for path in trajectories.iterdir() if path.is_dir()):
+        record = load(directory)
+        if record is not None:
+            found.append((directory, record))
+    return found
+
+
+def _list_line(directory: Path, record: dict[str, Any]) -> str:
+    experiments = record.get("experiments") or []
+    scales = sorted({str(entry.get("scaling_factor")) for entry in experiments
+                     if entry.get("scaling_factor") is not None})
+    baseline = "yes" if (directory / "baseline").is_dir() or record.get("baseline") else "no"
+    return "\t".join([
+        str(record.get("study_id")), str(record.get("model")),
+        "sf " + (",".join(scales) or "-"), str(record.get("status")),
+        f"{len(experiments)} experiment(s)", f"baseline {baseline}",
+    ])
+
+
+def _default_trajectories() -> Path | None:
+    """Return ``<result folder>/agent`` from ``cluster.config``, when it names one."""
+    from agent.harness import tools
+
+    results = tools.default_result_root(Path.cwd())
+    return results / "agent" if results else None
+
+
+def main(argv: list[str] | None = None) -> int:
+    """List studies, one line each.
+
+    :return: Process exit code.
+    :rtype: int
+    """
+    parser = argparse.ArgumentParser(prog="python -m agent.harness.study")
+    commands = parser.add_subparsers(dest="command", required=True)
+    listing = commands.add_parser("list", help="one line per study")
+    listing.add_argument("--trajectories", type=Path, default=None,
+                         help="folder holding the study directories "
+                              "(default: <result folder>/agent from cluster.config)")
+    listing.add_argument("--model", default=None, help="only studies whose model contains this")
+    listing.add_argument("--status", choices=STATUSES, default=None)
+    args = parser.parse_args(argv)
+    trajectories = args.trajectories or _default_trajectories()
+    if trajectories is None or not trajectories.is_dir():
+        print("error: no trajectories folder; pass --trajectories", file=sys.stderr)
+        return 2
+    for directory, record in _studies(trajectories):
+        if args.model and args.model not in str(record.get("model")):
+            continue
+        if args.status and record.get("status") != args.status:
+            continue
+        print(_list_line(directory, record))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

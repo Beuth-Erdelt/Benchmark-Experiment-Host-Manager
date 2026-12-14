@@ -10,6 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, selected_dockers, argument_error
@@ -25,6 +26,7 @@ logging.basicConfig(level=logging.ERROR)
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('hammerdb')
     description = """Run HammerDB TPC-C benchmarks against a DBMS in Kubernetes.
     Controls loading virtual user count, benchmark duration, ramp-up time, and optional latency profiling.
     """

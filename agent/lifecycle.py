@@ -27,6 +27,13 @@ Several lifecycles started side by side can share one vLLM server with
 ``AGENT_MODEL_SERVER=shared``: each starts the server when it is not running
 and reuses it when it is, but none stops it, since another lifecycle may still
 be using it. Steps 2 and 5 are then left to the pod's idle watchdog.
+
+``--replicas N`` runs N lifecycles for the same task in one process, in step:
+:class:`CohortServer` starts the server once when every replica needs it and
+stops it once when none does, so a round of designs, benchmarks or
+interpretations pays for one server start, not N. A replica that reaches its
+final verdict, or fails, leaves the cohort, and the next round runs with the
+others.
 """
 from __future__ import annotations
 
@@ -37,18 +44,21 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 from collections.abc import Callable, Sequence
 
 from dotenv import load_dotenv
 
 from agent.harness.tools import default_result_root
 
-__all__ = ["AgentLifecycle", "LifecycleConfig", "LifecycleError", "ModelServer", "main"]
+__all__ = ["AgentLifecycle", "CohortServer", "LifecycleConfig", "LifecycleError",
+           "ModelServer", "main"]
 
 
 #: How often the wait for a benchmark says that it is still waiting. A run takes
@@ -147,6 +157,173 @@ def _refused_pods(code: str) -> list[str] | None:
     return refused
 
 
+#: Name of the model server's Job, as agent/model_server.sh defaults it.
+_DEFAULT_MODEL_SERVER_JOB = "bexhoma-agent-model"
+
+#: Kubernetes resource name under which a pod requests NVIDIA GPUs.
+_GPU_RESOURCE = "nvidia.com/gpu"
+
+#: The GPU facts of the server's node, as NVIDIA's GPU feature discovery
+#: labels it. A node without these labels gives null values.
+_GPU_LABELS = {
+    "product": "nvidia.com/gpu.product",
+    "memory_mib": "nvidia.com/gpu.memory",
+    "family": "nvidia.com/gpu.family",
+    "count_on_node": "nvidia.com/gpu.count",
+    "driver": "nvidia.com/cuda.driver-version.full",
+    "cuda": "nvidia.com/cuda.runtime-version.full",
+}
+
+
+def _now() -> str:
+    """Return the current UTC time as the trajectory writes it."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _kubectl_json(arguments: Sequence[str]) -> dict[str, Any] | None:
+    """Run one read-only kubectl call against the model server's namespace.
+
+    Context and namespace are the model server's own (``MODEL_SERVER_CONTEXT``,
+    ``MODEL_SERVER_NAMESPACE``), so this reads where agent/model_server.sh
+    created the server.
+
+    :param arguments: kubectl arguments after the context and namespace.
+    :return: The parsed JSON answer, or ``None`` when kubectl failed.
+    :rtype: dict[str, Any] | None
+    """
+    command = ["kubectl"]
+    if os.environ.get("MODEL_SERVER_CONTEXT"):
+        command += ["--context", os.environ["MODEL_SERVER_CONTEXT"]]
+    if os.environ.get("MODEL_SERVER_NAMESPACE"):
+        command += ["--namespace", os.environ["MODEL_SERVER_NAMESPACE"]]
+    try:
+        query = subprocess.run(
+            [*command, *arguments, "-o", "json"],
+            capture_output=True, text=True, check=False, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if query.returncode:
+        return None
+    try:
+        answer = json.loads(query.stdout)
+    except json.JSONDecodeError:
+        return None
+    return answer if isinstance(answer, dict) else None
+
+
+def _vllm_version(base_url: str | None) -> str | None:
+    """Ask the server for its vLLM version (``GET /version``, beside ``/v1``).
+
+    :param base_url: The OpenAI-compatible endpoint, usually ending in ``/v1``.
+    :return: The version, or ``None`` when the server did not say.
+    :rtype: str | None
+    """
+    if not base_url:
+        return None
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-len("/v1")]
+    try:
+        with urllib.request.urlopen(f"{root}/version", timeout=5) as answer:
+            version = json.loads(answer.read().decode("utf-8")).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return str(version) if version else None
+
+
+def _condition_time(pod: dict[str, Any], condition_type: str) -> str | None:
+    """Return when a pod condition last became true, or ``None``."""
+    for condition in pod.get("status", {}).get("conditions", []):
+        if condition.get("type") == condition_type and condition.get("status") == "True":
+            return condition.get("lastTransitionTime")
+    return None
+
+
+def _idle_shutdown_seconds(containers: list[dict[str, Any]]) -> int | None:
+    """Return the idle watchdog's window the pod was started with, or ``None``.
+
+    :param containers: The pod's containers.
+    :return: ``IDLE_SHUTDOWN_SECONDS`` of the first container that sets it.
+    :rtype: int | None
+    """
+    for container in containers:
+        for variable in container.get("env", []):
+            if variable.get("name") == "IDLE_SHUTDOWN_SECONDS":
+                value = str(variable.get("value", ""))
+                return int(value) if value.isdigit() else None
+    return None
+
+
+def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
+    """Describe the running model server: pod, node, GPU, image and times.
+
+    Read from Kubernetes. A pod being deleted no longer serves and is skipped.
+    Nothing here may stop the lifecycle, so a failed read is reported in
+    ``facts_error`` instead of raised.
+
+    :param base_url: The server's endpoint, to ask for the vLLM version; leave
+        it out when the server may not answer (e.g. before stopping it).
+    :return: ``pod`` (``None`` when no pod runs), ``node``,
+        ``pod_scheduled_at``, ``pod_ready_at``, ``gpus_requested``, ``image``,
+        ``image_id``, ``idle_shutdown_seconds`` (the idle watchdog's window),
+        ``gpu`` (see :data:`_GPU_LABELS`) and ``vllm_version``.
+    :rtype: dict[str, Any]
+    """
+    job = os.environ.get("MODEL_SERVER_JOB", _DEFAULT_MODEL_SERVER_JOB)
+    pods = _kubectl_json(["get", "pods", "-l", f"job-name={job}"])
+    if pods is None:
+        return {"facts_error": f"kubectl could not list the pods of Job {job}"}
+    live = [pod for pod in pods.get("items", [])
+            if not pod.get("metadata", {}).get("deletionTimestamp")]
+    if not live:
+        return {"pod": None}
+    pod = live[0]
+    containers = pod.get("spec", {}).get("containers", [])
+    # The server is the container holding the GPU; a sidecar such as the idle
+    # watchdog holds none.
+    server = next((container for container in containers
+                   if _GPU_RESOURCE in container.get("resources", {}).get("limits", {})),
+                  containers[0] if containers else {})
+    status = next((entry for entry in pod.get("status", {}).get("containerStatuses", [])
+                   if entry.get("name") == server.get("name")), {})
+    node = pod.get("spec", {}).get("nodeName")
+    gpus = server.get("resources", {}).get("limits", {}).get(_GPU_RESOURCE)
+    facts: dict[str, Any] = {
+        "pod": pod.get("metadata", {}).get("name"),
+        "node": node,
+        "pod_scheduled_at": _condition_time(pod, "PodScheduled"),
+        "pod_ready_at": _condition_time(pod, "Ready"),
+        "gpus_requested": int(gpus) if str(gpus or "").isdigit() else gpus,
+        "image": server.get("image"),
+        "image_id": status.get("imageID"),
+        "idle_shutdown_seconds": _idle_shutdown_seconds(containers),
+        "gpu": None,
+    }
+    if node:
+        # Nodes are cluster-scoped; a namespaced account may not read them.
+        described = _kubectl_json(["get", "node", node])
+        if described is None:
+            facts["facts_error"] = f"kubectl could not read node {node}"
+        else:
+            labels = described.get("metadata", {}).get("labels", {})
+            facts["gpu"] = {key: labels.get(label) for key, label in _GPU_LABELS.items()}
+    facts["vllm_version"] = _vllm_version(base_url)
+    return facts
+
+
+def _seconds_between(start: str | None, end: str | None) -> int | None:
+    """Return whole seconds between two ISO timestamps, or ``None``."""
+    if not start or not end:
+        return None
+    try:
+        begin = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        finish = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return int((finish - begin).total_seconds())
+
+
 class LifecycleError(RuntimeError):
     """Raised when an agent phase or benchmark cannot complete."""
 
@@ -227,6 +404,99 @@ class ModelServer:
             )
 
 
+class CohortServer:
+    """One model server shared by several lifecycles that run in step.
+
+    Each replica's :class:`AgentLifecycle` switches this object as it would
+    its own server. A switch to the state the server is already in returns at
+    once. A switch to the other state is a vote: the replica waits until every
+    member of the cohort has asked for it, and the last one to ask switches
+    the real server. ``up`` therefore waits until every running benchmark has
+    its report, and ``down`` until no replica is still talking to the model.
+    The votes pending at any moment are all for the same state, the one the
+    server is not in, so a replica repeating a phase while the others wait for
+    ``down`` finds the server up and goes on.
+
+    :meth:`leave` takes a replica out of the cohort once its lifecycle has
+    ended; the votes it no longer blocks may then complete. A failed switch is
+    raised in every replica that voted for it, and each retries or fails as it
+    would with its own server.
+    """
+
+    def __init__(self, server: ModelServer, members: int) -> None:
+        if members < 1:
+            raise ValueError("a cohort needs at least one member")
+        self._server = server
+        self.bundled = server.bundled
+        self.shared = server.shared
+        self._members = members
+        #: The server is assumed down until the cohort has started it; ``up``
+        #: on a server that already runs changes nothing.
+        self._state = "down"
+        self._votes = 0
+        self._generation = 0
+        self._failures: dict[int, BaseException] = {}
+        self._condition = threading.Condition()
+
+    @property
+    def members(self) -> int:
+        """Replicas still in the cohort."""
+        with self._condition:
+            return self._members
+
+    def switch(self, state: str) -> None:
+        """Vote for ``state`` and return once the cohort's server is in it.
+
+        :param state: ``up`` or ``down``.
+        :raises LifecycleError: When the switch the vote completed failed.
+        """
+        if state not in {"up", "down"}:
+            raise ValueError(f"unsupported model-server state: {state}")
+        if not self._server.bundled:
+            # An endpoint this process does not own has nothing to wait for.
+            self._server.switch(state)
+            return
+        with self._condition:
+            if state == self._state:
+                return
+            generation = self._generation
+            self._votes += 1
+            if self._votes >= self._members:
+                self._complete()
+            else:
+                print(f"model server goes {state} once "
+                      f"{self._members - self._votes} more replica(s) ask for it",
+                      flush=True)
+                while self._generation == generation:
+                    self._condition.wait()
+            failure = self._failures.get(generation)
+        if failure is not None:
+            raise LifecycleError(f"cohort model server {state!r} failed: {failure}")
+
+    def leave(self) -> None:
+        """Take one replica out of the cohort, completing a vote it held up."""
+        with self._condition:
+            self._members -= 1
+            if self._votes and self._votes >= self._members:
+                self._complete()
+
+    def _complete(self) -> None:
+        """Switch the real server to the state voted for; hold the lock.
+
+        Replicas that ask meanwhile block on the lock and then find the server
+        in its new state.
+        """
+        target = "down" if self._state == "up" else "up"
+        try:
+            self._server.switch(target)
+            self._state = target
+        except Exception as error:  # noqa: BLE001 -- raised in every voter
+            self._failures[self._generation] = error
+        self._votes = 0
+        self._generation += 1
+        self._condition.notify_all()
+
+
 class AgentLifecycle:
     """Coordinate server availability around otherwise unchanged agent runs."""
 
@@ -234,17 +504,40 @@ class AgentLifecycle:
         self,
         config: LifecycleConfig,
         agent_command: Sequence[str],
-        server: ModelServer,
+        server: ModelServer | CohortServer,
         sleep: Callable[[float], None] = time.sleep,
         interpret_model: str | None = None,
         baseline: bool = False,
         refused_pods: Callable[[str], list[str] | None] = _refused_pods,
+        server_base_url: str | None = None,
+        server_facts: Callable[[str | None], dict[str, Any]] | None = None,
+        output: TextIO | None = None,
+        label: str = "",
     ) -> None:
+        """
+        :param output: Where the agent phases write, and where this
+            lifecycle's messages are copied to; ``None`` leaves the phases on
+            this process's console.
+        :param label: Prefix of this lifecycle's console messages, which tells
+            the replicas of a cohort apart.
+        """
         self.config = config
+        self._output = output
+        self.label = label
         self.agent_command = list(agent_command)
         self.server = server
         self._sleep = sleep
         self._refused_pods = refused_pods
+        self._server_base_url = server_base_url
+        #: ``None`` reads :func:`_model_server_facts`, looked up at each call.
+        self._server_facts = server_facts
+        #: The investigation the ``model_server`` events go to. The first start
+        #: precedes the design phase that creates it, so events wait in
+        #: :attr:`_pending_server_events` until it is known.
+        self._investigation: Path | None = None
+        self._pending_server_events: list[dict[str, Any]] = []
+        #: Whether a start was recorded and its stop is still due.
+        self._server_up = False
         self.interpret_model = interpret_model
         self.baseline = baseline
 
@@ -263,11 +556,13 @@ class AgentLifecycle:
                 self._start_server()
                 baseline_run = self._run_baseline(task) if self.baseline else None
                 current = self._invoke_agent("design", task=task)
+                self._set_investigation(current)
                 if baseline_run is not None:
                     _link_baseline(current, baseline_run)
             else:
                 current = resume.resolve()
                 self._read_phase_state(current)
+                self._set_investigation(current)
 
             refused_followups = 0
             incomplete_interpretations = 0
@@ -277,9 +572,9 @@ class AgentLifecycle:
                 if code:
                     # Submission may return while the exact result directory is
                     # still starting, but the assigned code is already durable.
-                    self.server.switch("down")
+                    self._stop_server()
                     report = self._wait_for_report(str(code))
-                    print(f"benchmark {code} finished: {report}", flush=True)
+                    self._say(f"benchmark {code} finished: {report}")
                     self._start_server()
                     refused_followups = 0
                     incomplete_interpretations = 0
@@ -299,11 +594,10 @@ class AgentLifecycle:
                     and refused_followups < _FOLLOWUP_SUBMIT_ATTEMPTS
                 ):
                     refused_followups += 1
-                    print(
+                    self._say(
                         f"the interpretation authored a follow-up it could not "
                         f"submit; retrying that phase "
-                        f"({refused_followups} of {_FOLLOWUP_SUBMIT_ATTEMPTS})",
-                        flush=True,
+                        f"({refused_followups} of {_FOLLOWUP_SUBMIT_ATTEMPTS})"
                     )
                     current = self._invoke_agent("interpret", source=current)
                     continue
@@ -320,11 +614,10 @@ class AgentLifecycle:
                     and incomplete_interpretations < _INCOMPLETE_INTERPRETATION_ATTEMPTS
                 ):
                     incomplete_interpretations += 1
-                    print(
+                    self._say(
                         f"the interpretation ended without a complete verdict; "
                         f"repeating that phase ({incomplete_interpretations} of "
-                        f"{_INCOMPLETE_INTERPRETATION_ATTEMPTS})",
-                        flush=True,
+                        f"{_INCOMPLETE_INTERPRETATION_ATTEMPTS})"
                     )
                     # A resumed run has not started the server yet; bringing up
                     # one that is already running changes nothing.
@@ -340,20 +633,101 @@ class AgentLifecycle:
             # wrapper itself fails. down is idempotent and preserves the PVC.
             primary_error = sys.exc_info()[0] is not None
             try:
-                self.server.switch("down")
+                self._stop_server()
             except Exception as error:
                 if not primary_error:
                     raise
-                print(f"warning: could not stop model server during cleanup: {error}",
-                      file=sys.stderr)
+                self._say(f"warning: could not stop model server during cleanup: {error}",
+                          error=True)
+
+    def _say(self, message: str, error: bool = False) -> None:
+        """Print a message on the console, labelled, and copy it to the output.
+
+        :param message: The message.
+        :param error: Print on standard error rather than standard output.
+        """
+        print(f"{self.label}{message}", file=sys.stderr if error else sys.stdout,
+              flush=True)
+        if self._output is not None:
+            print(message, file=self._output, flush=True)
+
+    def _set_investigation(self, investigation: Path) -> None:
+        """Name the investigation and write the server events that waited for it."""
+        self._investigation = investigation
+        pending, self._pending_server_events = self._pending_server_events, []
+        for event in pending:
+            _append_event(investigation, event)
+
+    def _record_server_event(self, action: str, **fields: Any) -> None:
+        """Append a ``model_server`` event to the investigation's trajectory.
+
+        The agent writes the trajectory only while a phase runs, and the
+        lifecycle starts and stops the server only between phases, so the two
+        never write at the same time.
+
+        :param action: ``up`` or ``down``.
+        :param fields: Times and the facts of :func:`_model_server_facts`.
+        """
+        event = {"ts": _now(), "type": "model_server", "action": action,
+                 "owner": _SHARED_SERVER if self.server.shared else _BUNDLED_SERVER,
+                 **fields}
+        if self._investigation is None:
+            self._pending_server_events.append(event)
+        else:
+            _append_event(self._investigation, event)
+
+    def _read_server_facts(self, base_url: str | None) -> dict[str, Any]:
+        """Read the server's facts; a failure is recorded, never raised."""
+        try:
+            return (self._server_facts or _model_server_facts)(base_url)
+        except Exception as error:  # noqa: BLE001 -- the record must not stop the run
+            return {"facts_error": f"{type(error).__name__}: {error}"}
+
+    def _stop_server(self) -> None:
+        """Stop the model server and record how long it was online.
+
+        The facts are read before the stop, while the pod still exists. A
+        shared server is left running for other lifecycles; its event says so.
+        Only a recorded start gets a stop event, so the stop in the final
+        cleanup after an earlier stop records nothing.
+        """
+        record = self.server.bundled and self._server_up
+        requested_at = _now()
+        facts = self._read_server_facts(None) if record else {}
+        self.server.switch("down")
+        if not record:
+            return
+        self._server_up = False
+        if self.server.shared:
+            self._record_server_event("down", requested_at=requested_at, stopped=False,
+                                      **facts)
+            return
+        stopped_at = _now()
+        self._record_server_event(
+            "down", requested_at=requested_at, stopped=True, stopped_at=stopped_at,
+            online_seconds=_seconds_between(facts.get("pod_ready_at"), stopped_at),
+            **facts)
 
     def _start_server(self) -> None:
-        """Start the model server, retrying while shared GPU capacity is unavailable."""
+        """Start the model server, retrying while shared GPU capacity is unavailable.
+
+        The first successful start after a stop is recorded as a
+        ``model_server`` event: when it was asked for, when it answered, and
+        the facts of the server (node, GPU, image, vLLM version).
+        """
+        requested_at = _now()
         attempt = 0
         while True:
             attempt += 1
             try:
                 self.server.switch("up")
+                if self.server.bundled and not self._server_up:
+                    self._server_up = True
+                    answered_at = _now()
+                    self._record_server_event(
+                        "up", requested_at=requested_at, answered_at=answered_at,
+                        startup_seconds=_seconds_between(requested_at, answered_at),
+                        attempts=attempt, **self._read_server_facts(self._server_base_url))
                 return
             except LifecycleError as error:
                 if (
@@ -361,11 +735,10 @@ class AgentLifecycle:
                     and attempt >= self.config.server_start_attempts
                 ):
                     raise
-                print(
+                self._say(
                     f"warning: model server start attempt {attempt} failed: {error}; "
                     f"retrying in {self.config.server_retry_seconds:g}s",
-                    file=sys.stderr,
-                    flush=True,
+                    error=True,
                 )
                 self._sleep(self.config.server_retry_seconds)
 
@@ -393,11 +766,17 @@ class AgentLifecycle:
                 # --model it parses, so this overrides the base command's.
                 command.extend(["--model", self.interpret_model])
 
-        print(f"starting the {phase} phase", flush=True)
+        self._say(f"starting the {phase} phase")
         log = source / "trajectory.jsonl" if source is not None else None
         previous_size = log.stat().st_size if log is not None and log.is_file() else None
+        # A replica's phases write to its own log, so that several running
+        # side by side do not interleave on one console.
+        redirect: dict[str, Any] = (
+            {"stdout": self._output, "stderr": subprocess.STDOUT}
+            if self._output is not None else {}
+        )
         try:
-            result = subprocess.run(command, cwd=self.config.root, check=False)
+            result = subprocess.run(command, cwd=self.config.root, check=False, **redirect)
             recorded = record.read_text(encoding="utf-8").strip() if record else ""
         finally:
             if record is not None:
@@ -447,10 +826,9 @@ class AgentLifecycle:
         try:
             baseline_run = self._invoke_agent("baseline", task=task)
         except LifecycleError as error:
-            print(f"warning: baseline phase did not complete: {error}",
-                  file=sys.stderr, flush=True)
+            self._say(f"warning: baseline phase did not complete: {error}", error=True)
             return None
-        print(f"baseline answer: {baseline_run / 'answer.md'}", flush=True)
+        self._say(f"baseline answer: {baseline_run / 'answer.md'}")
         return baseline_run
 
     def _read_phase_state(self, run: Path) -> tuple[str, dict[str, Any]]:
@@ -510,7 +888,7 @@ class AgentLifecycle:
             if self.config.benchmark_timeout_seconds > 0 else None
         )
         # The switch script announces the shutdown itself when there is one.
-        print(f"waiting for benchmark {code}", flush=True)
+        self._say(f"waiting for benchmark {code}")
         started = time.monotonic()
         next_notice = started + _WAIT_NOTICE_SECONDS
         next_scheduling_check = started + _SCHEDULING_CHECK_SECONDS
@@ -518,8 +896,7 @@ class AgentLifecycle:
         while not report.is_file():
             if time.monotonic() >= next_notice:
                 minutes = (time.monotonic() - started) / 60
-                print(f"benchmark {code} still running after {minutes:.0f} min",
-                      flush=True)
+                self._say(f"benchmark {code} still running after {minutes:.0f} min")
                 next_notice += _WAIT_NOTICE_SECONDS
             if time.monotonic() >= next_scheduling_check:
                 next_scheduling_check += _SCHEDULING_CHECK_SECONDS
@@ -527,8 +904,8 @@ class AgentLifecycle:
                 if refused:
                     if refused_since is None:
                         refused_since = time.monotonic()
-                        print(f"benchmark {code} has Pods the scheduler is "
-                              f"refusing:\n  " + "\n  ".join(refused), flush=True)
+                        self._say(f"benchmark {code} has Pods the scheduler is "
+                                  f"refusing:\n  " + "\n  ".join(refused))
                     elif (
                         self.config.unschedulable_timeout_seconds > 0
                         and time.monotonic() - refused_since
@@ -567,17 +944,17 @@ class AgentLifecycle:
 
     def _cleanup_failed_benchmark(self, code: str) -> None:
         """Remove live Kubernetes objects for one definitively failed run."""
-        print(f"benchmark {code} failed; removing its cluster resources", flush=True)
+        self._say(f"benchmark {code} failed; removing its cluster resources")
         result = subprocess.run(
             [sys.executable, "-c", _MANAGER_ENTRY, "stop", "-e", code],
             cwd=self.config.root,
             check=False,
         )
         if result.returncode:
-            print(
+            self._say(
                 f"warning: cleanup for benchmark {code} exited with "
                 f"status {result.returncode}",
-                file=sys.stderr,
+                error=True,
             )
 
 
@@ -614,13 +991,21 @@ def _link_baseline(design_run: Path, baseline_run: Path) -> None:
     :param design_run: Investigation directory the design phase created.
     :param baseline_run: Investigation directory the baseline phase created.
     """
-    event = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    _append_event(design_run, {
+        "ts": _now(),
         "type": "baseline",
         "run": str(baseline_run),
         "answer": str(baseline_run / "answer.md"),
-    }
-    with (design_run / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+    })
+
+
+def _append_event(run: Path, event: dict[str, Any]) -> None:
+    """Append one event to an investigation's trajectory.
+
+    :param run: Investigation directory.
+    :param event: JSON-serialisable event, with ``ts`` and ``type``.
+    """
+    with (run / "trajectory.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(event) + "\n")
 
 
@@ -818,7 +1203,88 @@ def _parser() -> argparse.ArgumentParser:
              "handbook, or tools -- as a separate investigation, for comparison "
              "with the full pipeline (AGENT_BASELINE; off by default)",
     )
+    parser.add_argument(
+        "--replicas", type=int, default=1,
+        help="run this many investigations of the task in step, sharing each "
+             "model-server start; needs --allow-parallel-runs, not with --resume",
+    )
     return parser
+
+
+def _run_cohort(
+    args: argparse.Namespace,
+    config: LifecycleConfig,
+    agent_command: Sequence[str],
+    server: ModelServer,
+    lifecycle_type: Callable[..., AgentLifecycle] | None = None,
+) -> int:
+    """Run ``args.replicas`` lifecycles of one task in step on one model server.
+
+    Each replica runs in its own thread and writes its phases to its own log
+    under ``<trajectories>/cohorts/<timestamp>/``; the console keeps the
+    lifecycles' own messages, labelled by replica.
+
+    :param args: Parsed arguments; ``replicas`` and ``task`` are used here.
+    :param config: Paths and timing shared by every replica.
+    :param agent_command: The agent invocation shared by every replica.
+    :param server: The real model server, switched by the cohort.
+    :param lifecycle_type: The lifecycle class; tests replace it.
+    :return: Zero when every replica reached a final verdict, else one.
+    :rtype: int
+    """
+    cohort = CohortServer(server, args.replicas)
+    logs = (config.trajectories / "cohorts"
+            / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f"))
+    logs.mkdir(parents=True, exist_ok=True)
+    print(f"running {args.replicas} replicas in step; their logs are in {logs}",
+          flush=True)
+    outcomes: dict[int, Path | BaseException] = {}
+
+    def replica(number: int) -> None:
+        log_path = logs / f"replica-{number}.log"
+        try:
+            with log_path.open("w", encoding="utf-8") as output:
+                lifecycle = (lifecycle_type or AgentLifecycle)(
+                    config, agent_command, cohort,
+                    interpret_model=args.interpret_model, baseline=args.baseline,
+                    server_base_url=args.base_url, output=output,
+                    label=f"[replica {number}] ")
+                outcomes[number] = lifecycle.run(task=args.task)
+        except BaseException as error:  # noqa: BLE001 -- reported per replica
+            outcomes[number] = error
+        finally:
+            cohort.leave()
+
+    threads = [threading.Thread(target=replica, args=(number,), daemon=True,
+                                name=f"replica-{number}")
+               for number in range(1, args.replicas + 1)]
+    for thread in threads:
+        thread.start()
+    try:
+        # A join with a timeout lets Ctrl-C and SIGTERM reach this thread.
+        while any(thread.is_alive() for thread in threads):
+            for thread in threads:
+                thread.join(timeout=1.0)
+    except (LifecycleError, KeyboardInterrupt) as error:
+        # The replicas are daemon threads and end with this process; the
+        # server they share is stopped here, since none of them will.
+        print(f"error: {error}; stopping the model server", file=sys.stderr)
+        server.switch("down")
+        return 1
+
+    failed = 0
+    for number in sorted(outcomes):
+        outcome = outcomes[number]
+        if isinstance(outcome, Path):
+            print(f"[replica {number}] final verdict: {outcome / 'answer.md'}")
+        else:
+            failed += 1
+            print(f"[replica {number}] error: {outcome}", file=sys.stderr)
+    if server.shared:
+        print("model server left running; its idle watchdog releases the GPU")
+    elif server.bundled:
+        print("model server is down")
+    return 1 if failed else 0
 
 
 def main() -> int:
@@ -836,12 +1302,22 @@ def main() -> int:
         or args.unschedulable_timeout_seconds < 0
         or args.server_retry_seconds <= 0
         or args.server_start_attempts < 0
+        or args.replicas < 1
     ):
         print(
-            "error: polling/retry intervals must be positive and "
+            "error: polling/retry intervals and replicas must be positive and "
             "timeouts/attempts cannot be negative",
             file=sys.stderr,
         )
+        return 2
+    if args.replicas > 1 and args.resume:
+        print("error: --resume continues one investigation; resume each replica "
+              "on its own, with AGENT_MODEL_SERVER=shared", file=sys.stderr)
+        return 2
+    if args.replicas > 1 and not args.allow_parallel_runs:
+        print("error: --replicas submits several experiments at once; pass "
+              "--allow-parallel-runs (or set AGENT_ALLOW_PARALLEL_RUNS=1)",
+              file=sys.stderr)
         return 2
 
     root = Path(args.root).resolve()
@@ -941,10 +1417,15 @@ def main() -> int:
     # other lifecycles may be using it; this tells it so.
     if shared:
         os.environ["MODEL_SERVER_SHARED"] = "1"
+    if args.replicas > 1:
+        return _run_cohort(
+            args, config, agent_command,
+            ModelServer(config.server_script, bundled, shared=shared))
     lifecycle = AgentLifecycle(
         config, agent_command,
         ModelServer(config.server_script, bundled, shared=shared),
-        interpret_model=args.interpret_model, baseline=args.baseline)
+        interpret_model=args.interpret_model, baseline=args.baseline,
+        server_base_url=args.base_url)
     try:
         final_run = lifecycle.run(
             task=args.task,

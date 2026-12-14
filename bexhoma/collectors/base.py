@@ -13,11 +13,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import pandas as pd
-import ast
 
 
 from bexhoma import evaluators
-from bexhoma.literal_files import read_literal_file
+from bexhoma.literal_files import read_config_file, read_literal_file
 from bexhoma.monitoring_math import counter_total, read_connections, scoped_job_connections
 
 __all__ = ["CollectorBase", "get_non_constant", "metric_is_active"]
@@ -97,8 +96,7 @@ class CollectorBase:
         """
         if code == '':
             code = self.codes[0]
-        with open(self.path + "/" + code + "/queries.config", 'r') as f:
-            workload_properties = ast.literal_eval(f.read())
+        workload_properties = read_config_file(self.path + "/" + code + "/queries.config")
         if 'tenant_per' not in workload_properties or workload_properties['tenant_per'] == '':
             workload_properties['tenant_per'] = 'None'
         return workload_properties

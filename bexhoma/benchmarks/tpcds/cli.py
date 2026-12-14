@@ -12,6 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import QUERY_CLIENT_SPLIT_UNUSED, make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import build_configuration, entry_parameters, loading_layouts, argument_error
@@ -27,6 +28,7 @@ logging.basicConfig(level=logging.ERROR)
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('tpcds')
     description = """Run TPC-DS benchmark queries against a DBMS in Kubernetes.
     Data is generated on a shared distributed filesystem and loaded in parallel.
     Supports optional index, constraint, and statistics creation; multi-stream query ordering.

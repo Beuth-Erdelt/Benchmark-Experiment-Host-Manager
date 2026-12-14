@@ -93,11 +93,11 @@ class _Experiment:
         for name in ('_record_test', '_record_skipped_test', '_print_test_summary'):
             setattr(self, name, getattr(ExperimentBase, name).__get__(self))
 
-    def show_summary_header(self) -> tuple:
-        return [], {}
+    def build_summary_header(self) -> tuple:
+        return [], [], {}
 
-    def show_summary_monitoring(self) -> None:
-        pass
+    def build_summary_monitoring(self) -> list:
+        return []
 
     def benchmarking_is_active(self) -> bool:
         return True

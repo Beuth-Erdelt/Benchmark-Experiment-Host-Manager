@@ -9,6 +9,7 @@ Submodules
 
    bexhoma.experiments.base
    bexhoma.experiments.mixed
+   bexhoma.experiments.call
    bexhoma.experiments.system_builder
 
 Module contents

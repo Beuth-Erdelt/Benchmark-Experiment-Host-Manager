@@ -361,6 +361,7 @@ report_result $? "Benchbase CockroachDB complex  sf=128  nbp=1,2,4,8"
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
 # -rnb $BEXHOMA_NODE_BENCHMARK  schedule benchmarker pods on this node
 # -rnw $BEXHOMA_NODES_WORKER    schedule worker pods on these nodes (joined by '+')
+# --set statefulset[bexhoma-worker].container[dbms].env.COCKROACH_VEC_MAX_OPEN_FDS=1024 more temp files for disk spilling (128 loader threads ran out)
 bexhoma benchbase \
   -dbms CockroachDB \
   -sf 128 \
@@ -381,6 +382,7 @@ bexhoma benchbase \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   -rnw $BEXHOMA_NODES_WORKER \
+  --set statefulset[bexhoma-worker].container[dbms].env.COCKROACH_VEC_MAX_OPEN_FDS=1024 \
   run &>$LOG_DIR/docs_benchbase_cockroachdb_scale_storage.log
 
 report_result $? "Benchbase CockroachDB storage  sf=128  nbp=1,2,4,8"

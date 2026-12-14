@@ -15,7 +15,6 @@ import os
 import shutil
 from dbmsbenchmarker import parameter, inspector
 from datetime import datetime
-from scipy.stats import gmean
 import numpy as np
 from bexhoma.evaluators.base import natural_sort, resolve_within_result_folder
 from bexhoma.evaluators.logger import LogEvaluator
@@ -110,7 +109,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
 
         Each benchmarker pod runs the DBMSBenchmarker library against a single
         connection in its own subfolder (``self.path/{connection}``), where it
-        keeps its own ``queries.config``, execution CSVs, result-set pickles,
+        keeps its own ``queries.config``, execution CSVs, result-set files,
         and a handful of per-connection monitoring CSVs while the benchmark
         runs. Once the pod finishes, its results are folded into the
         experiment's top-level ``protocol.json``/``connections.config``/
@@ -542,7 +541,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
     def benchmarking_set_datatypes(self, df):
         """
         Returns the DataFrame, adding a ``tenant_id`` column (value ``-1``) when
-        the column is absent so that DataFrames loaded from older pickles remain
+        the column is absent so that DataFrames of older result folders remain
         compatible with aggregation code that expects the column.
 
         DBMSBenchmarker results are otherwise already typed by the inspector;
@@ -581,11 +580,11 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
         if columns is None:
             columns = ["phase"]
         def safe_gmean(x):
-            """Return the geometric mean of ``x``, or NaN for empty input."""
+            """Return the geometric mean of ``x``, or NaN for empty input; 0 if a value is 0, NaN if one is negative."""
             if len(x) == 0:
                 return np.nan
-            res = gmean(x)
-            return float(res) if np.isscalar(res) or res.size == 1 else float(res[0])
+            with np.errstate(divide='ignore', invalid='ignore'):
+                return float(np.exp(np.mean(np.log(np.asarray(x, dtype=float)))))
         if self.evaluation is None:
             self.load_inspector()
         if self.evaluation is None:
@@ -598,7 +597,7 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
             df_stats.index = df_stats.index.map(map_index_to_queryname)
         df_aggregated = pd.DataFrame()
         has_tenant_id = 'tenant_id' in df.columns
-        # Frames pickled before num_of_executions existed count each query once.
+        # Frames written before num_of_executions existed count each query once.
         has_executions = 'num_of_executions' in df.columns
         for group_key, grp in df.groupby([df[col] for col in columns]):
             aggregate = {

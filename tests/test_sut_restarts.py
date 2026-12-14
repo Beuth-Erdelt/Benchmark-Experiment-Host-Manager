@@ -1,6 +1,6 @@
 """
 Unit tests for :mod:`bexhoma.sut_restarts` and the restart detail it feeds
-into :mod:`bexhoma.report_writer`.
+into :mod:`bexhoma.export.report`.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -17,7 +17,8 @@ from unittest import mock
 
 import pandas as pd
 
-from bexhoma import report_writer, sut_restarts
+from bexhoma import sut_restarts
+from bexhoma.export import report
 from bexhoma.cluster.api import ClusterApi
 from bexhoma.cluster.archive import ClusterArchive
 from bexhoma.cluster.exec import ClusterExec
@@ -199,13 +200,13 @@ class ReportRestartDetailTest(unittest.TestCase):
 
     def test_health_summary_names_reason_and_lost_data(self) -> None:
         details = [sut_restarts.RestartDetail(pod=_POD, restarts=1, container="dbms", reason="OOMKilled", data_volume=False)]
-        lines = report_writer._build_health_summary_lines(1, {}, details)
+        lines = report._build_health_summary_lines(1, {}, details)
         restart_line = next(line for line in lines if "SUT container restarts" in line)
         self.assertIn("OOMKilled: 1", restart_line)
         self.assertIn("1 without a data volume", restart_line)
 
     def test_health_summary_without_details_keeps_old_line(self) -> None:
-        lines = report_writer._build_health_summary_lines(0, {})
+        lines = report._build_health_summary_lines(0, {})
         self.assertIn("- SUT container restarts: none", lines)
 
     def test_connections_md_lists_reason_under_pod(self) -> None:
@@ -215,7 +216,7 @@ class ReportRestartDetailTest(unittest.TestCase):
             report_dir.mkdir()
             _write_result(result_dir, "1 0", _describe())
             details = sut_restarts.collect_restart_details(result_dir)
-            lines = report_writer._build_connections_md_lines(
+            lines = report._build_connections_md_lines(
                 pd.DataFrame(), result_dir, report_dir, {_POD: "1 0"}, details,
             )
         pod_index = lines.index(f"* {_POD}: 1 0")
@@ -233,7 +234,7 @@ class ReportRestartDetailTest(unittest.TestCase):
             previous_log = f"bexhoma-sut-postgresql-1-123-1-{_POD[-16:]}.dbms.previous.log"
             (result_dir / previous_log).write_text("PANIC: could not write to file\n")
             details = sut_restarts.collect_restart_details(result_dir)
-            lines = report_writer._build_connections_md_lines(
+            lines = report._build_connections_md_lines(
                 pd.DataFrame(), result_dir, report_dir, {_POD: "1 0"}, details,
             )
         self.assertEqual(details[0].previous_log, previous_log)

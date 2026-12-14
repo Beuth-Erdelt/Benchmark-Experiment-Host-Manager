@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,6 +19,7 @@ import yaml
 from agent import lifecycle as lifecycle_module
 from agent.lifecycle import (
     AgentLifecycle,
+    CohortServer,
     LifecycleConfig,
     LifecycleError,
     ModelServer,
@@ -74,6 +76,9 @@ def _probe_program() -> str:
 
 
 class _Server:
+    bundled = True
+    shared = False
+
     def __init__(self) -> None:
         self.actions: list[str] = []
 
@@ -165,6 +170,7 @@ class AgentLifecycleTest(unittest.TestCase):
                 enable_thinking=False,
                 allow_parallel_runs=False,
                 baseline=False,
+                replicas=1,
             )
             parser = mock.Mock()
             parser.parse_args.return_value = arguments
@@ -227,7 +233,7 @@ class AgentLifecycleTest(unittest.TestCase):
             max_tokens=1024, catalog="contracts/contract_catalog.yml",
             environment="dev/catalog/environment.yml", method="", inbox="inbox",
             dry_run=True, enable_thinking=False, allow_parallel_runs=False,
-            baseline=False,
+            baseline=False, replicas=1,
         )
         for name, value in overrides.items():
             setattr(arguments, name, value)
@@ -686,6 +692,11 @@ probe_activity() {{
             poll_seconds=0.001,
         )
         self.server = _Server()
+        # No test may ask a real cluster about the model server.
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -710,6 +721,102 @@ probe_activity() {{
         self.assertEqual(result, design)
         self.assertEqual(self.server.actions, ["up", "down", "up", "down"])
         self.assertEqual(lifecycle.invocations, [("design", None), ("interpret", design)])
+
+    def _server_events(self, run: Path) -> list[dict]:
+        events = [json.loads(line) for line in (run / "trajectory.jsonl").read_text().splitlines()]
+        return [event for event in events if event["type"] == "model_server"]
+
+    def test_server_starts_and_stops_are_recorded_in_the_trajectory(self) -> None:
+        """Each start and stop says where the server ran and how long it was online."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        final = _trajectory(
+            self.trajectories / "2", "interpret", code=None,
+            summary="final answer", phase_complete=True)
+        self._report("101")
+        read = []
+        facts = {"pod": "model-abc", "node": "gpu-node", "pod_ready_at": "2026-01-01T00:00:00Z",
+                 "gpu": {"product": "NVIDIA-A100-80GB-PCIe"}, "vllm_version": "0.27.0"}
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[design, final],
+            server_base_url="http://localhost:8001/v1",
+            server_facts=lambda base_url: read.append(base_url) or dict(facts))
+
+        lifecycle.run("question")
+
+        events = self._server_events(design)
+        self.assertEqual([event["action"] for event in events], ["up", "down", "up", "down"])
+        # The first start precedes the design phase and is written once it exists.
+        lines = (design / "trajectory.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(lines[2])["action"], "up")
+        up, down = events[0], events[1]
+        self.assertEqual(up["owner"], "bundled")
+        self.assertEqual(up["attempts"], 1)
+        self.assertEqual(up["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
+        self.assertIsInstance(up["startup_seconds"], int)
+        self.assertTrue(down["stopped"])
+        self.assertEqual(down["node"], "gpu-node")
+        self.assertGreater(down["online_seconds"], 0)
+        # Only a start asks the server for its version; a stop reads facts only.
+        self.assertEqual(read, ["http://localhost:8001/v1", None] * 2)
+
+    def test_a_stop_without_a_recorded_start_is_not_recorded(self) -> None:
+        """The cleanup stop after the benchmark's stop adds no second down event."""
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": None})
+        lifecycle._set_investigation(design)
+
+        lifecycle._stop_server()
+
+        self.assertEqual(self.server.actions, ["down"])
+        self.assertEqual(self._server_events(design), [])
+
+    def test_a_shared_server_left_running_is_recorded_as_not_stopped(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        self.server.shared = True
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": "model-abc"})
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+        lifecycle._stop_server()
+
+        up, down = self._server_events(design)
+        self.assertEqual((up["owner"], down["owner"]), ("shared", "shared"))
+        self.assertFalse(down["stopped"])
+        self.assertNotIn("online_seconds", down)
+
+    def test_an_external_server_is_not_recorded(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        self.server.bundled = False
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=lambda _url: {"pod": "model-abc"})
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+        lifecycle._stop_server()
+
+        self.assertEqual(self._server_events(design), [])
+
+    def test_failing_facts_are_recorded_and_do_not_stop_the_run(self) -> None:
+        design = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+
+        def broken(_url):
+            raise RuntimeError("no cluster")
+
+        lifecycle = _Lifecycle(self.config, ["agent"], self.server, runs=[design],
+                               server_facts=broken)
+        lifecycle._set_investigation(design)
+
+        lifecycle._start_server()
+
+        (up,) = self._server_events(design)
+        self.assertEqual(up["facts_error"], "RuntimeError: no cluster")
 
     def test_baseline_phase_runs_before_design_and_is_linked_from_it(self) -> None:
         """The bare-model answer is its own investigation, referenced by the design."""
@@ -1283,6 +1390,11 @@ class UnschedulableBenchmarkTest(unittest.TestCase):
             unschedulable_timeout_seconds=900.0,
         )
         self.server = _Server()
+        # No test may ask a real cluster about the model server.
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -1438,6 +1550,378 @@ class EnvironmentRefreshCommandTest(unittest.TestCase):
             command = controller_module._environment_command(destination, seed)
         self.assertEqual(command[command.index("--input") + 1], str(seed))
         self.assertEqual(command[command.index("--output") + 1], str(destination))
+
+
+
+class ModelServerFactsTest(unittest.TestCase):
+    """The facts of a ``model_server`` event, read from Kubernetes."""
+
+    _POD = {
+        "metadata": {"name": "bexhoma-agent-model-x1"},
+        "spec": {
+            "nodeName": "gpu-node",
+            "containers": [
+                {"name": "watchdog", "image": "busybox"},
+                {"name": "vllm-container", "image": "vllm/vllm-openai@sha256:abc",
+                 "env": [{"name": "IDLE_SHUTDOWN_SECONDS", "value": "600"}],
+                 "resources": {"limits": {"nvidia.com/gpu": "1"}}},
+            ],
+        },
+        "status": {
+            "conditions": [
+                {"type": "PodScheduled", "status": "True",
+                 "lastTransitionTime": "2026-12-10T09:00:00Z"},
+                {"type": "Ready", "status": "True",
+                 "lastTransitionTime": "2026-12-10T09:20:00Z"},
+            ],
+            "containerStatuses": [
+                {"name": "vllm-container", "imageID": "docker.io/vllm/vllm-openai@sha256:abc"},
+            ],
+        },
+    }
+    _NODE = {"metadata": {"labels": {
+        "nvidia.com/gpu.product": "NVIDIA-A100-80GB-PCIe", "nvidia.com/gpu.memory": "81920",
+        "nvidia.com/gpu.count": "1", "nvidia.com/cuda.driver-version.full": "580.178.04",
+    }}}
+
+    def _facts(self, answers: dict[str, dict | None], version: str | None = "0.27.0") -> dict:
+        def kubectl(arguments):
+            return answers[arguments[1]]
+
+        with (mock.patch.object(lifecycle_module, "_kubectl_json", side_effect=kubectl),
+              mock.patch.object(lifecycle_module, "_vllm_version", return_value=version)):
+            return lifecycle_module._model_server_facts("http://localhost:8001/v1")
+
+    def test_pod_node_gpu_and_times(self) -> None:
+        facts = self._facts({"pods": {"items": [self._POD]}, "node": self._NODE})
+
+        self.assertEqual(facts["pod"], "bexhoma-agent-model-x1")
+        self.assertEqual(facts["node"], "gpu-node")
+        self.assertEqual(facts["image"], "vllm/vllm-openai@sha256:abc")
+        self.assertEqual(facts["image_id"], "docker.io/vllm/vllm-openai@sha256:abc")
+        self.assertEqual(facts["gpus_requested"], 1)
+        self.assertEqual(facts["idle_shutdown_seconds"], 600)
+        self.assertEqual(facts["pod_scheduled_at"], "2026-12-10T09:00:00Z")
+        self.assertEqual(facts["pod_ready_at"], "2026-12-10T09:20:00Z")
+        self.assertEqual(facts["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
+        self.assertEqual(facts["gpu"]["memory_mib"], "81920")
+        self.assertIsNone(facts["gpu"]["family"])
+        self.assertEqual(facts["vllm_version"], "0.27.0")
+        self.assertNotIn("facts_error", facts)
+
+    def test_an_unreadable_node_keeps_the_pod_facts(self) -> None:
+        facts = self._facts({"pods": {"items": [self._POD]}, "node": None})
+
+        self.assertEqual(facts["node"], "gpu-node")
+        self.assertIsNone(facts["gpu"])
+        self.assertIn("gpu-node", facts["facts_error"])
+
+    def test_no_live_pod(self) -> None:
+        deleting = {**self._POD, "metadata": {"name": "old", "deletionTimestamp": "x"}}
+        self.assertEqual(self._facts({"pods": {"items": [deleting]}}), {"pod": None})
+
+    def test_unreadable_pods(self) -> None:
+        self.assertIn("facts_error", self._facts({"pods": None}))
+
+    def test_vllm_version_comes_from_beside_v1(self) -> None:
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = b'{"version": "0.27.0"}'
+        with mock.patch.object(lifecycle_module.urllib.request, "urlopen",
+                               return_value=answer) as urlopen:
+            self.assertEqual(lifecycle_module._vllm_version("http://host:8001/v1/"), "0.27.0")
+        self.assertEqual(urlopen.call_args.args[0], "http://host:8001/version")
+
+    def test_vllm_version_is_none_when_the_server_does_not_answer(self) -> None:
+        with mock.patch.object(lifecycle_module.urllib.request, "urlopen",
+                               side_effect=OSError("refused")):
+            self.assertIsNone(lifecycle_module._vllm_version("http://host:8001/v1"))
+        self.assertIsNone(lifecycle_module._vllm_version(None))
+
+
+
+_MANIFEST = Path("agent/k8s/vllm-qwen38-27b.yml")
+
+
+def _differences(rendered: str) -> list[tuple[str, str]]:
+    """Pair each changed line of the rendered manifest with the original line."""
+    original = _MANIFEST.read_text(encoding="utf-8").splitlines()
+    lines = rendered.splitlines()
+    assert len(lines) == len(original), "rendering added or removed lines"
+    return [(before.strip(), after.strip())
+            for before, after in zip(original, lines) if before != after]
+
+
+class ModelServerIdleSecondsTest(unittest.TestCase):
+    """MODEL_SERVER_IDLE_SECONDS replaces the watchdog window of the applied manifest."""
+
+    _EXPECTED = [
+        ("bexhoma.local/model-server-generation: idle-watchdog-v4",
+         "bexhoma.local/model-server-generation: idle-watchdog-v4-idle600"),
+        ('value: "1200"', 'value: "600"'),
+    ]
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_bash_renders_the_window_and_the_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            applied = Path(directory) / "applied.yml"
+            # The script's own apply_manifest, with kubectl keeping the file it gets.
+            program = (
+                'eval "$(sed -n \'/^apply_manifest() {/,/^}/p\' agent/model_server.sh)"\n'
+                f'kubectl() {{ while [ "$1" != "-f" ]; do shift; done; cp "$2" "{applied.as_posix()}"; }}\n'
+                f'MANIFEST={_MANIFEST.as_posix()}; IDLE_SECONDS=600; '
+                'GENERATION=idle-watchdog-v4-idle600; apply_manifest\n')
+            subprocess.run(["bash", "-c", program], check=True)
+            self.assertEqual(_differences(applied.read_text(encoding="utf-8")), self._EXPECTED)
+
+    @unittest.skipIf(sys.platform == "win32", "needs a POSIX bash")
+    def test_bash_refuses_a_value_that_is_no_number_before_touching_the_cluster(self) -> None:
+        result = subprocess.run(
+            ["bash", "agent/model_server.sh", "up"], capture_output=True, text=True,
+            env={**os.environ, "MODEL_SERVER_IDLE_SECONDS": "10m", "PATH": "/usr/bin:/bin"})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("whole number of seconds", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
+    def test_powershell_applies_the_window_and_the_generation(self) -> None:
+        """The script's own Invoke-ApplyManifest, with kubectl keeping the file it gets.
+
+        Calling the whole function matters: PowerShell names ignore case, so a
+        local ``$manifest`` once hid ``$MANIFEST`` from the rendering it calls.
+        """
+        program = r"""
+$ErrorActionPreference = 'Stop'
+$ast = [System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path agent\model_server.ps1).Path, [ref]$null, [ref]$null)
+$names = 'Get-RenderedManifest', 'Invoke-ApplyManifest', 'Assert-LastExitCode'
+foreach ($definition in $ast.FindAll({ param($n)
+        $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
+    if ($definition.Name -in $names) { . ([scriptblock]::Create($definition.Extent.Text)) }
+}
+$idleNamePattern = '^\s*- name: IDLE_SHUTDOWN_SECONDS\s*$'
+$MANIFEST = $args[0]; $IDLE_SECONDS = '600'; $GENERATION = 'idle-watchdog-v4-idle600'
+$CONTEXT = 'c'; $NAMESPACE = 'n'; $kept = $args[1]
+function kubectl {
+    Copy-Item -LiteralPath $args[[array]::IndexOf($args, '-f') + 1] -Destination $kept
+    $global:LASTEXITCODE = 0
+}
+Invoke-ApplyManifest
+if (Test-Path (Join-Path ([IO.Path]::GetTempPath()) "bexhoma-model-server-$PID.yml")) {
+    throw 'the rendered manifest was left behind'
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "apply.ps1"
+            script.write_text(program, encoding="utf-8")
+            kept = Path(directory) / "applied.yml"
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                 str(_MANIFEST.resolve()), str(kept)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual(_differences(kept.read_text(encoding="utf-8")), self._EXPECTED)
+
+    @unittest.skipUnless(sys.platform == "win32", "the PowerShell port is for Windows")
+    def test_powershell_refuses_a_value_that_is_no_number_before_touching_the_cluster(self) -> None:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+             "-File", "agent/model_server.ps1", "up"], capture_output=True, text=True,
+            env={**os.environ, "MODEL_SERVER_IDLE_SECONDS": "10m"})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("whole number of seconds", result.stderr)
+
+    def test_every_manifest_has_a_window_to_replace(self) -> None:
+        """Both scripts look for this exact line, followed by its value."""
+        for manifest in sorted(Path("agent/k8s").glob("vllm-*.yml")):
+            with self.subTest(manifest=manifest.name):
+                lines = manifest.read_text(encoding="utf-8").splitlines()
+                names = [index for index, line in enumerate(lines)
+                         if line.strip() == "- name: IDLE_SHUTDOWN_SECONDS"]
+                self.assertEqual(len(names), 1)
+                self.assertTrue(lines[names[0] + 1].strip().startswith("value:"))
+
+
+class CohortServerTest(unittest.TestCase):
+    """Replicas in step share each start and stop of one model server."""
+
+    def _vote(self, cohort: CohortServer, state: str,
+              errors: list[BaseException]) -> threading.Thread:
+        def vote() -> None:
+            try:
+                cohort.switch(state)
+            except BaseException as error:  # noqa: BLE001 -- inspected by the test
+                errors.append(error)
+
+        thread = threading.Thread(target=vote, daemon=True)
+        thread.start()
+        return thread
+
+    def test_the_server_switches_once_every_member_asked(self) -> None:
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        self.assertTrue(waiting.is_alive())
+        self.assertEqual(server.actions, [])
+
+        cohort.switch("up")
+        waiting.join(timeout=5)
+
+        self.assertFalse(waiting.is_alive())
+        self.assertEqual(server.actions, ["up"])
+        self.assertEqual(errors, [])
+
+    def test_asking_for_the_current_state_returns_at_once(self) -> None:
+        """A replica repeating a phase while others wait for down goes on."""
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        cohort.switch("down")
+        self.assertEqual(server.actions, [])
+
+    def test_a_leaving_member_completes_the_vote_it_held_up(self) -> None:
+        server = _Server()
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        cohort.leave()
+        waiting.join(timeout=5)
+
+        self.assertFalse(waiting.is_alive())
+        self.assertEqual(server.actions, ["up"])
+        self.assertEqual(cohort.members, 1)
+
+    def test_a_failed_switch_is_raised_in_every_voter(self) -> None:
+        server = _FlakyServer(failed_starts=1)
+        cohort = CohortServer(server, 2)
+        errors: list[BaseException] = []
+
+        waiting = self._vote(cohort, "up", errors)
+        waiting.join(timeout=0.2)
+        with self.assertRaisesRegex(LifecycleError, "no GPU capacity"):
+            cohort.switch("up")
+        waiting.join(timeout=5)
+        self.assertEqual(len(errors), 1)
+
+        # Both retry, as each lifecycle's start loop does, and now succeed.
+        waiting = self._vote(cohort, "up", errors)
+        cohort.switch("up")
+        waiting.join(timeout=5)
+        self.assertEqual(server.actions, ["up", "up"])
+        self.assertEqual(len(errors), 1)
+
+    def test_an_external_endpoint_is_not_waited_for(self) -> None:
+        server = _Server()
+        server.bundled = False
+        cohort = CohortServer(server, 3)
+        cohort.switch("up")
+        self.assertEqual(server.actions, ["up"])
+
+
+class CohortRunTest(unittest.TestCase):
+    """Three replicas; one proposes a follow-up, the others finish."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.trajectories = self.root / "trajectories"
+        self.results = self.root / "results"
+        for path in (self.trajectories, self.results, self.root / "status",
+                     self.root / "inbox"):
+            path.mkdir()
+        self.config = LifecycleConfig(
+            root=self.root, trajectories=self.trajectories, results=self.results,
+            status=self.root / "status", inbox=self.root / "inbox",
+            server_script=self.root / "server.sh", poll_seconds=0.001)
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
+
+    def _staged(self, name: str, phase: str, **outcome) -> Path:
+        return _trajectory(self.root / "staged" / name, phase, **outcome)
+
+    def _report(self, code: str) -> None:
+        report = self.results / code / "report" / "index.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("done\n", encoding="utf-8")
+
+    def _arguments(self, replicas: int) -> argparse.Namespace:
+        return argparse.Namespace(replicas=replicas, task="question",
+                                  interpret_model=None, baseline=False,
+                                  base_url=None)
+
+    def test_a_follow_up_round_runs_with_the_replicas_that_proposed_one(self) -> None:
+        final = {"code": None, "summary": "final answer", "phase_complete": True}
+        staged = {
+            1: [self._staged("d1", "design", code="201", summary="submitted"),
+                self._staged("f1", "interpret", **final)],
+            2: [self._staged("d2", "design", code="202", summary="submitted"),
+                self._staged("f2", "interpret", **final)],
+            3: [self._staged("d3", "design", code="203", summary="submitted"),
+                self._staged("i3", "interpret", code="204", summary="follow-up"),
+                self._staged("f3", "interpret", **final)],
+        }
+        for code in ("201", "202", "203", "204"):
+            self._report(code)
+        server = _Server()
+        built: dict[int, _Lifecycle] = {}
+
+        def build(*args, label: str, **kwargs) -> _Lifecycle:
+            number = int(label.split()[1].rstrip("]"))
+            built[number] = _Lifecycle(*args, runs=staged[number], label=label,
+                                       **kwargs)
+            return built[number]
+
+        code = lifecycle_module._run_cohort(
+            self._arguments(3), self.config, ["agent"], server, lifecycle_type=build)
+
+        self.assertEqual(code, 0)
+        # Designs, benchmarks, interpretations, the follow-up's benchmark and
+        # its interpretation: each pays for one start or stop, not three.
+        self.assertEqual(server.actions, ["up", "down", "up", "down", "up", "down"])
+        self.assertEqual([phase for phase, _ in built[3].invocations],
+                         ["design", "interpret", "interpret"])
+        self.assertEqual([phase for phase, _ in built[1].invocations],
+                         ["design", "interpret"])
+        logs = list((self.trajectories / "cohorts").glob("*/replica-*.log"))
+        self.assertEqual(len(logs), 3)
+
+    def test_a_failing_replica_does_not_hold_up_the_others(self) -> None:
+        final = {"code": None, "summary": "final answer", "phase_complete": True}
+        staged = {
+            1: [self._staged("d1", "design", code="201", summary="submitted"),
+                self._staged("f1", "interpret", **final)],
+            # Designed, but submitted nothing: the lifecycle raises.
+            2: [self._staged("d2", "design", code=None, summary="gave up")],
+        }
+        self._report("201")
+        server = _Server()
+
+        def build(*args, label: str, **kwargs) -> _Lifecycle:
+            number = int(label.split()[1].rstrip("]"))
+            return _Lifecycle(*args, runs=staged[number], label=label, **kwargs)
+
+        code = lifecycle_module._run_cohort(
+            self._arguments(2), self.config, ["agent"], server, lifecycle_type=build)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(server.actions, ["up", "down", "up", "down"])
+
+    def test_replicas_need_parallel_runs_and_no_resume(self) -> None:
+        cases = (
+            {"replicas": 2},
+            {"replicas": 2, "allow_parallel_runs": True, "task": None,
+             "resume": "run"},
+            {"replicas": 0, "allow_parallel_runs": True},
+        )
+        helper = AgentLifecycleTest()
+        for overrides in cases:
+            code = helper._run_main(
+                helper._wrapper_arguments(self.root, **overrides), {})
+            self.assertEqual(code, 2, overrides)
 
 
 if __name__ == "__main__":

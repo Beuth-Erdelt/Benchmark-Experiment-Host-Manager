@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for the Bexhoma data provider of ClickBench.
 #
-# Base Image: debian:stable-20251103-slim
+# Base Image: alpine:3.22
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -14,20 +14,15 @@
 # downloads hits.tsv.gz (pinned URL) once to the shared data volume, stores its
 # SHA-256 next to it, checks a reused download against it and unpacks it (all rows or
 # the first CLICKBENCH_ROWS rows). The other pods wait for the unpacked file. The child
-# index is obtained from a Redis queue. wget, pigz and redis-cli are installed via apt.
+# index is obtained from a Redis queue. wget, pigz and redis-cli are installed via apk.
 ######################################################################################
-FROM debian:stable-20251103-slim
+FROM alpine:3.22
 
 ######################################################################################
 # Install dependencies
 ######################################################################################
-RUN apt-get update -y \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        wget \
-        pigz \
-        redis-tools \
-    && rm -rf /var/lib/apt/lists/*
+# GNU wget for its retry options, coreutils for GNU stat/head/sha256sum
+RUN apk add --no-cache bash ca-certificates coreutils wget pigz redis
 
 ######################################################################################
 # Environment variables — runtime configuration

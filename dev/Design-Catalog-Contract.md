@@ -588,7 +588,7 @@ systems:
   PgDuckDB:
     extends: PostgreSQL       # formalizes tpch.py's own path_experiment_docker='PostgreSQL' DDL reuse
     deployment: bexhoma-deployment-pg-duck
-    image: pgduckdb/pgduckdb:18-v1.1.1
+    image: pgduckdb/pgduckdb:18-v1.2.2
     arg_style: pg-guc
     knobs:
       shared_preload_libraries: {type: str, default: pg_duckdb, fixed: true}

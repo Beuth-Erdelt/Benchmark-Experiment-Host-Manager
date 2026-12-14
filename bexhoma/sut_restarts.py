@@ -160,19 +160,25 @@ def _previous_log_name(result_dir: Path, describe_file: str, container: str) -> 
     return name if (result_dir / name).is_file() else ""
 
 
-def restart_snapshot_entry(counts: str, per_container: dict[str, int], uid: str = '') -> dict:
+def restart_snapshot_entry(counts: str, per_container: dict[str, int], uid: str = '',
+                           job: str = '') -> dict:
     """
     Build one pod's entry of a ``bexhoma-sut-*-restarts.json`` snapshot.
 
     :param counts: Space-separated restart counts, see :func:`clean_restart_counts`.
     :param per_container: Container name to restart count; empty if unknown.
     :param uid: UID of the pod at the end of the repetition; left out if unknown.
-    :return: ``{"counts": counts, "containers": per_container}``, plus ``"uid"``.
+    :param job: Name of the Job the pod belongs to (e.g. a cluster's init job);
+        left out for the pods of Deployments and StatefulSets.
+    :return: ``{"counts": counts, "containers": per_container}``, plus ``"uid"``
+        and ``"job"``.
     :rtype: dict
     """
     entry = {"counts": counts, "containers": dict(per_container)}
     if uid:
         entry["uid"] = uid
+    if job:
+        entry["job"] = job
     return entry
 
 
@@ -183,10 +189,16 @@ def read_snapshot_uids(result_dir: Path, code: str) -> dict[tuple[str, str], dic
     A snapshot is written at the end of each repetition, after its last
     benchmarking round; its UIDs are the last reading of the pods.
 
+    The pods of Jobs (``"job"`` in the entry) are left out: a Job's pod is
+    never read when a round starts, and it comes and goes on its own (a
+    cluster's init job runs at every start of the SUT and is removed by its
+    ``ttlSecondsAfterFinished``), so its UID says nothing about a replacement.
+
     :param result_dir: The experiment's result folder.
     :param code: Experiment code, part of the file names.
     :return: ``(configuration, experiment_run)`` (configuration lower case, as in
-        the file name) to pod name to UID; pods without a UID are left out.
+        the file name) to pod name to UID; pods without a UID and pods of Jobs
+        are left out.
     :rtype: dict[tuple[str, str], dict[str, str]]
     """
     pattern = re.compile(rf"^bexhoma-sut-(.+)-{re.escape(str(code))}-(\d+)-restarts\.json$")
@@ -198,7 +210,7 @@ def read_snapshot_uids(result_dir: Path, code: str) -> dict[tuple[str, str], dic
         with open(restarts_file) as handle:
             pod_restarts: dict = json.load(handle)
         pods = {pod: entry["uid"] for pod, entry in pod_restarts.items()
-                if isinstance(entry, dict) and entry.get("uid")}
+                if isinstance(entry, dict) and entry.get("uid") and not entry.get("job")}
         if pods:
             uids[(match.group(1), match.group(2))] = pods
     return uids

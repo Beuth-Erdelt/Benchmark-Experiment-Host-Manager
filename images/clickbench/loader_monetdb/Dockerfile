@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma loader for ClickBench data into MonetDB.
 #
-# Base Image: monetdb/monetdb:Dec2025 (for mclient)
+# Base Image: monetdb/monetdb:Dec2025-SP3 (the version of the SUT) (for mclient)
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -13,12 +13,16 @@
 # Description: Loads the unpacked hits.tsv via mclient COPY ... INTO hits FROM STDIN.
 # Build context is images/clickbench (docker build -f loader_monetdb/Dockerfile .).
 ######################################################################################
-FROM monetdb/monetdb:Dec2025
+FROM monetdb/monetdb:Dec2025-SP3
 
-RUN yum -y update \
-    && yum install -y redis coreutils \
-    && yum clean all \
-    && rm -rf /var/cache/yum
+# The image runs as monetdb since Dec2025-SP3; the loader installs packages and has
+# always run as root
+USER root
+
+# redis-cli and coreutils, without upgrading the base image and without weak dependencies
+RUN dnf install -y --setopt=install_weak_deps=False redis coreutils \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/yum
 
 ENV SF=1 \
     BEXHOMA_NUM_PODS=1 \

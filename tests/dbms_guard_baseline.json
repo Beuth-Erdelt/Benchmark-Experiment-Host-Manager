@@ -16,7 +16,7 @@
   "mysql": 1,
   "postgres": 2
  },
- "bexhoma/report_writer.py": {
+ "bexhoma/export/report.py": {
   "PostgreSQL": 7
  },
  "bexhoma/scripts/cli.py": {

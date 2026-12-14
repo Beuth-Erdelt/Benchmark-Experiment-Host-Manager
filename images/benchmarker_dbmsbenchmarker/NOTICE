@@ -30,6 +30,9 @@ JDBC drivers in jars/
     Licence: Oracle Free Use Terms and Conditions, /licenses/jdbc/ojdbc8-oracle-free-use-terms.html
     Redistributed unmodified and without charge.
 
+Java runtime in /opt/java, made with jlink from Eclipse Temurin 21 (https://adoptium.net)
+  Licence: GPL-2.0 with the Classpath Exception, /opt/java/legal/ (per module)
+
 redis-cli, built from redis-stable (https://github.com/redis/redis)
   Licence: RSALv2, SSPLv1 or AGPL-3.0 at the user's choice, /licenses/redis/
 

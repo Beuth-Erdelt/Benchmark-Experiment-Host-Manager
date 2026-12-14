@@ -60,11 +60,26 @@ maintained, runnable example, annotated field by field.
   `resources`, which size only the SUT.
 - `duckdb_force_execution: true` makes DuckDB execute every query; `false`
   lets pg_duckdb decide per query, which is not the same as "PostgreSQL only".
-- `observe.metrics` lists the hardware metrics the hypothesis relies on;
-  required exactly when SUT or cluster monitoring is on. The `ceph_*` metrics
-  (the SUT's Ceph volume, the other volumes in its pool, the whole pool) need
-  a Ceph storage class in at least one `storage_class` cell, as
-  `environment.yml`'s `needs` and `ceph` entries say; other cells show `n/a`.
+
+## Draft contract
+
+[`contracts/contract_catalog_draft.yml`](../contracts/contract_catalog_draft.yml)
+is the catalog contract plus the options that no experiment has verified yet.
+Everything else in the two files is identical. The agent and the validators
+use it when given `--catalog contracts/contract_catalog_draft.yml`. A part moves into
+the catalog contract once an experiment has verified it.
+
+- DDL parameters: `systems[].ddl` selects schema parameters a system declares
+  per workload in `systems.<name>.ddl.<workload>`, such as PostgreSQL's
+  `fillfactor` for YCSB. A list sweeps them, and `discriminates` then names
+  `ddl`.
+- Monitoring: `observe:` switches on hardware metrics of the SUT or of the
+  whole cluster, and the database's own statistics. `observe.metrics` lists
+  the hardware metrics the hypothesis relies on, and it is required exactly
+  when SUT or cluster monitoring is on. The `ceph_*` metrics (the SUT's Ceph
+  volume, the other volumes in its pool, the whole pool) need a Ceph storage
+  class in at least one `storage_class` cell, as `environment.yml`'s `needs`
+  and `ceph` entries say; other cells show `n/a`.
 
 ## Known gaps
 

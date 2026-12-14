@@ -100,7 +100,7 @@ report_result $? "TPC-H MonetDB clients  sf=100  ne=1,2"
 # -lr 1024Gi                    RAM limit for the SUT container
 # -rr 900Gi                     RAM requested for the SUT container
 # -rsr                          delete and recreate the PVC at experiment start
-# -rss 3000Gi                   size of the persistent volume claim
+# -rss 4000Gi                   size of the persistent volume claim
 # -rst $BEXHOMA_STORAGE_CLASS   storage class for persistent volumes
 # -rnn $BEXHOMA_NODE_SUT        schedule SUT pod on this node
 # -rnl $BEXHOMA_NODE_LOAD       schedule loader pods on this node
@@ -121,7 +121,7 @@ bexhoma tpcds \
   -lr 1024Gi \
   -rr 900Gi \
   -rsr \
-  -rss 3000Gi \
+  -rss 4000Gi \
   -rst $BEXHOMA_STORAGE_CLASS \
   -rnn $BEXHOMA_NODE_SUT -rnl $BEXHOMA_NODE_LOAD -rnb $BEXHOMA_NODE_BENCHMARK \
   run &>$LOG_DIR/docs_tpcds_monetdb_clients.log

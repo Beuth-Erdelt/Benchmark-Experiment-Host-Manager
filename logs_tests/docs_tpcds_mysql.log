@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MySQL                         : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796438109
-Experiment                    : starts at 2026-12-05 03:35:10.523800 (1699548.783207)
+Experiment                    : has code 1796932594
+Experiment                    : starts at 2026-12-10 20:56:34.729073 (159768.8571359)
 Experiment                    : This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
 TPC-DS (SF=1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q99.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes and constraints after loading and recomputes statistics.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['MySQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -32,157 +32,150 @@ MySQL-1                       : will start now
 MySQL-1                       : deployments ['sut']
 MySQL-1                       : stateful sets []
 MySQL-1                       : pvcs ['sut']
-MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796438109
-MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796438109
-MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796438109
-Loop pass                     : took 7.2s (1 kubectl calls 2.0s, 10 API requests 3.5s)
+MySQL-1                       : TLS secret = bexhoma-tls-mysql-1-1796932594
+MySQL-1                       : name of SUT pods = bexhoma-sut-mysql-1-1796932594
+MySQL-1                       : name of SUT service = bexhoma-sut-mysql-1-1796932594
+Loop pass                     : took 2.0s (1 kubectl calls 0.6s, 10 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 MySQL-1                       : waits for health check to succeed
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 02:39:57 (that is in 120 secs)
+MySQL-1                       : will start loading but not before 2026-12-10 20:01:12 (that is in 120 secs)
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 02:39:57
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MySQL-1                       : will start loading but not before 2026-12-10 20:01:12
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 02:39:57
-Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MySQL-1                       : will start loading but not before 2026-12-10 20:01:12
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 13 API requests 0.7s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
-MySQL-1                       : will start loading but not before 2026-12-05 02:39:57
-Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 13 API requests 0.8s)
+MySQL-1                       : will start loading but not before 2026-12-10 20:01:12
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MySQL-1                       : is not loaded yet
 MySQL-1                       : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796438109-8b7584c8-qh96r to load scripts
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796932594-b6dfdb49d-m4tg8 to load scripts
 MySQL-1                       : start asynch loading scripts of type schema
 MySQL-1                       : waits for the Schema scripts (schema=True) before starting the loading jobs
-MySQL-1                       : Schema scripts done after 8s
+MySQL-1                       : Schema scripts done after 4s
 MySQL-1                       : is loading
-Loop pass                     : took 24.6s (10 kubectl calls 16.4s, 38 API requests 3.3s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 3.2s (0 kubectl calls 0.0s, 43 API requests 1.7s)
+Loop pass                     : took 12.8s (10 kubectl calls 7.0s, 36 API requests 3.8s)
 - waiting 30s -               : done
 MySQL-1                       : is loading
-Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 15.5s (7 kubectl calls 10.8s, 56 API requests 2.4s)
-- waiting 30s -               : done
-MySQL-1                       : showing loader times (tpcds-loader)
-MySQL-1                       : generator times (start/end per pod and container) [(1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438464, 1796438464), (1796438465, 1796438465)]
-MySQL-1                       : loader times (start/end per pod and container) [(1796438476, 1796438491), (1796438475, 1796438491), (1796438475, 1796438490), (1796438475, 1796438490), (1796438476, 1796438491), (1796438475, 1796438544), (1796438475, 1796438491), (1796438476, 1796438490)]
-MySQL-1                       : total times (start/end per pod and container) [(1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438465, 1796438465), (1796438464, 1796438464), (1796438465, 1796438465), (1796438476, 1796438491), (1796438475, 1796438491), (1796438475, 1796438490), (1796438475, 1796438490), (1796438476, 1796438491), (1796438475, 1796438544), (1796438475, 1796438491), (1796438476, 1796438490)]
-MySQL-1                       : generator timespan (first to last [s]) = 1
-MySQL-1                       : loader timespan (first to last [s]) = 69
-MySQL-1                       : total timespan (first to last [s]) = 80
-MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796438109-8b7584c8-qh96r to load scripts
-MySQL-1                       : start asynch loading scripts of type index
-MySQL-1                       : is loading
-Loop pass                     : took 32.3s (17 kubectl calls 28.1s, 52 API requests 2.5s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : is loading
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796438109 initialized to 1.
-MySQL-1                       : benchmarks done 0 of 1. This will be client 1
-mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
-MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796438109
-MySQL-1                       : submitted benchmarker job in 37.0s (4 kubectl calls 6.6s, 24 API requests 3.0s)
-Loop pass                     : took 39.9s (4 kubectl calls 6.6s, 47 API requests 5.1s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 21 API requests 2.1s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 43 API requests 1.7s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
+MySQL-1                       : is loading
+Loop pass                     : took 10.9s (7 kubectl calls 3.8s, 57 API requests 3.3s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 28 API requests 1.3s)
+- waiting 30s -               : done
+MySQL-1                       : showing loader times (tpcds-loader)
+MySQL-1                       : generator times (start/end per pod and container) [(1796932917, 1796932917), (1796932917, 1796932917), (1796932917, 1796932917), (1796932918, 1796932918), (1796932917, 1796932917), (1796932918, 1796932918), (1796932918, 1796932918), (1796932917, 1796932917)]
+MySQL-1                       : loader times (start/end per pod and container) [(1796932928, 1796932940), (1796932928, 1796932941), (1796932928, 1796932992), (1796932929, 1796932941), (1796932928, 1796932941), (1796932928, 1796932941), (1796932929, 1796932941), (1796932928, 1796932940)]
+MySQL-1                       : total times (start/end per pod and container) [(1796932917, 1796932917), (1796932917, 1796932917), (1796932917, 1796932917), (1796932918, 1796932918), (1796932917, 1796932917), (1796932918, 1796932918), (1796932918, 1796932918), (1796932917, 1796932917), (1796932928, 1796932940), (1796932928, 1796932941), (1796932928, 1796932992), (1796932929, 1796932941), (1796932928, 1796932941), (1796932928, 1796932941), (1796932929, 1796932941), (1796932928, 1796932940)]
+MySQL-1                       : generator timespan (first to last [s]) = 1
+MySQL-1                       : loader timespan (first to last [s]) = 64
+MySQL-1                       : total timespan (first to last [s]) = 75
+MySQL-1                       : connect to pod bexhoma-sut-mysql-1-1796932594-b6dfdb49d-m4tg8 to load scripts
+MySQL-1                       : start asynch loading scripts of type index
+MySQL-1                       : is loading
+Loop pass                     : took 15.0s (17 kubectl calls 11.9s, 52 API requests 2.6s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 15 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 15 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : is loading
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+- waiting 30s -               : done
+Experiment                    : Reset experiment counter. This is first run of client number 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MySQL-1-1796932594 initialized to 1.
+MySQL-1                       : benchmarks done 0 of 1. This will be client 1
+mysql-1-1-1-1                 : start benchmarking (benchmark_run=1)
+MySQL-1                       : benchmarking results in folder D:\data\benchmarks/1796932594
+MySQL-1                       : submitted benchmarker job in 14.4s (4 kubectl calls 2.7s, 24 API requests 5.0s)
+Loop pass                     : took 16.0s (4 kubectl calls 2.7s, 47 API requests 6.6s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 11.3s (0 kubectl calls 0.0s, 20 API requests 1.2s)
+Loop pass                     : took 5.8s (0 kubectl calls 0.0s, 22 API requests 5.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MySQL-1                       : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796438109/mysql-1-1-1-1.config
+MySQL-1                       : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+mysql-1-1-1-1                 : wrote benchmarking_timespans to D:/data/benchmarks/1796932594/mysql-1-1-1-1.config
 mysql-1-1-1-1                 : showing benchmarker times
-mysql-1-1-1-1                 : benchmarker timespan job from 1796438794 to 1796439267
-mysql-1-1-1-1                 : benchmarker timespan pods from 1796438809 to 1796439229
-mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 420
-mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796438809, 1796439229)]
-mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796438809, 1796439229)]}
-Loop pass                     : took 17.7s (3 kubectl calls 5.4s, 26 API requests 1.5s)
+mysql-1-1-1-1                 : benchmarker timespan job from 1796933208 to 1796933685
+mysql-1-1-1-1                 : benchmarker timespan pods from 1796933218 to 1796933662
+mysql-1-1-1-1                 : benchmarker timespan (start to end single container [s]) = 444
+mysql-1-1-1-1                 : benchmarker times (start/end per pod and container) = [(1796933218, 1796933662)]
+mysql-1-1-1-1                 : found and updated times {'benchmarker': [(1796933218, 1796933662)]}
+Loop pass                     : took 5.0s (3 kubectl calls 3.0s, 25 API requests 1.4s)
 MySQL-1                       : can be stopped
-MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796438109-8b7584c8-qh96r
-Loop pass                     : took 4.9s (1 kubectl calls 1.5s, 34 API requests 2.5s)
-Experiment                    : ends at 2026-12-05 03:54:36.372398 (1700714.6084913) - 1165.83s total
+MySQL-1                       : had 0 restarts at worker bexhoma-sut-mysql-1-1796932594-b6dfdb49d-m4tg8
+Loop pass                     : took 2.5s (1 kubectl calls 0.6s, 35 API requests 1.6s)
+Experiment                    : ends at 2026-12-10 21:14:49.797525 (160863.8778961) - 1095.02s total
 Experiment                    : join results...done!
-bexhoma : C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:193: 
-PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has 
-poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use 
-`newframe = frame.copy()`
-In C:\Users\Patrick\eclipse-workspace\Benchmark-Experiment-Host-Manager\scripts\test-docs-mysql.ps1:150 Zeichen:1
-+ bexhoma tpcds `
-+ ~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (C:\Users\Patric...= frame.copy()`:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+Experiment                    : build evaluation cube...C:\Users\Patrick\eclipse-workspace\BEHM-image-size\bexhoma\benchmarks\dbmsbenchmarker\benchmark.py:196: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
   df_matrix['complete'] = complete.map({True: 'yes', False: 'no'})
-Experiment                    : build evaluation cube...done!
+done!
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -192,8 +185,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-DS Queries SF=1
 * Type: tpcds
-* Duration: 1166s 
-* Code: 1796438109
+* Duration: 1096s 
+* Code: 1796932594
 * This includes the reading queries of TPC-DS.
 * This experiment compares run time and resource consumption of TPC-DS queries in different DBMS.
   * TPC-DS (SF=1) data is loaded and benchmark is executed.
@@ -203,7 +196,7 @@ TPC-DS Queries SF=1
   * Data transfer volume per query is also measured.
   * Import sets indexes and constraints after loading and recomputes statistics.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['MySQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -225,10 +218,10 @@ TPC-DS Queries SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:916176
-  * datadisk:37612
+  * disk:1174591
+  * datadisk:37628
   * volume_size:1.8T
-  * volume_used:895G
+  * volume_used:1.2T
   * cpu_list:0-223
   * args:['--max_connections=1500', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_bin', '--local-infile=1', '--innodb-redo-log-capacity=32GB', '--innodb-io-capacity=400', '--innodb-io-capacity_max=2000', '--innodb-read-io-threads=8', '--innodb-write-io-threads=8', '--innodb-use-native-aio=0', '--innodb-buffer-pool-size=8G', '--innodb-buffer-pool-instances=8', '--innodb-flush-method=O_DIRECT', '--innodb-flush-neighbors=0', '--skip-log-bin', '--innodb-change-buffer-max-size=50', '--tmpdir=/mysqltmp', '--ssl-ca=/etc/mysql/certs/ca.pem', '--ssl-cert=/etc/mysql/certs/server-cert.pem', '--ssl-key=/etc/mysql/certs/server-key.pem']
   * requests_cpu:4
@@ -238,13 +231,13 @@ TPC-DS Queries SF=1
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796438109
+    * code:1796932594
 
 ### Ingestion
 * MySQL-1: 39 of 39 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mysql-1-1796438109-8b7584c8-qh96r: 0
+* bexhoma-sut-mysql-1-1796932594-b6dfdb49d-m4tg8: 0
 
 ### Workflow
 
@@ -262,7 +255,7 @@ TPC-DS Queries SF=1
 
 | DBMS      |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:----------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MySQL-1-1 |                1 |    1 |      218.00 |           6.00 |            1.00 |         69.00 |          132.00 |              8 |         0 |             | None           |             0 | False         |               16.51 | False               |
+| MySQL-1-1 |                1 |    1 |      205.00 |           3.00 |            1.00 |         64.00 |          127.00 |              8 |         0 |             | None           |             0 | False         |               17.56 | False               |
 
 ### Benchmarking
 
@@ -270,13 +263,13 @@ TPC-DS Queries SF=1
 
 | connection      | phase       | job           |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:----------------|:------------|:--------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        420 |            0.71 |             5145.38 |            848.57 |          -1 |
+| mysql-1-1-1-1-1 | mysql-1-1-1 | mysql-1-1-1-1 |                1 |        1 |               1 |       1 | 1.00 |               99 |                  99 |        444 |            0.83 |             4401.59 |            802.70 |          -1 |
 
 #### Per Phase
 
 | DBMS        | phase       |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------|:------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        420 |            0.71 |             5145.38 |            848.57 |          -1 |
+| mysql-1-1-1 | mysql-1-1-1 |                1 |        1 |               1 |           1 | 1.00 |               99 |                  99 |        444 |            0.83 |             4401.59 |            802.70 |          -1 |
 
 #### Query Completion per Phase
 
@@ -289,105 +282,105 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries       |   mysql-1-1-1-1-1 |
 |:--------------|------------------:|
-| TPC-DS Q1     |             84.90 |
-| TPC-DS Q2     |           4422.78 |
-| TPC-DS Q3     |             14.08 |
-| TPC-DS Q4     |          51473.07 |
-| TPC-DS Q5     |          17106.03 |
-| TPC-DS Q6     |           1021.91 |
-| TPC-DS Q7     |           1414.23 |
-| TPC-DS Q8     |            317.56 |
-| TPC-DS Q9     |           4511.96 |
-| TPC-DS Q10    |            177.91 |
-| TPC-DS Q11    |          28349.76 |
-| TPC-DS Q12    |            237.08 |
-| TPC-DS Q13    |           1530.09 |
-| TPC-DS Q14a+b |          36690.28 |
-| TPC-DS Q15    |            142.34 |
-| TPC-DS Q16    |            206.51 |
-| TPC-DS Q17    |           1019.93 |
-| TPC-DS Q18    |           1232.87 |
-| TPC-DS Q19    |            334.27 |
-| TPC-DS Q20    |            422.98 |
-| TPC-DS Q21    |           1877.92 |
-| TPC-DS Q22    |           6670.35 |
-| TPC-DS Q23a+b |          40914.25 |
-| TPC-DS Q24a+b |           1932.00 |
-| TPC-DS Q25    |            186.08 |
-| TPC-DS Q26    |            456.84 |
-| TPC-DS Q27    |            513.32 |
-| TPC-DS Q28    |           3811.49 |
-| TPC-DS Q29    |            105.32 |
-| TPC-DS Q30    |            412.54 |
-| TPC-DS Q31    |           9432.16 |
-| TPC-DS Q32    |             28.80 |
-| TPC-DS Q33    |            536.97 |
-| TPC-DS Q34    |            928.70 |
-| TPC-DS Q35    |          12535.66 |
-| TPC-DS Q36    |           2750.00 |
-| TPC-DS Q37    |             12.47 |
-| TPC-DS Q38    |           6364.14 |
-| TPC-DS Q39a+b |           1028.56 |
-| TPC-DS Q40    |            126.82 |
-| TPC-DS Q41    |           1108.24 |
-| TPC-DS Q42    |             27.16 |
-| TPC-DS Q43    |              1.51 |
-| TPC-DS Q44    |              6.56 |
-| TPC-DS Q45    |            145.24 |
-| TPC-DS Q46    |           1080.22 |
-| TPC-DS Q47    |           8235.73 |
-| TPC-DS Q48    |           1248.64 |
-| TPC-DS Q49    |            129.31 |
-| TPC-DS Q50    |             25.14 |
-| TPC-DS Q51    |           7648.90 |
-| TPC-DS Q52    |             20.16 |
-| TPC-DS Q53    |            235.88 |
-| TPC-DS Q54    |           2502.18 |
-| TPC-DS Q55    |             17.50 |
-| TPC-DS Q56    |            190.89 |
-| TPC-DS Q57    |           4619.55 |
-| TPC-DS Q58    |           5167.98 |
-| TPC-DS Q59    |           4817.23 |
-| TPC-DS Q60    |            309.28 |
-| TPC-DS Q61    |              2.96 |
-| TPC-DS Q62    |           2452.91 |
-| TPC-DS Q63    |            176.68 |
-| TPC-DS Q64    |            353.49 |
-| TPC-DS Q65    |           5883.94 |
-| TPC-DS Q66    |           1998.48 |
-| TPC-DS Q67    |           7733.62 |
-| TPC-DS Q68    |            259.06 |
-| TPC-DS Q69    |            381.31 |
-| TPC-DS Q70    |          11932.98 |
-| TPC-DS Q71    |            473.74 |
-| TPC-DS Q72    |           9617.40 |
-| TPC-DS Q73    |            289.34 |
-| TPC-DS Q74    |           6263.23 |
-| TPC-DS Q75    |           2045.14 |
-| TPC-DS Q76    |            489.52 |
-| TPC-DS Q77    |           7910.99 |
-| TPC-DS Q78    |          14838.44 |
-| TPC-DS Q79    |           4029.15 |
-| TPC-DS Q80    |           9900.82 |
-| TPC-DS Q81    |           1837.76 |
-| TPC-DS Q82    |              9.37 |
-| TPC-DS Q83    |            623.51 |
-| TPC-DS Q84    |             85.39 |
-| TPC-DS Q85    |            102.42 |
-| TPC-DS Q86    |           1051.77 |
-| TPC-DS Q87    |           6335.18 |
-| TPC-DS Q88    |           1937.01 |
-| TPC-DS Q89    |            142.61 |
-| TPC-DS Q90    |            330.00 |
-| TPC-DS Q91    |             16.84 |
-| TPC-DS Q92    |             28.48 |
-| TPC-DS Q93    |             45.33 |
-| TPC-DS Q94    |            399.10 |
-| TPC-DS Q95    |           2885.81 |
-| TPC-DS Q96    |            140.57 |
-| TPC-DS Q97    |           6963.12 |
-| TPC-DS Q98    |            808.75 |
-| TPC-DS Q99    |          10430.42 |
+| TPC-DS Q1     |            146.57 |
+| TPC-DS Q2     |           4597.71 |
+| TPC-DS Q3     |             22.53 |
+| TPC-DS Q4     |          47108.48 |
+| TPC-DS Q5     |          14606.47 |
+| TPC-DS Q6     |           1363.49 |
+| TPC-DS Q7     |           1693.37 |
+| TPC-DS Q8     |            302.82 |
+| TPC-DS Q9     |           3541.53 |
+| TPC-DS Q10    |            697.80 |
+| TPC-DS Q11    |          26797.79 |
+| TPC-DS Q12    |            228.40 |
+| TPC-DS Q13    |           2753.40 |
+| TPC-DS Q14a+b |          43142.58 |
+| TPC-DS Q15    |            163.16 |
+| TPC-DS Q16    |            375.65 |
+| TPC-DS Q17    |           1325.65 |
+| TPC-DS Q18    |           1277.45 |
+| TPC-DS Q19    |            245.27 |
+| TPC-DS Q20    |            416.76 |
+| TPC-DS Q21    |           1420.11 |
+| TPC-DS Q22    |           8252.85 |
+| TPC-DS Q23a+b |          48629.81 |
+| TPC-DS Q24a+b |           2309.46 |
+| TPC-DS Q25    |            234.90 |
+| TPC-DS Q26    |            671.21 |
+| TPC-DS Q27    |           1449.23 |
+| TPC-DS Q28    |           3381.26 |
+| TPC-DS Q29    |            106.27 |
+| TPC-DS Q30    |            512.07 |
+| TPC-DS Q31    |          10683.77 |
+| TPC-DS Q32    |           1081.49 |
+| TPC-DS Q33    |            427.29 |
+| TPC-DS Q34    |           1371.67 |
+| TPC-DS Q35    |          14568.68 |
+| TPC-DS Q36    |           2728.48 |
+| TPC-DS Q37    |             14.11 |
+| TPC-DS Q38    |           8377.16 |
+| TPC-DS Q39a+b |           1102.53 |
+| TPC-DS Q40    |            142.43 |
+| TPC-DS Q41    |           1451.08 |
+| TPC-DS Q42    |             63.10 |
+| TPC-DS Q43    |              2.07 |
+| TPC-DS Q44    |              5.40 |
+| TPC-DS Q45    |            134.09 |
+| TPC-DS Q46    |           1469.03 |
+| TPC-DS Q47    |          11714.40 |
+| TPC-DS Q48    |           1124.43 |
+| TPC-DS Q49    |            143.50 |
+| TPC-DS Q50    |             31.68 |
+| TPC-DS Q51    |           9794.24 |
+| TPC-DS Q52    |             23.58 |
+| TPC-DS Q53    |            192.82 |
+| TPC-DS Q54    |           2848.26 |
+| TPC-DS Q55    |             45.44 |
+| TPC-DS Q56    |            271.01 |
+| TPC-DS Q57    |           3880.67 |
+| TPC-DS Q58    |           6019.77 |
+| TPC-DS Q59    |           4483.77 |
+| TPC-DS Q60    |            411.80 |
+| TPC-DS Q61    |              2.53 |
+| TPC-DS Q62    |           2450.97 |
+| TPC-DS Q63    |            172.76 |
+| TPC-DS Q64    |            327.49 |
+| TPC-DS Q65    |           6289.84 |
+| TPC-DS Q66    |           1369.44 |
+| TPC-DS Q67    |           7892.44 |
+| TPC-DS Q68    |            369.55 |
+| TPC-DS Q69    |              3.28 |
+| TPC-DS Q70    |          11978.16 |
+| TPC-DS Q71    |            538.27 |
+| TPC-DS Q72    |          12059.63 |
+| TPC-DS Q73    |           1096.07 |
+| TPC-DS Q74    |           6648.61 |
+| TPC-DS Q75    |           1956.07 |
+| TPC-DS Q76    |            559.90 |
+| TPC-DS Q77    |           7710.87 |
+| TPC-DS Q78    |          16495.43 |
+| TPC-DS Q79    |           4632.83 |
+| TPC-DS Q80    |          10674.24 |
+| TPC-DS Q81    |           1935.50 |
+| TPC-DS Q82    |             28.62 |
+| TPC-DS Q83    |            656.21 |
+| TPC-DS Q84    |             62.74 |
+| TPC-DS Q85    |             81.69 |
+| TPC-DS Q86    |            992.83 |
+| TPC-DS Q87    |           6684.10 |
+| TPC-DS Q88    |           2341.23 |
+| TPC-DS Q89    |            192.48 |
+| TPC-DS Q90    |            337.39 |
+| TPC-DS Q91    |             20.08 |
+| TPC-DS Q92    |            105.86 |
+| TPC-DS Q93    |             48.10 |
+| TPC-DS Q94    |            471.60 |
+| TPC-DS Q95    |           3526.19 |
+| TPC-DS Q96    |            226.75 |
+| TPC-DS Q97    |           8428.41 |
+| TPC-DS Q98    |            895.34 |
+| TPC-DS Q99    |          11764.45 |
 
 ### Errors (failed queries)
 

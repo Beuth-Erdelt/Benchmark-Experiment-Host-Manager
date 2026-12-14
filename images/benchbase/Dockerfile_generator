@@ -94,14 +94,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends redis-tools && 
 # but the image has no profile with the Db2 driver. The profile is the postgres one
 # without its driver; the Db2 driver (IBM license, not part of the image) is
 # downloaded into profiles/db2/lib at the start (BEXHOMA_JAR_URL).
+# The profile links to the files of the postgres profile instead of copying them
+# (146 MB, mostly data/). benchbase.jar is a copy: the class path in its manifest is
+# resolved next to the real file, so a link would bring the PostgreSQL driver of the
+# postgres profile back. lib/ is a folder of its own, writable for the download,
+# with links to every jar except the PostgreSQL driver. config and results are
+# relative links in the postgres profile and are copied as links.
 # Every profile is started with benchbase.jar and all jars of its lib folder on the
 # class path instead of "java -jar": the class path in the manifest of every profile
 # is exactly lib/*, so nothing changes for the other profiles, and the downloaded
 # driver is found.
 ######################################################################################
-RUN cp -a /benchbase/profiles/postgres /benchbase/profiles/db2 \
-    && rm -f /benchbase/profiles/db2/lib/postgresql-*.jar \
-    && chown -R containeruser:containergroup /benchbase/profiles/db2 \
+RUN mkdir -p /benchbase/profiles/db2/lib \
+    && cd /benchbase/profiles/db2 \
+    && cp -p ../postgres/benchbase.jar . \
+    && for f in CONTRIBUTORS.md LICENSE README.md data scripts; do \
+           ln -s ../postgres/$f $f; \
+       done \
+    && cp -P ../postgres/config ../postgres/results . \
+    && for j in ../postgres/lib/*.jar; do \
+           case "$(basename $j)" in postgresql-*) ;; *) ln -s ../$j lib/ ;; esac; \
+       done \
+    && ls lib/slf4j-api-*.jar >/dev/null && ! ls lib/postgresql-*.jar 2>/dev/null && test -d data/twitter \
+    && chown -R -h containeruser:containergroup /benchbase/profiles/db2 \
     && sed -i 's#^exec java -jar benchbase.jar \$\*$#exec java -cp "benchbase.jar:lib/*" com.oltpbenchmark.DBWorkload $*#' /benchbase/entrypoint.sh \
     && grep -q '^exec java -cp "benchbase.jar:lib/\*" com.oltpbenchmark.DBWorkload \$\*$' /benchbase/entrypoint.sh
 

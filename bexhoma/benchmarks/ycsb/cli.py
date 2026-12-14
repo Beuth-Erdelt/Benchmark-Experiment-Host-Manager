@@ -7,6 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
 import sys
+from bexhoma.experiments.call import remember_call
 from bexhoma import clusters
 from bexhoma.cli_args import make_base_parser, resolve_scaling_factor
 from bexhoma.experiments.system_builder import (build_configuration, entry_of, entry_parameters, pooling_variants,
@@ -285,6 +286,7 @@ def run(args: argparse.Namespace, on_experiment_built=None) -> int:
 
 def main() -> None:
     """Run the entry script with the command line in ``sys.argv``."""
+    remember_call('ycsb')
     parser = build_parser()
     args = parser.parse_args()
     reason = argument_error('ycsb', args)

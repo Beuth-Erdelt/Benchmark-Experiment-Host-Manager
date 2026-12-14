@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 PostgreSQL                    : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796573099
-Experiment                    : starts at 2026-12-06 17:05:00.304561 (1834535.64761)
+Experiment                    : has code 1796917309
+Experiment                    : starts at 2026-12-10 16:41:49.669238 (144484.1379597)
 Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
 TPC-H (SF=0.1) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q22.
@@ -13,7 +13,7 @@ Timeout per query is 1800.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 8 processes (pods).
 Loading is fixed to cl-worker38.
@@ -33,98 +33,98 @@ PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
 PostgreSQL-1                  : found labels on pvc = []
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796573099
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796573099
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796917309
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796917309
 PostgreSQL-1                  : name of SUT PVC name = bexhoma-storage-pg-nvme-tpch-0.1
 PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpch-0.1 should be removed
 - waiting 10s -               : done
 PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpch-0.1 is gone
-Loop pass                     : took 13.9s (1 kubectl calls 1.5s, 12 API requests 0.9s)
+Loop pass                     : took 12.1s (1 kubectl calls 0.6s, 12 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 1.0s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 5.1s (0 kubectl calls 0.0s, 17 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 16 API requests 0.9s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7 to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv to load scripts
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpch-0.1']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpch-0.1
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
-PostgreSQL-1                  : Schema scripts done after 8s
+PostgreSQL-1                  : Schema scripts done after 4s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 27.8s (12 kubectl calls 13.3s, 42 API requests 3.5s)
+Loop pass                     : took 14.0s (12 kubectl calls 6.8s, 39 API requests 4.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 43 API requests 1.7s)
+Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 43 API requests 1.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 11.8s (7 kubectl calls 7.1s, 56 API requests 3.2s)
+Loop pass                     : took 1.9s (0 kubectl calls 0.0s, 38 API requests 1.4s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (tpch-loader)
-PostgreSQL-1                  : generator times (start/end per pod and container) [(1796573316, 1796573328), (1796573312, 1796573329), (1796573326, 1796573329), (1796573328, 1796573328), (1796573311, 1796573329), (1796573314, 1796573329), (1796573323, 1796573328), (1796573319, 1796573328)]
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1796573316, 1796573328), (1796573312, 1796573329), (1796573326, 1796573329), (1796573328, 1796573328), (1796573311, 1796573329), (1796573314, 1796573329), (1796573323, 1796573328), (1796573319, 1796573328), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338), (1796573337, 1796573338)]
-PostgreSQL-1                  : generator timespan (first to last [s]) = 18
+PostgreSQL-1                  : generator times (start/end per pod and container) [(1796917500, 1796917519), (1796917517, 1796917519), (1796917518, 1796917518), (1796917515, 1796917518), (1796917503, 1796917518), (1796917506, 1796917518), (1796917514, 1796917518), (1796917499, 1796917518)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796917538, 1796917539), (1796917538, 1796917539), (1796917538, 1796917539), (1796917538, 1796917539), (1796917539, 1796917539), (1796917538, 1796917539), (1796917539, 1796917539), (1796917538, 1796917539)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796917500, 1796917519), (1796917517, 1796917519), (1796917518, 1796917518), (1796917515, 1796917518), (1796917503, 1796917518), (1796917506, 1796917518), (1796917514, 1796917518), (1796917499, 1796917518), (1796917538, 1796917539), (1796917538, 1796917539), (1796917538, 1796917539), (1796917538, 1796917539), (1796917539, 1796917539), (1796917538, 1796917539), (1796917539, 1796917539), (1796917538, 1796917539)]
+PostgreSQL-1                  : generator timespan (first to last [s]) = 20
 PostgreSQL-1                  : loader timespan (first to last [s]) = 1
-PostgreSQL-1                  : total timespan (first to last [s]) = 27
+PostgreSQL-1                  : total timespan (first to last [s]) = 40
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpch-0.1']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpch-0.1
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7 to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv to load scripts
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpch-0.1']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpch-0.1
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 28.5s (18 kubectl calls 25.4s, 53 API requests 2.7s)
+Loop pass                     : took 19.3s (24 kubectl calls 15.5s, 81 API requests 3.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpch-0.1']
 PostgreSQL-1                  : will be labeling bexhoma-storage-pg-nvme-tpch-0.1
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796573099 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796917309 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 2. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7 and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796573099
-PostgreSQL-1                  : submitted benchmarker job in 9.9s (4 kubectl calls 5.8s, 26 API requests 3.1s)
-Loop pass                     : took 12.1s (4 kubectl calls 5.8s, 50 API requests 5.3s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796917309
+PostgreSQL-1                  : submitted benchmarker job in 5.8s (4 kubectl calls 2.3s, 26 API requests 2.6s)
+Loop pass                     : took 7.7s (4 kubectl calls 2.3s, 50 API requests 4.1s)
 - waiting 30s -               : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796573099/postgresql-1-1-1-1.config
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796917309/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1796573472 to 1796573507
-postgresql-1-1-1-1            : benchmarker timespan pods from 1796573479 to 1796573483
+postgresql-1-1-1-1            : benchmarker timespan job from 1796917644 to 1796917677
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796917656 to 1796917660
 postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 4
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796573479, 1796573483)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796573479, 1796573483)]}
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7 and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
-Loop pass                     : took 6.5s (3 kubectl calls 3.7s, 27 API requests 1.6s)
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796917656, 1796917660)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796917656, 1796917660)]}
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
+Loop pass                     : took 4.5s (3 kubectl calls 2.8s, 27 API requests 1.5s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7
-Loop pass                     : took 4.3s (1 kubectl calls 1.0s, 35 API requests 1.8s)
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv
+Loop pass                     : took 4.8s (1 kubectl calls 0.5s, 35 API requests 3.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : starts again
-Loop pass                     : took 0.5s (0 kubectl calls 0.0s, 7 API requests 0.5s)
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 7 API requests 0.5s)
 PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
 PostgreSQL-1                  : list of pvcs ['bexhoma-storage-pg-nvme-tpch-0.1']
 PostgreSQL-1                  : storage bexhoma-storage-pg-nvme-tpch-0.1 exists
-PostgreSQL-1                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '18', 'time_index': '12', 'time_ingested': '1', 'time_initconstraints': '3', 'time_initindexes': '2', 'time_initschema': '2', 'time_initstatistics': '3', 'time_loading': '45', 'time_loading_end': '1796573442', 'time_loading_start': '1796573288', 'time_schema': '6'}
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796573099
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796573099
+PostgreSQL-1                  : found labels on pvc = {'data': 'True', 'index': 'True', 'loaded': 'True', 'schema': 'True', 'time_generated': '20', 'time_index': '7', 'time_ingested': '1', 'time_initconstraints': '2', 'time_initindexes': '2', 'time_initschema': '1', 'time_initstatistics': '2', 'time_loading': '50', 'time_loading_end': '1796917614', 'time_loading_start': '1796917486', 'time_schema': '3'}
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_deployment, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796917309
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796917309
 PostgreSQL-1                  : name of SUT PVC name = bexhoma-storage-pg-nvme-tpch-0.1
 PostgreSQL-1                  : DDL values taken from the volume: index_method=btree, btree_dedup=on, statistics_target=100, extended_statistics=off, partition_by=none
 PostgreSQL-1                  : loading values taken from the volume: script=Schema, indexing=Index_and_Constraints_and_Statistics
@@ -132,54 +132,54 @@ PostgreSQL-1                  : copied label data = True
 PostgreSQL-1                  : copied label index = True
 PostgreSQL-1                  : copied label loaded = True
 PostgreSQL-1                  : copied label schema = True
-PostgreSQL-1                  : copied label time_generated = 18
-PostgreSQL-1                  : copied label time_index = 12
+PostgreSQL-1                  : copied label time_generated = 20
+PostgreSQL-1                  : copied label time_index = 7
 PostgreSQL-1                  : copied label time_ingested = 1
-PostgreSQL-1                  : copied label time_initconstraints = 3
+PostgreSQL-1                  : copied label time_initconstraints = 2
 PostgreSQL-1                  : copied label time_initindexes = 2
-PostgreSQL-1                  : copied label time_initschema = 2
-PostgreSQL-1                  : copied label time_initstatistics = 3
-PostgreSQL-1                  : copied label time_loading = 45
-PostgreSQL-1                  : copied label time_loading_end = 1796573442
-PostgreSQL-1                  : copied label time_loading_start = 1796573288
-PostgreSQL-1                  : copied label time_schema = 6
+PostgreSQL-1                  : copied label time_initschema = 1
+PostgreSQL-1                  : copied label time_initstatistics = 2
+PostgreSQL-1                  : copied label time_loading = 50
+PostgreSQL-1                  : copied label time_loading_end = 1796917614
+PostgreSQL-1                  : copied label time_loading_start = 1796917486
+PostgreSQL-1                  : copied label time_schema = 3
 PostgreSQL-1                  : loading is set to finished
-Loop pass                     : took 12.8s (1 kubectl calls 1.3s, 13 API requests 1.0s)
-- waiting 30s -               : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.8s)
-- waiting 30s -               : done
-PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 2.3s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+Loop pass                     : took 6.1s (1 kubectl calls 0.6s, 13 API requests 1.1s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
 Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 2.2s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 15 API requests 0.7s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 15 API requests 1.0s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-PostgreSQL-1-1796573099 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-2-1-PostgreSQL-1-1796917309 initialized to 1.
 PostgreSQL-1                  : benchmarks done 1 of 2. This will be client 1
 postgresql-1-2-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796573099-6df97f896-k9p74 and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796573099
-PostgreSQL-1                  : submitted benchmarker job in 8.9s (3 kubectl calls 4.8s, 24 API requests 3.0s)
-Loop pass                     : took 11.1s (3 kubectl calls 4.8s, 46 API requests 5.2s)
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796917309-b78cd9df6-2znlb and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796917309
+PostgreSQL-1                  : submitted benchmarker job in 6.9s (3 kubectl calls 1.8s, 24 API requests 3.4s)
+Loop pass                     : took 8.4s (3 kubectl calls 1.8s, 46 API requests 4.9s)
 - waiting 30s -               : done
-postgresql-1-2-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796573099/postgresql-1-2-1-1.config
+postgresql-1-2-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796917309/postgresql-1-2-1-1.config
 postgresql-1-2-1-1            : showing benchmarker times
-postgresql-1-2-1-1            : benchmarker timespan job from 1796573724 to 1796573759
-postgresql-1-2-1-1            : benchmarker timespan pods from 1796573734 to 1796573739
-postgresql-1-2-1-1            : benchmarker timespan (start to end single container [s]) = 5
-postgresql-1-2-1-1            : benchmarker times (start/end per pod and container) = [(1796573734, 1796573739)]
-postgresql-1-2-1-1            : found and updated times {'benchmarker': [(1796573734, 1796573739)]}
-PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796573099-6df97f896-k9p74 and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
-Loop pass                     : took 6.9s (3 kubectl calls 4.4s, 25 API requests 1.4s)
+postgresql-1-2-1-1            : benchmarker timespan job from 1796917884 to 1796917917
+postgresql-1-2-1-1            : benchmarker timespan pods from 1796917888 to 1796917891
+postgresql-1-2-1-1            : benchmarker timespan (start to end single container [s]) = 3
+postgresql-1-2-1-1            : benchmarker times (start/end per pod and container) = [(1796917888, 1796917891)]
+postgresql-1-2-1-1            : found and updated times {'benchmarker': [(1796917888, 1796917891)]}
+PostgreSQL-1                  : get size via pod bexhoma-sut-postgresql-1-1796917309-b78cd9df6-2znlb and write to pvc bexhoma-storage-pg-nvme-tpch-0.1
+Loop pass                     : took 3.7s (3 kubectl calls 1.7s, 25 API requests 1.5s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796573099-6df97f896-k9p74
-Loop pass                     : took 3.9s (1 kubectl calls 1.1s, 33 API requests 1.6s)
-Experiment                    : ends at 2026-12-06 17:16:06.581492 (1835201.9097959) - 666.26s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796917309-b78cd9df6-2znlb
+Loop pass                     : took 2.7s (1 kubectl calls 0.6s, 33 API requests 1.7s)
+Experiment                    : ends at 2026-12-10 16:52:01.258973 (145095.7003307) - 611.56s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -191,8 +191,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-H Queries SF=0.1
 * Type: tpch
-* Duration: 667s 
-* Code: 1796573099
+* Duration: 612s 
+* Code: 1796917309
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=0.1) data is loaded and benchmark is executed.
@@ -202,7 +202,7 @@ TPC-H Queries SF=0.1
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 8 processes (pods).
   * Loading is fixed to cl-worker38.
@@ -224,7 +224,7 @@ TPC-H Queries SF=0.1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927400
+  * disk:1135860
   * datadisk:316
   * volume_size:49G
   * volume_used:316M
@@ -236,14 +236,14 @@ TPC-H Queries SF=0.1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796573099
+    * code:1796917309
 * postgresql-1-2-1-1-1 uses docker image postgres:18.6
   * RAM:2164173156352
   * CPU:INTEL(R) XEON(R) PLATINUM 8570
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:927440
+  * disk:1130111
   * datadisk:316
   * volume_size:49G
   * volume_used:316M
@@ -255,7 +255,7 @@ TPC-H Queries SF=0.1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796573099
+    * code:1796917309
 
 ### Inherited Loading
 * loading skipped, loading times copied from an earlier repetition: PostgreSQL-1-2
@@ -268,8 +268,8 @@ TPC-H Queries SF=0.1
 * PostgreSQL-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796573099-6cc84fd65f-bvvc7: 0
-* bexhoma-sut-postgresql-1-1796573099-6df97f896-k9p74: 0
+* bexhoma-sut-postgresql-1-1796917309-dfb79f65-fbfjv: 0
+* bexhoma-sut-postgresql-1-1796917309-b78cd9df6-2znlb: 0
 
 ### Workflow
 
@@ -289,8 +289,8 @@ TPC-H Queries SF=0.1
 
 | DBMS           |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:---------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| PostgreSQL-1-1 |                1 | 0.10 |       45.00 |           6.00 |           18.00 |          1.00 |           12.00 |              8 |         0 |             |                |             0 | False         |                8.00 | False               |
-| PostgreSQL-1-2 |                2 | 0.10 |       45.00 |           6.00 |           18.00 |          1.00 |           12.00 |              8 |         0 |             |                |             0 | False         |                8.00 | True                |
+| PostgreSQL-1-1 |                1 | 0.10 |       50.00 |           3.00 |           20.00 |          1.00 |            7.00 |              8 |         0 |             |                |             0 | False         |                7.20 | False               |
+| PostgreSQL-1-2 |                2 | 0.10 |       50.00 |           3.00 |           20.00 |          1.00 |            7.00 |              8 |         0 |             |                |             0 | False         |                7.20 | True                |
 
 ### Benchmarking
 
@@ -298,15 +298,15 @@ TPC-H Queries SF=0.1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          4 |            0.04 |            10284.13 |           1980.00 |           0 |
-| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          5 |            0.05 |             7721.09 |           1584.00 |           0 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          4 |            0.04 |             9691.10 |           1980.00 |           0 |
+| postgresql-1-2-1-1-1 | postgresql-1-2-1 | postgresql-1-2-1-1 |                2 |        1 |               1 |       1 | 0.10 |               22 |                  22 |          3 |            0.05 |             7557.12 |           2640.00 |           0 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|-----:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          4 |            0.04 |            10284.13 |           1980.00 |           0 |
-| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          5 |            0.05 |             7721.09 |           1584.00 |           0 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          4 |            0.04 |             9691.10 |           1980.00 |           0 |
+| postgresql-1-2-1 | postgresql-1-2-1 |                2 |        1 |               1 |           1 | 0.10 |               22 |                  22 |          3 |            0.05 |             7557.12 |           2640.00 |           0 |
 
 #### Query Completion per Phase
 
@@ -320,28 +320,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   postgresql-1-1-1-1-1 |   postgresql-1-2-1-1-1 |
 |:----------------------------------------------------|-----------------------:|-----------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |                 319.87 |                 486.96 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |                  23.70 |                 244.68 |
-| Shipping Priority (TPC-H Q3)                        |                  54.95 |                 116.95 |
-| Order Priority Checking Query (TPC-H Q4)            |                  71.70 |                  64.88 |
-| Local Supplier Volume (TPC-H Q5)                    |                  23.62 |                  24.12 |
-| Forecasting Revenue Change (TPC-H Q6)               |                  26.06 |                  26.68 |
-| Volume Shipping Query (TPC-H Q7)                    |                  33.27 |                  66.90 |
-| National Market Share (TPC-H Q8)                    |                  30.82 |                  41.52 |
-| Product Type Profit Measure (TPC-H Q9)              |                  70.45 |                 125.13 |
-| Returned Item Reporting Query (TPC-H Q10)           |                  44.64 |                  46.19 |
-| Important Stock Identification (TPC-H Q11)          |                   7.64 |                   6.55 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |                  38.57 |                  50.17 |
-| Customer Distribution (TPC-H Q13)                   |                  71.98 |                  52.39 |
-| Promotion Effect Query (TPC-H Q14)                  |                  24.87 |                  26.73 |
-| Top Supplier Query (TPC-H Q15)                      |                  22.52 |                  24.08 |
-| Parts/Supplier Relationship (TPC-H Q16)             |                  40.96 |                  29.68 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |                  52.78 |                  54.83 |
-| Large Volume Customer (TPC-H Q18)                   |                 184.21 |                 177.03 |
-| Discounted Revenue (TPC-H Q19)                      |                   6.32 |                   9.56 |
-| Potential Part Promotion (TPC-H Q20)                |                  12.09 |                  20.12 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  35.84 |                  35.15 |
-| Global Sales Opportunity Query (TPC-H Q22)          |                  12.18 |                  25.45 |
+| Pricing Summary Report (TPC-H Q1)                   |                 178.29 |                 375.18 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |                  23.72 |                 256.82 |
+| Shipping Priority (TPC-H Q3)                        |                  48.41 |                 114.67 |
+| Order Priority Checking Query (TPC-H Q4)            |                  69.74 |                  71.39 |
+| Local Supplier Volume (TPC-H Q5)                    |                  28.84 |                  30.69 |
+| Forecasting Revenue Change (TPC-H Q6)               |                  26.38 |                  25.52 |
+| Volume Shipping Query (TPC-H Q7)                    |                  36.06 |                  38.57 |
+| National Market Share (TPC-H Q8)                    |                  38.07 |                  41.12 |
+| Product Type Profit Measure (TPC-H Q9)              |                  80.29 |                 114.68 |
+| Returned Item Reporting Query (TPC-H Q10)           |                  46.81 |                  48.36 |
+| Important Stock Identification (TPC-H Q11)          |                   8.54 |                   7.46 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |                  36.83 |                  56.67 |
+| Customer Distribution (TPC-H Q13)                   |                  91.22 |                  57.79 |
+| Promotion Effect Query (TPC-H Q14)                  |                  27.99 |                  28.69 |
+| Top Supplier Query (TPC-H Q15)                      |                  29.17 |                  27.45 |
+| Parts/Supplier Relationship (TPC-H Q16)             |                  34.89 |                  31.79 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |                  60.78 |                  48.53 |
+| Large Volume Customer (TPC-H Q18)                   |                 285.80 |                 192.06 |
+| Discounted Revenue (TPC-H Q19)                      |                   6.65 |                   6.65 |
+| Potential Part Promotion (TPC-H Q20)                |                  11.47 |                  29.47 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |                  39.92 |                  38.98 |
+| Global Sales Opportunity Query (TPC-H Q22)          |                  14.24 |                  34.74 |
 
 ### Errors (failed queries)
 

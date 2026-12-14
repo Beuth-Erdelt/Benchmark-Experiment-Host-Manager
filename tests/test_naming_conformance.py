@@ -26,7 +26,8 @@ from unittest import mock
 
 import yaml
 
-from bexhoma import report_writer, spec
+from bexhoma import spec
+from bexhoma.export import report
 from bexhoma.benchmarks.tpch import builder as experiment_builder
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 
@@ -64,8 +65,8 @@ class ContractSelfConsistencyTest(unittest.TestCase):
             self.contract = yaml.safe_load(f)
 
     def test_contract_version_matches_report_writer_schema_version(self) -> None:
-        """``result_contract_version`` must equal ``report_writer.SCHEMA_VERSION``."""
-        self.assertEqual(self.contract['result_contract_version'], report_writer.SCHEMA_VERSION)
+        """``result_contract_version`` must equal ``report.SCHEMA_VERSION``."""
+        self.assertEqual(self.contract['result_contract_version'], report.SCHEMA_VERSION)
 
     def test_tier2_files_do_not_reference_retired_names(self) -> None:
         """The old 'execution.md' filename must not resurface once renamed to 'benchmarking.md'."""
@@ -363,14 +364,14 @@ class SutRestartsPerRunTest(unittest.TestCase):
     file, or the same restarts get counted once per run."""
 
     def test_report_writer_takes_max_per_pod_not_sum_across_runs(self) -> None:
-        from bexhoma import report_writer
+        from bexhoma.export import report
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             with open(os.path.join(tmp_dir, 'bexhoma-sut-postgresql-1-1784910886-1-restarts.json'), 'w') as f:
                 json.dump({'pod-a': '2'}, f)
             with open(os.path.join(tmp_dir, 'bexhoma-sut-postgresql-1-1784910886-2-restarts.json'), 'w') as f:
                 json.dump({'pod-a': '5'}, f)
-            total, per_pod = report_writer._count_sut_restarts(Path(tmp_dir))
+            total, per_pod = report._count_sut_restarts(Path(tmp_dir))
         self.assertEqual(total, 5, "cumulative restartCount across 2 runs must be maxed, not summed to 7")
         self.assertEqual(per_pod['pod-a'], '5')
 

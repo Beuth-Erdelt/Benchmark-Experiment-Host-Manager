@@ -20,6 +20,7 @@ Copyright (C) 2026 Patrick K. Erdelt
 SPDX-License-Identifier: AGPL-3.0-or-later
 See LICENSE for details.
 """
+import json
 import os
 import sys
 import tempfile
@@ -165,6 +166,8 @@ CASES = {
     'summary-registered-type': (['summary', '-e', '42', '-rp'], {}, {'type': 'tpch', 'sf': '10'}),
     'summary-force-evaluate-failed': (['summary', '-e', '42', '-fe', '-db'], {}, {'outcome': 1}),
     'summary-without-experiment': (['summary'], {}, {}),
+    'summary-export': (['summary', '-e', '42', '-ex', 'report,report'], {}, {}),
+    'summary-export-unknown': (['summary', '-e', '42', '-ex', 'report,pdf'], {}, {}),
     'dashboard': (['dashboard'], {}, {}),
     'dashboard-start': (['dashboard', 'start'], {}, {}),
     'dashboard-shutdown': (['dashboard', 'shutdown'], {}, {}),
@@ -194,11 +197,13 @@ def run_case(name: str) -> str:
     record = lines.append
     with tempfile.TemporaryDirectory() as folder:
         os.makedirs(os.path.join(folder, '42'))
-        workload = {'type': options.get('type', 'unknown'), 'num_tenants': 2, 'tenant_per': 'schema'}
+        workload = {'type': options.get('type', 'unknown'), 'num_tenants': 2, 'tenant_per': 'schema',
+                    'connectionmanagement': {'singleConnection': True}, 'stream_ordering': {1: [1]}}
         if 'sf' in options:
             workload['defaultParameters'] = {'SF': options['sf']}
+        # as DBMS-Benchmarker stores it in the result folder: JSON (true, str keys), not a Python literal
         with open(os.path.join(folder, '42', 'queries.config'), 'w') as file:
-            file.write(str(workload))
+            file.write(json.dumps(workload))
 
         def make_cluster(*args, **kwargs):
             record(f"Kubernetes{args!r}{kwargs!r}")

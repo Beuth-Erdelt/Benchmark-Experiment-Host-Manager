@@ -3,8 +3,8 @@ Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
 MariaDB                       : the loader does not use loading threads, ignoring -nlt 8
-Experiment                    : has code 1796464914
-Experiment                    : starts at 2026-12-05 11:01:57.291489 (1726354.9635809)
+Experiment                    : has code 1796923536
+Experiment                    : starts at 2026-12-10 18:25:37.495066 (150711.7944772)
 Experiment                    : This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
 TPC-H (SF=10) data is loaded and benchmark is executed.
 Query ordering is Q1 - Q22.
@@ -13,7 +13,7 @@ Timeout per query is 1200.
 Data transfer volume per query is also measured.
 Import sets indexes, constraints, statistics recomputation after loading.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.5.
+Experiment uses bexhoma version 0.13.6.
 System metrics are monitored by a cluster-wide installation for the SUT.
 Application metrics are monitored by sidecar containers.
 Experiment is limited to DBMS ['MariaDB'].
@@ -34,251 +34,233 @@ MariaDB-1                     : will start now
 MariaDB-1                     : deployments ['sut']
 MariaDB-1                     : stateful sets []
 MariaDB-1                     : pvcs ['sut']
-MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796464914
-MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796464914
+MariaDB-1                     : name of SUT pods = bexhoma-sut-mariadb-1-1796923536
+MariaDB-1                     : name of SUT service = bexhoma-sut-mariadb-1-1796923536
 MariaDB-1                     : uses RAM disk
-Loop pass                     : took 5.2s (1 kubectl calls 1.7s, 9 API requests 1.8s)
+Loop pass                     : took 1.8s (1 kubectl calls 0.6s, 9 API requests 0.7s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for monitoring
 MariaDB-1                     : starts monitoring with prometheus pod
-Loop pass                     : took 2.2s (1 kubectl calls 1.5s, 13 API requests 0.7s)
+Loop pass                     : took 1.3s (1 kubectl calls 0.6s, 13 API requests 0.8s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 18 API requests 1.1s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : waits for health check to succeed
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 18 API requests 0.8s)
+- waiting 30s -               : done
+MariaDB-1                     : waits for health check to succeed
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : is not loaded yet
+MariaDB-1                     : will start loading but not before 2026-12-10 17:29:15 (that is in 60 secs)
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 18 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-12-05 10:05:12 (that is in 60 secs)
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 18 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : is not loaded yet
-MariaDB-1                     : will start loading but not before 2026-12-05 10:05:12
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+MariaDB-1                     : will start loading but not before 2026-12-10 17:29:15
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 15 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : is not loaded yet
 MariaDB-1                     : load durability relaxed, scripts ['durability-relaxed.sh', 'restoredurability-relaxed.sh']
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796464914-6df55d45f5-wp5ls to load scripts
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796923536-57885ff459-q8h9z to load scripts
 MariaDB-1                     : start asynch loading scripts of type schema
 MariaDB-1                     : waits for the Schema scripts (schema=True) before starting the loading jobs
-MariaDB-1                     : Schema scripts done after 8s
+MariaDB-1                     : Schema scripts done after 4s
 MariaDB-1                     : is loading
-Loop pass                     : took 26.8s (10 kubectl calls 16.8s, 40 API requests 3.5s)
+Loop pass                     : took 11.3s (10 kubectl calls 5.7s, 38 API requests 2.5s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.1s (0 kubectl calls 0.0s, 46 API requests 1.8s)
+Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 46 API requests 1.9s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 1.8s (0 kubectl calls 0.0s, 38 API requests 1.6s)
+Loop pass                     : took 2.4s (0 kubectl calls 0.0s, 38 API requests 1.7s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 3.1s (0 kubectl calls 0.0s, 35 API requests 1.5s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 35 API requests 1.6s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.0s (0 kubectl calls 0.0s, 38 API requests 1.7s)
+Loop pass                     : took 3.1s (1 kubectl calls 0.6s, 41 API requests 1.8s)
 - waiting 30s -               : done
 MariaDB-1                     : showing loader times (tpch-loader)
-MariaDB-1                     : generator times (start/end per pod and container) [(1796465170, 1796465175), (1796465167, 1796465175), (1796465149, 1796465175), (1796465174, 1796465174), (1796465155, 1796465175), (1796465165, 1796465175), (1796465162, 1796465175), (1796465153, 1796465175)]
-MariaDB-1                     : loader times (start/end per pod and container) [(1796465183, 1796465316), (1796465183, 1796465317), (1796465182, 1796465309), (1796465183, 1796465305), (1796465183, 1796465317), (1796465182, 1796465315), (1796465183, 1796465317), (1796465183, 1796465315)]
-MariaDB-1                     : total times (start/end per pod and container) [(1796465170, 1796465175), (1796465167, 1796465175), (1796465149, 1796465175), (1796465174, 1796465174), (1796465155, 1796465175), (1796465165, 1796465175), (1796465162, 1796465175), (1796465153, 1796465175), (1796465183, 1796465316), (1796465183, 1796465317), (1796465182, 1796465309), (1796465183, 1796465305), (1796465183, 1796465317), (1796465182, 1796465315), (1796465183, 1796465317), (1796465183, 1796465315)]
-MariaDB-1                     : generator timespan (first to last [s]) = 26
+MariaDB-1                     : generator times (start/end per pod and container) [(1796923787, 1796923793), (1796923784, 1796923793), (1796923778, 1796923792), (1796923781, 1796923792), (1796923773, 1796923792), (1796923790, 1796923793), (1796923775, 1796923793), (1796923792, 1796923792)]
+MariaDB-1                     : loader times (start/end per pod and container) [(1796923804, 1796923936), (1796923803, 1796923938), (1796923803, 1796923938), (1796923804, 1796923938), (1796923804, 1796923933), (1796923803, 1796923929), (1796923804, 1796923937), (1796923804, 1796923923)]
+MariaDB-1                     : total times (start/end per pod and container) [(1796923787, 1796923793), (1796923784, 1796923793), (1796923778, 1796923792), (1796923781, 1796923792), (1796923773, 1796923792), (1796923790, 1796923793), (1796923775, 1796923793), (1796923792, 1796923792), (1796923804, 1796923936), (1796923803, 1796923938), (1796923803, 1796923938), (1796923804, 1796923938), (1796923804, 1796923933), (1796923803, 1796923929), (1796923804, 1796923937), (1796923804, 1796923923)]
+MariaDB-1                     : generator timespan (first to last [s]) = 20
 MariaDB-1                     : loader timespan (first to last [s]) = 135
-MariaDB-1                     : total timespan (first to last [s]) = 168
-MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796464914-6df55d45f5-wp5ls to load scripts
+MariaDB-1                     : total timespan (first to last [s]) = 165
+MariaDB-1                     : connect to pod bexhoma-sut-mariadb-1-1796923536-57885ff459-q8h9z to load scripts
 MariaDB-1                     : start asynch loading scripts of type index
 MariaDB-1                     : is loading
-Loop pass                     : took 46.5s (24 kubectl calls 40.1s, 83 API requests 3.9s)
+Loop pass                     : took 17.2s (23 kubectl calls 13.6s, 76 API requests 3.5s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 15 API requests 0.9s)
+- waiting 30s -               : done
+MariaDB-1                     : is loading
+Loop pass                     : took 1.7s (0 kubectl calls 0.0s, 18 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : is loading
-Loop pass                     : took 10.7s (0 kubectl calls 0.0s, 19 API requests 1.4s)
+Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 16 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 18 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 18 API requests 1.3s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 15 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : is loading
-Loop pass                     : took 2.9s (0 kubectl calls 0.0s, 18 API requests 1.2s)
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 15 API requests 0.8s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796464914 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-MariaDB-1-1796923536 initialized to 1.
 MariaDB-1                     : benchmarks done 0 of 1. This will be client 1
 mariadb-1-1-1-1               : start benchmarking (benchmark_run=1)
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
-MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796464914
-MariaDB-1                     : submitted benchmarker job in 11.3s (4 kubectl calls 6.7s, 24 API requests 2.5s)
+MariaDB-1                     : benchmarking results in folder D:\data\benchmarks/1796923536
+MariaDB-1                     : submitted benchmarker job in 8.5s (4 kubectl calls 3.4s, 24 API requests 4.3s)
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-1-1-1               : collecting loading metrics of SUT at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796464914)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796464914)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796923536)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796923536)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-1-1-1               : WARNING metric missing for loading: CPU Throttling Rate [s/s]
 mariadb-1-1-1-1               : WARNING metric missing for loading: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 7s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.4s, 0 API requests 0.0s)
-Loop pass                     : took 21.0s (7 kubectl calls 14.1s, 51 API requests 4.7s)
+Experiment                    : fetched 1 metric sets in 3s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 2.7s, 0 API requests 0.0s)
+Loop pass                     : took 12.9s (7 kubectl calls 6.1s, 51 API requests 6.0s)
 - waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling connect_get_namespaced_pod_exec, new access token
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 13.5s (0 kubectl calls 0.0s, 22 API requests 10.0s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 21 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 19 API requests 1.2s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 0.9s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.4s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 4.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 12.3s (0 kubectl calls 0.0s, 20 API requests 1.3s)
+Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.8s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+- waiting 30s -               : done
+MariaDB-1                     : has running benchmarks
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.2s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 10.4s (0 kubectl calls 0.0s, 20 API requests 1.2s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.6s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 3.0s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 19 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 19 API requests 1.0s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 19 API requests 1.2s)
 - waiting 30s -               : done
 Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
 - waiting 2s -                : done
 MariaDB-1                     : has running benchmarks
-Loop pass                     : took 10.7s (0 kubectl calls 0.0s, 20 API requests 1.1s)
+Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 20 API requests 1.2s)
 - waiting 30s -               : done
 MariaDB-1                     : has running benchmarks
 Loop pass                     : took 1.1s (0 kubectl calls 0.0s, 19 API requests 1.1s)
 - waiting 30s -               : done
-MariaDB-1                     : has running benchmarks
-Loop pass                     : took 2.7s (0 kubectl calls 0.0s, 19 API requests 1.1s)
-- waiting 30s -               : done
-mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796464914/mariadb-1-1-1-1.config
+mariadb-1-1-1-1               : wrote benchmarking_timespans to D:/data/benchmarks/1796923536/mariadb-1-1-1-1.config
 mariadb-1-1-1-1               : showing benchmarker times
-mariadb-1-1-1-1               : benchmarker timespan job from 1796465685 to 1796467046
-mariadb-1-1-1-1               : benchmarker timespan pods from 1796465697 to 1796467033
-mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 1336
-mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796465697, 1796467033)]
-mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796465697, 1796467033)]}
+mariadb-1-1-1-1               : benchmarker timespan job from 1796924208 to 1796925380
+mariadb-1-1-1-1               : benchmarker timespan pods from 1796924210 to 1796925344
+mariadb-1-1-1-1               : benchmarker timespan (start to end single container [s]) = 1134
+mariadb-1-1-1-1               : benchmarker times (start/end per pod and container) = [(1796924210, 1796925344)]
+mariadb-1-1-1-1               : found and updated times {'benchmarker': [(1796924210, 1796925344)]}
 mariadb-1-1-1-1               : needs monitoring (common metrics) for deployment sut
 mariadb-1-1-1-1               : collecting execution metrics of SUT at connection mariadb-1-1-1-1
-mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796464914)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796464914)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
+mariadb-1-1-1-1               : example metric {'type': 'cluster', 'active': True, 'metric': 'gauge', 'query': '(sum(max((container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796923536)-.*", namespace="perdelt", container="dbms"} and (time() - timestamp(container_memory_working_set_bytes{pod=~"(bexhoma-sut-mariadb-1-1796923536)-.*", namespace="perdelt", container="dbms"})) < 90)) by (instance)))/1024/1024', 'title': 'Memory Usage, Working Set [MiB]'}
 mariadb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttling Rate [s/s]
 mariadb-1-1-1-1               : WARNING metric missing for benchmarking: CPU Throttled Time [s]
-Experiment                    : fetched 1 metric sets in 8s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 7.9s, 0 API requests 0.0s)
-Loop pass                     : took 14.5s (6 kubectl calls 13.0s, 25 API requests 1.4s)
+Experiment                    : fetched 1 metric sets in 4s (1 at once, 0 repeated, 0 follow-up actions; 3 kubectl calls 3.5s, 0 API requests 0.0s)
+Loop pass                     : took 7.5s (6 kubectl calls 5.5s, 25 API requests 1.3s)
 MariaDB-1                     : can be stopped
-MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796464914-6df55d45f5-wp5ls
-Loop pass                     : took 4.1s (1 kubectl calls 1.5s, 36 API requests 1.7s)
-Experiment                    : ends at 2026-12-05 11:37:41.931067 (1728499.5562652) - 2144.59s total
+MariaDB-1                     : had 0 restarts at worker bexhoma-sut-mariadb-1-1796923536-57885ff459-q8h9z
+Loop pass                     : took 2.9s (1 kubectl calls 0.5s, 37 API requests 1.9s)
+Experiment                    : ends at 2026-12-10 18:56:28.934090 (152563.2000486) - 1851.41s total
 Experiment                    : join results...done!
 Experiment                    : build evaluation cube...done!
 Experiment                    : downloading partial results
@@ -290,8 +272,8 @@ Experiment                    : uploading workload file
 ### Workload
 TPC-H Queries SF=10
 * Type: tpch
-* Duration: 2145s 
-* Code: 1796464914
+* Duration: 1852s 
+* Code: 1796923536
 * This includes the reading queries of TPC-H.
 * This experiment compares run time and resource consumption of TPC-H queries in different DBMS.
   * TPC-H (SF=10) data is loaded and benchmark is executed.
@@ -301,7 +283,7 @@ TPC-H Queries SF=10
   * Data transfer volume per query is also measured.
   * Import sets indexes, constraints, statistics recomputation after loading.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.5.
+  * Experiment uses bexhoma version 0.13.6.
   * System metrics are monitored by a cluster-wide installation for the SUT.
   * Application metrics are monitored by sidecar containers.
   * Experiment is limited to DBMS ['MariaDB'].
@@ -325,8 +307,8 @@ TPC-H Queries SF=10
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:880825
-  * datadisk:17643
+  * disk:1163578
+  * datadisk:17649
   * volume_size:128G
   * volume_used:18G
   * cpu_list:0-223
@@ -338,13 +320,13 @@ TPC-H Queries SF=10
     * sut: 1 x, 4.0 CPU, 128.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796464914
+    * code:1796923536
 
 ### Ingestion
 * MariaDB-1: 50 of 50 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-mariadb-1-1796464914-6df55d45f5-wp5ls: 0
+* bexhoma-sut-mariadb-1-1796923536-57885ff459-q8h9z: 0
 
 ### Workflow
 
@@ -362,7 +344,7 @@ TPC-H Queries SF=10
 
 | DBMS        |   experiment_run |   SF |   time_load |   time_preload |   time_generate |   time_ingest |   time_postload |   loading_pods |   threads | tenant_id   | type_tenants   |   num_tenants | vol_tenants   |   Throughput [SF/h] | loading_inherited   |
 |:------------|-----------------:|-----:|------------:|---------------:|----------------:|--------------:|----------------:|---------------:|----------:|:------------|:---------------|--------------:|:--------------|--------------------:|:--------------------|
-| MariaDB-1-1 |                1 |   10 |      439.00 |           6.00 |           26.00 |        135.00 |          265.00 |              8 |         0 |             |                |             0 | False         |               82.00 | False               |
+| MariaDB-1-1 |                1 |   10 |      380.00 |           2.00 |           20.00 |        135.00 |          213.00 |              8 |         0 |             |                |             0 | False         |               94.74 | False               |
 
 ### Benchmarking
 
@@ -370,13 +352,13 @@ TPC-H Queries SF=10
 
 | connection        | phase         | job             |   experiment_run |   client |   benchmark_run |   child |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:------------------|:--------------|:----------------|-----------------:|---------:|----------------:|--------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1336 |           15.25 |             2388.21 |            592.81 |           0 |
+| mariadb-1-1-1-1-1 | mariadb-1-1-1 | mariadb-1-1-1-1 |                1 |        1 |               1 |       1 | 10.00 |               22 |                  22 |       1134 |           12.78 |             2857.77 |            698.41 |           0 |
 
 #### Per Phase
 
 | DBMS          | phase         |   experiment_run |   client |   benchmark_run |   pod_count |    SF |   num_of_queries |   num_of_executions |   time [s] |   Geo Times [s] |   Power@Size [~Q/h] |   Throughput@Size |   tenant_id |
 |:--------------|:--------------|-----------------:|---------:|----------------:|------------:|------:|-----------------:|--------------------:|-----------:|----------------:|--------------------:|------------------:|------------:|
-| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1336 |           15.25 |             2388.21 |            592.81 |           0 |
+| mariadb-1-1-1 | mariadb-1-1-1 |                1 |        1 |               1 |           1 | 10.00 |               22 |                  22 |       1134 |           12.78 |             2857.77 |            698.41 |           0 |
 
 #### Query Completion per Phase
 
@@ -389,28 +371,28 @@ Pods that completed each query, out of the pods the phase ran (`completed/pods`)
 ### Latency of Timer Execution [ms]
 | Queries                                             |   mariadb-1-1-1-1-1 |
 |:----------------------------------------------------|--------------------:|
-| Pricing Summary Report (TPC-H Q1)                   |            82564.12 |
-| Minimum Cost Supplier Query (TPC-H Q2)              |             5616.45 |
-| Shipping Priority (TPC-H Q3)                        |            25910.66 |
-| Order Priority Checking Query (TPC-H Q4)            |             6328.75 |
-| Local Supplier Volume (TPC-H Q5)                    |            15310.99 |
-| Forecasting Revenue Change (TPC-H Q6)               |            13732.39 |
-| Volume Shipping Query (TPC-H Q7)                    |            17228.96 |
-| National Market Share (TPC-H Q8)                    |            28585.87 |
-| Product Type Profit Measure (TPC-H Q9)              |            35517.77 |
-| Returned Item Reporting Query (TPC-H Q10)           |            11269.78 |
-| Important Stock Identification (TPC-H Q11)          |             2155.06 |
-| Shipping Modes and Order Priority (TPC-H Q12)       |            38273.93 |
-| Customer Distribution (TPC-H Q13)                   |            45058.71 |
-| Promotion Effect Query (TPC-H Q14)                  |           185607.76 |
-| Top Supplier Query (TPC-H Q15)                      |            29238.75 |
-| Parts/Supplier Relationship (TPC-H Q16)             |             2995.99 |
-| Small-Quantity-Order Revenue (TPC-H Q17)            |             1015.50 |
-| Large Volume Customer (TPC-H Q18)                   |            48548.57 |
-| Discounted Revenue (TPC-H Q19)                      |             1878.72 |
-| Potential Part Promotion (TPC-H Q20)                |             4658.43 |
-| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           723759.58 |
-| Global Sales Opportunity Query (TPC-H Q22)          |             1401.88 |
+| Pricing Summary Report (TPC-H Q1)                   |            67090.27 |
+| Minimum Cost Supplier Query (TPC-H Q2)              |             5336.39 |
+| Shipping Priority (TPC-H Q3)                        |            21645.05 |
+| Order Priority Checking Query (TPC-H Q4)            |             5634.44 |
+| Local Supplier Volume (TPC-H Q5)                    |            13061.75 |
+| Forecasting Revenue Change (TPC-H Q6)               |            13313.53 |
+| Volume Shipping Query (TPC-H Q7)                    |            16482.03 |
+| National Market Share (TPC-H Q8)                    |            24569.15 |
+| Product Type Profit Measure (TPC-H Q9)              |            29740.08 |
+| Returned Item Reporting Query (TPC-H Q10)           |             8651.36 |
+| Important Stock Identification (TPC-H Q11)          |             1643.69 |
+| Shipping Modes and Order Priority (TPC-H Q12)       |            26978.13 |
+| Customer Distribution (TPC-H Q13)                   |            29896.51 |
+| Promotion Effect Query (TPC-H Q14)                  |           169621.20 |
+| Top Supplier Query (TPC-H Q15)                      |            24043.59 |
+| Parts/Supplier Relationship (TPC-H Q16)             |             2739.94 |
+| Small-Quantity-Order Revenue (TPC-H Q17)            |              657.31 |
+| Large Volume Customer (TPC-H Q18)                   |            42165.59 |
+| Discounted Revenue (TPC-H Q19)                      |             1471.51 |
+| Potential Part Promotion (TPC-H Q20)                |             4308.14 |
+| Suppliers Who Kept Orders Waiting Query (TPC-H Q21) |           618309.92 |
+| Global Sales Opportunity Query (TPC-H Q22)          |             1262.28 |
 
 ### Errors (failed queries)
 
@@ -426,13 +408,13 @@ No warnings
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1155.55 |      7.50 |          25.74 |                 25.74 |
+| mariadb-1-1-1-1 |      1124.61 |      7.64 |          25.75 |                 25.75 |
 
 ### Benchmarking phase: SUT deployment
 
 | DBMS            |   CPU [CPUs] |   Max CPU |   Max RAM [Gb] |   Max RAM Cached [Gb] |
 |:----------------|-------------:|----------:|---------------:|----------------------:|
-| mariadb-1-1-1-1 |      1318.81 |      1.10 |          25.81 |                 25.81 |
+| mariadb-1-1-1-1 |      1157.08 |      1.25 |          25.83 |                 25.83 |
 
 ### Missing Monitoring Metrics
 * CPU Throttling Rate [s/s] for connection mariadb-1-1-1-1 (bexhoma-metrics-mariadb-1-1-1-1-benchmarking.log, expected: series exists only while non-zero)

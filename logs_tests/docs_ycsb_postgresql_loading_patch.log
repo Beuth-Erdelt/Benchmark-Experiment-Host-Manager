@@ -2,8 +2,8 @@ Data Directory                : is running
 Result Directory              : is running
 Dashboard                     : is running
 Message Queue                 : is running
-Experiment                    : has code 1796323972
-Experiment                    : starts at 2026-12-03 19:52:52.914867 (1585413.6570398)
+Experiment                    : has code 1796917732
+Experiment                    : starts at 2026-12-10 16:48:52.292126 (144906.7415236)
 Experiment                    : This experiment compares run time and resource consumption of YCSB queries.
 Workload is 'A'.
 Number of rows to insert is 1000000.
@@ -15,7 +15,7 @@ Factors for loading are [1].
 Factors for benchmarking are [2].
 Status is logged every 10s.
 Load durability is relaxed (-xld; restored after the load).
-Experiment uses bexhoma version 0.13.4.
+Experiment uses bexhoma version 0.13.6.
 Experiment is limited to DBMS ['PostgreSQL'].
 Import is handled by 1 processes (pods).
 Database uses ephemeral storage of size 50Gi.
@@ -32,70 +32,73 @@ PostgreSQL-1                  : will start now
 PostgreSQL-1                  : deployments ['sut']
 PostgreSQL-1                  : stateful sets []
 PostgreSQL-1                  : pvcs ['sut']
-PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796323972
-PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796323972
+PostgreSQL-1                  : name of SUT pods = bexhoma-sut-postgresql-1-1796917732
+PostgreSQL-1                  : name of SUT service = bexhoma-sut-postgresql-1-1796917732
 PostgreSQL-1                  : updated deployment[bexhoma-deployment-postgres].container[dbms].effective_io_concurrency = 64
-Loop pass                     : took 3.1s (1 kubectl calls 1.7s, 9 API requests 0.8s)
+Loop pass                     : took 1.9s (1 kubectl calls 0.6s, 9 API requests 0.7s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.7s (0 kubectl calls 0.0s, 16 API requests 0.7s)
+Loop pass                     : took 0.8s (0 kubectl calls 0.0s, 16 API requests 0.8s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 16 API requests 0.8s)
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : waits for health check to succeed
-Loop pass                     : took 0.9s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 16 API requests 0.9s)
+- waiting 30s -               : done
+PostgreSQL-1                  : waits for health check to succeed
+Loop pass                     : took 1.3s (0 kubectl calls 0.0s, 16 API requests 0.9s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is not loaded yet
 PostgreSQL-1                  : load durability relaxed, scripts ['durability-relaxed.sql', 'restoredurability-relaxed.sql']
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796323972-787676c9d-kjvlq to load scripts
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796917732-757b76979f-hzqmd to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type schema
 PostgreSQL-1                  : waits for the Schema scripts (schema=True) before starting the loading jobs
 PostgreSQL-1                  : Schema scripts done after 4s
 PostgreSQL-1                  : is loading
-Loop pass                     : took 12.3s (10 kubectl calls 6.5s, 39 API requests 2.4s)
-- waiting 30s -               : done
-Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
-- waiting 2s -                : done
-PostgreSQL-1                  : is loading
-Loop pass                     : took 5.2s (0 kubectl calls 0.0s, 22 API requests 1.2s)
+Loop pass                     : took 11.3s (10 kubectl calls 5.8s, 39 API requests 2.5s)
 - waiting 30s -               : done
 PostgreSQL-1                  : is loading
-Loop pass                     : took 1.0s (0 kubectl calls 0.0s, 21 API requests 1.0s)
+Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 21 API requests 1.1s)
+- waiting 30s -               : done
+PostgreSQL-1                  : is loading
+Loop pass                     : took 1.2s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : showing loader times (ycsb-loader)
 PostgreSQL-1                  : generator times (start/end per pod and container) []
-PostgreSQL-1                  : loader times (start/end per pod and container) [(1796324114, 1796324176)]
-PostgreSQL-1                  : total times (start/end per pod and container) [(1796324114, 1796324176)]
+PostgreSQL-1                  : loader times (start/end per pod and container) [(1796917906, 1796917968)]
+PostgreSQL-1                  : total times (start/end per pod and container) [(1796917906, 1796917968)]
 PostgreSQL-1                  : loader timespan (first to last [s]) = 62
-PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796323972-787676c9d-kjvlq to load scripts
+Experiment                    : failure in connecting (401 Unauthorized) when calling list_namespaced_pod for get_pods, new access token
+- waiting 2s -                : done
+PostgreSQL-1                  : connect to pod bexhoma-sut-postgresql-1-1796917732-757b76979f-hzqmd to load scripts
 PostgreSQL-1                  : start asynch loading scripts of type index
 PostgreSQL-1                  : is loading
-Loop pass                     : took 8.3s (8 kubectl calls 6.0s, 30 API requests 1.5s)
+Loop pass                     : took 12.2s (9 kubectl calls 6.9s, 31 API requests 1.6s)
 - waiting 30s -               : done
 Experiment                    : Reset experiment counter. This is first run of client number 1.
-Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796323972 initialized to 1.
+Experiment                    : Round pod counter bexhoma-benchmarker-podcount-round-1-1-PostgreSQL-1-1796917732 initialized to 1.
 PostgreSQL-1                  : benchmarks done 0 of 1. This will be client 1
 postgresql-1-1-1-1            : start benchmarking (benchmark_run=1)
-PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796323972
-PostgreSQL-1                  : submitted benchmarker job in 6.0s (4 kubectl calls 2.9s, 24 API requests 3.0s)
-Loop pass                     : took 7.3s (4 kubectl calls 2.9s, 47 API requests 4.3s)
+PostgreSQL-1                  : benchmarking results in folder D:\data\benchmarks/1796917732
+PostgreSQL-1                  : submitted benchmarker job in 6.0s (4 kubectl calls 3.3s, 24 API requests 2.5s)
+Loop pass                     : took 7.7s (4 kubectl calls 3.3s, 47 API requests 4.2s)
 - waiting 30s -               : done
 PostgreSQL-1                  : has running benchmarks
-Loop pass                     : took 1.5s (0 kubectl calls 0.0s, 21 API requests 1.1s)
+Loop pass                     : took 1.6s (0 kubectl calls 0.0s, 21 API requests 1.2s)
 - waiting 30s -               : done
-postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796323972/postgresql-1-1-1-1.config
+postgresql-1-1-1-1            : wrote benchmarking_timespans to D:/data/benchmarks/1796917732/postgresql-1-1-1-1.config
 postgresql-1-1-1-1            : showing benchmarker times
-postgresql-1-1-1-1            : benchmarker timespan job from 1796324252 to 1796324317
-postgresql-1-1-1-1            : benchmarker timespan pods from 1796324255 to 1796324287
+postgresql-1-1-1-1            : benchmarker timespan job from 1796918042 to 1796918106
+postgresql-1-1-1-1            : benchmarker timespan pods from 1796918046 to 1796918078
 postgresql-1-1-1-1            : benchmarker timespan (start to end single container [s]) = 32
-postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796324255, 1796324287)]
-postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796324255, 1796324287)]}
-Loop pass                     : took 3.4s (3 kubectl calls 2.1s, 25 API requests 1.2s)
+postgresql-1-1-1-1            : benchmarker times (start/end per pod and container) = [(1796918046, 1796918078)]
+postgresql-1-1-1-1            : found and updated times {'benchmarker': [(1796918046, 1796918078)]}
+Loop pass                     : took 3.3s (3 kubectl calls 1.8s, 25 API requests 1.5s)
 PostgreSQL-1                  : can be stopped
-PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796323972-787676c9d-kjvlq
-Loop pass                     : took 2.4s (1 kubectl calls 0.6s, 33 API requests 1.5s)
-Experiment                    : ends at 2026-12-03 19:58:41.294882 (1585762.0297437) - 348.37s total
+PostgreSQL-1                  : had 0 restarts at worker bexhoma-sut-postgresql-1-1796917732-757b76979f-hzqmd
+Loop pass                     : took 2.7s (1 kubectl calls 0.5s, 34 API requests 1.7s)
+Experiment                    : ends at 2026-12-10 16:55:10.977846 (145285.4102699) - 378.67s total
 Experiment                    : downloading partial results
 Experiment                    : uploading full results
 Experiment                    : uploading workload file
@@ -105,8 +108,8 @@ Experiment                    : uploading workload file
 ### Workload
 YCSB SF=1
 * Type: ycsb
-* Duration: 349s 
-* Code: 1796323972
+* Duration: 379s 
+* Code: 1796917732
 * YCSB driver runs the experiment.
 * This experiment compares run time and resource consumption of YCSB queries.
   * Workload is 'A'.
@@ -119,7 +122,7 @@ YCSB SF=1
   * Factors for benchmarking are [2].
   * Status is logged every 10s.
   * Load durability is relaxed (-xld; restored after the load).
-  * Experiment uses bexhoma version 0.13.4.
+  * Experiment uses bexhoma version 0.13.6.
   * Experiment is limited to DBMS ['PostgreSQL'].
   * Import is handled by 1 processes (pods).
   * Database uses ephemeral storage of size 50Gi.
@@ -139,10 +142,10 @@ YCSB SF=1
   * Cores:224
   * host:6.8.0-147-generic
   * node:cl-worker36
-  * disk:867348
+  * disk:1132503
   * datadisk:2392
   * volume_size:1.8T
-  * volume_used:848G
+  * volume_used:1.1T
   * cpu_list:0-223
   * args:['-c', 'max_connections=640', '-c', 'max_worker_processes=16', '-c', 'max_parallel_workers=16', '-c', 'max_parallel_workers_per_gather=8', '-c', 'max_parallel_maintenance_workers=4', '-c', 'shared_buffers=16GB', '-c', 'effective_cache_size=40GB', '-c', 'work_mem=512MB', '-c', 'maintenance_work_mem=2GB', '-c', 'autovacuum=off', '-c', 'wal_level=minimal', '-c', 'max_wal_senders=0', '-c', 'max_wal_size=32GB', '-c', 'checkpoint_timeout=1h', '-c', 'checkpoint_completion_target=1.0', '-c', 'lock_timeout=30s', '-c', 'idle_in_transaction_session_timeout=30000', '-c', 'effective_io_concurrency=64']
   * requests_cpu:4
@@ -151,13 +154,13 @@ YCSB SF=1
     * sut: 1 x, 4.0 CPU, 16.0 GiB RAM
   * load_durability: relaxed
   * eval_parameters
-    * code:1796323972
+    * code:1796917732
 
 ### Ingestion
 * PostgreSQL-1: 1 of 1 units ok
 
 ### SUT Container Restarts
-* bexhoma-sut-postgresql-1-1796323972-787676c9d-kjvlq: 0
+* bexhoma-sut-postgresql-1-1796917732-757b76979f-hzqmd: 0
 
 ### Workflow
 
@@ -175,13 +178,13 @@ YCSB SF=1
 
 | connection           |   experiment_run |   threads |   target |   pod_count |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |   SF |   Throughput [SF/h] |
 |:---------------------|-----------------:|----------:|---------:|------------:|---------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|-----:|--------------------:|
-| postgresql-1-1-0-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 |                        16249.33 |                61541.00 |           1000000.00 |                               637.00 | 1.00 |               58.50 |
+| postgresql-1-1-0-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 |                        16252.23 |                61530.00 |           1000000.00 |                               715.00 | 1.00 |               58.51 |
 
 #### Per Run
 
 | DBMS           |   experiment_run |   threads |   target |   pod_count |   errors |   SF |   Throughput [SF/h] |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [INSERT].Return=OK |   [INSERT].99thPercentileLatency(us) |
 |:---------------|-----------------:|----------:|---------:|------------:|---------:|-----:|--------------------:|--------------------------------:|------------------------:|---------------------:|-------------------------------------:|
-| PostgreSQL-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 | 1.00 |               58.50 |                        16249.33 |                61541.00 |           1000000.00 |                               637.00 |
+| PostgreSQL-1-1 |             1.00 |     64.00 | 16384.00 |        1.00 |     0.00 | 1.00 |               58.51 |                        16252.23 |                61530.00 |           1000000.00 |                               715.00 |
 
 ### Benchmarking
 
@@ -189,13 +192,13 @@ YCSB SF=1
 
 | connection           | phase            | job                |   experiment_run |   client |   benchmark_run |   child |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:---------------------|:-----------------|:-------------------|-----------------:|---------:|----------------:|--------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32267.43 |                30991.00 |             499220 |                             543.00 |               500780 |                             14359.00 |
+| postgresql-1-1-1-1-1 | postgresql-1-1-1 | postgresql-1-1-1-1 |                1 |        1 |               1 |       1 |        64 |    32768 |        0 |                        32209.23 |                31047.00 |             500461 |                             577.00 |               499539 |                              2529.00 |
 
 #### Per Phase
 
 | DBMS             | phase            |   experiment_run |   client |   benchmark_run |   pod_count |   threads |   target |   errors |   [OVERALL].Throughput(ops/sec) |   [OVERALL].RunTime(ms) |   [READ].Return=OK |   [READ].99thPercentileLatency(us) |   [UPDATE].Return=OK |   [UPDATE].99thPercentileLatency(us) |
 |:-----------------|:-----------------|-----------------:|---------:|----------------:|------------:|----------:|---------:|---------:|--------------------------------:|------------------------:|-------------------:|-----------------------------------:|---------------------:|-------------------------------------:|
-| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32267.43 |                30991.00 |             499220 |                             543.00 |               500780 |                             14359.00 |
+| postgresql-1-1-1 | postgresql-1-1-1 |                1 |        1 |               1 |           1 |        64 |    32768 |        0 |                        32209.23 |                31047.00 |             500461 |                             577.00 |               499539 |                              2529.00 |
 
 ### Tests
 * TEST passed: Loading measured in this experiment

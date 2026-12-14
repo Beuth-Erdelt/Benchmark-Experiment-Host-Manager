@@ -38,6 +38,7 @@ import yaml
 
 from bexhoma.benchmarks.tpch import builder as tpch_builder, catalog as tpch_catalog, loader as tpch_loader
 from bexhoma import spec as catalog_spec
+from bexhoma.experiments.call import remember_call
 
 __all__ = ["is_catalog_driven", "default_catalog_path", "entry_module_for_workload", "run_experiment_yaml"]
 
@@ -190,5 +191,7 @@ if __name__ == '__main__':
                               "(bexhoma.spec's schema); default: catalog.yaml alongside the experiment file")
     parser.add_argument('--experiment-code', default=None,
                         help='assign a new catalog-driven run its result-folder code')
+    # rerun by `bexhoma run -e <code>` from the copy of the YAML in the result folder
+    remember_call('experiment')
     args = parser.parse_args()
     sys.exit(run_experiment_yaml(args.file, args.catalog, args.experiment_code))

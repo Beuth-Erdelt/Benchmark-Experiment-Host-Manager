@@ -22,7 +22,7 @@ configuration:
         - bexhoma-storage-<configuration>-nvme-tpch-1
     job: {}
     statefulset: {}
-  dockerimage: pgduckdb/pgduckdb:18-v1.1.1
+  dockerimage: pgduckdb/pgduckdb:18-v1.2.2
   loading_active: true
   loading_inherited: false
   monitor_loading: true

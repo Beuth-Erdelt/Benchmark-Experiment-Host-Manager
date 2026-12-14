@@ -35,8 +35,9 @@ This file covers the shared design and decisions that apply across both.
 | Benchmarker uses full key range | All parallel pods must see the same dataset; partitioning the read workload would skew results |
 | Generator partitions the key space | Parallel loading requires each pod to insert a non-overlapping row range |
 | `ROWS_TO_INSERT = OPERATIONS_TOTAL` in the generator | During load, 100 % of operations are INSERTs; the 5 % figure only applies to the benchmark's insert proportion in workloads D/E |
-| jemalloc built from source | Better memory allocation performance for Java workloads on Alpine |
-| redis-cli built from source | Alpine packages may lag behind; a known-good stable build is embedded |
+| Only the bindings `jdbc`, `redis`, `cassandra-cql` and `aerospike` (download stage) | The scripts run no other binding; the others take about 840 MB |
+| Build and download stages | Compilers, archives and download tools stay out of the image; the final stage installs only bash, the Java 8 JRE and Python 2 (`bin/ycsb`) |
+| redis-cli built from source (build stage `redis-cli`) | Alpine packages may lag behind; a known-good stable build is embedded |
 | aerospike binding rebuilt (`*/aerospike/AerospikeClient.java`, build stage `aerospike-binding`) | The binding of YCSB 0.17.0 ships the Aerospike client 3.1.2, older than the oldest client Aerospike supports for server 8 (6.0.0), and replaces a record by the updated field on update; the copy is built against client 10.5.0 with `UPDATE_ONLY`. Both copies are identical |
 
 ## Included JDBC drivers

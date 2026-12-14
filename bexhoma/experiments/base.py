@@ -14,13 +14,11 @@ See LICENSE for details.
 import logging
 import urllib3
 from os import makedirs, path
-import time
 from timeit import default_timer
 import os
 from datetime import datetime
 import re
 import pandas as pd
-import ast
 import copy
 from collections import Counter
 from types import SimpleNamespace
@@ -30,6 +28,7 @@ import math
 from typing import Tuple, Optional
 
 from bexhoma import evaluators
+from bexhoma.benchmarks.base import MONITORING_KEY_PREFIX, Section, render_stdout, text_section
 from bexhoma import expected_metrics
 from bexhoma import missing_metrics
 from bexhoma import test_status
@@ -42,8 +41,10 @@ from bexhoma import sut_restarts
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
+from bexhoma.experiments import call
 from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
+from bexhoma.literal_files import read_config_file, write_config_file
 from bexhoma.loading_idle import (LOADING_IDLE_CPU_CORES, LOADING_IDLE_MINUTES)
 
 urllib3.disable_warnings()
@@ -202,17 +203,7 @@ class ExperimentBase():
         """
         self.cluster = cluster                                          # cluster object
         if code is None:
-            # Reserve a fresh code by creating its result folder: makedirs without exist_ok
-            # is atomic, so two experiments started in the same second never share a code
-            # (and with it SUT deployments, job names and the result folder).
-            candidate = round(time.time())
-            while True:
-                try:
-                    makedirs(self.cluster.resultfolder+"/"+str(candidate))
-                    break
-                except FileExistsError:
-                    candidate += 1
-            self.code = str(candidate)                                  # code of experiment
+            self.code = call.reserve_code(self.cluster.resultfolder)   # code of experiment
         else:
             self.code = str(code)                                       # code of experiment
         self.path = self.cluster.resultfolder+"/"+self.code             # path to result folder (read from cluster.config)
@@ -427,7 +418,8 @@ class ExperimentBase():
         """Print the summary, or a short one when the experiment ended before its first result."""
         self.results.record_runtime_gaps()
         if self.results.has_result_files():
-            self.show_summary(write_report=getattr(self.args, 'write_report', False))
+            self.show_summary(write_report=getattr(self.args, 'write_report', False),
+                              exports=getattr(self.args, 'export', None) or [])
         else:
             self.show_summary_aborted()
 
@@ -447,8 +439,7 @@ class ExperimentBase():
         # the logs of the loading scripts and loader pods are in the result folder even then
         connections = [{'name': c.configuration, 'configuration': c.configuration}
                        for c in getattr(self, 'configurations', [])]
-        self._show_init_script_checks(connections)
-        self._show_loader_pod_checks(connections)
+        render_stdout(self._init_script_sections(connections) + self._loader_pod_sections(connections))
         self._print_test_summary()
 
     def benchmarking_is_active(self) -> bool:
@@ -524,6 +515,8 @@ class ExperimentBase():
         :param parameter: Comma separated list of values
         """
         args = self._take_testbed_args(parameter)
+        # the call of the entry script, for `bexhoma summary` and `bexhoma run -e`
+        call.record_call(self.path, parameter)
         mode = str(parameter['mode'])
         self.set_monitoring_metric_overrides(
             getattr(args, 'monitoring_metrics', None) or {},
@@ -1363,7 +1356,7 @@ class ExperimentBase():
                     'active': datatransfer,
                     'sorted': True,
                     'compare': 'result',
-                    'store': 'dataframe',
+                    'store': 'parquet',
                     'precision': 0,
                 }
             })
@@ -1736,7 +1729,7 @@ class ExperimentBase():
 
         Coerces ``passed`` to a native ``bool`` before storing: callers sometimes
         pass a ``numpy.bool_`` (e.g. from a pandas ``==`` comparison), and
-        ``report_writer.py``'s frontmatter counters use ``is True``/``is False``
+        ``export/report.py``'s frontmatter counters use ``is True``/``is False``
         identity checks that silently ignore anything that is not a native bool.
 
         :param passed: Whether the test passed.
@@ -1771,9 +1764,9 @@ class ExperimentBase():
         :type label: str
         """
         self._test_results.append((test_status.WARNING, label))
-    def _show_loading_provenance(self, connections_sorted: list) -> None:
+    def _loading_provenance_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print which configurations did not load in this experiment, and record the loading test.
+        Build the sections on which configurations did not load in this experiment, and record the loading test.
 
         A volume found already loaded at experiment start skips loading and
         inherits its loading times from whichever experiment filled it. That
@@ -1795,12 +1788,16 @@ class ExperimentBase():
         skipped with that reason, not as ``-sl``: its configurations are not
         deactivated by the user but by the benchmark.
 
+        Also builds the sections of the checks of the loaded data that follow
+        (reused volumes, init scripts, loader pods, failed loading).
+
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The sections, in the order they are shown.
+        :rtype: list[Section]
         """
         if (getattr(self, 'workload', None) or {}).get('loading_active') is False:
             self._record_skipped_test("Loading measured in this experiment (no loading phase in this experiment)")
-            self._show_volume_checks(connections_sorted)
-            return
+            return self._volume_check_sections(connections_sorted)
         if any('loading_deactivated' in c for c in connections_sorted):
             deactivated = sorted({c.get('configuration', c['name'])
                                   for c in connections_sorted if c.get('loading_deactivated')})
@@ -1812,13 +1809,14 @@ class ExperimentBase():
         reused = sorted({c.get('configuration', c['name']) for c in recorded
                          if c['storage_reused'] and c.get('configuration', c['name']) not in deactivated})
         reasons = []
+        sections = []
         if deactivated:
-            print("\n### Loading Skipped")
-            print("* loading skipped by -sl, DBMS not managed by bexhoma, nothing loaded or measured: {}".format(", ".join(deactivated)))
+            sections.append(text_section("Loading Skipped", [
+                "* loading skipped by -sl, DBMS not managed by bexhoma, nothing loaded or measured: {}".format(", ".join(deactivated))]))
             reasons.append("loading skipped by -sl, DBMS not managed by bexhoma: {}".format(", ".join(deactivated)))
         if reused:
-            print("\n### Reused Storage")
-            print("* loading skipped, loading times inherited from an earlier experiment: {}".format(", ".join(reused)))
+            sections.append(text_section("Reused Storage", [
+                "* loading skipped, loading times inherited from an earlier experiment: {}".format(", ".join(reused))]))
             reasons.append("storage reused, loading times inherited: {}".format(", ".join(reused)))
         if reasons:
             self._record_skipped_test("Loading measured in this experiment ({})".format("; ".join(reasons)))
@@ -1830,16 +1828,17 @@ class ExperimentBase():
             for c in connections_sorted
             if c.get('loading_inherited') and not c.get('storage_reused')})
         if inherited:
-            print("\n### Inherited Loading")
-            print("* loading skipped, loading times copied from an earlier repetition: {}".format(", ".join(inherited)))
-        self._show_volume_checks(connections_sorted)
-        self._show_init_script_checks(connections_sorted)
-        self._show_loader_pod_checks(connections_sorted)
-        self._show_loading_failures(connections_sorted)
+            sections.append(text_section("Inherited Loading", [
+                "* loading skipped, loading times copied from an earlier repetition: {}".format(", ".join(inherited))]))
+        sections += self._volume_check_sections(connections_sorted)
+        sections += self._init_script_sections(connections_sorted)
+        sections += self._loader_pod_sections(connections_sorted)
+        sections += self._loading_failure_sections(connections_sorted)
+        return sections
 
-    def _show_loader_pod_checks(self, connections_sorted: list) -> None:
+    def _loader_pod_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print failed loader pods and failed ingestion units, and record the test ``Loader pods without errors``.
+        Build the sections on failed loader pods and failed ingestion units, and record the test ``Loader pods without errors``.
 
         Judged from the result folder only (:func:`bexhoma.loading_checks.check_loader_pods`):
         stored pod and job descriptions of the loading jobs and the
@@ -1848,34 +1847,38 @@ class ExperimentBase():
         only, or a reused volume).
 
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The sections ``Ingestion`` and ``Loader Pods with Errors``, when they have content.
+        :rtype: list[Section]
         """
         from bexhoma.loading_checks import check_loader_pods
         configurations = sorted({c.get('configuration', c['name']) for c in connections_sorted})
         checks = check_loader_pods(getattr(self, 'path', ''), getattr(self, 'appname', 'bexhoma'),
                                    getattr(self, 'code', ''), configurations)
         if not checks:
-            return
+            return []
+        sections = []
         units = [u for check in checks.values() for u in check.units]
         if units:
-            print("\n### Ingestion")
+            lines = []
             for configuration, check in sorted(checks.items()):
                 if check.units:
                     num_ok = sum(1 for u in check.units if u.ok)
-                    print(f"* {configuration}: {num_ok} of {len(check.units)} units ok")
+                    lines.append(f"* {configuration}: {num_ok} of {len(check.units)} units ok")
+            sections.append(text_section("Ingestion", lines))
         failed = {configuration: check.failures for configuration, check in checks.items() if check.failures}
         if failed:
-            print("\n### Loader Pods with Errors")
-            for configuration, failures in sorted(failed.items()):
-                for failure in failures:
-                    print(f"* {configuration}: {failure}")
+            sections.append(text_section("Loader Pods with Errors", [
+                f"* {configuration}: {failure}"
+                for configuration, failures in sorted(failed.items()) for failure in failures]))
             self._record_test(False, "Loader pods without errors (failed: {})".format("; ".join(
                 f"{configuration}: {len(failures)}" for configuration, failures in sorted(failed.items()))))
         else:
             self._record_test(True, "Loader pods without errors")
+        return sections
 
-    def _show_benchmarker_pod_checks(self, connections_sorted: list) -> None:
+    def _benchmarker_pod_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print failed benchmarker pods and record the test ``Benchmarker pods without errors``.
+        Build the section on failed benchmarker pods and record the test ``Benchmarker pods without errors``.
 
         Judged from the stored pod and job descriptions of the benchmarking jobs
         (:func:`bexhoma.loading_checks.check_benchmarker_pods`). A pod that
@@ -1884,27 +1887,28 @@ class ExperimentBase():
         description was stored.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The section ``Benchmarker Pods with Errors``, when a pod failed.
+        :rtype: list[Section]
         """
         from bexhoma.loading_checks import check_benchmarker_pods
         configurations = sorted({c.get('configuration', c['name']) for c in connections_sorted})
         checks = check_benchmarker_pods(getattr(self, 'path', ''), getattr(self, 'appname', 'bexhoma'),
                                         getattr(self, 'code', ''), configurations)
         if not checks:
-            return
+            return []
         failed = {configuration: check.failures for configuration, check in checks.items() if check.failures}
         if failed:
-            print("\n### Benchmarker Pods with Errors")
-            for configuration, failures in sorted(failed.items()):
-                for failure in failures:
-                    print(f"* {configuration}: {failure}")
             self._record_test(False, "Benchmarker pods without errors (failed: {})".format("; ".join(
                 f"{configuration}: {len(failures)}" for configuration, failures in sorted(failed.items()))))
-        else:
-            self._record_test(True, "Benchmarker pods without errors")
+            return [text_section("Benchmarker Pods with Errors", [
+                f"* {configuration}: {failure}"
+                for configuration, failures in sorted(failed.items()) for failure in failures])]
+        self._record_test(True, "Benchmarker pods without errors")
+        return []
 
-    def _show_loading_failures(self, connections_sorted: list) -> None:
+    def _loading_failure_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print why a load counts as failed, and record the test ``Loading completed without failures``.
+        Build the section on why a load counts as failed, and record the test ``Loading completed without failures``.
 
         The reasons are collected while loading (``loading_failed`` of the
         connection, e.g. a SUT restart during the load or a script upload that
@@ -1912,10 +1916,12 @@ class ExperimentBase():
         Results written before ``loading_failed`` was recorded record nothing.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The section ``Failed Loading``, when a load failed.
+        :rtype: list[Section]
         """
         recorded = [c for c in connections_sorted if 'loading_failed' in c]
         if not recorded:
-            return
+            return []
         failed = {}
         for c in recorded:
             for reason in c['loading_failed'] or []:
@@ -1923,14 +1929,13 @@ class ExperimentBase():
                 if reason not in reasons:
                     reasons.append(reason)
         if failed:
-            print("\n### Failed Loading")
-            for configuration, reasons in sorted(failed.items()):
-                for reason in reasons:
-                    print(f"* {configuration}: {reason}")
             self._record_test(False, "Loading completed without failures (failed: {})".format("; ".join(
                 "{}: {}".format(configuration, ", ".join(reasons)) for configuration, reasons in sorted(failed.items()))))
-        else:
-            self._record_test(True, "Loading completed without failures")
+            return [text_section("Failed Loading", [
+                f"* {configuration}: {reason}"
+                for configuration, reasons in sorted(failed.items()) for reason in reasons])]
+        self._record_test(True, "Loading completed without failures")
+        return []
 
     def _init_script_errors(self, configurations: list) -> dict:
         """
@@ -2018,9 +2023,9 @@ class ExperimentBase():
                     not_run.setdefault(configuration, []).append(script)
         return not_run
 
-    def _show_init_script_checks(self, connections_sorted: list) -> None:
+    def _init_script_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print the loading scripts that failed, and record the test ``Init scripts without errors``.
+        Build the section on loading scripts that failed, and record the test ``Init scripts without errors``.
 
         Scripts of this experiment are judged from their logs
         (:meth:`_init_script_errors`), and a script of the folder that left no
@@ -2033,6 +2038,8 @@ class ExperimentBase():
         loading script ran or was expected and no volume was reused.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The section ``Init Scripts with Errors``, when a script failed or did not run.
+        :rtype: list[Section]
         """
         configurations = {c.get('configuration', c['name']) for c in connections_sorted}
         errors = self._init_script_errors(list(configurations))
@@ -2052,31 +2059,32 @@ class ExperimentBase():
         reused = any(c.get('storage_reused') for c in connections_sorted)
         not_run = self._init_scripts_not_run(connections_sorted)
         if not ran and not reused and not not_run:
-            return
+            return []
         if errors or volume_errors or not_run:
-            print("\n### Init Scripts with Errors")
-            for configuration, scripts in sorted(errors.items()):
-                print("* {}: {}".format(configuration, ", ".join(scripts)))
-            for configuration, scripts in sorted(not_run.items()):
-                print("* {}: not run: {}".format(configuration, ", ".join(scripts)))
-            for configuration, phases in sorted(volume_errors.items()):
-                print("* {}: reused volume was loaded with failed scripts: {}".format(
-                    configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items())))
+            lines = ["* {}: {}".format(configuration, ", ".join(scripts))
+                     for configuration, scripts in sorted(errors.items())]
+            lines += ["* {}: not run: {}".format(configuration, ", ".join(scripts))
+                      for configuration, scripts in sorted(not_run.items())]
+            lines += ["* {}: reused volume was loaded with failed scripts: {}".format(
+                          configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
+                      for configuration, phases in sorted(volume_errors.items())]
             failed = ["{}: {}".format(configuration, ", ".join(scripts)) for configuration, scripts in sorted(errors.items())]
             failed += ["{}: not run {}".format(configuration, ", ".join(scripts))
                        for configuration, scripts in sorted(not_run.items())]
             failed += ["{}: volume {}".format(configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
                        for configuration, phases in sorted(volume_errors.items())]
             self._record_test(False, "Init scripts without errors (failed: {})".format("; ".join(failed)))
-        elif unknown:
+            return [text_section("Init Scripts with Errors", lines)]
+        if unknown:
             self._record_skipped_test("Init scripts without errors (unknown, volume loaded before error counts: {})".format(
                 ", ".join(sorted(unknown))))
         else:
             self._record_test(True, "Init scripts without errors")
+        return []
 
-    def _show_volume_checks(self, connections_sorted: list) -> None:
+    def _volume_check_sections(self, connections_sorted: list) -> list[Section]:
         """
-        Print the DDL and loading values reused volumes brought along, and record their test.
+        Build the section on the DDL and loading values reused volumes brought along, and record their test.
 
         A reused volume's values win over the requested ones (it holds the
         data, see ``SutConfiguration.apply_volume_parameters``). The test
@@ -2086,10 +2094,12 @@ class ExperimentBase():
         Results written before ``volume_check`` was recorded record nothing.
 
         :param connections_sorted: Connection dicts of ``connections.config``.
+        :return: The section ``Data Parameters of Reused Volumes``, when a volume brought values.
+        :rtype: list[Section]
         """
         recorded = [c for c in connections_sorted if 'volume_check' in c]
         if not recorded:
-            return
+            return []
         checks = {}
         for c in recorded:
             if c['volume_check']:
@@ -2107,21 +2117,20 @@ class ExperimentBase():
                 if report.get('unknown'):
                     lines.append("* {}: volume has {} labels of keys not requested: {}".format(
                         configuration, title, ", ".join(report['unknown'])))
+        sections = []
         if lines or differences or assumed:
-            print("\n### Data Parameters of Reused Volumes")
-            for line in lines:
-                print(line)
-            for difference in differences:
-                print(f"* differs, the run used the volume's value: {difference}")
+            lines += [f"* differs, the run used the volume's value: {difference}" for difference in differences]
             if assumed:
-                print("* no label on the volume (loaded before the labels existed), assumed as requested: {}".format(
+                lines.append("* no label on the volume (loaded before the labels existed), assumed as requested: {}".format(
                     ", ".join(assumed)))
+            sections.append(text_section("Data Parameters of Reused Volumes", lines))
         if differences:
             self._record_test(False, "Data parameters as requested (volume differs: {})".format("; ".join(differences)))
         elif assumed:
             self._record_skipped_test("Data parameters as requested (unknown, assumed: {})".format(", ".join(assumed)))
         else:
             self._record_test(True, "Data parameters as requested")
+        return sections
     def _test_column(self, df, column: str, title: str = '') -> bool:
         """
         Call evaluator.test_results_column and record the result.
@@ -2161,17 +2170,12 @@ class ExperimentBase():
                 # benchmarker job; it may not exist yet if the experiment was aborted
                 # (e.g. --experiment-timeout) during loading or before the first round.
                 if os.path.isfile(filename):
-                    with open(filename,'r') as inp:
-                        queryconfig = ast.literal_eval(inp.read())
-                        for k,v in self.workload.items():
-                            queryconfig[k] = v
-                    #filename = self.benchmark.path+'/queries.config'
+                    queryconfig = read_config_file(filename)
+                    for k,v in self.workload.items():
+                        queryconfig[k] = v
                     # atomic write: see matching comment in
                     # configurations/benchmarking.py::BenchmarkRunner.run_pod()
-                    tmp_filename = filename + '.tmp'
-                    with open(tmp_filename, 'w') as outp:
-                        outp.write(str(queryconfig))
-                    os.replace(tmp_filename, filename)
+                    write_config_file(filename, queryconfig)
         filename = 'queries.config'
         filename_local = self.results.result_filename_local(filename)
         if os.path.isfile(filename_local):
@@ -2505,14 +2509,12 @@ class ExperimentBase():
             print(f"{connection:30s}: WARNING - individual config not found: {individual_config_path}")
             return
         try:
-            with open(individual_config_path, 'r') as f:
-                individual_conns = ast.literal_eval(f.read())
+            individual_conns = read_config_file(individual_config_path)
             for ki, ci in enumerate(individual_conns):
                 if ci['name'] == connection:
                     individual_conns[ki]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     break
-            with open(individual_config_path, 'w') as f:
-                f.write(str(individual_conns))
+            write_config_file(individual_config_path, individual_conns)
             print(f"{connection:30s}: wrote benchmarking_timespans to {individual_config_path}")
             upload(connection + '.config')
         except Exception as exc:
@@ -2535,8 +2537,7 @@ class ExperimentBase():
                     config.benchmark.connections[k]['hostsystem']['benchmarking_timespans'] = config.benchmarking_timespans
                     print("{:30s}: found and updated times {}".format(c['name'], config.benchmarking_timespans))
                     break
-            with open(connectionfile, 'w') as f:
-                f.write(str(config.benchmark.connections))
+            write_config_file(connectionfile, config.benchmark.connections)
         # upload connections infos with benchmarking times
         stdout = upload(filename)
         self.cluster.logger.debug(stdout)
@@ -2592,15 +2593,19 @@ class ExperimentBase():
         else:
             evaluator = self.evaluator
         evaluator.end_loading(jobname)
-    def show_summary_header(self) -> tuple:  # noqa: C901 - existing, not split yet (#1014)
+    def build_summary_header(self) -> tuple:  # noqa: C901 - existing, not split yet (#1014)
         """
-        Print workload metadata and per-connection details, then return sorted connection list and monitoring data.
+        Build the header of the summary: workload metadata, per-connection details and the checks of loading and SUT pods.
 
-        :return: Tuple of (connections_sorted, monitoring_applications) where connections_sorted
-                 is a list of connection dicts ordered by name and monitoring_applications maps
-                 component title to a DataFrame of application metrics.
+        Reads ``queries.config`` into ``self.workload`` and records the tests of
+        the header (loading, SUT restarts, replaced pods, host information).
+
+        :return: Tuple of (sections, connections_sorted, monitoring_applications) where sections
+                 are the header's sections in display order, connections_sorted is a list of
+                 connection dicts ordered by name and monitoring_applications maps component
+                 title to a DataFrame of application metrics.
         """
-        print("\n## Show Summary")
+        sections = [Section(heading="Show Summary", level=2, blank_after_heading=False)]
         pd.set_option("display.max_rows", None)
         pd.set_option('display.max_colwidth', None)
         pd.set_option('display.max_rows', 500)
@@ -2608,120 +2613,77 @@ class ExperimentBase():
         pd.set_option('display.width', 1000)
         resultfolder = self.cluster.config['benchmarker']['resultfolder']
         code = self.code
-        with open(resultfolder+"/"+code+"/queries.config",'r') as inp:
-            self.workload = ast.literal_eval(inp.read())
-        print("\n### Workload\n"+self.workload['name'])
-        print("* Type: "+self.workload['type'])
+        self.workload = read_config_file(resultfolder+"/"+code+"/queries.config")
+        lines = [self.workload['name'], "* Type: "+self.workload['type']]
         if 'duration' in self.workload:
-            print("* Duration: {}s ".format(self.workload['duration']))
+            lines.append("* Duration: {}s ".format(self.workload['duration']))
         else:
-            print("* Duration: {}s ".format('missing'))
-        print("* Code: "+code)
-        print("* "+self.workload['intro'])
-        print("* "+self.workload['info'].replace('\n', '\n  * '))
+            lines.append("* Duration: {}s ".format('missing'))
+        lines.append("* Code: "+code)
+        lines.append("* "+self.workload['intro'])
+        lines.append("* "+self.workload['info'].replace('\n', '\n  * '))
         if 'workflow_errors' in self.workload and len(self.workload['workflow_errors']) > 0:
             for error, messages in self.workload['workflow_errors'].items():
-                print("* Error: "+error)
-                for message in messages:
-                    print("  * "+message)
+                lines.append("* Error: "+error)
+                lines += ["  * "+message for message in messages]
+        sections.append(text_section("Workload", lines))
         if 'sut_service' in self.workload or 'sut_stopped' in self.workload:
-            print("\n### Services")
+            lines = []
             for c in sorted(self.workload.get('sut_service', {})):
-                print(c)
-                print("* {}".format(self.generate_port_forward(self.workload['sut_service'][c])))
+                lines += [c, "* {}".format(self.generate_port_forward(self.workload['sut_service'][c]))]
             for c in sorted(self.workload.get('sut_stopped', {})):
-                print(c)
-                print("* {}".format(self.workload['sut_stopped'][c]))
-        print("\n### Connections")
-        with open(resultfolder+"/"+code+"/connections.config",'r') as inf:
-            connections = ast.literal_eval(inf.read())
-        #print("num_run", num_run)
-        #print(pretty_connections)
+                lines += [c, "* {}".format(self.workload['sut_stopped'][c])]
+            sections.append(text_section("Services", lines))
+        connections = read_config_file(resultfolder+"/"+code+"/connections.config")
         connections_sorted = sorted(connections, key=lambda c: c['name'])
-        list_monitoring_app = list()
-        #df_monitoring_app = pd.DataFrame()
         monitoring_applications = dict()
+        lines = []
         for c in connections_sorted:
-            print("* {} uses docker image {}".format(c['name'], c['parameter']['dockerimage']))
-            if 'monitoring' in c and 'metrics' in c['monitoring']: # and len(list_monitoring_app) == 0:
+            lines.append("* {} uses docker image {}".format(c['name'], c['parameter']['dockerimage']))
+            if 'monitoring' in c and 'metrics' in c['monitoring']:
                 for component, title in self.workload['monitoring_components'].items():
-                    #print(component, title)
-                    list_monitoring_app = list()
-                    df_monitoring_app = pd.DataFrame()
-                    num_metrics_included = 0
-                    for metricname, metric in c['monitoring']['metrics'].items():
-                        #print(metric['type'])
-                        if num_metrics_included >= 5:
-                            continue
-                        if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
-                            df = self.evaluator.get_monitoring_metric(metric=metricname, component=component) # 'benchmarking')#
-                            if not df.empty:
-                                if metric['metric'] == 'counter':
-                                    df = counter_total(df, component)
-                                else:
-                                    df = df.max().sort_index()
-                                df_cleaned = pd.DataFrame(df)
-                                df_cleaned.columns = [metric['title']]
-                                if not df_cleaned.empty:
-                                    list_monitoring_app.append(df_cleaned.copy())
-                                    num_metrics_included = num_metrics_included + 1
-                    if len(list_monitoring_app) > 0:
-                        df_monitoring_app = pd.concat(list_monitoring_app, axis=1).round(2)
-                        df_monitoring_app = df_monitoring_app.reindex(index=evaluators.natural_sort(df_monitoring_app.index))
-                        df_monitoring_app = df_monitoring_app.rename_axis(index="DBMS")
+                    df_monitoring_app = self._application_metrics(c['monitoring']['metrics'], component)
+                    if df_monitoring_app is not None:
                         monitoring_applications[title] = df_monitoring_app
-                    #print(df_monitoring_app)
-                    #print(monitoring_applications)
-                    # currently: only first component, only benchmarking
-                    # TODO: make dynamical
-                    #break
-            infos = [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
-            for info in infos:
-                print(info)
+            lines += [f"  * {key}:{info}" for key, info in c['hostsystem'].items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             if 'sut' in c and len(c['sut']) > 0:
                 for i, sut in enumerate(c['sut']):
-                    print(f"  * sut {i}")
-                    infos = [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
-                    for info in infos:
-                        print(info)
+                    lines.append(f"  * sut {i}")
+                    lines += [f"    * {key}:{info}" for key, info in sut.items() if 'timespan' not in key and key != 'pod_uid' and info is not None and not info=="" and not str(info)=="0" and not info==[]]
             if 'worker' in c and len(c['worker']) > 0:
                 for worker_type in c['worker'].keys():
                     for i, worker in enumerate(c['worker'][worker_type]):
-                        print(f"  * {worker_type} {i}")
-                        infos = [f"    * {key}:{info}" for key, info in worker.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
-                        for info in infos:
-                            print(info)
+                        lines.append(f"  * {worker_type} {i}")
+                        lines += [f"    * {key}:{info}" for key, info in worker.items() if 'timespan' not in key and key != 'pod_uid' and not info=="" and not str(info)=="0" and not info==[]]
             if 'connection_parameter' in c['parameter'] and len(c['parameter']['connection_parameter']) > 0:
                 for i, parameters in c['parameter']['connection_parameter'].items():
                     if i == "resources_total" and isinstance(parameters, dict):
                         # requested by the SUT pod plus all StatefulSets (dbms containers)
-                        print("  * resources_total: {} CPU, {} GiB RAM requested in {} pods".format(
+                        lines.append("  * resources_total: {} CPU, {} GiB RAM requested in {} pods".format(
                             parameters.get('cpu'), parameters.get('memory_gib'), parameters.get('pods')))
                         for component, entry in parameters.get('components', {}).items():
-                            print("    * {}: {} x, {} CPU, {} GiB RAM".format(
+                            lines.append("    * {}: {} x, {} CPU, {} GiB RAM".format(
                                 component, entry.get('replicas'), entry.get('cpu'), entry.get('memory_gib')))
                     if i == "load_durability":
-                        print(f"  * load_durability: {parameters}")
+                        lines.append(f"  * load_durability: {parameters}")
                     if i == "eval_parameters":
-                        print("  * "+i)
-                        infos = [f"    * {key}:{info}" for key, info in parameters.items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
-                        for info in infos:
-                            print(info)
-        self._show_loading_provenance(connections_sorted)
+                        lines.append("  * "+i)
+                        lines += [f"    * {key}:{info}" for key, info in parameters.items() if 'timespan' not in key and not info=="" and not str(info)=="0" and not info==[]]
+        sections.append(text_section("Connections", lines))
+        sections += self._loading_provenance_sections(connections_sorted)
         result_dir = Path(resultfolder) / code
         restarts_files = sorted(result_dir.glob("bexhoma-sut-*-restarts.json"))
         if restarts_files:
-            print("\n### SUT Container Restarts")
             # Aggregated by max per pod, not summed across files -- see
             # sut_restarts.read_restart_counts().
             per_pod_total, _ = sut_restarts.read_restart_counts(result_dir)
             per_pod_summary = sut_restarts.read_restart_summaries(result_dir)
             restart_details = sut_restarts.collect_restart_details(result_dir)
+            lines = []
             for pod, summary in per_pod_summary.items():
-                print(f"* {pod}: {summary}")
-                for detail in restart_details:
-                    if detail.pod == pod:
-                        print(f"  * {sut_restarts.format_detail(detail)}")
+                lines.append(f"* {pod}: {summary}")
+                lines += [f"  * {sut_restarts.format_detail(detail)}" for detail in restart_details if detail.pod == pod]
+            sections.append(text_section("SUT Container Restarts", lines))
             total_restarts = sum(per_pod_total.values())
             self._record_test(total_restarts == 0, "No SUT container restarts")
             # A restarted container without a data volume re-initializes an
@@ -2734,9 +2696,42 @@ class ExperimentBase():
                 self._record_skipped_test("SUT data survived container restarts (no describe log)")
             else:
                 self._record_skipped_test("SUT data survived container restarts (no restarts)")
-        self._test_sut_pods_not_replaced(connections_sorted, sut_restarts.read_snapshot_uids(result_dir, code))
+        sections += self._test_sut_pods_not_replaced(connections_sorted, sut_restarts.read_snapshot_uids(result_dir, code))
         self._test_host_info_complete(connections_sorted)
-        return connections_sorted, monitoring_applications
+        return sections, connections_sorted, monitoring_applications
+    def _application_metrics(self, metrics: dict, component: str) -> Optional[pd.DataFrame]:
+        """
+        The curated application metrics of one monitoring component, one row per connection.
+
+        The first five active metrics of type ``application`` that have data;
+        counters as their growth (:func:`~bexhoma.monitoring_math.counter_total`),
+        everything else as the maximum.
+
+        :param metrics: Metric definitions of a connection (``monitoring.metrics`` of ``connections.config``).
+        :param component: Monitoring component, e.g. ``benchmarking``.
+        :return: One column per metric, index ``DBMS``, or ``None`` when no metric has data.
+        :rtype: pandas.DataFrame | None
+        """
+        list_monitoring_app = list()
+        for metricname, metric in metrics.items():
+            if len(list_monitoring_app) >= 5:
+                break
+            if metric['type'] == 'application' and metric['active'] == True:  # noqa: E712 - the value may be a numpy.bool_, which is not True
+                df = self.evaluator.get_monitoring_metric(metric=metricname, component=component)
+                if not df.empty:
+                    if metric['metric'] == 'counter':
+                        df = counter_total(df, component)
+                    else:
+                        df = df.max().sort_index()
+                    df_cleaned = pd.DataFrame(df)
+                    df_cleaned.columns = [metric['title']]
+                    if not df_cleaned.empty:
+                        list_monitoring_app.append(df_cleaned.copy())
+        if len(list_monitoring_app) == 0:
+            return None
+        df_monitoring_app = pd.concat(list_monitoring_app, axis=1).round(2)
+        df_monitoring_app = df_monitoring_app.reindex(index=evaluators.natural_sort(df_monitoring_app.index))
+        return df_monitoring_app.rename_axis(index="DBMS")
     #: Host information every SUT pod must report; a failed probe leaves '' or 0.
     HOST_INFO_REQUIRED = ('RAM', 'CPU', 'Cores', 'node')
     #: Host information that may be empty or 0 (no volume, no hugepages), but whose
@@ -2774,7 +2769,7 @@ class ExperimentBase():
             self._record_warning_test("Host information incomplete (" + "; ".join(sorted(incomplete)) + ")")
         else:
             self._record_test(True, "Host information complete")
-    def _test_sut_pods_not_replaced(self, connections_sorted: list, snapshot_uids: Optional[dict] = None) -> None:
+    def _test_sut_pods_not_replaced(self, connections_sorted: list, snapshot_uids: Optional[dict] = None) -> list[Section]:
         """
         Record the test ``SUT pods not replaced``: the SUT pod and every worker pod
         kept their UID through each repetition.
@@ -2794,6 +2789,8 @@ class ExperimentBase():
         :param connections_sorted: Connection dicts of ``connections.config``.
         :param snapshot_uids: ``(configuration lower case, experiment_run)`` to pod
             name to UID, see :func:`bexhoma.sut_restarts.read_snapshot_uids`.
+        :return: The section ``SUT Pods Replaced``, when a pod was replaced.
+        :rtype: list[Section]
         """
         uids: dict = {}
         known: dict = {}
@@ -2813,7 +2810,7 @@ class ExperimentBase():
                     if isinstance(worker, dict):
                         add(run + (f'{component} {index}',), worker.get('pod_uid', ''))
         if not uids:
-            return
+            return []
         replaced = sorted(f"{configuration} repetition {run} {pod}"
                           for (configuration, run, pod), found in uids.items() if len(found) > 1)
         for (configuration, run), pods in sorted((snapshot_uids or {}).items()):
@@ -2823,13 +2820,11 @@ class ExperimentBase():
             replaced += [f"{configuration} repetition {run} {pod} (after the last round started)"
                          for pod, uid in sorted(pods.items()) if uid not in seen]
         if replaced:
-            print("\n### SUT Pods Replaced")
-            for entry in replaced:
-                print(f"* {entry}")
             self._record_test(False, "SUT pods replaced during a repetition: " + ", ".join(replaced))
-        else:
-            self._record_test(True, "SUT pods not replaced")
-    def show_summary(self, write_report: bool = False):
+            return [text_section("SUT Pods Replaced", [f"* {entry}" for entry in replaced])]
+        self._record_test(True, "SUT pods not replaced")
+        return []
+    def show_summary(self, write_report: bool = False, exports=()):
         """
         Tell that this experiment has no summary.
 
@@ -2842,6 +2837,7 @@ class ExperimentBase():
         ending without any test.
 
         :param write_report: Accepted for signature parity; no report is written.
+        :param exports: Accepted for signature parity; nothing is exported.
         """
         workload_type = self.workload.get('type', '')
         print(f"No summary: experiment {self.code} has the workload type {workload_type!r}, "
@@ -2961,32 +2957,37 @@ class ExperimentBase():
         if not df_cleaned.empty:
             df_monitoring.append(df_cleaned.copy())
         return df_monitoring, short
-    def show_summary_monitoring(self) -> None:
+    def build_summary_monitoring(self) -> list[Section]:
         """
-        Print monitoring tables for all registered monitoring components and record test results.
+        Build the monitoring tables for all registered monitoring components and record test results.
 
-        The ``### Monitoring`` header is only printed when at least one component
-        has collected data.  Results are appended to ``self._test_results`` via
-        :meth:`_record_test`.
+        The ``### Monitoring`` heading is only shown when at least one component
+        has collected data. The table of a component has the key
+        ``monitoring:<component>``; the report shows the same tables. Results
+        are appended to ``self._test_results`` via :meth:`_record_test`.
+
+        :return: The sections, in the order they are shown.
+        :rtype: list[Section]
         """
         if not (self.monitoring_active or self.cluster.monitor_cluster_active):
-            return
+            return []
+        sections = []
         optional_components = self.workload.get('optional_monitoring_components', [])
         header_printed = False
         for component, title in self.workload['monitoring_components'].items():
             df_monitoring, short = self.show_summary_monitoring_table(self.evaluator, component)
             if len(df_monitoring) > 0:
                 if not header_printed:
-                    print("\n### Monitoring")
+                    sections.append(Section(heading="Monitoring", level=3, blank_after_heading=False))
                     header_printed = True
-                print(f"\n### {title}\n")
                 df = pd.concat(df_monitoring, axis=1).round(2)
                 df = df.reindex(index=evaluators.natural_sort(df.index))
                 df.index.names = ["DBMS"]
                 # a phase too short to hold the scrapes it needs is not measurable:
                 # its row shows n/a and is left out of the test
                 measurable = df.drop(index=[connection for connection in df.index if connection in short])
-                print(self.mark_not_measurable(df, short).to_markdown(index=True, floatfmt=".2f"))
+                sections.append(Section(heading=title, level=3, dataframe=self.mark_not_measurable(df, short),
+                                        link_connections=True, key=MONITORING_KEY_PREFIX + component))
                 passed = self.evaluator.test_results_column(measurable, "CPU [CPUs]")
                 if not passed and component in optional_components:
                     # Data generator produces no CPU load when data is pre-existing; skip test.
@@ -3009,19 +3010,20 @@ class ExperimentBase():
         if self.workload['monitoring_components'] and phase_ran:
             self._record_test(header_printed, "Monitoring returned data" if header_printed
                               else "Monitoring returned no data for any component")
-        self._show_expected_metrics_check()
+        sections += self._expected_metrics_sections()
         # dbmsbenchmarker stores a metric Prometheus did not return as NaN (zeros
         # before 0.18.0), so why it is missing is only in the logs of the processes fetching it
         missing = missing_metrics.collect_missing_metrics(
             Path(self.evaluator.path), optional_components, scrape_interval=self.scrape_interval())
         if missing:
-            print("\n### Missing Monitoring Metrics")
+            lines = []
             for entry in missing:
                 connection = f" for connection {entry.connection}" if entry.connection else ""
                 expected = f", expected: {entry.expected}" if entry.expected else ""
                 warning = f", warning: {entry.warning}" if entry.warning else ""
                 failed = ", request failed" if entry.failed else ""
-                print(f"* {entry.title}{connection} ({entry.source}{failed}{expected}{warning})")
+                lines.append(f"* {entry.title}{connection} ({entry.source}{failed}{expected}{warning})")
+            sections.append(text_section("Missing Monitoring Metrics", lines))
         unexpected = [entry for entry in missing if not entry.expected and not entry.warning]
         warned = [entry for entry in missing if entry.warning]
         if unexpected:
@@ -3038,8 +3040,9 @@ class ExperimentBase():
             self._record_skipped_test(f"Monitoring metrics missing ({reasons})")
         else:
             self._record_test(True, "No monitoring metrics missing")
+        return sections
 
-    def _show_expected_metrics_check(self) -> None:
+    def _expected_metrics_sections(self) -> list[Section]:
         """Record ``All expected metrics present`` from the result folder (see :mod:`bexhoma.expected_metrics`).
 
         Every metric a fetch was going to write must be in the folder, as its own
@@ -3048,6 +3051,9 @@ class ExperimentBase():
         local files, so ``bexhoma summary`` gives the same result on the run's
         folder, on one cleaned by ``-rp`` and on a published copy. The outcome is
         kept for ``report/metrics-check.csv``.
+
+        :return: The section ``Expected Monitoring Metrics Missing``, when a metric is missing.
+        :rtype: list[Section]
         """
         path = Path(self.evaluator.path)
         result = expected_metrics.check(path, self.workload.get(expected_metrics.WORKLOAD_KEY))
@@ -3056,30 +3062,30 @@ class ExperimentBase():
         if result.skipped:
             if self.workload.get('monitoring_components'):
                 self._record_skipped_test(f"{label} ({result.skipped})")
-            return
+            return []
         if result.list_missing:
             rows = self.workload.get(expected_metrics.WORKLOAD_KEY)
             self._record_test(False, f"{label} (list missing: {expected_metrics.FILENAME} "
                                      f"although queries.config records {rows} rows)")
-            return
+            return []
         if not result.rows:
-            return
+            return []
         if result.passed:
             self._record_test(True, f"{label} ({len(result.rows)} metric files)")
-            return
+            return []
         groups = expected_metrics.describe(result)
-        print("\n### Expected Monitoring Metrics Missing")
+        lines = []
         for connection, component_type, text in groups:
-            print(f"* {connection} {component_type}: {text}")
+            lines.append(f"* {connection} {component_type}: {text}")
             # the fetch log names the cause (traceback, kubectl exit code), when it is in the folder
             log = path / missing_metrics.fetch_log_name(connection, component_type)
             if log.is_file():
-                lines = [line for line in log.read_text(encoding='utf-8', errors='replace').splitlines() if line.strip()]
-                for line in lines[-3:]:
-                    print(f"  * `{line[:200]}`")
+                log_lines = [line for line in log.read_text(encoding='utf-8', errors='replace').splitlines() if line.strip()]
+                lines += [f"  * `{line[:200]}`" for line in log_lines[-3:]]
         total = len(result.rows) + sum(1 for m in result.misses if m.status == expected_metrics.STATUS_NOT_FETCHED)
         examples = "; ".join(f"{c} {t}" for c, t, _ in groups[:5]) + ("; ..." if len(groups) > 5 else "")
         self._record_test(False, f"{label} (missing: {len(result.misses)} of {total}; {examples})")
+        return [text_section("Expected Monitoring Metrics Missing", lines)]
 
 
 

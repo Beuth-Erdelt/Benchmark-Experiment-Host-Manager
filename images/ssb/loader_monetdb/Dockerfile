@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma loader for SSB data into MonetDB.
 #
-# Base Image: monetdb/monetdb:Dec2025
+# Base Image: monetdb/monetdb:Dec2025-SP3 (the version of the SUT)
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -14,18 +14,21 @@
 # mclient COPY ... FROM STDIN. Writes a .monetdb credentials file before loading.
 # Retries on worker/producer thread errors. Each pod loads the files of its own folder;
 # the folder of child 1 also holds the dimensions. With SSB_SCHEMA_VARIANT=flat it
-# loads lineorder_flat. redis is installed via yum.
+# loads lineorder_flat. redis is installed via dnf.
 ######################################################################################
-FROM monetdb/monetdb:Dec2025
+FROM monetdb/monetdb:Dec2025-SP3
+
+# The image runs as monetdb since Dec2025-SP3; the loader installs packages and has
+# always run as root
+USER root
 
 ######################################################################################
-# Update system and install dependencies
+# Install dependencies: redis-cli only, without upgrading the base image and
+# without weak dependencies
 ######################################################################################
-RUN yum -y update \
-    && yum install -y \
-        redis \
-    && yum clean all \
-    && rm -rf /var/cache/yum
+RUN dnf install -y --setopt=install_weak_deps=False redis \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/yum
 
 ######################################################################################
 # Environment variables — runtime configuration

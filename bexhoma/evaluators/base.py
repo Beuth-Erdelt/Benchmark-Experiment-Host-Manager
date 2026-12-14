@@ -15,10 +15,9 @@ import pandas as pd
 import os
 import re
 import json
-import ast
 from datetime import datetime
 
-from ..literal_files import read_literal_file
+from ..literal_files import read_config_file, read_literal_file
 pd.set_option("display.max_rows", None)
 pd.set_option('display.max_colwidth', None)
 
@@ -427,13 +426,13 @@ class EvaluatorBase:
                 self.log_to_df(self.path + "/" + filename)
     def _collect_dfs(self, filename_result='', filename_source_start='', filename_source_end='', num_missing=0):
         """
-        No-op base implementation; overridden by :class:`logger` to collect pickled DataFrames.
+        No-op base implementation; overridden by :class:`logger` to collect the DataFrames of the pods.
 
-        :param filename_result: Name of the combined pickle file to write.
+        :param filename_result: Name of the combined Parquet file to write.
         :type filename_result: str
-        :param filename_source_start: Filename prefix used to match source pickle files.
+        :param filename_source_start: Filename prefix used to match source Parquet files.
         :type filename_source_start: str
-        :param filename_source_end: Filename suffix used to match source pickle files.
+        :param filename_source_end: Filename suffix used to match source Parquet files.
         :type filename_source_end: str
         :param num_missing: Number of per-pod DataFrames that failed to parse and are absent from the union.
         :type num_missing: int
@@ -454,13 +453,13 @@ class EvaluatorBase:
         if self.include_benchmarking:
             self.transform_all_logs_benchmarking()
             # only sensible for logger classes:
-            self._collect_dfs(filename_result="bexhoma-benchmarker.all.df.pickle",
-                              filename_source_start="bexhoma-benchmarker", filename_source_end=".log.df.pickle")
+            self._collect_dfs(filename_result="bexhoma-benchmarker.all.df.parquet",
+                              filename_source_start="bexhoma-benchmarker", filename_source_end=".log.df.parquet")
         if self.include_loading:
             self.transform_all_logs_loading()
             # only sensible for logger classes:
-            self._collect_dfs(filename_result="bexhoma-loading.all.df.pickle",
-                              filename_source_start="bexhoma-loading", filename_source_end=".log.df.pickle")
+            self._collect_dfs(filename_result="bexhoma-loading.all.df.parquet",
+                              filename_source_start="bexhoma-loading", filename_source_end=".log.df.parquet")
     def get_df_benchmarking(self):
         """
         Returns the DataFrame containing all benchmarking-phase results.
@@ -577,8 +576,7 @@ class EvaluatorBase:
         :return: Workload properties dictionary.
         :rtype: dict
         """
-        with open(self.path + "/queries.config", 'r') as f:
-            return ast.literal_eval(f.read())
+        return read_config_file(self.path + "/queries.config")
     def get_threads(self, loading_parameters):
         """
         Returns the number of client threads a benchmarking
@@ -726,8 +724,7 @@ class EvaluatorBase:
             if conn_name in covered_names:
                 continue
             try:
-                with open(self.path + "/" + entry, 'r') as f:
-                    indiv_conns = ast.literal_eval(f.read())
+                indiv_conns = read_config_file(self.path + "/" + entry)
                 for indiv_conn in indiv_conns:
                     if indiv_conn.get('name') == conn_name:
                         connections.append(indiv_conn)

@@ -1311,6 +1311,8 @@ class MainLoop:
         pod_restarts: dict[str, dict] = {}
         # log files the DBMS writes in its container ('logfile' in cluster.config)
         log_files = log_file_paths((getattr(config, 'dockertemplate', None) or {}).get('logfile'))
+        # the infos of the SUT's Jobs: their pods are marked in the snapshot
+        job_infos = list(config.deployment_infos.get('job', {}).values())
         for pod, info in self._sut_pods_with_containers(config):
             for container in info.get('containers', []) + info.get('init_containers', []):
                 self._cluster.archive.store_pod_log(pod, container, number=number)
@@ -1324,8 +1326,9 @@ class MainLoop:
                 self._cluster.logger.debug(f"Store description of pod {pod}")
                 self._cluster.archive.store_pod_description(pod_name=pod, number=number)
             restarts = config.host.get_host_restarts(pod, counts=per_container)
+            job = info['name'] if any(info is job_info for job_info in job_infos) else ''
             pod_restarts[pod] = sut_restarts.restart_snapshot_entry(
-                restarts, per_container, uid=self._cluster.api.get_pod_uid(pod))
+                restarts, per_container, uid=self._cluster.api.get_pod_uid(pod), job=job)
             summary = sut_restarts.format_restart_summary(restarts, per_container)
             print(f"{config.configuration:30s}: had {summary} restarts at worker {pod}")
         restarts_filename = self._experiment.results.result_filename_local(

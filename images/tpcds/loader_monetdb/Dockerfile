@@ -4,7 +4,7 @@
 #
 # This Dockerfile builds an image for a Bexhoma loader for TPC-DS data into MonetDB.
 #
-# Base Image: monetdb/monetdb:Dec2025
+# Base Image: monetdb/monetdb:Dec2025-SP3 (the version of the SUT)
 #
 # Author: Patrick K. Erdelt
 # Email: patrick.erdelt@bht-berlin.de
@@ -12,20 +12,21 @@
 # Version: 1.0
 # Description: This container loads pre-generated TPC-DS .dat files into MonetDB using
 # mclient COPY ... FROM STDIN. Writes a .monetdb credentials file before loading.
-# Retries on worker/producer thread errors. redis and gcc/wget are installed via yum.
+# Retries on worker/producer thread errors. redis is installed via dnf.
 ######################################################################################
-FROM monetdb/monetdb:Dec2025
+FROM monetdb/monetdb:Dec2025-SP3
+
+# The image runs as monetdb since Dec2025-SP3; the loader installs packages and has
+# always run as root
+USER root
 
 ######################################################################################
-# Update system and install dependencies
+# Install dependencies: redis-cli only, without upgrading the base image and
+# without weak dependencies
 ######################################################################################
-RUN yum -y update \
-    && yum install -y \
-        redis \
-        gcc \
-        wget \
-    && yum clean all \
-    && rm -rf /var/cache/yum
+RUN dnf install -y --setopt=install_weak_deps=False redis \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/yum
 
 ######################################################################################
 # Environment variables — runtime configuration

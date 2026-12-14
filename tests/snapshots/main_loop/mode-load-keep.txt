@@ -322,6 +322,7 @@ experiment: client=0 workload={'sut_service': {'pg-1': 'bexhoma-sut-pg-1'}} moni
     "containers": {
       "dbms": 0
     },
-    "uid": "uid-pg-1-init-job-pod"
+    "uid": "uid-pg-1-init-job-pod",
+    "job": "pg-1-init-job"
   }
 }

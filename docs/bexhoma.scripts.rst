@@ -8,6 +8,7 @@ Submodules
    :maxdepth: 4
 
    bexhoma.scripts.experimentsmanager
+   bexhoma.scripts.rerun
 
 Module contents
 ---------------

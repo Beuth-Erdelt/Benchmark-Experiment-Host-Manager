@@ -18,6 +18,7 @@ See LICENSE for details.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -27,12 +28,12 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, tools
+from agent.harness import model_client, prompts, revision, study, tools
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -51,7 +52,12 @@ _DEFAULT_METHOD = "agent/handbook/handbook.md"
 _TRAJECTORY_SUBDIR = "agent"
 _DEFAULT_BASE_URL = "http://localhost:8000/v1"
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
-_AGENT_SUMMARY_VERSION = "1.0.0"
+_AGENT_SUMMARY_VERSION = "1.1.0"
+#: Factors whose levels the summary's design block can name; the same ones the
+#: assessor reads off a specification.
+_DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
+#: Summary fields that say who wrote a verdict; a later prompt never sees them.
+_SUMMARY_PROVENANCE = frozenset({"model", "harness_version"})
 #: Numbered variants tried when an investigation's timestamp name is taken.
 _INVESTIGATION_NAME_LIMIT = 99
 
@@ -163,48 +169,6 @@ def _present_method_sections(method: Path | None) -> tuple[str, ...]:
     return tuple(
         section for section in prompts.INTERPRET_METHOD_SECTIONS if section in present
     )
-
-
-def _harness_revision() -> dict[str, Any]:
-    """Identify the harness that drove this phase.
-
-    A trajectory already records which model designed it, but the validator and
-    prompts a model faced change too, so comparing two runs is only sound when
-    the harness is comparable as well. The commit alone would not settle it,
-    because phases are routinely run with uncommitted work in the tree, so the
-    harness sources are fingerprinted directly and the commit is recorded beside
-    them as the readable label. The commit is read from the checkout's own files
-    rather than by running git, which keeps this usable in an installed copy and
-    free of side effects.
-
-    :return: ``{"commit": ..., "sources_sha256": ...}``, with a ``None`` commit
-        outside a git checkout.
-    :rtype: dict[str, Any]
-    """
-    package = Path(__file__).resolve().parent
-    digest = hashlib.sha256()
-    for source in sorted(package.glob("*.py")):
-        digest.update(source.read_bytes())
-    return {"commit": _checked_out_commit(package.parents[1]),
-            "sources_sha256": digest.hexdigest()}
-
-
-def _checked_out_commit(root: Path) -> str | None:
-    """Return the commit a checkout has at HEAD, or ``None`` when it is not one.
-
-    :param root: Repository root to read ``.git`` from.
-    :return: Full commit hash, or ``None``.
-    :rtype: str | None
-    """
-    head = root / ".git" / "HEAD"
-    try:
-        reference = head.read_text(encoding="utf-8").strip()
-        if not reference.startswith("ref:"):
-            return reference or None
-        return (root / ".git" / reference.split(" ", 1)[1]).read_text(
-            encoding="utf-8").strip() or None
-    except OSError:
-        return None
 
 
 class Trajectory:
@@ -540,13 +504,19 @@ def _converse(
 
         for call in reply.tool_calls:
             if call.decode_error is not None:
-                result: dict[str, Any] = {"error": f"could not decode arguments: {call.decode_error}"}
+                result: dict[str, Any] = {
+                    "kind": "undecodable_arguments",
+                    "error": f"could not decode arguments: {call.decode_error}",
+                }
             elif finished:
-                result = {"error": "the phase is already complete; no further tools were run"}
+                result = {"kind": "phase_complete",
+                          "error": "the phase is already complete; no further tools were run"}
             elif call.name == limited_tool and remaining <= 0:
-                result = {"error": f"{limited_tool} budget of {limit} call(s) is exhausted"}
+                result = {"kind": "budget_exhausted",
+                          "error": f"{limited_tool} budget of {limit} call(s) is exhausted"}
             elif call.name not in offered_tool_names:
-                result = {"error": f"tool {call.name!r} is not offered in this phase"}
+                result = {"kind": "tool_not_offered",
+                          "error": f"tool {call.name!r} is not offered in this phase"}
             else:
                 result = (tool_handler or workspace.call)(call.name, call.arguments)
                 if call.name == limited_tool:
@@ -598,7 +568,9 @@ def _report_failed_checks(path: Path) -> int | None:
     return failed if isinstance(failed, int) and not isinstance(failed, bool) else None
 
 
-def _evidence_candidates(value: str, result_directory: Path, root: Path) -> list[Path]:
+def _evidence_candidates(
+    value: str, result_directory: Path, root: Path, lineage: Sequence[Path] = (),
+) -> list[Path]:
     """Return the files a cited evidence path may name, most likely first.
 
     The result contract defines evidence paths as relative to the result
@@ -609,11 +581,13 @@ def _evidence_candidates(value: str, result_directory: Path, root: Path) -> list
     result's own code, workspace-relative, and the path as written. Backslashes
     count as separators and a drive letter as a root, so a Windows path reads
     the same on Linux; anchoring on the code finds the file even after the
-    result folder was moved to another location.
+    result folder was moved to another location. A file of a lineage member is
+    found the same way, anchored on that member's code.
 
     :param value: The evidence path as the model wrote it.
     :param result_directory: The result folder being interpreted.
     :param root: The workspace root that read paths are relative to.
+    :param lineage: Result folders of the experiments this one follows up.
     :return: Resolved, distinct candidate files.
     :rtype: list[Path]
     """
@@ -623,11 +597,12 @@ def _evidence_candidates(value: str, result_directory: Path, root: Path) -> list
         parts[0].startswith("/") or re.fullmatch(r"[A-Za-z]:", parts[0]) is not None
     )
     candidates = [Path(text)] if absolute else [result_directory.joinpath(*parts)]
-    code = os.path.normcase(result_directory.name)
-    anchors = [index for index, part in enumerate(parts)
-               if os.path.normcase(part) == code]
-    if anchors and anchors[-1] + 1 < len(parts):
-        candidates.append(result_directory.joinpath(*parts[anchors[-1] + 1:]))
+    for directory in (result_directory, *lineage):
+        code = os.path.normcase(directory.name)
+        anchors = [index for index, part in enumerate(parts)
+                   if os.path.normcase(part) == code]
+        if anchors and anchors[-1] + 1 < len(parts):
+            candidates.append(directory.joinpath(*parts[anchors[-1] + 1:]))
     if not absolute:
         candidates.append(root / text)
     resolved: list[Path] = []
@@ -641,22 +616,31 @@ def _evidence_candidates(value: str, result_directory: Path, root: Path) -> list
     return resolved
 
 
-def _result_relative(value: str, result_directory: Path, root: Path) -> str:
+def _result_relative(
+    value: str, result_directory: Path, root: Path, lineage: Sequence[Path] = (),
+) -> str:
     """Return a cited evidence path in its portable, result-relative form.
 
     :param value: The evidence path as the model wrote it.
     :param result_directory: The result folder it belongs to.
     :param root: The workspace root that read paths are relative to.
+    :param lineage: Result folders of the experiments this one follows up; a
+        file of one of them is written as ``../<code>/<path>``.
     :return: The POSIX path relative to the result folder, or the path as
-        written when no candidate lies inside the result folder.
+        written when no candidate lies inside it or a lineage folder.
     :rtype: str
     """
-    inside = [
-        path for path in _evidence_candidates(value, result_directory, root)
-        if path.is_relative_to(result_directory)
-    ]
-    chosen = next((path for path in inside if path.is_file()), inside[0] if inside else None)
-    return chosen.relative_to(result_directory).as_posix() if chosen else value
+    candidates = _evidence_candidates(value, result_directory, root, lineage)
+    folders = [(result_directory, ""),
+               *((member, f"../{member.name}/") for member in lineage)]
+    # An existing file wins over a path that only lies inside a folder, so a
+    # lineage citation is not taken for a missing file of this result.
+    for existing in (True, False):
+        for directory, prefix in folders:
+            for path in candidates:
+                if path.is_relative_to(directory) and (path.is_file() or not existing):
+                    return prefix + path.relative_to(directory).as_posix()
+    return value
 
 
 def _write_agent_summary(
@@ -669,6 +653,8 @@ def _write_agent_summary(
     incomplete: dict[str, Any] | None = None,
     restriction: str = "",
     provenance: dict[str, Any] | None = None,
+    lineage: Sequence[Path] = (),
+    study_id: str | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     """Persist one compact, portable interpretation beside its result.
 
@@ -684,6 +670,9 @@ def _write_agent_summary(
         result, or an empty string when there is none.
     :param provenance: The model of the interpretation
         (:func:`model_client.model_provenance`), or ``None`` when unknown.
+    :param lineage: Result folders of the experiments this one follows up,
+        whose files the verdict may also cite.
+    :param study_id: The study that interpreted it, ``None`` outside a study.
     :return: Written path and summary object.
     :rtype: tuple[Path, dict[str, Any]]
     """
@@ -698,7 +687,7 @@ def _write_agent_summary(
         experiment = {}
 
     evidence_paths = [
-        _result_relative(value, result_directory, root)
+        _result_relative(value, result_directory, root, lineage)
         for value in hypothesis_verdict["evidence_paths"]
     ]
 
@@ -718,6 +707,8 @@ def _write_agent_summary(
             "scope": validity.get("scope"),
         },
         "unresolved_question": follow_up["unresolved_question"],
+        "study": study_id,
+        "design": _design_block(experiment) if experiment else None,
     }
     # A later follow-up reads this file as settled history, so a record the
     # harness accepted incomplete has to say so here and not only in the trajectory.
@@ -728,9 +719,11 @@ def _write_agent_summary(
     # overruling the verdict.
     if restriction:
         summary["measurement_restriction"] = restriction
-    # Which weights wrote the verdict travels with the result folder.
+    # Which weights wrote the verdict, and which harness drove them, travel
+    # with the result folder.
     if provenance:
         summary["model"] = provenance
+    summary["harness_version"] = revision.HARNESS_VERSION
     target = result_directory / _AGENT_SUMMARY_NAME
     temporary = result_directory / f".{_AGENT_SUMMARY_NAME}.tmp"
     temporary.write_text(
@@ -739,6 +732,57 @@ def _write_agent_summary(
     )
     temporary.replace(target)
     return target, summary
+
+
+def _level(value: float | str) -> float | int | str:
+    """Write a whole-number level as an integer, so 4.0 cores read as 4."""
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def _design_block(experiment: dict[str, Any]) -> dict[str, Any]:
+    """Describe what an experiment varied, for the summary.
+
+    The levels come from the same extraction the assessor uses, so the summary
+    and the assessment cannot disagree about which levels an experiment had.
+
+    :param experiment: The archived experiment.yml.
+    :return: Workload, scale factor, systems, ``discriminates``, and the levels
+        of each declared factor; ``None`` for a factor whose levels cannot be read.
+    :rtype: dict[str, Any]
+    """
+    workload = experiment.get("workload") if isinstance(experiment.get("workload"), dict) else {}
+    params = workload.get("params") if isinstance(workload.get("params"), dict) else {}
+    declared = experiment.get("discriminates")
+    discriminates = [factor for factor in declared if isinstance(factor, str)] \
+        if isinstance(declared, list) else []
+    cells = tools._resource_dimensions(experiment) or []
+    levels: dict[str, Any] = {}
+    for factor in discriminates:
+        if factor not in _DESIGN_FACTORS or (factor not in ("system", "concurrency") and not cells):
+            levels[factor] = None
+            continue
+        values = [_level(value) for value in tools._expected_levels(factor, experiment, cells)]
+        numeric = all(isinstance(value, (int, float)) for value in values)
+        levels[factor] = sorted(values) if numeric else sorted(values, key=str)
+    return {
+        "workload": workload.get("name"),
+        "scaling_factor": params.get("scaling_factor"),
+        "systems": [system["name"] for system in experiment.get("systems", [])
+                    if isinstance(system, dict) and isinstance(system.get("name"), str)],
+        "discriminates": discriminates,
+        "levels": levels,
+    }
+
+
+def _compatible_summary_version(value: Any) -> bool:
+    """Report whether a summary of this version can be read: same major version.
+
+    Minor versions only add optional fields, so an older or newer minor version
+    still reads; a different major version does not.
+    """
+    if not isinstance(value, str):
+        return False
+    return value.split(".", 1)[0] == _AGENT_SUMMARY_VERSION.split(".", 1)[0]
 
 
 def _incomplete_record_notice(incomplete: dict[str, Any]) -> str:
@@ -787,17 +831,165 @@ def _load_ancestor_summaries(
             break
         if (
             not isinstance(summary, dict)
-            or summary.get("agent_summary_version") != _AGENT_SUMMARY_VERSION
+            or not _compatible_summary_version(summary.get("agent_summary_version"))
             or summary.get("experiment_code") != experiment_code
             or not isinstance(summary.get("verdict"), dict)
         ):
             break
-        # The model of an earlier verdict is provenance for readers, not
-        # evidence for the next design, so the prompt does not see it.
-        summaries.append({key: value for key, value in summary.items() if key != "model"})
+        # The model and harness of an earlier verdict are provenance for
+        # readers, not evidence for the next design, so the prompt does not see them.
+        summaries.append({key: value for key, value in summary.items()
+                          if key not in _SUMMARY_PROVENANCE})
         experiment_code = summary.get("follow_up_of")
     summaries.reverse()
     return summaries
+
+
+#: The harness file that compares a follow-up's deployment with its lineage's.
+_LINEAGE_FACTS_NAME = "lineage.yml"
+
+#: Deployment facts compared across a lineage. Two experiments that agree on all
+#: of them ran the same software on the same machines.
+_DEPLOYMENT_FIELDS = (
+    "bexhoma_version", "catalog_sha256", "nodes", "cpu_models", "kernels", "images",
+)
+
+#: Lines of ``report/connections.md`` that carry a deployment fact, by field.
+_CONNECTION_FACT = re.compile(
+    r"^\* (host_node|host_CPU|host_host|dockerimage): (.+?)\s*$", re.MULTILINE)
+_CONNECTION_FIELDS = {
+    "host_node": "nodes", "host_CPU": "cpu_models",
+    "host_host": "kernels", "dockerimage": "images",
+}
+
+
+def _result_lineage(result_directory: Path) -> list[Path]:
+    """Return the result folders of the ``follow_up_of`` chain, oldest first.
+
+    The chain is followed through the archived ``experiment.yml`` of each
+    sibling result folder, so it does not depend on an earlier interpretation
+    having succeeded. It stops at a folder without a report, and at a cycle.
+
+    :param result_directory: The result folder being interpreted.
+    :return: Lineage result folders, the parent last; empty for an initial experiment.
+    :rtype: list[Path]
+    """
+    lineage: list[Path] = []
+    seen = {result_directory.name}
+    current = result_directory
+    while True:
+        try:
+            experiment = yaml.safe_load(
+                (current / "experiment.yml").read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            break
+        parent = experiment.get("follow_up_of") if isinstance(experiment, dict) else None
+        parent = str(parent) if parent is not None else ""
+        if not parent.isdigit() or parent in seen:
+            break
+        seen.add(parent)
+        current = result_directory.parent / parent
+        if not (current / "report" / "index.md").is_file():
+            break
+        lineage.append(current)
+    lineage.reverse()
+    return lineage
+
+
+def _lineage_entries(lineage: Sequence[Path]) -> list[dict[str, str]]:
+    """Describe a lineage for a prompt: code, relation and report, oldest first.
+
+    :param lineage: Result folders, the parent last.
+    :return: One ``{experiment_code, relation, report}`` per folder.
+    :rtype: list[dict[str, str]]
+    """
+    entries = []
+    for index, directory in enumerate(lineage):
+        generations = len(lineage) - index
+        entries.append({
+            "experiment_code": directory.name,
+            "relation": "parent" if generations == 1 else f"{generations} generations back",
+            "report": str(directory / "report" / "index.md"),
+        })
+    return entries
+
+
+def _deployment_facts(result_directory: Path) -> dict[str, Any]:
+    """Read what one result says about the software and machines it ran on.
+
+    :param result_directory: A result folder.
+    :return: The :data:`_DEPLOYMENT_FIELDS`, plus ``generated_at``; a field the
+        folder does not record is ``None`` or an empty list.
+    :rtype: dict[str, Any]
+    """
+    facts: dict[str, Any] = {"bexhoma_version": None, "generated_at": None}
+    try:
+        _, frontmatter, _ = (result_directory / "report" / "index.md").read_text(
+            encoding="utf-8").split("---", 2)
+        header = yaml.safe_load(frontmatter)
+    except (OSError, ValueError, yaml.YAMLError):
+        header = None
+    if isinstance(header, dict):
+        facts["bexhoma_version"] = header.get("bexhoma_version")
+        facts["generated_at"] = header.get("generated_at")
+    facts["catalog_sha256"] = _file_sha256(str(result_directory / "contract_catalog.yml"))
+    found: dict[str, set[str]] = {field: set() for field in _CONNECTION_FIELDS.values()}
+    try:
+        connections = (result_directory / "report" / "connections.md").read_text(
+            encoding="utf-8")
+    except OSError:
+        connections = ""
+    for match in _CONNECTION_FACT.finditer(connections):
+        found[_CONNECTION_FIELDS[match.group(1)]].add(match.group(2))
+    facts.update({field: sorted(values) for field, values in found.items()})
+    return facts
+
+
+def _write_lineage_facts(
+    target_directory: Path, result_directory: Path, lineage: Sequence[Path],
+) -> Path | None:
+    """Write how this result's deployment compares with each lineage member's.
+
+    Telling whether two runs used the same images, catalog and nodes means
+    comparing hashes and tags across two long reports; the harness does that
+    once, and the model judges what a difference means.
+
+    :param target_directory: Where the file goes: the phase directory.
+    :param result_directory: The result folder being interpreted.
+    :param lineage: Its lineage, oldest first.
+    :return: The written file, or ``None`` when there is no lineage.
+    :rtype: Path | None
+    """
+    if not lineage:
+        return None
+    this = _deployment_facts(result_directory)
+    members = []
+    for directory, entry in zip(lineage, _lineage_entries(lineage)):
+        other = _deployment_facts(directory)
+        differences = [
+            {"field": field, "this": this[field], "earlier": other[field]}
+            for field in _DEPLOYMENT_FIELDS if this[field] != other[field]
+        ]
+        unknown = [field for field in _DEPLOYMENT_FIELDS
+                   if this[field] in (None, []) and other[field] in (None, [])]
+        members.append({
+            **entry,
+            "generated_at": other["generated_at"],
+            "deployment_identical": not differences and not unknown,
+            "differences": differences,
+            "unknown": unknown,
+        })
+    document = {
+        "experiment_code": result_directory.name,
+        "generated_at": this["generated_at"],
+        "deployment": {field: this[field] for field in _DEPLOYMENT_FIELDS},
+        "lineage": members,
+    }
+    target_directory.mkdir(parents=True, exist_ok=True)
+    target = target_directory / _LINEAGE_FACTS_NAME
+    target.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True),
+                      encoding="utf-8")
+    return target
 
 
 def _submission_owed(
@@ -840,7 +1032,7 @@ def run_baseline(
     trajectory.record("meta", phase="baseline", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,
@@ -924,7 +1116,7 @@ def run_design(
     trajectory.record("meta", phase="design", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,
@@ -947,6 +1139,7 @@ def run_design(
             return gate.read_file(arguments)
         if name == "write_file" and (missing := gate.missing()):
             return {
+                "kind": "contracts_unread",
                 "error": "read every contract you were pointed at before authoring",
                 "missing": missing,
             }
@@ -1203,10 +1396,12 @@ class _InterpretationGate:
         result_contract_path: str,
         method_path: str | None = None,
         specification: str | None = None,
+        lineage: Sequence[Path] = (),
     ) -> None:
         self._workspace = workspace
         self.report = self._resolve(report_path)
         self.result_directory = self.report.parent.parent
+        self.lineage = list(lineage)
         self.result_contract = self._resolve(result_contract_path)
         self.benchmarking = self.report.parent / "benchmarking.md"
         self.failed_checks = _report_failed_checks(self.report)
@@ -1248,9 +1443,39 @@ class _InterpretationGate:
         """Return the read file a cited evidence path names, or ``None``."""
         return next((
             candidate for candidate in _evidence_candidates(
-                path, self.result_directory, self._workspace.root)
+                path, self.result_directory, self._workspace.root, self.lineage)
             if candidate in self._read_paths
         ), None)
+
+    def _in_results(self, source: Path) -> bool:
+        """Report whether a read file belongs to this result or its lineage."""
+        return any(source.is_relative_to(directory)
+                   for directory in (self.result_directory, *self.lineage))
+
+    def _uncited_codes(self, texts: Sequence[str], paths: Sequence[str]) -> list[str]:
+        """Return lineage codes named in the texts without a cited file of theirs.
+
+        A statement about an earlier experiment rests on that experiment's
+        report, so naming its code obliges citing something read from it.
+        """
+        cited = [source for source in (self._cited(path) for path in paths) if source]
+        return [
+            member.name for member in self.lineage
+            if any(re.search(rf"\b{re.escape(member.name)}\b", text) for text in texts)
+            and not any(source.is_relative_to(member) for source in cited)
+        ]
+
+    @staticmethod
+    def _uncited_codes_error(field: str, codes: list[str]) -> dict[str, Any]:
+        """Refuse a statement that names an earlier experiment it does not cite."""
+        return {
+            "kind": "lineage_code_uncited",
+            "error": (
+                f"{field} names experiment {', '.join(codes)}; cite a file you read "
+                "from each experiment it names, as ../<code>/report/<file>"
+            ),
+            "codes": codes,
+        }
 
     def _unread(self, paths: Any) -> list[str] | None:
         """Return unread paths, or ``None`` when the path list is malformed."""
@@ -1268,12 +1493,17 @@ class _InterpretationGate:
         files unable to see what differed; it spent a whole turn's budget
         guessing. Listing the reads gives it paths it can copy.
         """
-        read = sorted(
-            path.relative_to(self.result_directory).as_posix()
-            if path.is_relative_to(self.result_directory) else str(path)
-            for path in self._read_paths
-        )
+        def citable(path: Path) -> str:
+            if path.is_relative_to(self.result_directory):
+                return path.relative_to(self.result_directory).as_posix()
+            for member in self.lineage:
+                if path.is_relative_to(member):
+                    return f"../{member.name}/{path.relative_to(member).as_posix()}"
+            return str(path)
+
+        read = sorted(citable(path) for path in self._read_paths)
         return {
+            "kind": "unread_evidence",
             "error": error,
             "unread": unread,
             "read": read,
@@ -1285,6 +1515,7 @@ class _InterpretationGate:
         source = self._resolve(str(arguments.get("path", "")))
         if source != self.benchmarking:
             return {
+                "kind": "wrong_benchmarking_page",
                 "error": "assess the benchmarking.md page beside the report index",
                 "expected": str(self.benchmarking),
             }
@@ -1310,7 +1541,7 @@ class _InterpretationGate:
         # A benchmarker whose report carries neither per-phase nor per-query
         # comparison tables leaves nothing to assess. Treating that as an unmet
         # precondition would make its record unreachable, so it counts as assessed.
-        if result.get("error") == tools.NO_COMPARISON_TABLES:
+        if result.get("kind") == "no_comparison_tables":
             self.comparison_quality = dict(_QUALITY_NOT_APPLICABLE)
             self.result_claims = dict(_EMPTY_RESULT_CLAIMS)
             self._read_paths.add(source)
@@ -1337,6 +1568,7 @@ class _InterpretationGate:
         # model hunting for a mistake it did not make, so name the real problem.
         if not arguments:
             return {
+                "kind": "no_arguments",
                 "error": (
                     "record_interpretation arrived with no arguments; send the "
                     "whole record as one object in a single call"
@@ -1350,7 +1582,8 @@ class _InterpretationGate:
         if not self._validity_read:
             missing_reads.append(f"{self.report} — whole file or Tests section")
         if missing_reads:
-            return {"error": "read the report, validity checks, and result contract first",
+            return {"kind": "inputs_unread",
+                    "error": "read the report, validity checks, and result contract first",
                     "missing": missing_reads}
         unread_chapters = [
             section for section in self.required_method_sections
@@ -1358,17 +1591,20 @@ class _InterpretationGate:
         ]
         if unread_chapters:
             return {
+                "kind": "handbook_unread",
                 "error": "read the required handbook chapters before recording a verdict",
                 "missing": [f"{self.method} — {section}" for section in unread_chapters],
             }
         if self.failed_checks is None:
-            return {"error": "report frontmatter has no valid overall_status.failed count"}
+            return {"kind": "report_status_missing",
+                    "error": "report frontmatter has no valid overall_status.failed count"}
 
         # The assessment still has to have been run -- the verdict is meant to be
         # formed against it -- but the model is no longer asked to retype what it
         # said. The harness holds those values and files them with the record.
         if self.benchmarking.is_file() and self.comparison_quality is None:
             return {
+                "kind": "quality_not_assessed",
                 "error": "run assess_comparison_quality on benchmarking.md first",
                 "missing": [str(self.benchmarking)],
             }
@@ -1382,6 +1618,7 @@ class _InterpretationGate:
             or not hypothesis_verdict["conclusion"].strip()
         ):
             return {
+                "kind": "invalid_verdict",
                 "error": (
                     "hypothesis_verdict needs a status that is one of "
                     f"{', '.join(sorted(verdict_statuses))}, and a non-empty "
@@ -1391,19 +1628,32 @@ class _InterpretationGate:
         verdict_paths = hypothesis_verdict.get("evidence_paths")
         unread_verdict = self._unread(verdict_paths)
         if unread_verdict is None:
-            return {"error": "hypothesis_verdict needs non-empty evidence_paths"}
+            return {"kind": "invalid_verdict",
+                    "error": "hypothesis_verdict needs non-empty evidence_paths"}
         if unread_verdict:
             return self._unread_error(
                 "hypothesis_verdict cites unread evidence", unread_verdict)
         outside_result = [
-            path for path in verdict_paths
-            if not self._cited(path).is_relative_to(self.result_directory)
+            path for path in verdict_paths if not self._in_results(self._cited(path))
         ]
         if outside_result:
             return {
-                "error": "hypothesis_verdict evidence must be inside this result folder",
+                "kind": "evidence_outside_result",
+                "error": (
+                    "hypothesis_verdict evidence must be inside this result folder"
+                    + (" or a result folder of its lineage" if self.lineage else "")
+                ),
                 "outside": outside_result,
             }
+        if not any(self._cited(path).is_relative_to(self.result_directory)
+                   for path in verdict_paths):
+            return {
+                "kind": "no_evidence_from_this_result",
+                "error": "hypothesis_verdict must cite at least one file of this result folder",
+            }
+        uncited = self._uncited_codes([hypothesis_verdict["conclusion"]], verdict_paths)
+        if uncited:
+            return self._uncited_codes_error("hypothesis_verdict.conclusion", uncited)
         return None
 
     @staticmethod
@@ -1411,7 +1661,8 @@ class _InterpretationGate:
         """Check the optional disputes of computed claims."""
         disputes = arguments.get("disputes", [])
         if not isinstance(disputes, list):
-            return {"error": "disputes must be a list of {claim, reason} objects"}
+            return {"kind": "invalid_disputes",
+                    "error": "disputes must be a list of {claim, reason} objects"}
         for dispute in disputes:
             if (
                 not isinstance(dispute, dict)
@@ -1421,6 +1672,7 @@ class _InterpretationGate:
                 or not dispute["reason"].strip()
             ):
                 return {
+                    "kind": "invalid_disputes",
                     "error": "every dispute needs a non-empty claim and reason",
                 }
         return None
@@ -1429,23 +1681,26 @@ class _InterpretationGate:
         """Check the model's account of what the failed validity checks affect."""
         validity = arguments.get("validity")
         if not isinstance(validity, dict):
-            return {"error": "validity must be an object"}
+            return {"kind": "invalid_validity", "error": "validity must be an object"}
         # How many checks failed, which phases they scope and whether they touch
         # the performance metrics are all read off the report by the harness; the
         # scope sentence is the model's own account of what that means here.
         if not isinstance(validity.get("scope"), str):
-            return {"error": "validity.scope must be text"}
+            return {"kind": "invalid_validity", "error": "validity.scope must be text"}
         if self.failed_checks > 0 and not validity["scope"].strip():
-            return {"error": "failed validity checks require a scope explanation"}
+            return {"kind": "invalid_validity",
+                    "error": "failed validity checks require a scope explanation"}
         unread_validity = self._unread(validity.get("evidence_paths"))
         if unread_validity is None:
-            return {"error": "validity.evidence_paths must be a non-empty path list"}
+            return {"kind": "invalid_validity",
+                    "error": "validity.evidence_paths must be a non-empty path list"}
         if unread_validity:
             return self._unread_error("validity cites unread evidence", unread_validity)
         if self.report not in {
             self._cited(path) for path in validity["evidence_paths"]
         }:
-            return {"error": "validity evidence must cite the report index"}
+            return {"kind": "invalid_validity",
+                    "error": "validity evidence must cite the report index"}
         # Claims built from complete phases only leave the failed phases out of
         # every mean; a record that carries them must say which phases those are.
         characterization = (self.comparison_quality or {}).get("result_characterization", {})
@@ -1458,6 +1713,7 @@ class _InterpretationGate:
             ]
             if unnamed:
                 return {
+                    "kind": "incomplete_phase_unnamed",
                     "error": (
                         "the assessed claims cover complete phases only; name every "
                         "incomplete phase in validity.scope, exactly as written"
@@ -1470,18 +1726,19 @@ class _InterpretationGate:
         """Check the assessment of each explicit question in the request."""
         questions = arguments.get("questions")
         if not isinstance(questions, list) or not questions:
-            return {"error": "questions must be a non-empty list"}
+            return {"kind": "invalid_questions", "error": "questions must be a non-empty list"}
         statuses = {"settled", "partial", "unresolved"}
         validity_states = {"supported", "limited", "invalid"}
         text_fields = {"question", "status", "conclusion", "evidence", "missing"}
         for index, question in enumerate(questions):
             if not isinstance(question, dict):
-                return {"error": f"questions[{index}] must be an object"}
+                return {"kind": "invalid_questions",
+                        "error": f"questions[{index}] must be an object"}
             # A refusal that only said "valid states" left the model guessing
             # which field was wrong, so each names the field and its words.
             for field, allowed in (("status", statuses), ("validity", validity_states)):
                 if not _is_one_of(question.get(field), allowed):
-                    return {"error": (
+                    return {"kind": "invalid_questions", "error": (
                         f"questions[{index}].{field} must be one word: "
                         f"{', '.join(sorted(allowed))}"
                     )}
@@ -1489,19 +1746,28 @@ class _InterpretationGate:
                 field for field in text_fields if not isinstance(question.get(field), str)
             )
             if not_text:
-                return {"error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
+                return {"kind": "invalid_questions",
+                        "error": f"questions[{index}] needs text in: {', '.join(not_text)}"}
             unread_evidence = self._unread(question.get("evidence_paths"))
             if unread_evidence is None:
-                return {"error": "every question needs non-empty evidence_paths"}
+                return {"kind": "invalid_questions",
+                        "error": "every question needs non-empty evidence_paths"}
             if unread_evidence:
                 return self._unread_error("question cites unread evidence", unread_evidence)
+            uncited = self._uncited_codes(
+                [question["conclusion"], question["evidence"]], question["evidence_paths"])
+            if uncited:
+                return self._uncited_codes_error(f"questions[{index}]", uncited)
             if question["status"] == "settled" and question["missing"].strip():
-                return {"error": "a settled question cannot list missing evidence; "
+                return {"kind": "invalid_questions",
+                        "error": "a settled question cannot list missing evidence; "
                         "use partial or unresolved"}
             if question["status"] == "settled" and question["validity"] != "supported":
-                return {"error": "a settled question requires supported evidence"}
+                return {"kind": "invalid_questions",
+                        "error": "a settled question requires supported evidence"}
             if question["status"] != "settled" and not question["missing"].strip():
-                return {"error": "a partial or unresolved question must name missing evidence"}
+                return {"kind": "invalid_questions",
+                        "error": "a partial or unresolved question must name missing evidence"}
         return None
 
     @staticmethod
@@ -1509,12 +1775,13 @@ class _InterpretationGate:
         """Check the finish-or-follow-up decision for internal consistency."""
         follow_up = arguments.get("follow_up")
         if not isinstance(follow_up, dict):
-            return {"error": "follow_up must be an object"}
+            return {"kind": "invalid_follow_up", "error": "follow_up must be an object"}
         action = follow_up.get("action")
         if not _is_one_of(action, {"finish", "followup"}):
-            return {"error": "follow_up.action must be finish or followup"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.action must be finish or followup"}
         if not isinstance(follow_up.get("rationale"), str) or not follow_up["rationale"]:
-            return {"error": "follow_up needs a rationale"}
+            return {"kind": "invalid_follow_up", "error": "follow_up needs a rationale"}
         target_queries = follow_up.get("target_queries")
         if (
             not isinstance(target_queries, list)
@@ -1523,16 +1790,20 @@ class _InterpretationGate:
                 for query in target_queries
             )
         ):
-            return {"error": "follow_up.target_queries must be a list of query numbers"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.target_queries must be a list of query numbers"}
         if not isinstance(follow_up.get("full_workload_required"), bool):
-            return {"error": "follow_up.full_workload_required must be true or false"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.full_workload_required must be true or false"}
         if not isinstance(follow_up.get("cost_rationale"), str):
-            return {"error": "follow_up.cost_rationale must be text"}
+            return {"kind": "invalid_follow_up", "error": "follow_up.cost_rationale must be text"}
         independent_repeat = follow_up.get("independent_repeat", False)
         if not isinstance(independent_repeat, bool):
-            return {"error": "follow_up.independent_repeat must be true or false"}
+            return {"kind": "invalid_follow_up",
+                    "error": "follow_up.independent_repeat must be true or false"}
         if independent_repeat and (action != "followup" or target_queries):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "an independent repeat reruns its parent unchanged, so it needs "
                     "action=followup and an empty target_queries list"
@@ -1544,6 +1815,7 @@ class _InterpretationGate:
             or not follow_up.get("cost_rationale")
         ):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "a followup needs an unresolved question, experiment goal, "
                     "and cost rationale"
@@ -1551,6 +1823,7 @@ class _InterpretationGate:
             }
         if action == "followup" and target_queries and follow_up["full_workload_required"]:
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "a focused target_queries list and full_workload_required=true "
                     "are mutually exclusive"
@@ -1563,6 +1836,7 @@ class _InterpretationGate:
             or follow_up["full_workload_required"]
         ):
             return {
+                "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
                     "target_queries empty, with full_workload_required=false"
@@ -1676,6 +1950,8 @@ def _interpret_evidence(
     result_contract_path: str,
     method_path: str | None = None,
     specification: str | None = None,
+    lineage: Sequence[Path] = (),
+    lineage_facts: Path | None = None,
 ) -> tuple[
     str, dict[str, Any], list[dict[str, Any]], dict[str, Any],
     dict[str, Any], dict[str, Any], dict[str, Any], list[Any], int,
@@ -1689,6 +1965,9 @@ def _interpret_evidence(
     :param trajectory: Event log for this investigation.
     :param report_path: Exact report entry point for this experiment.
     :param result_contract_path: Exact result contract governing the report.
+    :param lineage: Result folders this experiment follows up, oldest first;
+        their reports are readable and citable too.
+    :param lineage_facts: The harness's deployment comparison, when there is a lineage.
     :return: Report, scientific verdict, question assessments, validity
         assessment, comparison quality, checkable result claims, follow-up plan,
         events, turns used, and -- when the record was accepted incomplete --
@@ -1703,9 +1982,14 @@ def _interpret_evidence(
     comparison_quality: dict[str, Any] = {}
     result_claims: dict[str, Any] = {}
     follow_up: dict[str, Any] = {}
-    workspace.restrict_to_result(report_path, result_contract_path)
+    workspace.restrict_to_result(
+        report_path, result_contract_path,
+        lineage_reports=[str(directory / "report" / "index.md") for directory in lineage],
+        extra_files=[str(lineage_facts)] if lineage_facts else [],
+    )
     gate = _InterpretationGate(
-        workspace, report_path, result_contract_path, method_path, specification)
+        workspace, report_path, result_contract_path, method_path, specification,
+        lineage=lineage)
 
     def handler(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if name == "read_file":
@@ -1789,6 +2073,7 @@ def _author_followup(
     method_path: str | None,
     attempts: int,
     dry_run: bool,
+    lineage_reports: Sequence[dict[str, str]] = (),
 ) -> tuple[str, list[Any], int]:
     """Write and submit the chosen follow-up in another fresh mutation context.
 
@@ -1798,6 +2083,8 @@ def _author_followup(
     :param decision: The recorded follow-up decision being acted on.
     :param ancestor_summaries: Compact records from earlier lineage members.
     :param experiment_code: Parent result code required by ``follow_up_of``.
+    :param lineage_reports: The parent's report and its ancestors', oldest
+        first, as ``{experiment_code, relation, report}``; readable here.
     :param workspace: Filesystem scope and tool implementations.
     :param model: The chat model to drive.
     :param trajectory: Event log for this investigation.
@@ -1808,7 +2095,7 @@ def _author_followup(
     :return: Closing account, events, and turns used.
     :rtype: tuple[str, list, int]
     """
-    workspace.restore_design_reads()
+    workspace.restore_design_reads([entry["report"] for entry in lineage_reports])
     gate = _DesignSpaceGate(workspace, environment_path, method_path)
 
     try:
@@ -1816,12 +2103,12 @@ def _author_followup(
     except yaml.YAMLError:
         parent_experiment = None
 
-    def methodology_error(message: str, path: str) -> dict[str, Any]:
+    def methodology_error(message: str, path: str, kind: str) -> dict[str, Any]:
         """Reject a follow-up before shared validation can approve it."""
         workspace.invalidate_validation(path)
         return {
             "valid": False,
-            "errors": [{"stage": "methodology", "message": message}],
+            "errors": [{"stage": "methodology", "kind": kind, "message": message}],
             "environment_checked": False,
             "estimate": {"runs": None, "duration_min": None},
         }
@@ -1830,23 +2117,27 @@ def _author_followup(
         if name == "read_file":
             return gate.read_file(arguments)
         if name == "write_file" and (missing := gate.missing()):
-            return {"error": "read every contract you were pointed at before authoring",
+            return {"kind": "contracts_unread",
+                    "error": "read every contract you were pointed at before authoring",
                     "missing": missing}
         if name == "validate":
             try:
                 draft = workspace.peek_text(arguments.get("path", ""))
-            except (tools.ToolError, OSError) as error:
-                return {"error": str(error)}
+            except tools.ToolError as error:
+                return {"kind": error.kind, "error": str(error)}
+            except OSError as error:
+                return {"kind": "io_error", "error": str(error)}
             try:
                 experiment = yaml.safe_load(draft)
             except yaml.YAMLError:
                 experiment = None
             if not isinstance(experiment, dict):
-                return methodology_error("the follow-up must be a YAML object", arguments["path"])
+                return methodology_error("the follow-up must be a YAML object",
+                                         arguments["path"], "followup_not_object")
             if experiment.get("follow_up_of") != experiment_code:
                 return methodology_error(
                     f"follow_up_of must equal the parent experiment code {experiment_code!r}",
-                    arguments["path"],
+                    arguments["path"], "wrong_parent",
                 )
             if isinstance(parent_experiment, dict):
                 ignored = {"title", "hypothesis", "discriminates", "follow_up_of"}
@@ -1862,13 +2153,13 @@ def _author_followup(
                         "the approved follow-up is an independent repeat, so it must "
                         "keep every execution setting of its parent; change only its "
                         "title, hypothesis, discriminates or follow_up_of",
-                        arguments["path"],
+                        arguments["path"], "repeat_changes_settings",
                     )
                 if not repeat and followup_execution == parent_execution:
                     return methodology_error(
                         "the follow-up repeats its parent's execution settings; "
                         "change at least one controlled treatment",
-                        arguments["path"],
+                        arguments["path"], "repeats_parent",
                     )
             if decision.get("target_queries"):
                 try:
@@ -1886,7 +2177,7 @@ def _author_followup(
                     return methodology_error(
                         "the approved cost-aware follow-up requires "
                         f"workload.params.active_queries={expected}, got {active_queries!r}",
-                        arguments["path"],
+                        arguments["path"], "wrong_target_queries",
                     )
         return workspace.call(name, arguments)
 
@@ -1896,7 +2187,8 @@ def _author_followup(
         decision=decision, ancestor_summaries=ancestor_summaries,
         experiment_code=experiment_code, catalog_path=catalog_path,
         environment_path=environment_path, method_path=method_path,
-        inbox=workspace.inbox.name, attempts=attempts, dry_run=dry_run)
+        inbox=workspace.inbox.name, attempts=attempts, dry_run=dry_run,
+        lineage_reports=lineage_reports)
     author_tools = tools.FOLLOWUP_AUTHOR_TOOLS
     if dry_run:
         author_tools = tools.without_submit(author_tools)
@@ -1928,6 +2220,7 @@ def run_interpret(
     method_path: str | None = None,
     attempts: int = _DEFAULT_ATTEMPTS,
     dry_run: bool = False,
+    study_id: str | None = None,
 ) -> dict[str, Any]:
     """Read a finished result folder and say what it means.
 
@@ -1939,16 +2232,34 @@ def run_interpret(
     :param trajectory: Event log for this run.
     :param result_contract_path: Path to ``contract_result.yml``.
     :param followups: Follow-up experiments still available.
+    :param study_id: The study this interpretation belongs to, recorded in the
+        summary; ``None`` outside a study.
     :return: Interpretation summary, evidence reads, and any follow-up submission.
     :rtype: dict[str, Any]
     """
+    report = Path(report_path)
+    report = (
+        report.resolve()
+        if report.is_absolute() else (workspace.root / report).resolve()
+    )
+    result_directory = report.parent.parent
+    experiment_code = result_directory.name
+    # A follow-up is read against the experiments it follows up: their reports
+    # are readable, and the harness compares their deployments with this one's.
+    lineage = _result_lineage(result_directory)
+    lineage_facts = _write_lineage_facts(
+        workspace.run_directory or workspace.inbox, result_directory, lineage)
+    if lineage_facts:
+        trajectory.record("artifact", phase="interpret", lineage_facts=str(lineage_facts))
     messages = prompts.interpret_messages(
         task=task, report_path=report_path, result_contract_path=result_contract_path,
-        specification=specification, method_path=method_path, followups=followups)
+        specification=specification, method_path=method_path, followups=followups,
+        lineage_reports=_lineage_entries(lineage),
+        lineage_facts_path=str(lineage_facts) if lineage_facts else None)
     trajectory.record("meta", phase="interpret", model=model.model,
                       model_provenance=model_client.model_provenance(
                           model.model, model.base_url),
-                      harness=_harness_revision(),
+                      harness=revision.harness_revision(),
                       params={"base_url": model.base_url,
                               "temperature": model.temperature,
                               "max_tokens": model.max_tokens,
@@ -1958,6 +2269,7 @@ def run_interpret(
                       environment_sha256=_file_sha256(environment_path),
                       method_sha256=_file_sha256(method_path),
                       result_contract_sha256=_file_sha256(result_contract_path),
+                      lineage=[directory.name for directory in lineage],
                       budgets={"followups": followups})
     trajectory.record("task", text=task)
 
@@ -1974,7 +2286,7 @@ def run_interpret(
         record_incomplete,
     ) = _interpret_evidence(
         messages, workspace, model, trajectory, report_path, result_contract_path,
-        method_path, specification
+        method_path, specification, lineage=lineage, lineage_facts=lineage_facts,
     )
     all_events = list(all_events)
     # A phase that ran out of turns before recording leaves nothing to summarise;
@@ -1988,13 +2300,6 @@ def run_interpret(
             f"{total_turns} turns"
         )
     author_summary = ""
-    report = Path(report_path)
-    report = (
-        report.resolve()
-        if report.is_absolute() else (workspace.root / report).resolve()
-    )
-    result_directory = report.parent.parent
-    experiment_code = result_directory.name
     rate_notice = _withheld_rate_notice(comparison_quality.get("details"))
     agent_summary_path, agent_summary = _write_agent_summary(
         report_path=report_path, specification=specification,
@@ -2002,6 +2307,7 @@ def run_interpret(
         follow_up=decision, root=workspace.root, incomplete=record_incomplete,
         restriction=rate_notice,
         provenance=model_client.model_provenance(model.model, model.base_url),
+        lineage=lineage, study_id=study_id,
     )
     trajectory.record("artifact", phase="interpret",
                       agent_summary=str(agent_summary_path))
@@ -2021,7 +2327,9 @@ def run_interpret(
             workspace=workspace, model=model,
             trajectory=trajectory, catalog_path=catalog_path,
             environment_path=environment_path, method_path=method_path,
-            attempts=attempts, dry_run=dry_run)
+            attempts=attempts, dry_run=dry_run,
+            # The follow-up's parent is this result, so its lineage gains it.
+            lineage_reports=_lineage_entries([*lineage, result_directory]))
         all_events.extend(author_events)
         total_turns += author_turns
 
@@ -2304,103 +2612,6 @@ def _resolve_investigation(root: Path, value: str) -> Path:
     return path.resolve() if path.is_absolute() else (root / path).resolve()
 
 
-def _name_component(value: Any) -> str:
-    """Return one filesystem-safe component for investigation metadata."""
-    return re.sub(r"[^A-Za-z0-9._-]+", "-", str(value)).strip("-._")
-
-
-def _label_design_investigation(
-    run_directory: Path,
-    trajectory: Trajectory,
-    root: Path,
-    status_directory: Path,
-    model: str,
-    outcome: dict[str, Any],
-) -> Path:
-    """Add the validated scale factor and model to a completed design directory."""
-    specification_value = outcome.get("submitted_spec") or outcome.get("validated_path")
-    if not specification_value:
-        return run_directory
-    specification_path = _resolve_spec_reference(str(specification_value), run_directory, root)
-    try:
-        specification = yaml.safe_load(specification_path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
-        return run_directory
-    if not isinstance(specification, dict):
-        return run_directory
-    workload = specification.get("workload")
-    params = workload.get("params") if isinstance(workload, dict) else None
-    scale_factor = params.get("scaling_factor") if isinstance(params, dict) else None
-    scale_component = _name_component(scale_factor) if scale_factor is not None else ""
-    model_component = _name_component(model)
-    if not scale_component or not model_component:
-        return run_directory
-
-    labelled_directory = run_directory.with_name(
-        f"{run_directory.name}-sf{scale_component}-{model_component}"
-    )
-    if labelled_directory.exists():
-        trajectory.record(
-            "investigation_label_skipped",
-            reason="target directory already exists",
-            target=str(labelled_directory),
-        )
-        return run_directory
-    previous_directory = run_directory
-    try:
-        run_directory.rename(labelled_directory)
-    except OSError as error:
-        # Windows refuses to rename a directory while the detached Bexhoma
-        # child still holds its inherited bexhoma.log open inside it; POSIX
-        # lets the move through. The label is cosmetic and a timestamp-only
-        # directory is a documented, resumable state, so a design phase that
-        # already submitted its experiment must not fail here.
-        trajectory.record(
-            "investigation_label_skipped",
-            reason=f"could not rename investigation directory: {error}",
-            target=str(labelled_directory),
-        )
-        return run_directory
-    code = outcome.get("code")
-    status_file = status_directory / f"{code}.json" if code else None
-    if status_file is not None and status_file.is_file():
-        try:
-            status = json.loads(status_file.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            status = None
-        if isinstance(status, dict):
-            for key in ("spec", "log"):
-                value = status.get(key)
-                if not isinstance(value, str):
-                    continue
-                try:
-                    relative_path = Path(value).relative_to(previous_directory)
-                except ValueError:
-                    continue
-                status[key] = str(labelled_directory / relative_path)
-            provenance = status.get("provenance")
-            if isinstance(provenance, dict):
-                for key, value in provenance.items():
-                    if not isinstance(value, str):
-                        continue
-                    try:
-                        relative_path = Path(value).relative_to(previous_directory)
-                    except ValueError:
-                        continue
-                    provenance[key] = str(labelled_directory / relative_path)
-            status_file.write_text(json.dumps(status, indent=2), encoding="utf-8")
-    trajectory.directory = labelled_directory
-    trajectory.path = labelled_directory / "trajectory.jsonl"
-    trajectory.record(
-        "investigation_relocated",
-        previous_name=previous_directory.name,
-        current_name=labelled_directory.name,
-        scaling_factor=scale_factor,
-        model=model,
-    )
-    return labelled_directory
-
-
 def _fallback_summary(phase: str, outcome: dict[str, Any]) -> str:
     """Stand in for a closing account the model never wrote.
 
@@ -2493,11 +2704,14 @@ def _write_reports(
     summary: str,
     final: bool,
     model_line: str | None = None,
+    render_answer: Callable[[str], str] | None = None,
 ) -> tuple[Path, Path | None]:
     """Preserve a phase account and expose a completed interpretation as the answer.
 
     :param model_line: The model of the phase (:func:`model_client.provenance_line`),
         appended to both reports so that each names the weights behind it.
+    :param render_answer: Builds ``answer.md`` around the phase account, for a
+        study (:func:`study.render_answer`); the phase report stays the plain account.
     """
     reports = run_directory / "reports"
     reports.mkdir(parents=True, exist_ok=True)
@@ -2511,7 +2725,8 @@ def _write_reports(
     final_report: Path | None = None
     if final:
         final_report = run_directory / "answer.md"
-        final_report.write_text(summary + "\n", encoding="utf-8")
+        answer = render_answer(summary) if render_answer else summary + "\n"
+        final_report.write_text(answer, encoding="utf-8")
     trajectory.record(
         "artifact", phase=phase, phase_number=phase_number,
         phase_report=str(phase_report),
@@ -2662,6 +2877,123 @@ def _interpret_inputs(args, root: Path, source: Path | None, explicit_report: Pa
     return task, specification, report, carried_followups
 
 
+def _scaling_factor(specification: str | None) -> Any:
+    """Return the scale factor of a specification, given as text or as a file path.
+
+    :param specification: YAML text, or the path of a submitted specification.
+    :return: ``workload.params.scaling_factor``, or ``None`` when absent or unreadable.
+    """
+    if not specification:
+        return None
+    text = specification
+    if "\n" not in specification:
+        try:
+            text = Path(specification).read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            return None
+    try:
+        experiment = yaml.safe_load(text)
+        return experiment["workload"]["params"].get("scaling_factor")
+    except (yaml.YAMLError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def _no_experiment_reason(outcome: dict[str, Any], attempts: int, dry_run: bool) -> str | None:
+    """Say why a design phase ended without an experiment, when that end is final.
+
+    A spec that validated but was not handed over is a submission problem, and
+    the study stays resumable; so does a dry run, which never submits by design.
+
+    :param outcome: What :func:`run_design` returned.
+    :param attempts: The validate budget of the phase.
+    :param dry_run: Whether submission was withheld.
+    :return: ``budget_exhausted``, ``refused`` or ``design_failed``, or ``None``
+        when the study goes on.
+    """
+    if outcome.get("code") or dry_run:
+        return None
+    if outcome.get("turns", 0) >= _TURNS_PER_ATTEMPT * attempts + _CLOSING_TURNS:
+        return "budget_exhausted"
+    if outcome.get("validated_path"):
+        return None
+    if not outcome.get("attempts_used"):
+        return "refused" if (outcome.get("summary") or "").strip() else None
+    return "design_failed"
+
+
+def _record_design(
+    record: dict[str, Any], run_directory: Path, outcome: dict[str, Any],
+    attempts: int, dry_run: bool,
+) -> None:
+    """Record a design phase in the study: its experiment, or why there is none."""
+    if outcome.get("code"):
+        study.add_experiment(record, str(outcome["code"]), "initial", None,
+                             _scaling_factor(outcome.get("submitted_spec")))
+    elif reason := _no_experiment_reason(outcome, attempts, dry_run):
+        study.finish(record, "no_experiment", reason, answer="answer.md")
+    study.save(run_directory, record)
+
+
+def _record_interpretation(
+    record: dict[str, Any], run_directory: Path, result_directory: Path,
+    specification: str | None, outcome: dict[str, Any],
+) -> None:
+    """Record an interpretation in the study: the result's standing and any follow-up.
+
+    :param record: The study record.
+    :param run_directory: The study directory.
+    :param result_directory: The interpreted result folder.
+    :param specification: Its archived experiment.yml.
+    :param outcome: What :func:`run_interpret` returned.
+    """
+    code = result_directory.name
+    try:
+        experiment = yaml.safe_load(specification) if specification else None
+    except yaml.YAMLError:
+        experiment = None
+    parent = experiment.get("follow_up_of") if isinstance(experiment, dict) else None
+    # A study started before study records existed lists none of its experiments.
+    study.add_experiment(record, code, "follow_up" if parent else "initial",
+                         str(parent) if parent else None, _scaling_factor(specification))
+    study.set_standing(record, code, *study.derive_standing(result_directory))
+    if outcome.get("code"):
+        decision = outcome.get("followup_decision") or {}
+        study.add_experiment(
+            record, str(outcome["code"]),
+            "repeat" if decision.get("independent_repeat") is True else "follow_up",
+            code, _scaling_factor(outcome.get("submitted_spec")))
+    study.save(run_directory, record)
+
+
+def _study_answer(
+    record: dict[str, Any] | None, run_directory: Path, results: Path, phase: str,
+    final: bool, outcome: dict[str, Any],
+) -> tuple[bool, Callable[[str], str] | None]:
+    """Close the study when its answer is final, and say how to render that answer.
+
+    :param record: The study record, or ``None`` outside a study.
+    :param run_directory: The study directory.
+    :param results: Bexhoma's result folder.
+    :param phase: The phase that just ran.
+    :param final: Whether the phase's account is the final answer.
+    :param outcome: What the phase returned.
+    :return: Whether an ``answer.md`` is written, and the function that builds
+        it around the phase account, or ``None`` for the plain account.
+    :rtype: tuple[bool, Callable[[str], str] | None]
+    """
+    if record is None:
+        return final, None
+    if final and phase == "interpret":
+        study.finish(record, "incomplete" if outcome.get("incomplete_record") else "answered",
+                     answer="answer.md")
+        study.save(run_directory, record)
+    # A design that ended without an experiment has an answer too: its reason.
+    final = final or record.get("status") == "no_experiment"
+    if record.get("status") == "running":
+        return final, None
+    return final, functools.partial(study.render_answer, run_directory, record, results)
+
+
 def _phase_outcome(args, outcome: dict) -> tuple:
     """Return whether a phase is complete, whether its report is final, and its closing account.
 
@@ -2797,6 +3129,8 @@ def main() -> int:
     print(f"{args.phase} phase with {model.model} at {args.base_url}", flush=True)
     print(f"investigation: {run_directory}", flush=True)
 
+    # The study record; a bare-model baseline and a standalone --report have none.
+    record: dict[str, Any] | None = None
     if args.phase == "baseline":
         if not args.task:
             print("error: --task is required for the baseline phase", file=sys.stderr)
@@ -2817,6 +3151,7 @@ def main() -> int:
             print(f"error: catalog not found at {catalog}", file=sys.stderr)
             return 2
         (run_directory / "task.txt").write_text(args.task + "\n", encoding="utf-8")
+        record = study.create(run_directory, str(model.model))
         try:
             outcome = run_design(
                 task=args.task, workspace=workspace, model=model, trajectory=trajectory,
@@ -2831,6 +3166,7 @@ def main() -> int:
             return _report_unreachable(error, args.base_url, trajectory)
         except model_client.ContextWindowExhausted as error:
             return _report_context_exhausted(error, args.max_tokens, trajectory)
+        _record_design(record, run_directory, outcome, args.attempts, args.dry_run)
     else:
         try:
             task, specification, report, carried_followups = _interpret_inputs(
@@ -2843,10 +3179,12 @@ def main() -> int:
         if not task_file.is_file():
             task_file.write_text(task + "\n", encoding="utf-8")
         result_contract = result_directory / "contract_result.yml"
+        record = study.load(run_directory)
         try:
             outcome = run_interpret(
                 task=task, report_path=str(report), specification=specification,
                 workspace=workspace, model=model, trajectory=trajectory,
+                study_id=study.study_id(run_directory) if record is not None else None,
                 result_contract_path=(
                     str(result_contract) if result_contract.is_file()
                     else _DEFAULT_RESULT_CONTRACT
@@ -2866,23 +3204,17 @@ def main() -> int:
         except InterpretationIncomplete as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
+        if record is not None:
+            _record_interpretation(record, run_directory, result_directory,
+                                   specification, outcome)
 
     complete, final, summary_text = _phase_outcome(args, outcome)
-    if args.phase == "design" and complete:
-        previous_directory = run_directory
-        run_directory = _label_design_investigation(
-            run_directory, trajectory, root, workspace.status_dir, model.model, outcome
-        )
-        if run_directory != previous_directory:
-            phase_directory = run_directory / phase_directory.relative_to(
-                previous_directory
-            )
-            workspace.run_directory = phase_directory
-            _record_run_directory(args.run_record, run_directory)
+    final, render = _study_answer(record, run_directory, results, args.phase, final, outcome)
     phase_report, _ = _write_reports(
         run_directory, trajectory, phase_number, args.phase, summary_text, final,
         model_client.provenance_line(
             model_client.model_provenance(model.model, model.base_url)),
+        render_answer=render,
     )
 
     return _print_phase_result(args.phase, run_directory, trajectory, phase_report, outcome, complete)

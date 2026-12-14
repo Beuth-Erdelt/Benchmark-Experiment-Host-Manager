@@ -130,15 +130,17 @@ consultation measurable in the trajectory.
 | CLI setup | `agent/harness/agent.py::main` | Creates one investigation at design; later phases reopen it and append to its trajectory |
 | Model exchange | `model_client.py::ChatModel` | Calls an OpenAI-compatible endpoint; parses tool calls; logs but does not replay reasoning |
 | Design instructions | `prompts.py::design_messages` | Requires contract reads, one attributable design, validation, and submission |
-| Tool boundary | `tools.py::Workspace` | Canonical read/write scopes; complete-file writes; structured tool errors |
+| Tool boundary | `tools.py::Workspace` | Canonical read/write scopes; complete-file writes; structured tool errors, each with a stable `kind` beside its message |
+| Harness identity | `revision.py` | `HARNESS_VERSION`, a digest of the model-visible text and of the sources, and the bexhoma version, recorded in every phase's `meta` event and in `agent_summary.yml`; no git needed |
 | Agent validation | `validation.py::validate_spec` | Shape, catalog, environment, and methodology checks; expanded run count and conservative declared-timeout budget |
 | Shared resolution | `bexhoma/spec.py` | Existing profile, override, quantity, environment, and command resolution |
-| Submission | `tools.py::submit`, `submit.py` | Full catalog-and-environment fingerprint check, immutable provenance snapshot, code allocation, result-root lock, agent-side catalog launch adapter, and result-folder archive |
+| Submission | `tools.py::submit`, `submit.py` | Full catalog-and-environment fingerprint check, immutable provenance snapshot (inputs, contracts, handbook and appendix), code allocation, result-root lock, agent-side catalog launch adapter, and result-folder archive |
 | Execution | Bexhoma workload and lifecycle modules | Workload execution, optional per-configuration loading deadline, diagnostics-before-teardown, raw files, validity results, and tiered report |
 | State recovery | `agent.py::_carry_forward` | Rebuilds the question, exact current specification, code, and budget from trajectory data without carrying an earlier result into interpretation |
 | Evidence interpretation | `prompts.py::interpret_messages`, `agent.py::_InterpretationGate` | Selects one exact report; requires its Tests evidence, result contract and comparison-quality assessment; verifies cited read paths and one finish/follow-up decision; files the harness's own failed-check count, phase scope and result claims beside the model's verdict and disputes; after four refusals accepts a record incomplete, leaving out failing parts but never waiving the reads or the verdict's evidence |
 | Deterministic comparison | `tools.py::assess_comparison_quality` | Reports query coverage where applicable, throughput comparability, repetition-anomaly warnings, and checkable factor results without relying on model arithmetic or workload names |
-| Follow-up authoring | `prompts.py::followup_author_messages`, `agent.py::_author_followup` | Fresh mutation context; receives compact ancestor summaries, rereads the design contract, and enforces the current experiment code as lineage, a material controlled change (or, for an approved independent repeat, unchanged execution settings), and any approved query subset before shared validation |
+| Lineage | `agent.py::_result_lineage`, `agent.py::_write_lineage_facts` | Follows `follow_up_of` through the archived `experiment.yml` of sibling result folders; writes `lineage.yml` into the phase directory with each earlier experiment's deployment differences (Bexhoma version, catalog hash, nodes, CPU models, kernels, images) |
+| Follow-up authoring | `prompts.py::followup_author_messages`, `agent.py::_author_followup` | Fresh mutation context; receives compact ancestor summaries and may read the reports of the parent's lineage, rereads the design contract, and enforces the current experiment code as lineage, a material controlled change (or, for an approved independent repeat, unchanged execution settings), and any approved query subset before shared validation |
 | Portable lineage summary | `agent.py::_write_agent_summary`, `contracts/contract_result.yml` | Persists one experiment code, parent, hypothesis, scientific verdict, technical validity, and unresolved question without copying ancestor reports into context |
 | Design-space gate | `agent.py::_DesignSpaceGate` | Refuses initial or follow-up authoring until that context has reread the catalog and environment |
 | Bare-model baseline | `prompts.py::baseline_messages`, `agent.py::run_baseline` | One toolless model call answering the question with no catalog, contract, or handbook; same trajectory-and-`answer.md` output; run by the lifecycle wrapper as its own investigation and linked from the design trajectory; toggled by `--baseline`/`--no-baseline` (`AGENT_BASELINE`), off by default |
@@ -215,12 +217,21 @@ filesystem access. Tools are exposed by context:
 
 Writes resolve to one YAML file directly inside the inbox. During design,
 reads resolve only inside contracts, the inbox, or the explicitly allowed
-environment file. During interpretation, the initial readable set is the exact
-report, its result contract, and its archived experiment; reading a Markdown
-page adds only existing local files linked from that page and still inside that
-result directory. Another result and an unlinked file remain unreadable.
-Canonicalization happens before authorization, blocking `..` and symlink
-escapes.
+environment file; no result folder is readable. During interpretation, the
+initial readable set is the exact report, its result contract, and its archived
+experiment, plus the report and archived experiment of every earlier experiment
+of its `follow_up_of` chain and the harness's `lineage.yml`. Follow-up
+authoring adds the reports of that chain, the just-interpreted result included,
+to the design set. Reading a Markdown page adds only existing local files linked
+from that page and still inside the result directory the page belongs to.
+Another result and an unlinked file remain unreadable. Canonicalization happens
+before authorization, blocking `..` and symlink escapes.
+
+A verdict cites at least one file of the interpreted result and may cite files
+of its lineage as `../<code>/...`; a verdict or question conclusion that names
+an earlier experiment's code must cite a file read from it. Whether levels of
+two experiments may be joined is the result contract's `lineage` step, a
+judgement the harness supports with the deployment comparison but does not check.
 
 Successful validation stores a fingerprint of the specification, catalog, and
 environment. Submission recomputes it and refuses changed bytes. The result
@@ -231,22 +242,26 @@ folder archives those exact inputs, while the trajectory records their hashes.
 Each process performs one durable phase and exits, but all processes belonging
 to the same question share one investigation directory and trajectory:
 
-1. Design ends after submission and records the experiment code. Once the
-   validated specification exists, the investigation directory gains an
-   `-sf<scale>-<model>` suffix; failed or incomplete designs keep their
-   timestamp-only working name. A slow launch may still be in `starting` state;
-   the lifecycle follows that exact code until its result directory and report
-   appear.
+1. Design creates the study record `study.yml` and ends after submission,
+   recording the experiment code there and in the trajectory. The
+   investigation directory keeps its timestamp name throughout; that name is
+   the study ID. A design that ends without an experiment closes the study
+   with a reason (`refused`, `design_failed` or `budget_exhausted`). A slow
+   launch may still be in `starting` state; the lifecycle follows that exact
+   code until its result directory and report appear.
 2. Execution is detached and owns the result-root lock.
 3. Interpretation reopens the investigation only after its exact report exists
    and appends its events to the same `trajectory.jsonl`.
-4. Evidence interpretation examines only that result and records whether one
-   follow-up is justified. With budget, follow-up authoring uses a separate
-   context and file-read allowance.
-5. A submitted follow-up ends that invocation. Its result is interpreted by a
-   later process as a new, self-contained result. Its `follow_up_of` field
-   preserves lineage. Follow-up authoring receives the ancestors' compact
-   `agent_summary.yml` records, not their reports, metrics, or trajectories.
+4. Evidence interpretation examines that result, and the reports of its
+   `follow_up_of` chain, and records whether one follow-up is justified. With
+   budget, follow-up authoring uses a separate context and file-read allowance.
+   The harness records the result's derived standing (sound, qualified or
+   failed) in `study.yml`.
+5. A submitted follow-up ends that invocation and is added to `study.yml` as
+   `follow_up`, or `repeat` for an independent repeat. Its result is
+   interpreted by a later process. Its `follow_up_of` field preserves lineage.
+   Follow-up authoring receives the ancestors' compact `agent_summary.yml`
+   records and may read the chain's reports, never trajectories.
 
 The follow-up count is persisted in outcomes. A successful submission consumes
 one unit. The loop ends when interpretation is complete without a new code.
@@ -259,9 +274,14 @@ finishes without submitting another experiment. The interpretation first
 records a compact validity, question-coverage, comparison-quality, and
 follow-up assessment, then writes the answer in a tool-free turn according to
 the archived result contract's `answer_contract`. The answer covers the current
-experiment only: its hypothesis, validity verdict, evidence, and one proposed
-follow-up when needed. The harness does not synthesize earlier reports or force
-a larger multi-experiment report template.
+experiment and, under the contract's `lineage` step, the experiments of its
+chain: its hypothesis, validity verdict, evidence, and one proposed follow-up
+when needed. The harness opens `answer.md` with the study's experiments in
+order (code, role, parent, standing, hypothesis, verdict, validity checks,
+levels, flags, report link), built from each experiment's `agent_summary.yml`;
+a missing summary is reported as missing. The model's answer follows
+unchanged, and the model never sees that list. A study without an experiment
+gets its reason and the design phase's account instead.
 
 Before accepting the structured record, the harness requires the exact report
 index, its Tests section and the result contract to have been read, and the
@@ -483,9 +503,10 @@ process boundaries.
   registry are all written under that root's `agent/` subdirectory unless
   `--trajectories`/`--inbox`/`--status` override them, so a checkout holds no
   run artifacts of its own.
-- The harness deliberately does not perform cross-experiment synthesis or
-  cross-run validity checks. `follow_up_of` preserves lineage, while each
-  interpretation remains scoped to one result.
+- The harness performs no cross-run validity check. A follow-up's
+  interpretation may read and join the reports of its `follow_up_of` chain; the
+  harness lists deployment differences but does not check that a shared level
+  agrees. Experiments outside the chain stay unreadable.
 - Exact cross-cluster numbers require pinned images and package versions plus
   captured hardware, storage, and runtime conditions.
 - Temperature zero does not guarantee identical model decisions; exact model

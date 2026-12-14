@@ -28,6 +28,7 @@ from bexhoma import ddl_parameters
 from bexhoma.cli_args import MAX_STATEFULSET_NAME, abbreviate_storage_name, limit_name
 from bexhoma.configurations.base import SutConfiguration
 from bexhoma.configurations.loading import LoadingCoordinator
+from bexhoma.benchmarks.base import render_stdout
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.benchmarks.tpch.experiment import TpchExperiment
 from bexhoma.benchmarks.ycsb.experiment import YcsbExperiment
@@ -312,7 +313,7 @@ class SummaryTest(unittest.TestCase):
         connections = [{'name': f'c{i}', 'configuration': f'C-{i}', 'volume_check': check}
                        for i, check in enumerate(checks)]
         with mock.patch('builtins.print'):
-            experiment._show_volume_checks(connections)
+            experiment._volume_check_sections(connections)
         return experiment._test_results
 
     @staticmethod
@@ -327,7 +328,7 @@ class SummaryTest(unittest.TestCase):
         experiment.results = ResultStore(experiment)
         experiment.main_loop = MainLoop(experiment)
         experiment._test_results = []
-        experiment._show_volume_checks([{'name': 'c'}])
+        experiment._volume_check_sections([{'name': 'c'}])
         self.assertEqual(experiment._test_results, [])
 
     def test_difference_fails(self):
@@ -369,8 +370,7 @@ class InitScriptsTest(unittest.TestCase):
             experiment.appname = 'bexhoma'
             connections = connections or [{'name': 'c1', 'configuration': 'PostgreSQL-1'},
                                           {'name': 'c10', 'configuration': 'PostgreSQL-10'}]
-            with mock.patch('builtins.print'):
-                experiment._show_init_script_checks(connections)
+            experiment._init_script_sections(connections)
             return experiment._test_results
 
     def test_clean_logs_pass(self):
@@ -394,7 +394,7 @@ class InitScriptsTest(unittest.TestCase):
         self.assertFalse(passed)
 
     def _checks(self, logs, connections):
-        """Run _show_init_script_checks on a folder with ``logs``; return test results and printed lines."""
+        """Run _init_script_sections on a folder with ``logs``; return test results and printed lines."""
         with mock.patch('builtins.print') as printed:
             with tempfile.TemporaryDirectory() as folder:
                 for name, text in logs.items():
@@ -404,7 +404,7 @@ class InitScriptsTest(unittest.TestCase):
                 experiment.results = ResultStore(experiment)
                 experiment.main_loop = MainLoop(experiment)
                 experiment._test_results, experiment.path, experiment.appname = [], folder, 'bexhoma'
-                experiment._show_init_script_checks(connections)
+                render_stdout(experiment._init_script_sections(connections))
         return experiment._test_results, [str(c) for c in printed.call_args_list]
 
     def test_scripts_not_in_folder_are_not_reported(self):
@@ -481,11 +481,14 @@ class InitScriptsTest(unittest.TestCase):
 
 
 class CatalogCapabilityTest(unittest.TestCase):
-    """``systems.<name>.ddl.<workload>`` of the contract catalog mirrors the declaration files."""
+    """``systems.<name>.ddl.<workload>`` of the draft catalog mirrors the declaration files.
+
+    Only ``contract_catalog_draft.yml`` declares DDL parameters.
+    """
 
     def test_catalog_equals_declarations(self):
         from bexhoma import spec
-        catalog = spec.load_catalog(os.path.join(os.path.dirname(_EXPERIMENTS), 'contracts', 'contract_catalog.yml'))
+        catalog = spec.load_catalog(os.path.join(os.path.dirname(_EXPERIMENTS), 'contracts', 'contract_catalog_draft.yml'))
         for workload, contract in catalog['workloads'].items():
             for system in contract.get('supports', []):
                 with self.subTest(workload=workload, system=system):

@@ -177,7 +177,7 @@ spec:
           value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1
         - name: BEXHOMA_STORE_LIST
           value: bx-store-<configuration>-nvme-tpch-1-0.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-1.bx-store-<configuration>-nvme-tpch-1,bx-store-<configuration>-nvme-tpch-1-2.bx-store-<configuration>-nvme-tpch-1
-        image: pgduckdb/pgduckdb:18-v1.1.1
+        image: pgduckdb/pgduckdb:18-v1.2.2
         lifecycle:
           postStart:
             exec:
