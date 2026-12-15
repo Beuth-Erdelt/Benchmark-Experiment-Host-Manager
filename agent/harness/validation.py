@@ -1227,7 +1227,8 @@ def _resource_scaling_warnings(
             continue
         described = []
         for entry, (following, others) in zip(systems, treatments):
-            parts = [f"{', '.join(following)} follow{'s' if len(following) == 1 else ''} {limit_input}"] if following else []
+            verb = "follows" if len(following) == 1 else "follow"
+            parts = [f"{', '.join(following)} {verb} {limit_input}"] if following else []
             parts += [", ".join(others)] if others else []
             described.append(f"{entry['name']}: {'; '.join(parts) or 'no bounding knobs'}")
         warnings.append({
