@@ -48,7 +48,7 @@ the baseline on.
 | `--followups N` | 1 | follow-up experiments allowed in the whole investigation |
 | `--attempts N` | 3 | validation calls per design or follow-up |
 | `--max-tokens N` | 16384 | tokens per reply, thinking included |
-| `--temperature T` | 0.0 | sampling temperature |
+| `--temperature T` | none sent | sampling temperature for every request; without it the model server's default applies, which each manifest in `agent/k8s` sets to the model card's value; `0` decodes greedily |
 | `--catalog PATH` | `contracts/contract_catalog.yml` | input contract |
 | `--environment PATH` | `environment.yml` | cluster snapshot; `""` skips placement checks (dry runs only) |
 | `--dry-run` | off | design and validate, never submit |

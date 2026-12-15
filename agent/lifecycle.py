@@ -255,6 +255,24 @@ def _idle_shutdown_seconds(containers: list[dict[str, Any]]) -> int | None:
     return None
 
 
+def _default_temperature(server: dict[str, Any]) -> float | None:
+    """Return the temperature the server applies when a request sends none.
+
+    :param server: The server's container.
+    :return: Its ``DEFAULT_TEMPERATURE``, which the manifest hands to vLLM's
+        ``--override-generation-config``; ``None`` when it sets none, so the
+        checkpoint's own generation_config.json applies.
+    :rtype: float | None
+    """
+    for variable in server.get("env", []):
+        if variable.get("name") == "DEFAULT_TEMPERATURE":
+            try:
+                return float(variable.get("value", ""))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
 def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
     """Describe the running model server: pod, node, GPU, image and times.
 
@@ -267,6 +285,7 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
     :return: ``pod`` (``None`` when no pod runs), ``node``,
         ``pod_scheduled_at``, ``pod_ready_at``, ``gpus_requested``, ``image``,
         ``image_id``, ``idle_shutdown_seconds`` (the idle watchdog's window),
+        ``default_temperature`` (applied to requests that send none),
         ``gpu`` (see :data:`_GPU_LABELS`) and ``vllm_version``.
     :rtype: dict[str, Any]
     """
@@ -298,6 +317,7 @@ def _model_server_facts(base_url: str | None = None) -> dict[str, Any]:
         "image": server.get("image"),
         "image_id": status.get("imageID"),
         "idle_shutdown_seconds": _idle_shutdown_seconds(containers),
+        "default_temperature": _default_temperature(server),
         "gpu": None,
     }
     if node:
@@ -1166,7 +1186,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--attempts", type=int, default=_DEFAULT_ATTEMPTS)
     parser.add_argument("--followups", type=int, default=1)
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument(
+        "--temperature", type=float, default=None,
+        help="sampling temperature forwarded to every phase; by default none "
+             "is sent and the model server's own default applies, which the "
+             "manifests in agent/k8s set to the model card's recommendation "
+             "(DEFAULT_TEMPERATURE); 0 decodes greedily")
     parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument(
         "--enable-thinking", action="store_true",
@@ -1378,7 +1403,6 @@ def main() -> int:
         "--status", str(config.status),
         "--attempts", str(args.attempts),
         "--followups", str(args.followups),
-        "--temperature", str(args.temperature),
         "--max-tokens", str(args.max_tokens),
         "--catalog", args.catalog,
         "--environment", args.environment,
@@ -1391,6 +1415,9 @@ def main() -> int:
     # the result folder from Bexhoma's own configuration.
     if config.results is not None:
         agent_command.extend(["--results", str(config.results)])
+    # Only forwarded when given; otherwise the model server's default applies.
+    if args.temperature is not None:
+        agent_command.extend(["--temperature", str(args.temperature)])
     if args.dry_run:
         agent_command.append("--dry-run")
     if args.enable_thinking:

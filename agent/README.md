@@ -273,17 +273,39 @@ the cluster they were written for.
 
 | Manifest | Model | GPU node | Temperature | Notes |
 |---|---|---|---|---|
-| `vllm-qwen38-27b.yml` | Qwen3.8 27B | H200 or B200 | default | the default |
-| `vllm-glm45-air-int4.yml` | GLM-4.5-Air INT4 | H200 or B200 (not H100) | default | quantized here from the full model |
-| `vllm-llama33-70b-int4.yml` | Llama-3.3-70B INT4 | H100, H200 or B200 | default | one tool call kept per reply |
-| `vllm-muse-glimmer-30b.yml` | Muse Glimmer 30B | H200 or B200 | default | first start downloads ~60 GB |
-| `vllm-gemma4-31b.yml` | Gemma 4 31B | prefers H200 | default | not yet served self-hosted |
+| `vllm-qwen38-27b.yml` | Qwen3.8 27B | H200 or B200 | 1.0 | the default |
+| `vllm-glm45-air-int4.yml` | GLM-4.5-Air INT4 | H200 or B200 (not H100) | checkpoint | quantized here from the full model |
+| `vllm-llama33-70b-int4.yml` | Llama-3.3-70B INT4 | H100, H200 or B200 | checkpoint | one tool call kept per reply |
+| `vllm-muse-glimmer-30b.yml` | Muse Glimmer 30B | H200 or B200 | checkpoint | first start downloads ~60 GB |
+| `vllm-gemma4-31b.yml` | Gemma 4 31B | prefers H200 | checkpoint | not yet served self-hosted |
 | `vllm-nex-n25-mini.yml` | Nex-N2.5-mini | prefers H200, or B200 | 0.7 | not on OpenRouter |
 | `vllm-ornith-15-35b-a3b.yml` | Ornith-1.5-35B-A3B | prefers H200, or B200 | 0.6 | not on OpenRouter |
 | `vllm-glm47-flash-30b.yml` | GLM-4.7-Flash | prefers H200, or B200 | 0.7 | not yet served self-hosted |
 
+The temperature column is what a request gets when it sends none, which is
+every agent request unless `--temperature` is given. A number is the model
+card's recommendation, set as `DEFAULT_TEMPERATURE` in the manifest and handed
+to vLLM as `--override-generation-config`; the lifecycle records it as
+`default_temperature` in each `model_server` event. _checkpoint_ means the
+manifest sets none, so the checkpoint's own `generation_config.json` decides.
+`--temperature T` on `agent/lifecycle.py` or the phase agent overrides it for
+every request of the run, and `--temperature 0` decodes greedily. top_p and
+top_k always come from the checkpoint, since the harness never sends them.
+
 The sections below give each manifest's reasons and caveats. Select one with
 `MODEL_SERVER_MANIFEST=<path>` or `agent/lifecycle.py --model-server-manifest <path>`.
+
+`agent/k8s/vllm-qwen38-27b.yml`, the default manifest, deploys Qwen3.8 27B
+(`Qwen/Qwen3.8-27B-FP8`) at FP8 on the same vLLM image, with the `qwen3_coder`
+tool and `qwen3` reasoning parsers and a 202752-token context. Its ~27 GB of
+weights need an H200 or a B200. The model thinks by default. Its model card
+recommends temperature 1.0, top_p 0.95 and top_k 20 in thinking mode, and
+evaluated its coding-agent benchmarks at temperature 1.0 and top_p 0.95; the
+manifest sets 1.0 as the server's default, and the checkpoint's generation
+config supplies top_p 0.95 and top_k 20. The card gives the non-thinking mode
+0.7, top_p 0.8 and presence_penalty 1.5 instead, and suggests a
+presence_penalty between 0 and 2 against endless repetition, at some risk of
+language mixing; the harness sets neither.
 
 `agent/k8s/vllm-glm45-air-int4.yml` is an alternative manifest that deploys
 GLM-4.5-Air at INT4 instead of Qwen3.8, using
@@ -342,10 +364,9 @@ about 3B active per token, on the same vLLM image, with the `qwen3_coder` tool
 and `qwen3` reasoning parsers and a 131072-token context. Its ~70 GB of BF16
 weights need an H200 or a B200; it prefers the H200. OpenRouter lists no
 provider for it, so this manifest is the only way to run it. Run it at the
-temperature its model card recommends, 0.7: at the harness's default of 0 it
-fell into repetition loops that ran to the token limit on 2026-09-28. Pass
-`--temperature 0.7` to `agent/lifecycle.py`; the in-cluster Job forwards no
-temperature, so set `AGENT_EXTRA_BODY={"temperature": 0.7}` there. Select it
+temperature its model card recommends, 0.7, which the manifest sets as the
+server's default: at temperature 0 it fell into repetition loops that ran to
+the token limit on 2026-09-28. Select it
 with `MODEL_SERVER_MANIFEST=agent/k8s/vllm-nex-n25-mini.yml`, or per run with
 `agent/lifecycle.py --model-server-manifest agent/k8s/vllm-nex-n25-mini.yml`.
 
@@ -357,8 +378,8 @@ image, with the `qwen3_xml` tool and `qwen3` reasoning parsers and a
 ~72 GB of BF16 weights need an H200 or a B200, it prefers the H200, and it is
 not on OpenRouter. Its weights keep a 100Gi volume of their own, as GLM's and
 Llama's do. The model card recommends
-temperature 0.6 (`--temperature 0.6`, or `AGENT_EXTRA_BODY={"temperature": 0.6}`
-in the Job); top_p and top_k come from the checkpoint's own generation config.
+temperature 0.6, which the manifest sets as the server's default; top_p and
+top_k come from the checkpoint's own generation config.
 Select it with `MODEL_SERVER_MANIFEST=agent/k8s/vllm-ornith-15-35b-a3b.yml`, or
 per run with
 `agent/lifecycle.py --model-server-manifest agent/k8s/vllm-ornith-15-35b-a3b.yml`.
@@ -373,9 +394,9 @@ format are unrelated to the Qwen lineage of Qwen3.8 and Ornith. Its ~62.5 GB of
 BF16 weights need an H200 or a B200; it prefers the H200 and keeps a 100Gi
 volume of its own. The weights are tagged MIT on Hugging Face, with no LICENSE
 file in the repository. The model thinks by default. The card evaluated its
-agentic benchmarks at temperature 0.7 and top_p 1.0: pass `--temperature 0.7`
-(`AGENT_EXTRA_BODY={"temperature": 0.7}` in the Job); top_p stays at 1.0, since
-the checkpoint's generation config sets none. Select it with
+agentic benchmarks at temperature 0.7 and top_p 1.0: the manifest sets 0.7 as
+the server's default, over the checkpoint's 1.0; top_p stays at 1.0, since the
+checkpoint's generation config sets none. Select it with
 `MODEL_SERVER_MANIFEST=agent/k8s/vllm-glm47-flash-30b.yml`, or per run with
 `agent/lifecycle.py --model-server-manifest agent/k8s/vllm-glm47-flash-30b.yml`.
 This manifest has not yet been served.
@@ -951,6 +972,7 @@ with no environment form are marked with a dash.
 | `--interpret-model` | `AGENT_INTERPRET_MODEL` | model for the interpretation phase; defaults to `--model`, so the verdict can run on a stronger model than the design |
 | `--attempts` | `AGENT_ATTEMPTS` | validation calls allowed per authoring phase (default 3: one first attempt plus two repairs) |
 | `--followups` | `AGENT_FOLLOWUPS` | follow-up budget; the Job defaults to 1 |
+| `--temperature` | — | sampling temperature for every request; by default none is sent and the model server's default applies (see [Self-hosted model server](#self-hosted-model-server)); `0` decodes greedily |
 | `--poll-seconds` | — | how often the lifecycle polls a running benchmark (default 30) |
 | `--server-retry-seconds` | — | wait between model-server start retries (default 60) |
 | `--server-start-attempts` | — | model-server start attempts; 0 retries until capacity returns |

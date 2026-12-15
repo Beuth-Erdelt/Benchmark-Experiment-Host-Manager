@@ -2623,7 +2623,12 @@ def _build_parser() -> argparse.ArgumentParser:
                              "cluster.config")
     parser.add_argument("-a", "--attempts", type=int, default=_DEFAULT_ATTEMPTS)
     parser.add_argument("-f", "--followups", type=int, default=_DEFAULT_FOLLOWUPS)
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument(
+        "--temperature", type=float, default=None,
+        help="sampling temperature sent with every request; by default none "
+             "is sent and the model server's own default applies, which the "
+             "manifests in agent/k8s set to the model card's recommendation "
+             "(DEFAULT_TEMPERATURE); 0 decodes greedily")
     parser.add_argument(
         "--enable-thinking", action="store_true",
         default=_env_flag("AGENT_ENABLE_THINKING"),

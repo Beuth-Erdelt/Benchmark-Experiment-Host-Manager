@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import json
 import os
 import signal
@@ -288,6 +289,38 @@ class AgentLifecycleTest(unittest.TestCase):
                     self.assertEqual(lifecycle_module.main(), 0)
                     child_command = lifecycle_class.call_args.args[1]
                 self.assertEqual("--allow-parallel-runs" in child_command, enabled)
+
+    def test_temperature_forwards_to_the_child_only_when_given(self) -> None:
+        """Without one, the model server's default applies; zero stays zero."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run").mkdir()
+            for given, expected in ((None, None), (0.0, "0.0"), (0.6, "0.6")):
+                parser = mock.Mock()
+                parser.parse_args.return_value = self._wrapper_arguments(
+                    root, temperature=given)
+                lifecycle = mock.Mock()
+                lifecycle.run.return_value = root / "run"
+                with (
+                    mock.patch.object(lifecycle_module, "load_dotenv"),
+                    mock.patch.object(lifecycle_module, "_install_signal_handlers"),
+                    mock.patch.object(lifecycle_module, "_parser", return_value=parser),
+                    mock.patch.object(lifecycle_module, "ModelServer"),
+                    mock.patch.object(
+                        lifecycle_module, "AgentLifecycle", return_value=lifecycle,
+                    ) as lifecycle_class,
+                ):
+                    self.assertEqual(lifecycle_module.main(), 0)
+                    child_command = lifecycle_class.call_args.args[1]
+                if expected is None:
+                    self.assertNotIn("--temperature", child_command)
+                else:
+                    index = child_command.index("--temperature")
+                    self.assertEqual(child_command[index + 1], expected)
+
+    def test_the_temperature_flag_defaults_to_none(self) -> None:
+        """No --temperature leaves the choice to the model server."""
+        self.assertIsNone(lifecycle_module._parser().parse_args(["--task", "q"]).temperature)
 
     def test_a_shared_server_tells_the_switch_script_so(self) -> None:
         """The script must not replace another lifecycle's model pod."""
@@ -1601,6 +1634,7 @@ class ModelServerFactsTest(unittest.TestCase):
         self.assertEqual(facts["image_id"], "docker.io/vllm/vllm-openai@sha256:abc")
         self.assertEqual(facts["gpus_requested"], 1)
         self.assertEqual(facts["idle_shutdown_seconds"], 600)
+        self.assertIsNone(facts["default_temperature"])
         self.assertEqual(facts["pod_scheduled_at"], "2026-12-10T09:00:00Z")
         self.assertEqual(facts["pod_ready_at"], "2026-12-10T09:20:00Z")
         self.assertEqual(facts["gpu"]["product"], "NVIDIA-A100-80GB-PCIe")
@@ -1608,6 +1642,25 @@ class ModelServerFactsTest(unittest.TestCase):
         self.assertIsNone(facts["gpu"]["family"])
         self.assertEqual(facts["vllm_version"], "0.27.0")
         self.assertNotIn("facts_error", facts)
+
+    def test_the_server_default_temperature_is_read_from_its_container(self) -> None:
+        """What a request without a temperature got, for the trajectory."""
+        pod = copy.deepcopy(self._POD)
+        pod["spec"]["containers"][1]["env"].append(
+            {"name": "DEFAULT_TEMPERATURE", "value": "0.7"})
+        facts = self._facts({"pods": {"items": [pod]}, "node": self._NODE})
+        self.assertEqual(facts["default_temperature"], 0.7)
+
+    def test_manifests_hand_their_default_temperature_to_vllm(self) -> None:
+        """A manifest's DEFAULT_TEMPERATURE only takes effect through the override."""
+        manifests = Path(__file__).resolve().parents[1] / "agent" / "k8s"
+        expected = {"vllm-qwen38-27b.yml": "1.0", "vllm-glm47-flash-30b.yml": "0.7",
+                    "vllm-ornith-15-35b-a3b.yml": "0.6", "vllm-nex-n25-mini.yml": "0.7"}
+        for name, value in expected.items():
+            text = (manifests / name).read_text(encoding="utf-8")
+            self.assertIn(f'- name: DEFAULT_TEMPERATURE\n              value: "{value}"', text, name)
+            self.assertIn('--override-generation-config "{\\"temperature\\": $DEFAULT_TEMPERATURE}"',
+                          text, name)
 
     def test_an_unreadable_node_keeps_the_pod_facts(self) -> None:
         facts = self._facts({"pods": {"items": [self._POD]}, "node": None})

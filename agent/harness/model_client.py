@@ -230,8 +230,10 @@ class ChatModel:
     """A chat model reached over an OpenAI-compatible endpoint.
 
     :ivar model: Model identifier the server serves it under.
-    :ivar temperature: Sampling temperature; zero for the archival runs, so a
-        trajectory replays the same way.
+    :ivar temperature: Sampling temperature, or ``None`` to send none, so the
+        server's own default applies: the model server manifests set the one
+        the model card recommends (``DEFAULT_TEMPERATURE``). Zero is sent as
+        zero, for greedy decoding.
     :ivar max_tokens: Ceiling on tokens generated per turn.
     :ivar enable_thinking: Whether every request asks the chat template for
         thinking mode via ``chat_template_kwargs``.
@@ -244,7 +246,7 @@ class ChatModel:
         model: str,
         base_url: str,
         api_key: str = _PLACEHOLDER_API_KEY,
-        temperature: float = 0.0,
+        temperature: float | None = None,
         max_tokens: int = 16384,
         timeout: float = 600.0,
         enable_thinking: bool = False,
@@ -600,9 +602,13 @@ class ChatModel:
         request: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
-            "temperature": self.temperature,
             "max_tokens": budget,
         }
+        # Left out, not sent as a default of ours, so the server's own applies:
+        # vLLM takes it from --override-generation-config, else from the
+        # checkpoint's generation_config.json.
+        if self.temperature is not None:
+            request["temperature"] = self.temperature
         extra_body = self._extra_body(thinking)
         if extra_body:
             request["extra_body"] = extra_body

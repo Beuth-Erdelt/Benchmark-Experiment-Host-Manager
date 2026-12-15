@@ -119,6 +119,13 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # the card evaluated its agentic benchmarks at 0.7.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "0.7"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -285,7 +292,8 @@ spec:
               # for requests that omit them. This checkpoint's file sets only
               # temperature 1.0, so top_p stays at 1.0. The card evaluated its
               # agentic benchmarks (SWE-bench, Terminal Bench, tau2-Bench) at
-              # temperature 0.7 and top_p 1.0, which --temperature 0.7 reproduces.
+              # temperature 0.7 and top_p 1.0, which DEFAULT_TEMPERATURE reproduces
+              # through --override-generation-config.
               vllm serve "$LOCAL_DIR" \
                 --served-model-name "$SERVED_MODEL_NAME" \
                 --tensor-parallel-size 1 \
@@ -294,6 +302,7 @@ spec:
                 --enable-auto-tool-choice \
                 --tool-call-parser glm47 \
                 --reasoning-parser glm45 \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --generation-config auto \
                 --enable-log-requests \
                 --host 0.0.0.0 \

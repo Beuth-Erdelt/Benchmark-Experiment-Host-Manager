@@ -109,6 +109,13 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # the model card recommends 0.6.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "0.6"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -264,9 +271,10 @@ spec:
               # INFO (already the level set above), which is how to confirm the
               # temperature model_client.py sends is the one actually used -- the
               # model's generation_config.json only supplies temperature/top_k/top_p
-              # for requests that omit them. The harness sends only a temperature,
-              # so top_p 0.95 and top_k 20, the card's recommended values, come
-              # from that file.
+              # for requests that omit them. The harness sends at most a
+              # temperature, so top_p 0.95 and top_k 20, the card's recommended
+              # values, come from that file; the temperature comes from
+              # DEFAULT_TEMPERATURE through --override-generation-config.
               vllm serve "$LOCAL_DIR" \
                 --served-model-name "$SERVED_MODEL_NAME" \
                 --tensor-parallel-size 1 \
@@ -275,6 +283,7 @@ spec:
                 --enable-auto-tool-choice \
                 --tool-call-parser qwen3_xml \
                 --reasoning-parser qwen3 \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --limit-mm-per-prompt '{"image": 0, "video": 0}' \
                 --generation-config auto \
                 --enable-log-requests \

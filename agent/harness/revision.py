@@ -59,7 +59,7 @@ HARNESS_VERSION = "1.2.0"
 
 #: :func:`text_fingerprint` of ``HARNESS_VERSION``. Update it only together
 #: with ``HARNESS_VERSION``.
-TEXT_FINGERPRINT = "666cd55d0236d3b1bd9203b3fa1344d66eeb4d88f26884e0553e83e02e309e06"
+TEXT_FINGERPRINT = "3ce240999a3d3e9f0a08b95b27d7c70dcce0ef1becdc05192918465486dc9d29"
 
 _PACKAGE = Path(__file__).resolve().parent
 

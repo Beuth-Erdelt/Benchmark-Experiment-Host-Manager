@@ -5981,6 +5981,26 @@ class ChatModelTest(unittest.TestCase):
         request = model._client.chat.completions.create.call_args.kwargs
         self.assertNotIn("extra_body", request)
 
+    def test_no_temperature_is_sent_unless_one_was_given(self) -> None:
+        """Without one, the server's default applies; zero is greedy, not unset."""
+        model = self._model()
+        model.temperature = None
+        model.reply([{"role": "user", "content": "question"}])
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertNotIn("temperature", request)
+
+        for given in (0.0, 0.6):
+            model.temperature = given
+            model.reply([{"role": "user", "content": "question"}])
+            request = model._client.chat.completions.create.call_args.kwargs
+            self.assertEqual(request["temperature"], given)
+
+    def test_the_temperature_flag_defaults_to_none(self) -> None:
+        """No --temperature leaves the choice to the model server."""
+        parser = agent_module._build_parser()
+        self.assertIsNone(parser.parse_args([]).temperature)
+        self.assertEqual(parser.parse_args(["--temperature", "0"]).temperature, 0.0)
+
     def test_the_turn_reports_its_finish_reason_and_generation_budget(self) -> None:
         """Both are needed to tell a truncated turn from a completed one."""
         model = self._model(max_tokens=256)

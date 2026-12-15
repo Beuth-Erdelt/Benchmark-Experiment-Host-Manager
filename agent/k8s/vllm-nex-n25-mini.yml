@@ -107,6 +107,13 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # the model card recommends 0.7; at 0 it looped.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "0.7"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -270,6 +277,7 @@ spec:
                 --enable-auto-tool-choice \
                 --tool-call-parser qwen3_coder \
                 --reasoning-parser qwen3 \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --limit-mm-per-prompt '{"image": 0, "video": 0}' \
                 --generation-config auto \
                 --enable-log-requests \
