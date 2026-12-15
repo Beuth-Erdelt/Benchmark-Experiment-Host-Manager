@@ -1728,24 +1728,24 @@ resources:
     def test_every_system_s_worst_case_memory_is_estimated(self) -> None:
         """At 8Gi the profile derives shared_buffers 2.5Gi and work_mem 128Mi.
 
-        S = 2, H = 4 (tpch), W = min(2 * 2, 4, 6) = 4: PostgreSQL
-        2.5 + (2 + 4) * 4 * 0.125 * 2 = 8.5 GiB. PgDuckDB charges each
-        connection max(4 * 0.125 * 2, duckdb.max_memory 2Gi):
-        2.5 + 4 * 1 + 2 * 2 = 10.5 GiB.
+        S = 2, H = 2 (tpch), W = min(2 * 2, 4, 6) = 4: PostgreSQL
+        2.5 + (2 + 4) * 2 * 0.125 * 2 = 5.5 GiB. PgDuckDB charges each
+        connection max(2 * 0.125 * 2, duckdb.max_memory 2Gi):
+        2.5 + 4 * 0.5 + 2 * 2 = 8.5 GiB.
         """
         result = self._budget_result(_SPEC)
 
         self.assertEqual(result["estimate"]["memory_worst_case"], [
-            "PostgreSQL cpu=4, memory=8Gi: 8.5 GiB of 8 GiB",
-            "PgDuckDB cpu=4, memory=8Gi: 10.5 GiB of 8 GiB",
+            "PostgreSQL cpu=4, memory=8Gi: 5.5 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8.5 GiB of 8 GiB",
         ])
         warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
         self.assertIn("PostgreSQL cpu=4, memory=8Gi", warning["message"])
         self.assertIn("M2.4", warning["message"])
 
     def test_a_budget_within_the_limit_is_not_warned_about(self) -> None:
-        """One client: W = min(1 * 2, 4, 6) = 2, PostgreSQL 2.5 + 3 * 1 = 5.5 GiB,
-        PgDuckDB 2.5 + 2 * 1 + 1 * 2 = 6.5 GiB."""
+        """One client: W = min(1 * 2, 4, 6) = 2, PostgreSQL 2.5 + 3 * 0.5 = 4 GiB,
+        PgDuckDB 2.5 + 2 * 0.5 + 1 * 2 = 5.5 GiB."""
         result = self._budget_result(
             _SPEC.replace("rounds: [1, 2]", "rounds: [1]")
             .replace("[system, concurrency]", "[system]"))
@@ -1754,12 +1754,12 @@ resources:
         self.assertEqual(len(result["estimate"]["memory_worst_case"]), 2)
 
     def test_an_override_enters_the_budget(self) -> None:
-        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 1 + 2 * 8 = 22.5 GiB."""
+        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 0.5 + 2 * 8 = 20.5 GiB."""
         result = self._budget_result(_SPEC.replace(
             "  - {name: PgDuckDB, profile: analytical-ssd}",
             "  - {name: PgDuckDB, profile: analytical-ssd, override: {duckdb.max_memory: 8GB}}"))
 
-        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 22.5 GiB of 8 GiB",
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 20.5 GiB of 8 GiB",
                       result["estimate"]["memory_worst_case"])
 
     def test_a_budget_formula_allows_only_arithmetic_min_and_max(self) -> None:

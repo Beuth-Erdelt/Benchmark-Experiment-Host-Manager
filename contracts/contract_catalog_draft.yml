@@ -460,7 +460,7 @@ workloads:
     resource_profile:
       cpu: high
       memory: high
-      plan_memory_nodes: 4
+      plan_memory_nodes: 2
       why: "multi-way hash joins and aggregation across 22 queries are CPU- and
         RAM-bound, and working-set size scales directly with scaling_factor;
         concurrent streams divide the available memory and worker budget, so a

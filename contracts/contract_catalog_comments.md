@@ -66,7 +66,7 @@ fields:
 
 - `worst_case:` a formula over the system's knob names, `S` (largest
   `workload.rounds` entry) and `H` (the workload's
-  `resource_profile.plan_memory_nodes`: tpch 4, ycsb 1);
+  `resource_profile.plan_memory_nodes`: tpch 2, ycsb 1);
 - `terms:` named sub-formulas evaluated first, in order (`W`, the parallel
   workers).
 
@@ -89,8 +89,11 @@ override, else the catalog default), and reports all of them in
 `estimate.memory_worst_case`. When any exceeds its configuration's memory
 limit, a `memory_budget` warning lists every system's figure, so a remedy is
 weighed against all of them. It is a warning, not an error: the figure is an
-upper bound. PostgreSQL at 8 clients on 64 GiB is estimated at 116 GiB and ran
-without OOM; at 16 clients (~100 GiB with H = 2) it was OOMKilled.
+upper bound. TPC-H's H is 2, the low end of its ~2-4 nodes: with H = 4 the
+analytical-ssd profile exceeds any memory limit from 2 clients on, so the
+warning would fire on every concurrent design. With H = 2, PostgreSQL on 64 GiB
+is estimated at 68 GiB for 8 clients (ran without OOM) and 100 GiB for 16
+(OOMKilled).
 
 Minor bump (1.17.0 -> 1.18.0): new fields; the `memory_budget` prose changed.
 No specification that validated before is refused.
