@@ -36,6 +36,7 @@ def _make_experiment(records: list) -> SimpleNamespace:
         args=SimpleNamespace(hardware_type='sysbench'),
         benchmarking_is_active=lambda: True,
         test_workflow=lambda actual, planned: True,
+        _record_workflow_test=lambda actual, planned: records.append((True, "Workflow as planned")),
         _record_test=lambda passed, label: records.append((passed, label)),
     )
 

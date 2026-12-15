@@ -43,7 +43,9 @@ def _config(name: str = 'PostgreSQL-1') -> SimpleNamespace:
     return SimpleNamespace(
         configuration=name, num_experiment_to_apply_done=0, num_experiment_to_apply=1,
         loading_failed=[], storage_reused=False, loading_inherited=False, loading_deactivated=False,
-        loading_expected=[], deployment_infos={'job': {'init': job_info}}, _job_info=job_info)
+        loading_expected=[], deployment_infos={'job': {'init': job_info}}, _job_info=job_info,
+        status=SimpleNamespace(sut_running=lambda: True),
+        lifecycle=SimpleNamespace(stop_sut=mock.Mock(), generate_port_forward=lambda: 'kubectl port-forward x'))
 
 
 def _experiment(fail_fast: bool = True, path: str = '') -> ExperimentBase:
@@ -54,11 +56,19 @@ def _experiment(fail_fast: bool = True, path: str = '') -> ExperimentBase:
     experiment.path = path
     experiment.code = '1234'
     experiment._runtime_test_results = []
-    experiment.cluster = SimpleNamespace(appname='bexhoma', api=_Api())
+    job_pods = {'loading': ['loader-pod'], 'benchmarker': ['benchmarker-pod']}
+    experiment.cluster = SimpleNamespace(appname='bexhoma', api=_Api(), jobs=SimpleNamespace(
+        get_job_pods=lambda app, component, code, configuration: job_pods[component]))
     experiment.remove_experiment = mock.Mock()
+    experiment.stop_benchmarker = mock.Mock()
+    experiment.stop_loading = mock.Mock()
+    experiment.keep_sut = False
     config = _config()
     experiment.configurations = [config]
     # SUT pod, a worker and the pod of an init job (not checked: it ends)
+    experiment.main_loop._store_finished_job_pod = mock.Mock()
+    experiment.main_loop._end_jobs_of_pass = mock.Mock(return_value=(False, False))
+    experiment.main_loop._store_sut_logs = mock.Mock()
     experiment.main_loop._sut_pods_with_containers = lambda c: [
         ('sut-pod', {'name': 'sut'}), ('worker-0', {'name': 'worker'}), ('init-pod', c._job_info)]
     return experiment
@@ -141,8 +151,9 @@ class SutCheckpointTest(unittest.TestCase):
     def test_replaced_pod_stops_at_end_of_repetition(self):
         self.experiment.cluster.api.uids['sut-pod'] = 'uid-2'
         self.assertTrue(self.fail_fast.after_repetition(self.config))
-        self.assertEqual(self.fail_fast.stopped, "Stopped early after repetition 1 of PostgreSQL-1 (-ff): "
-                                                 "SUT pods replaced during a repetition: PostgreSQL-1 repetition 1 sut-pod")
+        self.assertEqual(self.fail_fast.stopped,
+                         "Stopped early after repetition 1 of PostgreSQL-1 (-ff): "
+                         "SUT pods replaced during a repetition: PostgreSQL-1 repetition 1 sut-pod")
 
     def test_job_pod_is_not_checked(self):
         self.experiment.cluster.api.restarts['init-pod'] = {'init': 3}
@@ -174,10 +185,8 @@ class MainLoopTest(unittest.TestCase):
     def test_stopped_repetition_does_not_stop_the_sut_again(self):
         experiment = _experiment()
         config = experiment.configurations[0]
-        config.lifecycle = SimpleNamespace(stop_sut=mock.Mock())
         experiment.args = SimpleNamespace(mode='run')
         main_loop = experiment.main_loop
-        main_loop._store_sut_logs = mock.Mock()
         self.assertFalse(main_loop.fail_fast.after_loading(config))
         experiment.cluster.api.restarts['sut-pod'] = {'dbms': 1}
         main_loop._stop_repetition(config)
@@ -185,6 +194,77 @@ class MainLoopTest(unittest.TestCase):
         config.lifecycle.stop_sut.assert_not_called()
         self.assertEqual(config.num_experiment_to_apply_done, 0)
         experiment.remove_experiment.assert_called_once()
+
+
+class EvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.experiment = _experiment()
+        self.config = self.experiment.configurations[0]
+        self.main_loop = self.experiment.main_loop
+
+    def test_pods_and_sut_logs_are_stored_before_removal(self):
+        calls = []
+        self.main_loop._store_finished_job_pod.side_effect = lambda job, pod: calls.append(('pod', pod))
+        self.main_loop._store_sut_logs.side_effect = lambda config: calls.append(('sut', config.configuration))
+        self.main_loop._end_jobs_of_pass.side_effect = lambda loop_pass: calls.append(('end jobs',))
+        self.experiment.remove_experiment.side_effect = lambda: calls.append(('remove',))
+        self.assertTrue(self.main_loop.fail_fast.stop(['Something failed']))
+        self.assertEqual(calls, [('end jobs',), ('pod', 'loader-pod'), ('pod', 'benchmarker-pod'), ('sut', 'PostgreSQL-1'),
+                                 ('remove',)])
+
+    def test_sut_not_running_has_no_logs_to_store(self):
+        self.config.status = SimpleNamespace(sut_running=lambda: False)
+        self.main_loop.fail_fast.stop(['Something failed'])
+        self.main_loop._store_sut_logs.assert_not_called()
+
+    def test_sut_logs_of_the_repetition_are_not_stored_twice(self):
+        self.assertFalse(self.main_loop.fail_fast.after_loading(self.config))
+        self.experiment.cluster.api.restarts['sut-pod'] = {'dbms': 1}
+        self.main_loop._stop_repetition = MainLoop._stop_repetition.__get__(self.main_loop)
+        self.experiment.args = SimpleNamespace(mode='run')
+        self.main_loop._stop_repetition(self.config)
+        # once by _stop_repetition, not again by the stop
+        self.main_loop._store_sut_logs.assert_called_once_with(self.config)
+
+    def test_failed_store_does_not_prevent_removal(self):
+        self.main_loop._store_finished_job_pod.side_effect = RuntimeError('pod gone')
+        self.main_loop._store_sut_logs.side_effect = RuntimeError('api down')
+        self.main_loop._end_jobs_of_pass.side_effect = RuntimeError('api down')
+        self.assertTrue(self.main_loop.fail_fast.stop(['Something failed']))
+        self.experiment.remove_experiment.assert_called_once()
+
+    def test_keep_sut_removes_only_the_jobs(self):
+        self.experiment.keep_sut = True
+        self.assertTrue(self.main_loop.fail_fast.stop(['Something failed']))
+        self.experiment.remove_experiment.assert_not_called()
+        self.experiment.stop_benchmarker.assert_called_once()
+        self.experiment.stop_loading.assert_called_once()
+        self.config.lifecycle.stop_sut.assert_not_called()
+
+
+class WorkflowTestSkippedTest(unittest.TestCase):
+    def _record(self, experiment):
+        experiment._test_results = []
+        experiment.test_workflow = lambda actual, planned: False
+        experiment._record_workflow_test({}, {})
+        return experiment._test_results
+
+    def test_recorded_as_usual_without_stop(self):
+        self.assertEqual(self._record(_experiment()), [(False, "Workflow as planned")])
+
+    def test_skipped_when_stopped_early(self):
+        experiment = _experiment()
+        experiment.main_loop.fail_fast.stop(['Something failed'])
+        self.assertEqual(self._record(experiment), [(None, "Workflow as planned (stopped early, -ff)")])
+
+    def test_skipped_in_a_later_summary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            experiment = _experiment(path=folder)
+            experiment.main_loop.fail_fast.stop(['Something failed'])
+            # bexhoma summary: a new process, the stop only in the result folder
+            later = _experiment(fail_fast=False, path=folder)
+            self.assertEqual(later.stopped_early(), "Stopped early (-ff): Something failed")
+            self.assertEqual(self._record(later), [(None, "Workflow as planned (stopped early, -ff)")])
 
 
 if __name__ == '__main__':

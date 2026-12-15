@@ -6,8 +6,12 @@ loading of a configuration, after each of its benchmarker jobs, and at the
 end of each repetition. Every pass also looks for a test that failed while
 the experiment ran (``results.record_runtime_failure``, e.g. a job in
 Kubernetes' terminal Failed condition). The first failure stops the
-experiment: it is recorded as a failed test, every component is removed
-and the loop ends; the experiment then shows its summary as usual.
+experiment: it is recorded as a failed test, the logs and descriptions
+of the pods still there are stored (loading and benchmarker pods, also
+running ones; the SUT pods with their restart snapshot), every component
+is removed and the loop ends; the experiment then shows its summary as
+usual, with the test ``Workflow as planned`` skipped. With ``-ks`` the SUT
+stays for inspection; only the loading and benchmarker jobs are removed.
 
 Only failures stop the experiment; warnings and skipped tests do not.
 Without ``-ff`` nothing is checked.
@@ -29,7 +33,10 @@ if TYPE_CHECKING:
     from .base import ExperimentBase
     from .main_loop import MainLoop
 
-__all__ = ["FailFast"]
+__all__ = ["FailFast", "STOPPED_EARLY"]
+
+#: Start of the label of the failed test that records the stop (``Stopped early after ... (-ff): ...``).
+STOPPED_EARLY = "Stopped early"
 
 
 class FailFast:
@@ -66,23 +73,82 @@ class FailFast:
         """The number of the running repetition of a configuration, counted from 1."""
         return config.num_experiment_to_apply_done + 1
 
-    def stop(self, reasons: list[str], checkpoint: str = '', configuration: str = '') -> bool:
+    def stop(self, reasons: list[str], checkpoint: str = '', configuration: str = '',
+             sut_logs_stored: Optional[SutConfiguration] = None) -> bool:
         """Stop the experiment if a check failed.
 
         :param reasons: Labels of the failed checks; empty: nothing failed.
         :param checkpoint: When the checks ran, e.g. ``loading``.
         :param configuration: The configuration the checks were about.
+        :param sut_logs_stored: A configuration whose SUT logs were stored just before.
         :return: True if the experiment was stopped.
         """
         if not reasons or not self.enabled or self.stopped:
             return False
         where = f" after {checkpoint} of {configuration}" if checkpoint else ''
-        reason = f"Stopped early{where} (-ff): {'; '.join(reasons)}"
-        print(f"{'Experiment':30s}: {reason}; removing all components")
+        reason = f"{STOPPED_EARLY}{where} (-ff): {'; '.join(reasons)}"
+        keep_sut = bool(getattr(self._experiment, 'keep_sut', False))
+        print(f"{'Experiment':30s}: {reason}; storing logs and removing "
+              + ("the loading and benchmarker jobs, the SUTs are kept (-ks)" if keep_sut else "all components"))
         self.stopped = reason
         self._experiment.results.record_runtime_failure(reason)
-        self._experiment.remove_experiment()
+        self._store_evidence(sut_logs_stored)
+        if keep_sut:
+            self._experiment.stop_benchmarker()
+            self._experiment.stop_loading()
+            for config in self._experiment.configurations:
+                if self._sut_running(config):
+                    command = config.lifecycle.generate_port_forward()
+                    print(f"{config.configuration:30s}: kept for inspection: {command}")
+        else:
+            self._experiment.remove_experiment()
         return True
+
+    @staticmethod
+    def _sut_running(config: SutConfiguration) -> bool:
+        """Whether the SUT of a configuration runs; ``False`` if that cannot be read."""
+        try:
+            return bool(config.status.sut_running())
+        except Exception:  # noqa: BLE001 - the stop goes on without this SUT
+            return False
+
+    def _store_evidence(self, sut_logs_stored: Optional[SutConfiguration] = None) -> None:
+        """Store what the summary needs before the pods are removed.
+
+        Benchmarker jobs that succeeded but were not ended yet (in the pass of
+        the stop) are ended as usual, with their results and metrics. Then the logs and descriptions of every loading and benchmarker pod, also
+        of running ones (their logs end where the stop cut them), and the
+        logs, previous logs, descriptions and restart snapshot of each running
+        SUT, as at the end of a repetition. A failure is printed and the next
+        step goes on: the experiment is removed in any case.
+
+        :param sut_logs_stored: A configuration whose SUT logs were stored just before (end of a repetition).
+        """
+        cluster = self._cluster
+        experiment = self._experiment
+        try:
+            from .main_loop import LoopPass
+            self._main_loop._end_jobs_of_pass(LoopPass(0, {}))
+        except Exception as exc:  # noqa: BLE001
+            print(f"{'Experiment':30s}: WARNING - finished benchmarker jobs not ended: {exc}")
+        for component in ('loading', 'benchmarker'):
+            try:
+                pods = cluster.jobs.get_job_pods(cluster.appname, component, experiment.code, '') or []
+            except Exception as exc:  # noqa: BLE001
+                print(f"{'Experiment':30s}: WARNING - {component} pods not listed: {exc}")
+                continue
+            for pod in pods:
+                try:
+                    self._main_loop._store_finished_job_pod(component, pod)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"{'Experiment':30s}: WARNING - logs of {pod} not stored: {exc}")
+        for config in experiment.configurations:
+            if config is sut_logs_stored or not self._sut_running(config):
+                continue
+            try:
+                self._main_loop._store_sut_logs(config)
+            except Exception as exc:  # noqa: BLE001
+                print(f"{config.configuration:30s}: WARNING - SUT logs not stored: {exc}")
 
     def check_runtime_failures(self) -> bool:
         """Stop the experiment if a test failed while it ran since the last pass.
@@ -159,14 +225,15 @@ class FailFast:
         return self.stop(reasons, 'a benchmark round', config.configuration)
 
     def after_repetition(self, config: SutConfiguration) -> bool:
-        """Run the SUT checks at the end of a repetition, before its SUT is stopped.
+        """Run the SUT checks at the end of a repetition, after its logs were stored and before its SUT is stopped.
 
         :param config: The configuration, with all rounds of the repetition done.
         :return: True if the experiment was stopped.
         """
         if not self.enabled or self.stopped:
             return False
-        return self.stop(self._sut_reasons(config), f'repetition {self._repetition(config)}', config.configuration)
+        return self.stop(self._sut_reasons(config), f'repetition {self._repetition(config)}', config.configuration,
+                         sut_logs_stored=config)
 
     def _sut_pods(self, config: SutConfiguration) -> list:
         """The pods of a configuration's SUT that stay (not those of its Jobs)."""

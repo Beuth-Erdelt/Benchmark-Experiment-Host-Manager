@@ -1129,10 +1129,7 @@ class YcsbEvaluator(LogEvaluator):
                 self._test_rows_loaded(experiment, df_loading)
         if experiment.benchmarking_is_active():
             experiment._test_column(df_reduced, "[OVERALL].Throughput(ops/sec)", title="Execution Phase:")
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
             contains_failed = any('FAILED' in col for col in df_reduced.columns)
             experiment._record_test(
                 not contains_failed,

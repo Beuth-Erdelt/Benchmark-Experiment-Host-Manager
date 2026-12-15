@@ -32,6 +32,8 @@ def _experiment(sf=4, benchmark_type='tpcc', **parameters):
         setattr(exp, name, getattr(ExperimentBase, name).__get__(exp))
     exp.benchmarking_is_active = lambda: True
     exp.test_workflow = lambda actual, planned: True
+    exp.stopped_early = lambda: None
+    exp._record_workflow_test = ExperimentBase._record_workflow_test.__get__(exp)
     return exp
 
 

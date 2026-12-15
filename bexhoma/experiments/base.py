@@ -38,6 +38,7 @@ from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_stora
 from bexhoma import ddl_parameters
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
 from bexhoma import live_checks, sut_restarts
+from bexhoma.experiments.fail_fast import STOPPED_EARLY
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
@@ -1728,6 +1729,33 @@ class ExperimentBase():
                     if sorted(jobs_1, key=sort_key) != sorted(jobs_2, key=sort_key):
                         return False
         return True
+    def stopped_early(self) -> Optional[str]:
+        """Why ``-ff`` stopped the experiment early, or ``None`` if it did not.
+
+        Read from the tests that failed while the experiment ran: in memory, or
+        in the result folder for a later ``bexhoma summary``.
+
+        :return: The label of the failed test ``Stopped early ...``.
+        :rtype: Optional[str]
+        """
+        results = getattr(self, 'results', None)
+        for passed, label in (results.runtime_test_results() if results is not None else []):
+            if passed is False and label.startswith(STOPPED_EARLY):
+                return label
+        return None
+    def _record_workflow_test(self, workflow_actual: dict, workflow_planned: dict) -> None:
+        """Record the test ``Workflow as planned``; skipped when ``-ff`` stopped the experiment early.
+
+        An experiment stopped early has not run all planned rounds; the stop
+        is a failed test of its own.
+
+        :param workflow_actual: Reconstructed actual workflow dict.
+        :param workflow_planned: Planned workflow dict from the workload config.
+        """
+        if self.stopped_early():
+            self._record_skipped_test("Workflow as planned (stopped early, -ff)")
+        else:
+            self._record_test(self.test_workflow(workflow_actual, workflow_planned), "Workflow as planned")
     def _record_test(self, passed: bool, label: str) -> bool:
         """
         Append a test result to the internal collector and return the passed flag.

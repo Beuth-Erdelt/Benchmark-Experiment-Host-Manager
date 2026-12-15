@@ -635,10 +635,7 @@ class BenchbaseEvaluator(LogEvaluator):
                 experiment, df_reduced,
                 computed=keyandthink and bench == "tpcc",
                 reason="needs key-and-think time (-xkey) and the tpcc benchmark")
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
             self._test_duration_complete(experiment)
         else:
             experiment._record_skipped_test(

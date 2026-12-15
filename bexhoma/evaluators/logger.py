@@ -710,9 +710,6 @@ class LogEvaluator(EvaluatorBase):
         :param workflow_planned: Planned workflow dict from workload config.
         """
         if experiment.benchmarking_is_active():
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
 
 
