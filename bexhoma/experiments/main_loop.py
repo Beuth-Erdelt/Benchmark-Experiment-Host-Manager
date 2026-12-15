@@ -1419,7 +1419,7 @@ class MainLoop:
         self._upload_ended_job_files(end_uploads)
         end_batch.run(self._experiment.max_parallel_fetches)
         for config, (_, _, ended) in zip(self._experiment.configurations, results):
-            if ended and self.fail_fast.after_jobs(config):
+            if ended and self.fail_fast.after_jobs(config, ended):
                 break
         return running, incomplete
 

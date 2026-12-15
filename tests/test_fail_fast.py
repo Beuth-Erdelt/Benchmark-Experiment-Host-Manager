@@ -16,7 +16,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from bexhoma.benchmarks.ycsb.evaluator import YcsbEvaluator
 from bexhoma.cli_args import make_base_parser
+from bexhoma.evaluators.base import EvaluatorBase
 from bexhoma.experiments.base import ExperimentBase
 from bexhoma.experiments.main_loop import MainLoop
 from bexhoma.experiments.results import ResultStore
@@ -63,6 +65,8 @@ def _experiment(fail_fast: bool = True, path: str = '') -> ExperimentBase:
     experiment.stop_benchmarker = mock.Mock()
     experiment.stop_loading = mock.Mock()
     experiment.keep_sut = False
+    experiment.benchmarks = []
+    experiment.evaluator = SimpleNamespace(live_checks=lambda job: [])
     config = _config()
     experiment.configurations = [config]
     # SUT pod, a worker and the pod of an init job (not checked: it ends)
@@ -209,8 +213,8 @@ class EvidenceTest(unittest.TestCase):
         self.main_loop._end_jobs_of_pass.side_effect = lambda loop_pass: calls.append(('end jobs',))
         self.experiment.remove_experiment.side_effect = lambda: calls.append(('remove',))
         self.assertTrue(self.main_loop.fail_fast.stop(['Something failed']))
-        self.assertEqual(calls, [('end jobs',), ('pod', 'loader-pod'), ('pod', 'benchmarker-pod'), ('sut', 'PostgreSQL-1'),
-                                 ('remove',)])
+        self.assertEqual(calls, [('end jobs',), ('pod', 'loader-pod'), ('pod', 'benchmarker-pod'),
+                                 ('sut', 'PostgreSQL-1'), ('remove',)])
 
     def test_sut_not_running_has_no_logs_to_store(self):
         self.config.status = SimpleNamespace(sut_running=lambda: False)
@@ -265,6 +269,60 @@ class WorkflowTestSkippedTest(unittest.TestCase):
             later = _experiment(fail_fast=False, path=folder)
             self.assertEqual(later.stopped_early(), "Stopped early (-ff): Something failed")
             self.assertEqual(self._record(later), [(None, "Workflow as planned (stopped early, -ff)")])
+
+
+class BenchmarkLiveChecksTest(unittest.TestCase):
+    """The checks of a benchmark after its job ended (EvaluatorBase.live_checks)."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.evaluator = YcsbEvaluator(code='1234', path=self.folder.name, include_loading=False,
+                                       include_benchmarking=True, benchmark_run=1, name='ycsb')
+
+    def write(self, name: str) -> None:
+        # the evaluator's folder is <path>/<code>
+        folder = Path(self.folder.name, '1234')
+        folder.mkdir(exist_ok=True)
+        (folder / name).write_text('', encoding='utf-8')
+
+    def test_default_has_no_checks(self):
+        self.assertEqual(EvaluatorBase.live_checks(None, 'job'), [])
+
+    def test_pod_without_result_frame(self):
+        job = 'ycsb-postgresql-1-1-1-1'
+        self.write(f'bexhoma-benchmarker-{job}-aaaaa.dbmsbenchmarker.log')
+        self.write(f'bexhoma-benchmarker-{job}-aaaaa.dbmsbenchmarker.log.df.parquet')
+        self.write(f'bexhoma-benchmarker-{job}-bbbbb.dbmsbenchmarker.log')
+        # a sidecar log and another job's log are not looked at
+        self.write(f'bexhoma-benchmarker-{job}-ccccc.sidecar.log')
+        self.write('bexhoma-benchmarker-ycsb-postgresql-1-1-2-1-ddddd.dbmsbenchmarker.log')
+        self.assertEqual(self.evaluator.live_checks(job),
+                         [f"Results of all benchmarker pods - missing: {job}-bbbbb"])
+
+    def test_all_pods_with_results(self):
+        job = 'ycsb-postgresql-1-1-1-1'
+        self.write(f'bexhoma-benchmarker-{job}-aaaaa.dbmsbenchmarker.log')
+        self.write(f'bexhoma-benchmarker-{job}-aaaaa.dbmsbenchmarker.log.df.parquet')
+        self.assertEqual(self.evaluator.live_checks(job), [])
+
+    def test_failed_benchmark_check_stops_after_jobs(self):
+        experiment = _experiment()
+        experiment.evaluator = SimpleNamespace(
+            live_checks=lambda job: [f"Results of all benchmarker pods - missing: {job}-x"])
+        fail_fast = experiment.main_loop.fail_fast
+        self.assertTrue(fail_fast.after_jobs(experiment.configurations[0], ['job-1']))
+        self.assertEqual(fail_fast.stopped, "Stopped early after a benchmark round of PostgreSQL-1 (-ff): "
+                                            "Results of all benchmarker pods - missing: job-1-x")
+
+
+class RuntimeGapsTest(unittest.TestCase):
+    def test_pod_log_not_stored_stops(self):
+        experiment = _experiment()
+        experiment.cluster.archive = SimpleNamespace(logs_not_stored=['bexhoma-benchmarker-x.dbmsbenchmarker.log'])
+        self.assertTrue(experiment.main_loop.fail_fast.check_runtime_failures())
+        self.assertEqual(experiment.main_loop.fail_fast.stopped,
+                         "Stopped early (-ff): Pod log stored: bexhoma-benchmarker-x.dbmsbenchmarker.log")
 
 
 if __name__ == '__main__':

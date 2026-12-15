@@ -116,10 +116,11 @@ class FailFast:
         """Store what the summary needs before the pods are removed.
 
         Benchmarker jobs that succeeded but were not ended yet (in the pass of
-        the stop) are ended as usual, with their results and metrics. Then the logs and descriptions of every loading and benchmarker pod, also
-        of running ones (their logs end where the stop cut them), and the
-        logs, previous logs, descriptions and restart snapshot of each running
-        SUT, as at the end of a repetition. A failure is printed and the next
+        the stop) are ended as usual, with their results and metrics. Then the
+        logs and descriptions of every loading and benchmarker pod, also of
+        running ones (their logs end where the stop cut them), and the logs,
+        previous logs, descriptions and restart snapshot of each running SUT,
+        as at the end of a repetition. A failure is printed and the next
         step goes on: the experiment is removed in any case.
 
         :param sut_logs_stored: A configuration whose SUT logs were stored just before (end of a repetition).
@@ -160,6 +161,8 @@ class FailFast:
         """
         if not self.enabled or self.stopped:
             return False
+        # what the cluster layer gave up on (e.g. a pod log not stored) fails a test of the summary as well
+        self._experiment.results.record_runtime_gaps()
         failures = [label for passed, label in getattr(self._experiment, '_runtime_test_results', [])
                     if passed is False]
         new = failures[self._runtime_failures_seen:]
@@ -207,12 +210,16 @@ class FailFast:
         self._pod_uids[key] = {pod: uid for pod, uid in self._sut_pod_uids(config).items() if uid}
         return False
 
-    def after_jobs(self, config: SutConfiguration) -> bool:
+    def after_jobs(self, config: SutConfiguration, jobs: list = ()) -> bool:
         """Run the checks of a configuration after benchmarker jobs of it ended.
 
-        Failed benchmarker pods, restarts of SUT containers, and SUT pods replaced since loading.
+        Failed benchmarker pods, the checks of the benchmark of each job
+        (:meth:`bexhoma.evaluators.base.EvaluatorBase.live_checks`, e.g. a pod
+        without a result), restarts of SUT containers, and SUT pods replaced
+        since loading.
 
         :param config: The configuration.
+        :param jobs: Names of the jobs that ended.
         :return: True if the experiment was stopped.
         """
         if not self.enabled or self.stopped:
@@ -221,6 +228,8 @@ class FailFast:
         failed = live_checks.failed_pods(check_benchmarker_pods(
             getattr(experiment, 'path', ''), self._cluster.appname, experiment.code, [config.configuration]))
         reasons = [live_checks.failed_pods_label(live_checks.BENCHMARKER_PODS, failed)] if failed else []
+        for job in jobs:
+            reasons += experiment._evaluator_of_job(job).live_checks(job)
         reasons += self._sut_reasons(config)
         return self.stop(reasons, 'a benchmark round', config.configuration)
 
