@@ -206,7 +206,7 @@ experiment_schema:
         share that node"
     fail_fast:
       type: bool
-      default: false
+      default: true
       semantics: "stop the whole experiment at the first failed test (failed
         load, pod errors, SUT restart, replaced SUT pod), keep its logs and
         remove it. Maps to -ff/--fail-fast."
