@@ -232,6 +232,7 @@ class ExperimentBase():
         self.max_parallel_steps = DEFAULT_MAX_PARALLEL_STEPS            # configurations whose job submissions / job ends of a loop pass run at the same time (1 = one by one)
         self.keep_sut = False                                          # keep each configuration's last SUT running at the end (-ks/-ss, resolved in prepare_testbed)
         self.load_durability = LOAD_DURABILITY_DEFAULT                 # durability of the DBMS during the load (-xld): durable, relaxed or unsafe
+        self.fail_fast: bool = False                                     # -ff: stop the experiment at the first failed test (#1091)
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
         self.max_loading_minutes: Optional[int] = None                   # abort a configuration that remains in loading after this many minutes; None = no limit
         self.max_loading_idle_minutes: int = LOADING_IDLE_MINUTES        # abort a load whose SUT and loading pods stay idle this long (-lit); 0 = no check
@@ -627,6 +628,8 @@ class ExperimentBase():
         self._info(f"\nLoad durability is {self.load_durability} (-xld; restored after the load).")
         if args.experiment_timeout is not None:
             self.max_experiment_minutes = int(args.experiment_timeout)
+        # entry scripts with their own parser may not know -ff
+        self.fail_fast = bool(getattr(args, 'fail_fast', False))
         if args.loading_timeout is not None:
             self.max_loading_minutes = int(args.loading_timeout)
         if getattr(args, 'loading_idle_timeout', None) is not None:
@@ -857,6 +860,8 @@ class ExperimentBase():
             self._info(f"\nMaximum DBMS across the whole cluster is {self.cluster.max_sut}.")
         if self.max_experiment_minutes is not None:
             self._info(f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes.")
+        if self.fail_fast:
+            self._info("\nExperiment is stopped and removed from the cluster at the first failed test (-ff).")
         if self.max_loading_minutes is not None:
             self._info(f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; "
                        "diagnostics are captured before teardown.")

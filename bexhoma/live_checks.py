@@ -28,7 +28,7 @@ __all__ = [
     "failed_pods", "failed_pods_label",
     "loading_failures", "loading_failures_label",
     "init_script_errors", "init_scripts_not_run", "init_scripts_label",
-    "sut_restarts_total",
+    "sut_restarts_total", "sut_restarts_label",
     "replaced_sut_pods", "replaced_sut_pods_label",
 ]
 
@@ -237,6 +237,22 @@ def sut_restarts_total(result_dir: Path) -> Optional[int]:
         return None
     per_pod_total, _ = sut_restarts.read_restart_counts(Path(result_dir))
     return sum(per_pod_total.values())
+
+
+def sut_restarts_label(restarts: dict) -> str:
+    """Label of the test ``No SUT container restarts``, with the restarted pods.
+
+    The summary prints the title only and lists the restarts in its section;
+    a check while running has no section, so the label names them.
+
+    :param restarts: Pod name to its number of restarts, of pods that restarted.
+    :return: The title, with the restarts per pod if any.
+    :rtype: str
+    """
+    if not restarts:
+        return SUT_RESTARTS
+    return "{} (failed: {})".format(SUT_RESTARTS, "; ".join(
+        f"{pod}: {count}" for pod, count in sorted(restarts.items())))
 
 
 def replaced_sut_pods(connections: list, snapshot_uids: Optional[dict] = None) -> Optional[list[str]]:

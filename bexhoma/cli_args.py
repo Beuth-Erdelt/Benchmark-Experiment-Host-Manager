@@ -495,6 +495,7 @@ def make_base_parser(unused: dict | None = None):
     p.add_argument('-ms',  '--max-sut', help='maximum number of DBMS configurations to run in parallel cluster-wide (default: no limit)', default=None)
     p.add_argument('-mse', '--max-sut-experiment', help='maximum number of DBMS configurations in this experiment to run in parallel (default: no limit)', default=None)
     p.add_argument('-et',  '--experiment-timeout', help='maximum wall-clock duration of the experiment in minutes; when exceeded, the experiment is stopped and all its components are removed from the cluster (default: no limit)', type=int, default=None)
+    p.add_argument('-ff',  '--fail-fast', help='stop the experiment and remove all its components at the first failed test: after loading, after each benchmark round and at the end of each repetition (default: off)', action='store_true', default=False, dest='fail_fast')
     p.add_argument('-lt',  '--loading-timeout', help='maximum loading duration per configuration in minutes; captures diagnostics and removes the experiment when exceeded (default: no limit)', type=int, default=None)
     p.add_argument('-lit', '--loading-idle-timeout', help='minutes the SUT and loading pods of a configuration may stay idle (almost no CPU) before its loading is aborted; needs -m or -mc, 0 turns the check off (default: 15)', type=int, default=None)
     p.add_argument('-nc',  '--num-config', help='number of experiment repetitions per configuration', default=1)

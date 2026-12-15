@@ -29,6 +29,7 @@ from bexhoma.cluster.archive import log_file_paths
 from bexhoma.configurations.manifest import JobSpec
 from bexhoma.loading_idle import (IdleWatch, cpu_cores_from_result,
                                   loading_cpu_query)
+from .fail_fast import FailFast
 
 if TYPE_CHECKING:
     from bexhoma.configurations.base import SutConfiguration
@@ -114,6 +115,7 @@ class MainLoop:
         self._image_pull_waits_seen: set[str] = set()           # loading pods reported as waiting for their image
         self._follow_up_waits_in_a_row = 0                       # short waits in a row, see _follow_up_wait()
         self._jobs_ended: set = set()                            # jobs whose end was handled, see _ended_jobs()
+        self.fail_fast = FailFast(experiment, self)              # -ff: stop at the first failed test (#1091)
 
     @property
     def _cluster(self):
@@ -814,6 +816,11 @@ class MainLoop:
         reached, the experiment is aborted via :meth:`remove_experiment` and this
         method returns early, regardless of which phase is currently running.
 
+        With ``-ff`` (``experiment.fail_fast``), the checks of :class:`FailFast` run after
+        the loading of a configuration, after its benchmarker jobs ended and at the end of
+        a repetition, and every pass looks for a test that failed while running; the first
+        failure removes the experiment and this method returns early as well.
+
         :param intervals: Seconds to wait before checking change of status
         :param stop_after_starting: stops after phase 2)
         :param stop_after_loading: stops after phase 3)
@@ -841,6 +848,8 @@ class MainLoop:
             for config in self._experiment.configurations:
                 if not self._work_on_configuration(config, loop_pass, stop_after_starting, stop_after_benchmarking):
                     return
+                if self.fail_fast.stopped:
+                    return
             # queued after the loop, so that no tenant is looked at again in this pass
             # while the jobs of its released round are not submitted yet
             for config in self._release_tenant_rounds(loop_pass.tenants_ready):
@@ -849,6 +858,8 @@ class MainLoop:
             self._run_parallel_steps(loop_pass.submissions, "submitted {} benchmark rounds")
             loop_pass.submit_batch.run(self._experiment.max_parallel_fetches)
             running, incomplete = self._end_jobs_of_pass(loop_pass)
+            if self.fail_fast.stopped or self.fail_fast.check_runtime_failures():
+                return
             intervals_wait = loop_pass.intervals_wait
             print("{:30s}: took {:.1f}s ({})".format(
                 "Loop pass", time.monotonic() - pass_started, CALL_STATS.since(pass_calls_started)))
@@ -951,6 +962,8 @@ class MainLoop:
         # as finished, so abort here, before a benchmark starts against an empty database
         if config.loading_failed_fatal and self._abort_loading_if_needed(
                 config, datetime.now(timezone.utc).replace(tzinfo=None)):
+            return False
+        if config.loading_finished and self.fail_fast.after_loading(config):
             return False
         if config.loading_finished and self._has_rounds_left(config) and self._waits_for_monitoring(config):
             return True
@@ -1348,6 +1361,8 @@ class MainLoop:
             config.runner.run_pod(JobSpec(connection=connection, configuration=config.configuration), only_prepare=True)
         print(f"{config.configuration:30s}: can be stopped")
         self._store_sut_logs(config)
+        if self.fail_fast.after_repetition(config):
+            return
         config.lifecycle.stop_sut()
         config.num_experiment_to_apply_done = config.num_experiment_to_apply_done + 1
         if config.num_experiment_to_apply_done < config.num_experiment_to_apply:
@@ -1391,10 +1406,11 @@ class MainLoop:
         end_batch = MetricFetchBatch()
         # files of the jobs ended in this pass, uploaded together before end_batch runs
         end_uploads: list = []
-        for job_running, job_incomplete, ended in self._run_parallel_steps(
-                [functools.partial(self._end_finished_jobs, config, end_batch, end_uploads)
-                 for config in self._experiment.configurations],
-                "ended {} benchmarker jobs", count=lambda results: sum(len(ended) for _, _, ended in results)):
+        results = self._run_parallel_steps(
+            [functools.partial(self._end_finished_jobs, config, end_batch, end_uploads)
+             for config in self._experiment.configurations],
+            "ended {} benchmarker jobs", count=lambda results: sum(len(ended) for _, _, ended in results))
+        for job_running, job_incomplete, ended in results:
             running = running or job_running
             incomplete = incomplete or job_incomplete
             for job in ended:
@@ -1402,6 +1418,9 @@ class MainLoop:
                 loop_pass.intervals_wait = self._follow_up_wait(loop_pass.intervals_wait, f"{job} job ended")
         self._upload_ended_job_files(end_uploads)
         end_batch.run(self._experiment.max_parallel_fetches)
+        for config, (_, _, ended) in zip(self._experiment.configurations, results):
+            if ended and self.fail_fast.after_jobs(config):
+                break
         return running, incomplete
 
     def _loop_goes_on(self, running: bool, incomplete: bool, benchmark_submitted: bool,
