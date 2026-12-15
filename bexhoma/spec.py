@@ -74,7 +74,7 @@ __all__ = [
 #: Bump whenever experiment_schema/catalog_concepts/workloads/systems shape
 #: changes -- must equal contracts/contract_catalog.yml's catalog_contract_version
 #: (see tests/test_naming_conformance.py).
-CATALOG_CONTRACT_VERSION = "1.16.0"
+CATALOG_CONTRACT_VERSION = "1.17.0"
 
 #: Names a ``derive:`` expression is allowed to reference.
 DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor")
@@ -647,6 +647,27 @@ def validate_ddl(catalog: dict[str, Any], experiment: dict[str, Any]) -> None:
                 "class with one experiment per value")
 
 
+def _validate_run_fields(experiment: dict[str, Any]) -> None:
+    """Validate the optional top-level fields of how the experiment runs (step of :func:`validate_experiment`).
+
+    ``follow_up_of`` is a string, ``max_sut``/``max_sut_experiment`` are
+    non-negative integers (0 = no limit), ``fail_fast`` is a bool.
+
+    :param experiment: Parsed experiment spec.
+    :raises SpecError: On a field of the wrong type.
+    """
+    follow_up_of = experiment.get("follow_up_of")
+    if follow_up_of is not None and not isinstance(follow_up_of, str):
+        raise SpecError("'follow_up_of' must be a string (a prior run's experiment_code)")
+    for cap_field in ("max_sut", "max_sut_experiment"):
+        cap = experiment.get(cap_field)
+        if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
+            raise SpecError(f"'{cap_field}' must be a non-negative integer (0 = no limit)")
+    fail_fast = experiment.get("fail_fast")
+    if fail_fast is not None and not isinstance(fail_fast, bool):
+        raise SpecError("'fail_fast' must be true or false")
+
+
 def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> None:
     """Validate an experiment spec against the catalog before translation.
 
@@ -656,7 +677,8 @@ def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> 
     before anything else is resolved); the optional ``follow_up_of``, if
     present, is a string; the optional ``max_sut``/``max_sut_experiment``
     concurrent-SUT caps, if present, are non-negative integers (0 = no
-    limit); ``observe.metrics`` is a non-empty list of keys exactly when
+    limit); the optional ``fail_fast``, if present, is a bool;
+    ``observe.metrics`` is a non-empty list of keys exactly when
     hardware monitoring is switched on; the workload exists; every named
     system is in the workload's ``supports:`` list; and, for each system's
     *effective* post_load (its own ``systems[].post_load`` override — a
@@ -676,14 +698,7 @@ def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> 
             raise SpecError(f"experiment.yml is missing required header field '{field_name}'")
     if not isinstance(experiment["discriminates"], list):
         raise SpecError("'discriminates' must be a list of factor names")
-    follow_up_of = experiment.get("follow_up_of")
-    if follow_up_of is not None and not isinstance(follow_up_of, str):
-        raise SpecError("'follow_up_of' must be a string (a prior run's experiment_code)")
-
-    for cap_field in ("max_sut", "max_sut_experiment"):
-        cap = experiment.get(cap_field)
-        if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
-            raise SpecError(f"'{cap_field}' must be a non-negative integer (0 = no limit)")
+    _validate_run_fields(experiment)
 
     resources = experiment.get("resources") or {}
     storage_class_cells(resources)

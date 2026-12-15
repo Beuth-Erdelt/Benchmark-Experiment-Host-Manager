@@ -20,7 +20,7 @@
 # this contract: no experiment has verified them yet. They are kept in
 # contracts/contract_catalog_draft.yml.
 
-catalog_contract_version: "1.16.0"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
+catalog_contract_version: "1.17.0"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
 
 catalog_concepts:
   experimental_design:
@@ -199,6 +199,13 @@ experiment_schema:
         discriminates: factor (see catalog_concepts.sut_isolation)"
       when: "keep 1 when placement.sut is set -- this experiment's SUTs then
         share that node"
+    fail_fast:
+      type: bool
+      default: false
+      semantics: "stop the whole experiment at the first failed test (failed
+        load, pod errors, SUT restart, replaced SUT pod), keep its logs and
+        remove it. Maps to -ff/--fail-fast."
+      when: "keep false when SUT restarts or failures belong to the question"
     workload:
       type: object
       fields:

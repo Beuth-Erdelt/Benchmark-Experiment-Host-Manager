@@ -230,6 +230,8 @@ def build_tpch_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list
     # the next experiment: stop it in every mode but start (catalog_concepts.sut_isolation)
     if argv[0] != "start":
         argv.extend(["-ks", "no"])
+    if experiment.get("fail_fast"):
+        argv.append("-ff")
 
     if observe.get("monitoring_sut"):
         argv.append("-m")
