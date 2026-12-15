@@ -87,13 +87,17 @@ FUNCTION work_benchmark_list(intervals, stop_after_starting,
         FOR each config IN self.configurations:
             IF NOT _work_on_configuration(config, loop_pass, ...):
                 RETURN                       # experiment aborted
+            IF fail_fast.stopped:            # -ff: a check after loading or at the end of a repetition failed
+                RETURN                       # experiment removed
 
         FOR each tenant released by _release_tenant_rounds(loop_pass.tenants_ready):
             queue its round (_queue_round)
         run the queued submissions side by side (_submit_round: reset, then jobs)
 
         # ── Part B: harvest completed benchmarker jobs ───────────────────
-        running, incomplete = _end_jobs_of_pass(loop_pass)
+        running, incomplete = _end_jobs_of_pass(loop_pass)   # -ff: checks after the jobs ended
+        IF fail_fast.stopped OR fail_fast.check_runtime_failures():   # -ff
+            RETURN                           # experiment removed
 
         intervals_wait = loop_pass.intervals_wait    # a step may have shortened it
         do = _loop_goes_on(running, incomplete, loop_pass.benchmark_submitted, ...)
