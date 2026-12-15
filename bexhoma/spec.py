@@ -50,6 +50,7 @@ __all__ = [
     "normalize_memory_knob",
     "parse_cpu_quantity",
     "resolve_system_definition",
+    "resolve_profile",
     "resolve_system",
     "DEFAULT_ARG_STYLE",
     "ARG_STYLE_MYSQL_FLAG",
@@ -74,10 +75,10 @@ __all__ = [
 #: Bump whenever experiment_schema/catalog_concepts/workloads/systems shape
 #: changes -- must equal contracts/contract_catalog.yml's catalog_contract_version
 #: (see tests/test_naming_conformance.py).
-CATALOG_CONTRACT_VERSION = "1.16.0"
+CATALOG_CONTRACT_VERSION = "1.19.0"
 
 #: Names a ``derive:`` expression is allowed to reference.
-DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor")
+DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor", "clients")
 
 #: Kubernetes-style memory quantity unit suffixes, longest first so "Ki" is
 #: tried before the decimal "K" would otherwise wrongly match its prefix.
@@ -430,6 +431,19 @@ def _resolve_profile(catalog: dict[str, Any], definition: dict[str, Any], profil
     return merged
 
 
+def resolve_profile(catalog: dict[str, Any], system_name: str, profile_name: str) -> dict[str, Any]:
+    """Resolve a system's named profile, ``extends:`` and ``ref:`` followed.
+
+    :param catalog: Parsed catalog.
+    :param system_name: System the profile is requested on.
+    :param profile_name: Profile name.
+    :return: Profile dict with ``knobs``/``derive``/``requires`` keys.
+    :rtype: dict[str, Any]
+    :raises SpecError: When the system or the profile does not exist.
+    """
+    return _resolve_profile(catalog, resolve_system_definition(catalog, system_name), profile_name)
+
+
 def resolve_system(
     catalog: dict[str, Any],
     system_spec: dict[str, Any],
@@ -449,7 +463,8 @@ def resolve_system(
     :param system_spec: One entry of experiment.yml's ``systems:`` list
         (``name``, optional ``profile``, optional ``override``).
     :param resources: Experiment resource limits — ``memory_limit``,
-        ``cpu_limit``, ``storage_class``, ``scaling_factor``.
+        ``cpu_limit``, ``storage_class``, ``scaling_factor``, and ``clients``
+        (the largest ``workload.rounds`` entry, 1 when absent).
     :param memory_formatter: Formats a byte count for a ``type: memory``
         knob — derived, or given as a Kubernetes quantity such as ``40Gi`` —
         into the value the target system actually expects (e.g. a
@@ -493,6 +508,7 @@ def resolve_system(
             "cpu_limit": float(resources.get("cpu_limit", 0)),
             "storage_class": resources.get("storage_class"),
             "scaling_factor": float(resources.get("scaling_factor", 0)),
+            "clients": float(resources.get("clients") or 1),
         }
         for knob_name, expression in profile.get("derive", {}).items():
             raw_value = evaluate_derive_expression(expression, derive_inputs)

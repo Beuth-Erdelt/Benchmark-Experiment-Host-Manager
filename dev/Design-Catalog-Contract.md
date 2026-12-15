@@ -565,19 +565,19 @@ systems:
     physical_design: {indexes: true, constraints: true, statistics: true, storage_format: [heap]}
     profiles:
       analytical-ssd:
-        why: "OLAP on node-local NVMe, sized from this experiment's memory limit"
+        why: "OLAP on NVMe; a query may use all cores; memory past shared_buffers is shared equally by clients and workers"
         requires: {storage_class: [ssd, null]}  # null = ephemeral also accepted, see below
         knobs:
           random_page_cost: 1.1
           effective_io_concurrency: 200
           io_method: io_uring
-          max_parallel_workers_per_gather: 2
-          max_parallel_workers: 4
-          max_worker_processes: 6
-        derive:
+        derive:   # inputs: memory_limit, cpu_limit, storage_class, scaling_factor, clients (= max(workload.rounds))
+          max_parallel_workers_per_gather: cpu_limit - 1
+          max_parallel_workers: cpu_limit
+          max_worker_processes: cpu_limit + 2
           shared_buffers:       0.3125  * memory_limit
           effective_cache_size: 0.75    * memory_limit
-          work_mem:              0.015625 * memory_limit
+          work_mem:              0.6875 * memory_limit / (4 * (clients + cpu_limit))   # a quarter share: 2 plan nodes at 2x
           maintenance_work_mem:  0.03125  * memory_limit
       # Two dormant, code-unreferenced templates (deploymenttemplate-PostgreSQL-args.yml,
       # -old.yml) were found during the audit and could become named profiles here
@@ -608,7 +608,7 @@ systems:
     profiles:
       analytical-ssd:   # same profile object, both systems — this is what "parity" means — plus derive: for the duckdb.* knobs only PgDuckDB has
         ref: PostgreSQL.profiles.analytical-ssd
-        derive: {duckdb.max_memory: "0.25 * memory_limit", duckdb.threads: "cpu_limit"}
+        derive: {duckdb.max_memory: "0.6875 * memory_limit / (clients + cpu_limit)", duckdb.threads: "cpu_limit"}   # one share per client
 
   CedarDB:
     deployment: bexhoma-deployment-cedardb

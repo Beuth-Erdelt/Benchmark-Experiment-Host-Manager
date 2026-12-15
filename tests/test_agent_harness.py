@@ -1613,7 +1613,8 @@ resources:
         )
         # 2 systems x 3 backends x 2 rounds x 3 repetitions
         self.assertEqual(result["estimate"]["runs"], 36)
-        self.assertNotIn("warnings", result)
+        self.assertNotIn("storage_placement",
+                         [warning["kind"] for warning in result.get("warnings", [])])
 
     def test_a_storage_sweep_must_be_declared(self) -> None:
         self.workspace.write_file(
@@ -1672,6 +1673,143 @@ resources:
 
         self.assertTrue(result["valid"], result["errors"])
         self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
+
+    def _resource_swept(self, resource: str, systems: str | None = None) -> str:
+        """Build a spec sweeping ``cpu`` or ``memory`` over two levels."""
+        cells = {
+            "cpu": ("cpu: {request: 4, limit: 4}",
+                    "cpu:\n    - {request: 4, limit: 4}\n    - {request: 8, limit: 8}"),
+            "memory": ("memory: {request: 8Gi, limit: 8Gi}",
+                       "memory:\n    - {request: 8Gi, limit: 8Gi}\n    - {request: 16Gi, limit: 16Gi}"),
+        }
+        text = (_SPEC.replace(*cells[resource])
+                .replace("[system, concurrency]", f"[system, concurrency, {resource}]"))
+        if systems is not None:
+            text = text.replace("  - {name: PostgreSQL, profile: analytical-ssd}\n"
+                                "  - {name: PgDuckDB, profile: analytical-ssd}\n", systems)
+        return text
+
+    def _scaling_warnings(self, spec_text: str) -> list[dict[str, str]]:
+        """Validate a spec and return its resource-scaling warnings."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return [warning for warning in result.get("warnings", [])
+                if warning["kind"] == "resource_scaling_parity"]
+
+    def test_a_cpu_sweep_reaching_one_system_s_knobs_only_is_warned_about(self) -> None:
+        """duckdb.threads follows cpu_limit, PostgreSQL without a profile keeps its defaults."""
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertEqual(len(warnings), 1)
+        message = warnings[0]["message"]
+        self.assertIn("cpu varies across configurations (4, 8)", message)
+        self.assertIn("duckdb.threads follow cpu_limit", message)
+        self.assertIn("PostgreSQL: max_worker_processes 16", message)
+        self.assertIn("M2.4", message)
+
+    def test_a_cpu_sweep_of_the_shared_profile_is_not_warned_about(self) -> None:
+        """analytical-ssd derives every system's cpu-bounding knobs from cpu_limit."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("cpu")), [])
+
+    def test_an_override_is_named_as_the_source_of_a_fixed_knob(self) -> None:
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {max_parallel_workers: 2}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertIn("max_parallel_workers 2 (override)", warnings[0]["message"])
+
+    def test_a_memory_sweep_derived_in_every_system_is_not_warned_about(self) -> None:
+        """shared_buffers and work_mem follow memory_limit in both systems."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("memory")), [])
+
+    def _budget_result(self, spec_text: str) -> dict[str, Any]:
+        """Validate a spec and return the verdict."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return result
+
+    def test_every_system_s_worst_case_memory_is_estimated(self) -> None:
+        """analytical-ssd splits the 5.5Gi past shared_buffers equally.
+
+        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: each of the 6 shares
+        is 5.5 / 6 GiB, work_mem a quarter of it (H = 2 at 2x), and
+        duckdb.max_memory one whole share, so both reach the limit.
+        """
+        result = self._budget_result(_SPEC)
+
+        self.assertEqual(result["estimate"]["memory_worst_case"], [
+            "PostgreSQL cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+        ])
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+
+    def test_a_budget_within_the_limit_is_not_warned_about(self) -> None:
+        """One client: W = min(1 * 3, 4, 6) = 3 of 4 shares sized for 5, so both stay below."""
+        result = self._budget_result(
+            _SPEC.replace("rounds: [1, 2]", "rounds: [1]")
+            .replace("[system, concurrency]", "[system]"))
+
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+        self.assertEqual(len(result["estimate"]["memory_worst_case"]), 2)
+
+    def test_an_override_enters_the_budget(self) -> None:
+        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 5.5 / 6 + 2 * 8 = 22.2 GiB."""
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PgDuckDB, profile: analytical-ssd}",
+            "  - {name: PgDuckDB, profile: analytical-ssd, override: {duckdb.max_memory: 8GB}}"))
+
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 22.2 GiB of 8 GiB",
+                      result["estimate"]["memory_worst_case"])
+        warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
+        self.assertIn("PostgreSQL cpu=4, memory=8Gi", warning["message"])
+        self.assertIn("M2.4", warning["message"])
+
+    def test_a_budget_formula_allows_only_arithmetic_min_and_max(self) -> None:
+        names = {"a": 2.0, "duckdb.max_memory": 3.0}
+        self.assertEqual(validation._evaluate_budget("max(a, duckdb.max_memory) * 2", names), 6.0)
+        self.assertEqual(validation._evaluate_budget("min(a, 5) - a / 2", names), 1.0)
+        for formula in ("__import__('os')", "a ** 2", "b + 1", "abs(a)"):
+            with self.assertRaises(ValueError, msg=formula):
+                validation._evaluate_budget(formula, names)
+
+    def test_the_verdict_lists_settings_that_differ_with_their_source(self) -> None:
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PostgreSQL, profile: analytical-ssd}",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 512MB}}"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["work_mem"]["PostgreSQL"], "512MB (override)")
+        self.assertTrue(rows["work_mem"]["PgDuckDB"].endswith(
+            "(derive: 0.6875 * memory_limit / (4 * (clients + cpu_limit)))"))
+        self.assertEqual(rows["duckdb.threads"], {
+            "setting": "duckdb.threads", "PostgreSQL": "—", "PgDuckDB": "4 (derive: cpu_limit)"})
+        # Equal in both systems, and fixed knobs are no setting.
+        self.assertNotIn("shared_buffers", rows)
+        self.assertNotIn("shared_preload_libraries", rows)
+
+    def test_a_sweep_shows_one_value_per_configuration(self) -> None:
+        result = self._budget_result(self._resource_swept("cpu"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["duckdb.threads"]["PgDuckDB"], "4 / 8 (derive: cpu_limit)")
+        self.assertEqual(rows["duckdb_force_execution"]["PgDuckDB"], "false (default)")
+
+    def test_a_single_system_lists_no_tuning_differences(self) -> None:
+        self.workspace.write_file(self.path, _YCSB_SPEC)
+        self.assertNotIn("tuning_differences", self.workspace.validate(self.path))
+
+    def test_a_fixed_resource_or_a_single_system_is_not_warned_about(self) -> None:
+        self.assertEqual(self._scaling_warnings(_SPEC), [])
+        single = self._resource_swept(
+            "cpu", "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+        ).replace("[system, concurrency, cpu]", "[concurrency, cpu]")
+        self.assertEqual(self._scaling_warnings(single), [])
 
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
@@ -5234,6 +5372,22 @@ class PhaseTest(unittest.TestCase):
             self.assertEqual(final_report.read_text(), "one result\n")
             self.assertEqual(final_answer, investigation / "answer.md")
             self.assertEqual(final_answer.read_text(), "one result\n")
+
+    def test_a_phase_report_discloses_the_validated_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            investigation = Path(directory)
+            phase = investigation / "phases" / "01-design"
+            phase.mkdir(parents=True)
+            (phase / "validated-experiment.yml").write_text(_SPEC, encoding="utf-8")
+
+            report, _ = _write_reports(
+                investigation, Trajectory(investigation), 1, "design", "design account",
+                False, "Model: m", catalog_path=Path("contracts/contract_catalog.yml"))
+
+            text = report.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("design account\n\n## Settings that differ between systems"))
+            self.assertIn("| `duckdb.threads` | — | 4 (derive: cpu_limit) |", text)
+            self.assertTrue(text.endswith("---\n\n_Model: m_\n"))
 
     def test_reasoning_trace_renders_this_phases_turns_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

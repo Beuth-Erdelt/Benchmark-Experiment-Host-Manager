@@ -37,7 +37,8 @@ class PgDuckDBKnobsTest(unittest.TestCase):
 
     def test_ref_profile_adds_duckdb_knobs(self):
         knobs = self._resolve({'name': 'PgDuckDB', 'profile': 'analytical-ssd'})
-        self.assertEqual(knobs['duckdb.max_memory'], '16384MB')
+        # 0.6875 * 64Gi / (1 client + 16 cores)
+        self.assertEqual(knobs['duckdb.max_memory'], '2650MB')
         self.assertEqual(knobs['duckdb.threads'], 16)
         self.assertIsInstance(knobs['duckdb.threads'], int)
 
