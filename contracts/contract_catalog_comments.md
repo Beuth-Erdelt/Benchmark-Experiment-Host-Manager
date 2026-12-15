@@ -58,10 +58,32 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
-## `analytical-ssd` scales alike in both systems (2026-12-15, 1.19.0, draft only)
+## `fail_fast` — stop at the first failed test (2026-12-15, 1.17.0)
+
+`experiment_schema.fields.fail_fast` (bool, `default: false`) maps to
+`-ff/--fail-fast` (#1091). Both translators emit `-ff` only when it is
+true; `validate_experiment()` refuses anything but a bool. It is in both
+the catalog and the draft.
+
+Design points:
+
+- **Off by default.** A study may be about exactly what `-ff` stops at:
+  a SUT restarted by an OOM kill under concurrency is a finding of the
+  result contract (restart reasons, `failure_causality`), not only a
+  broken run. Stopping at it would drop the rounds that show it.
+- **On when a failure only wastes time.** A load that failed, a
+  benchmarker pod that failed or a SUT pod that was replaced makes the
+  rest of the plan unusable; `-ff` keeps the logs, removes the
+  experiment and leaves the failed test `Stopped early ...` in the
+  result, where `Workflow as planned` is skipped.
+- **Terse on purpose.** The draft is close to the catalog size ceiling;
+  the field carries one `semantics:` and one `when:`, the details live
+  in `docs/Malfunctions.md`.
+
+## `analytical-ssd` scales alike in both systems (2026-12-15, 1.17.0, draft only)
 
 Parked in `contract_catalog_draft.yml` until an experiment has verified it.
-`contract_catalog.yml` keeps the 1.18.0 values of `analytical-ssd` (fixed
+`contract_catalog.yml` keeps the earlier values of `analytical-ssd` (fixed
 parallel workers 2/4/6, `work_mem = 0.015625 * memory_limit`,
 `duckdb.max_memory = 0.25 * memory_limit`); only the `clients` derive input
 is part of the catalog contract. A first study (20261215T153400574046) showed
@@ -94,8 +116,8 @@ The profile now derives both:
 absent), so the knobs are fixed across the rounds of one experiment and sized
 for the busiest one.
 
-Minor bump (1.18.0 -> 1.19.0): no specification that validated before is
-refused, but `analytical-ssd` resolves to different values than in 1.18.0, so
+No specification that validated before is refused, but `analytical-ssd`
+resolves to different values than in the slim catalog, so
 results are not comparable with runs resolved by an earlier catalog. At
 64 GiB: `work_mem` 1 GiB before, 1.4 GiB at 4 cores and 4 clients, 469 MB at
 16 cores and 8 clients; `duckdb.max_memory` 16 GiB before, 5.5 and 1.8 GiB.
@@ -104,7 +126,7 @@ The resource-scaling warning now compares how many of each system's bounding
 knobs follow the limit (all, some, none), so an override fixing one of them is
 warned about too.
 
-## `memory_budget` as a formula, checked for every system (2026-12-15, 1.18.0)
+## `memory_budget` as a formula, checked for every system (2026-12-15, 1.17.0)
 
 `memory_budget` was prose marked "not checked", so a design could estimate
 one system's worst case and not the other's. It now has machine-readable
@@ -141,7 +163,7 @@ warning would fire on every concurrent design. With H = 2, PostgreSQL on 64 GiB
 is estimated at 68 GiB for 8 clients (ran without OOM) and 100 GiB for 16
 (OOMKilled).
 
-Minor bump (1.17.0 -> 1.18.0): new fields; the `memory_budget` prose changed.
+New fields; the `memory_budget` prose changed.
 No specification that validated before is refused.
 
 ## Knob `bounds:` and the resource-scaling warning (2026-12-15, 1.17.0)
@@ -170,8 +192,9 @@ difference.
 profile should derive them as well is open (issue #1090); until then every cpu
 sweep comparing the two systems with this profile is warned about.
 
-Minor bump (1.16.0 -> 1.17.0): a new optional knob field. No specification
-that validated before is refused.
+Minor bump (1.16.0 -> 1.17.0), one for the release, covering every 1.17.0
+section above: new optional fields. No specification that validated before
+is refused.
 
 ## DDL parameters and `observe:` parked in a draft (2026-12-10, 1.16.0)
 

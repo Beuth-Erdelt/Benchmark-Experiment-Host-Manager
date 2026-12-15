@@ -23,7 +23,7 @@
 # contract_catalog.yml once an experiment has verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
-catalog_contract_version: "1.19.0-draft"  # contract_catalog.yml's version + parked parts
+catalog_contract_version: "1.17.0-draft"  # contract_catalog.yml's version + parked parts
 
 catalog_concepts:
   experimental_design:
@@ -211,6 +211,13 @@ experiment_schema:
         discriminates: factor (see catalog_concepts.sut_isolation)"
       when: "keep 1 when placement.sut is set -- this experiment's SUTs then
         share that node"
+    fail_fast:
+      type: bool
+      default: false
+      semantics: "stop the whole experiment at the first failed test (failed
+        load, pod errors, SUT restart, replaced SUT pod), keep its logs and
+        remove it. Maps to -ff/--fail-fast."
+      when: "keep false when SUT restarts or failures belong to the question"
     workload:
       type: object
       fields:

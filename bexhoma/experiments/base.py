@@ -37,7 +37,8 @@ from bexhoma.monitoring_math import (counter_total, job_lifetime, min_measurable
 from bexhoma.cli_args import split_storage_types, resource_cells, set_cell_storage, resolve_keep_sut, split_worker_nodes, check_tenant_loading_pods
 from bexhoma import ddl_parameters
 from bexhoma.load_durability import DEFAULT_LEVEL as LOAD_DURABILITY_DEFAULT
-from bexhoma import sut_restarts
+from bexhoma import live_checks, sut_restarts
+from bexhoma.experiments.fail_fast import STOPPED_EARLY
 from bexhoma.tls import TLS_COMPONENT
 from bexhoma.metric_fetching import DEFAULT_MAX_PARALLEL_FETCHES, MetricFetchBatch
 from bexhoma.parallel_steps import DEFAULT_MAX_PARALLEL_STEPS
@@ -232,6 +233,7 @@ class ExperimentBase():
         self.max_parallel_steps = DEFAULT_MAX_PARALLEL_STEPS            # configurations whose job submissions / job ends of a loop pass run at the same time (1 = one by one)
         self.keep_sut = False                                          # keep each configuration's last SUT running at the end (-ks/-ss, resolved in prepare_testbed)
         self.load_durability = LOAD_DURABILITY_DEFAULT                 # durability of the DBMS during the load (-xld): durable, relaxed or unsafe
+        self.fail_fast: bool = False                                     # -ff: stop the experiment at the first failed test (#1091)
         self.max_experiment_minutes: Optional[int] = None                # abort and remove experiment from cluster after this many minutes; None = no limit
         self.max_loading_minutes: Optional[int] = None                   # abort a configuration that remains in loading after this many minutes; None = no limit
         self.max_loading_idle_minutes: int = LOADING_IDLE_MINUTES        # abort a load whose SUT and loading pods stay idle this long (-lit); 0 = no check
@@ -627,6 +629,8 @@ class ExperimentBase():
         self._info(f"\nLoad durability is {self.load_durability} (-xld; restored after the load).")
         if args.experiment_timeout is not None:
             self.max_experiment_minutes = int(args.experiment_timeout)
+        # entry scripts with their own parser may not know -ff
+        self.fail_fast = bool(getattr(args, 'fail_fast', False))
         if args.loading_timeout is not None:
             self.max_loading_minutes = int(args.loading_timeout)
         if getattr(args, 'loading_idle_timeout', None) is not None:
@@ -857,6 +861,8 @@ class ExperimentBase():
             self._info(f"\nMaximum DBMS across the whole cluster is {self.cluster.max_sut}.")
         if self.max_experiment_minutes is not None:
             self._info(f"\nExperiment is aborted and removed from the cluster after {self.max_experiment_minutes} minutes.")
+        if self.fail_fast:
+            self._info("\nExperiment is stopped and removed from the cluster at the first failed test (-ff).")
         if self.max_loading_minutes is not None:
             self._info(f"\nEach configuration has a loading timeout of {self.max_loading_minutes} minutes; "
                        "diagnostics are captured before teardown.")
@@ -1723,6 +1729,33 @@ class ExperimentBase():
                     if sorted(jobs_1, key=sort_key) != sorted(jobs_2, key=sort_key):
                         return False
         return True
+    def stopped_early(self) -> Optional[str]:
+        """Why ``-ff`` stopped the experiment early, or ``None`` if it did not.
+
+        Read from the tests that failed while the experiment ran: in memory, or
+        in the result folder for a later ``bexhoma summary``.
+
+        :return: The label of the failed test ``Stopped early ...``.
+        :rtype: Optional[str]
+        """
+        results = getattr(self, 'results', None)
+        for passed, label in (results.runtime_test_results() if results is not None else []):
+            if passed is False and label.startswith(STOPPED_EARLY):
+                return label
+        return None
+    def _record_workflow_test(self, workflow_actual: dict, workflow_planned: dict) -> None:
+        """Record the test ``Workflow as planned``; skipped when ``-ff`` stopped the experiment early.
+
+        An experiment stopped early has not run all planned rounds; the stop
+        is a failed test of its own.
+
+        :param workflow_actual: Reconstructed actual workflow dict.
+        :param workflow_planned: Planned workflow dict from the workload config.
+        """
+        if self.stopped_early():
+            self._record_skipped_test("Workflow as planned (stopped early, -ff)")
+        else:
+            self._record_test(self.test_workflow(workflow_actual, workflow_planned), "Workflow as planned")
     def _record_test(self, passed: bool, label: str) -> bool:
         """
         Append a test result to the internal collector and return the passed flag.
@@ -1865,15 +1898,12 @@ class ExperimentBase():
                     num_ok = sum(1 for u in check.units if u.ok)
                     lines.append(f"* {configuration}: {num_ok} of {len(check.units)} units ok")
             sections.append(text_section("Ingestion", lines))
-        failed = {configuration: check.failures for configuration, check in checks.items() if check.failures}
+        failed = live_checks.failed_pods(checks)
         if failed:
             sections.append(text_section("Loader Pods with Errors", [
                 f"* {configuration}: {failure}"
                 for configuration, failures in sorted(failed.items()) for failure in failures]))
-            self._record_test(False, "Loader pods without errors (failed: {})".format("; ".join(
-                f"{configuration}: {len(failures)}" for configuration, failures in sorted(failed.items()))))
-        else:
-            self._record_test(True, "Loader pods without errors")
+        self._record_test(not failed, live_checks.failed_pods_label(live_checks.LOADER_PODS, failed))
         return sections
 
     def _benchmarker_pod_sections(self, connections_sorted: list) -> list[Section]:
@@ -1896,14 +1926,12 @@ class ExperimentBase():
                                         getattr(self, 'code', ''), configurations)
         if not checks:
             return []
-        failed = {configuration: check.failures for configuration, check in checks.items() if check.failures}
+        failed = live_checks.failed_pods(checks)
+        self._record_test(not failed, live_checks.failed_pods_label(live_checks.BENCHMARKER_PODS, failed))
         if failed:
-            self._record_test(False, "Benchmarker pods without errors (failed: {})".format("; ".join(
-                f"{configuration}: {len(failures)}" for configuration, failures in sorted(failed.items()))))
             return [text_section("Benchmarker Pods with Errors", [
                 f"* {configuration}: {failure}"
                 for configuration, failures in sorted(failed.items()) for failure in failures])]
-        self._record_test(True, "Benchmarker pods without errors")
         return []
 
     def _loading_failure_sections(self, connections_sorted: list) -> list[Section]:
@@ -1919,22 +1947,14 @@ class ExperimentBase():
         :return: The section ``Failed Loading``, when a load failed.
         :rtype: list[Section]
         """
-        recorded = [c for c in connections_sorted if 'loading_failed' in c]
-        if not recorded:
+        failed = live_checks.loading_failures(connections_sorted)
+        if failed is None:
             return []
-        failed = {}
-        for c in recorded:
-            for reason in c['loading_failed'] or []:
-                reasons = failed.setdefault(c.get('configuration', c['name']), [])
-                if reason not in reasons:
-                    reasons.append(reason)
+        self._record_test(not failed, live_checks.loading_failures_label(failed))
         if failed:
-            self._record_test(False, "Loading completed without failures (failed: {})".format("; ".join(
-                "{}: {}".format(configuration, ", ".join(reasons)) for configuration, reasons in sorted(failed.items()))))
             return [text_section("Failed Loading", [
                 f"* {configuration}: {reason}"
                 for configuration, reasons in sorted(failed.items()) for reason in reasons])]
-        self._record_test(True, "Loading completed without failures")
         return []
 
     def _init_script_errors(self, configurations: list) -> dict:
@@ -1952,28 +1972,8 @@ class ExperimentBase():
         :return: Failed log names (without app and phase prefix) per configuration.
         :rtype: dict[str, list[str]]
         """
-        from bexhoma.configurations.loading import script_failed
-        folder = getattr(self, 'path', '')
-        pattern = re.compile(r'^{}-(loading|schema|index|tenants)-(.+)\.(stdout|stderr)\.log$'.format(
-            re.escape(getattr(self, 'appname', 'bexhoma').lower())))
-        # log names are lower case; longest name first: 'postgresql-1-0' before 'postgresql-1'
-        original = {c.lower(): c for c in configurations}
-        names = sorted(original, key=len, reverse=True)
-        outputs = {}
-        for filename in sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []:
-            match = pattern.match(filename)
-            if not match:
-                continue
-            configuration = next((name for name in names if match.group(2).startswith(name + '-')), None)
-            if configuration is None:
-                continue
-            with open(os.path.join(folder, filename), encoding='utf-8', errors='replace') as file:
-                outputs.setdefault((configuration, match.group(2)), {})[match.group(3)] = file.read()
-        errors = {}
-        for (configuration, script), output in outputs.items():
-            if script_failed(output.get('stdout', ''), output.get('stderr', '')):
-                errors.setdefault(original[configuration], []).append(script[len(configuration) + 1:])
-        return {configuration: sorted(scripts) for configuration, scripts in errors.items()}
+        return live_checks.init_script_errors(getattr(self, 'path', ''), getattr(self, 'appname', 'bexhoma'),
+                                              configurations)
 
     def _init_scripts_not_run(self, connections_sorted: list) -> dict:
         """
@@ -1992,36 +1992,8 @@ class ExperimentBase():
         :return: Scripts not run per configuration.
         :rtype: dict[str, list[str]]
         """
-        expected = {}
-        for c in connections_sorted:
-            if (c.get('storage_reused') or c.get('loading_inherited') or c.get('loading_deactivated')
-                    or not c.get('loading_expected')):
-                continue
-            scripts = expected.setdefault(c.get('configuration', c['name']), [])
-            scripts += [s for s in c['loading_expected'] if s not in scripts]
-        if not expected:
-            return {}
-        folder = getattr(self, 'path', '')
-        pattern = re.compile(r'^{}-(?:loading|schema|index|tenants)-(.+)\.(?:stdout|stderr)\.log$'.format(
-            re.escape(getattr(self, 'appname', 'bexhoma').lower())))
-        # log names are lower case; longest name first: 'postgresql-1-0' before 'postgresql-1'
-        names = sorted({c.lower() for c in expected}, key=len, reverse=True)
-        logs = {}
-        for filename in sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []:
-            match = pattern.match(filename)
-            if not match:
-                continue
-            configuration = next((name for name in names if match.group(1).startswith(name + '-')), None)
-            if configuration is not None:
-                logs.setdefault(configuration, []).append(match.group(1)[len(configuration) + 1:])
-        not_run = {}
-        for configuration, scripts in expected.items():
-            for script in scripts:
-                stem, extension = os.path.splitext(script.lower())
-                ran = re.compile(rf'^(?:\d+-)?{re.escape(stem)}-.+{re.escape(extension)}$')
-                if not any(ran.match(log) for log in logs.get(configuration.lower(), [])):
-                    not_run.setdefault(configuration, []).append(script)
-        return not_run
+        return live_checks.init_scripts_not_run(getattr(self, 'path', ''), getattr(self, 'appname', 'bexhoma'),
+                                                connections_sorted)
 
     def _init_script_sections(self, connections_sorted: list) -> list[Section]:
         """
@@ -2068,18 +2040,13 @@ class ExperimentBase():
             lines += ["* {}: reused volume was loaded with failed scripts: {}".format(
                           configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
                       for configuration, phases in sorted(volume_errors.items())]
-            failed = ["{}: {}".format(configuration, ", ".join(scripts)) for configuration, scripts in sorted(errors.items())]
-            failed += ["{}: not run {}".format(configuration, ", ".join(scripts))
-                       for configuration, scripts in sorted(not_run.items())]
-            failed += ["{}: volume {}".format(configuration, ", ".join(f"{phase} {count}" for phase, count in phases.items()))
-                       for configuration, phases in sorted(volume_errors.items())]
-            self._record_test(False, "Init scripts without errors (failed: {})".format("; ".join(failed)))
+            self._record_test(False, live_checks.init_scripts_label(errors, not_run, volume_errors))
             return [text_section("Init Scripts with Errors", lines)]
         if unknown:
-            self._record_skipped_test("Init scripts without errors (unknown, volume loaded before error counts: {})".format(
-                ", ".join(sorted(unknown))))
+            self._record_skipped_test("{} (unknown, volume loaded before error counts: {})".format(
+                live_checks.INIT_SCRIPTS, ", ".join(sorted(unknown))))
         else:
-            self._record_test(True, "Init scripts without errors")
+            self._record_test(True, live_checks.INIT_SCRIPTS)
         return []
 
     def _volume_check_sections(self, connections_sorted: list) -> list[Section]:
@@ -2672,11 +2639,8 @@ class ExperimentBase():
         sections.append(text_section("Connections", lines))
         sections += self._loading_provenance_sections(connections_sorted)
         result_dir = Path(resultfolder) / code
-        restarts_files = sorted(result_dir.glob("bexhoma-sut-*-restarts.json"))
-        if restarts_files:
-            # Aggregated by max per pod, not summed across files -- see
-            # sut_restarts.read_restart_counts().
-            per_pod_total, _ = sut_restarts.read_restart_counts(result_dir)
+        total_restarts = live_checks.sut_restarts_total(result_dir)
+        if total_restarts is not None:
             per_pod_summary = sut_restarts.read_restart_summaries(result_dir)
             restart_details = sut_restarts.collect_restart_details(result_dir)
             lines = []
@@ -2684,8 +2648,7 @@ class ExperimentBase():
                 lines.append(f"* {pod}: {summary}")
                 lines += [f"  * {sut_restarts.format_detail(detail)}" for detail in restart_details if detail.pod == pod]
             sections.append(text_section("SUT Container Restarts", lines))
-            total_restarts = sum(per_pod_total.values())
-            self._record_test(total_restarts == 0, "No SUT container restarts")
+            self._record_test(total_restarts == 0, live_checks.SUT_RESTARTS)
             # A restarted container without a data volume re-initializes an
             # empty database, so every later query fails because of the
             # restart, not on its own merits.
@@ -2792,37 +2755,12 @@ class ExperimentBase():
         :return: The section ``SUT Pods Replaced``, when a pod was replaced.
         :rtype: list[Section]
         """
-        uids: dict = {}
-        known: dict = {}
-        def add(key, uid):
-            if uid:
-                uids.setdefault(key, set()).add(uid)
-                known.setdefault((key[0].lower(), key[1]), set()).add(uid)
-        for c in connections_sorted:
-            run = (c.get('configuration', c['name']), str(c.get('parameter', {}).get('numExperiment', '')))
-            add(run + ('sut',), c.get('sut_pod_uid_loading', ''))
-            add(run + ('sut',), c.get('hostsystem', {}).get('pod_uid', ''))
-            for index, sut in enumerate(c.get('sut') or []):
-                if isinstance(sut, dict):
-                    add(run + (f'sut {index}',), sut.get('pod_uid', ''))
-            for component, workers in (c.get('worker') or {}).items():
-                for index, worker in enumerate(workers or []):
-                    if isinstance(worker, dict):
-                        add(run + (f'{component} {index}',), worker.get('pod_uid', ''))
-        if not uids:
+        replaced = live_checks.replaced_sut_pods(connections_sorted, snapshot_uids)
+        if replaced is None:
             return []
-        replaced = sorted(f"{configuration} repetition {run} {pod}"
-                          for (configuration, run, pod), found in uids.items() if len(found) > 1)
-        for (configuration, run), pods in sorted((snapshot_uids or {}).items()):
-            seen = known.get((configuration, run))
-            if not seen:
-                continue
-            replaced += [f"{configuration} repetition {run} {pod} (after the last round started)"
-                         for pod, uid in sorted(pods.items()) if uid not in seen]
+        self._record_test(not replaced, live_checks.replaced_sut_pods_label(replaced))
         if replaced:
-            self._record_test(False, "SUT pods replaced during a repetition: " + ", ".join(replaced))
             return [text_section("SUT Pods Replaced", [f"* {entry}" for entry in replaced])]
-        self._record_test(True, "SUT pods not replaced")
         return []
     def show_summary(self, write_report: bool = False, exports=()):
         """

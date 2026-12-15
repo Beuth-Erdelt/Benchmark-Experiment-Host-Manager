@@ -108,6 +108,9 @@ class _Experiment:
     def test_workflow(self, workflow_actual: dict, workflow_planned: dict) -> bool:
         return True
 
+    def _record_workflow_test(self, workflow_actual: dict, workflow_planned: dict) -> None:
+        self._record_test(True, "Workflow as planned")
+
 
 class NullBenchmarkTest(unittest.TestCase):
     """A benchmark with generic data only gets a complete summary."""

@@ -408,6 +408,19 @@ class EvaluatorBase:
             if filename.startswith("bexhoma-benchmarker-" + jobname) and filename.endswith(".dbmsbenchmarker.log"):
                 self.log_to_df(self.path + "/" + filename)
 
+    def live_checks(self, jobname: str) -> list[str]:
+        """Checks of a benchmarker job that just ended, for ``-ff`` (#1091).
+
+        Called after :meth:`end_benchmarking` of the job. A benchmark whose
+        results can be judged while the experiment runs overrides this; the
+        labels are those of its summary tests.
+
+        :param jobname: Name of the job.
+        :return: Labels of the failed checks; empty if nothing failed or nothing can be judged yet.
+        :rtype: list[str]
+        """
+        return []
+
     def end_loading(self, jobname):
         """
         Processes all loader sensor log files for a given job name.
