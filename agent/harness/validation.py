@@ -1201,7 +1201,8 @@ def _resource_scaling_warnings(
             treatments = [_bounding_knobs(catalog, entry, resource) for entry in systems]
         except (spec.SpecError, KeyError, TypeError):
             return warnings
-        if all(following for following, _ in treatments) or not any(following for following, _ in treatments):
+        # all, some or none of a system's bounding knobs follow the limit
+        if len({(bool(following), bool(others)) for following, others in treatments}) < 2:
             continue
         described = []
         for entry, (following, others) in zip(systems, treatments):
@@ -1212,9 +1213,9 @@ def _resource_scaling_warnings(
             "stage": METHODOLOGY_STAGE, "kind": "resource_scaling_parity",
             "message": (
                 f"{resource} varies across configurations ({', '.join(levels)}), but the "
-                f"knobs that bound {resource} follow its limit in some systems only. "
-                f"{'. '.join(described)}. The added {resource} reaches the settings of "
-                "some systems only, so a measured effect of it includes this difference "
+                f"knobs that bound {resource} do not follow its limit alike in every system. "
+                f"{'. '.join(described)}. The added {resource} reaches the systems' settings "
+                "unequally, so a measured effect of it includes this difference "
                 "in tuning (handbook M2.4). An override: is one value for every level and "
                 "cannot follow the limit; use a profile whose derive: lets the bounding "
                 "knobs of every system follow it, or state the difference as part of what "

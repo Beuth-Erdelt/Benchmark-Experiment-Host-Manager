@@ -1696,15 +1696,22 @@ resources:
                 if warning["kind"] == "resource_scaling_parity"]
 
     def test_a_cpu_sweep_reaching_one_system_s_knobs_only_is_warned_about(self) -> None:
-        """duckdb.threads follows cpu_limit, PostgreSQL's parallel-worker knobs stay fixed."""
-        warnings = self._scaling_warnings(self._resource_swept("cpu"))
+        """duckdb.threads follows cpu_limit, PostgreSQL without a profile keeps its defaults."""
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
 
         self.assertEqual(len(warnings), 1)
         message = warnings[0]["message"]
         self.assertIn("cpu varies across configurations (4, 8)", message)
-        self.assertIn("PgDuckDB: duckdb.threads follows cpu_limit", message)
-        self.assertIn("PostgreSQL: max_worker_processes 6 (profile)", message)
+        self.assertIn("duckdb.threads follow cpu_limit", message)
+        self.assertIn("PostgreSQL: max_worker_processes 16", message)
         self.assertIn("M2.4", message)
+
+    def test_a_cpu_sweep_of_the_shared_profile_is_not_warned_about(self) -> None:
+        """analytical-ssd derives every system's cpu-bounding knobs from cpu_limit."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("cpu")), [])
 
     def test_an_override_is_named_as_the_source_of_a_fixed_knob(self) -> None:
         warnings = self._scaling_warnings(self._resource_swept(
@@ -1726,26 +1733,22 @@ resources:
         return result
 
     def test_every_system_s_worst_case_memory_is_estimated(self) -> None:
-        """At 8Gi the profile derives shared_buffers 2.5Gi and work_mem 128Mi.
+        """analytical-ssd splits the 5.5Gi past shared_buffers equally.
 
-        S = 2, H = 2 (tpch), W = min(2 * 2, 4, 6) = 4: PostgreSQL
-        2.5 + (2 + 4) * 2 * 0.125 * 2 = 5.5 GiB. PgDuckDB charges each
-        connection max(2 * 0.125 * 2, duckdb.max_memory 2Gi):
-        2.5 + 4 * 0.5 + 2 * 2 = 8.5 GiB.
+        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: each of the 6 shares
+        is 5.5 / 6 GiB, work_mem a quarter of it (H = 2 at 2x), and
+        duckdb.max_memory one whole share, so both reach the limit.
         """
         result = self._budget_result(_SPEC)
 
         self.assertEqual(result["estimate"]["memory_worst_case"], [
-            "PostgreSQL cpu=4, memory=8Gi: 5.5 GiB of 8 GiB",
-            "PgDuckDB cpu=4, memory=8Gi: 8.5 GiB of 8 GiB",
+            "PostgreSQL cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8 GiB of 8 GiB",
         ])
-        warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
-        self.assertIn("PostgreSQL cpu=4, memory=8Gi", warning["message"])
-        self.assertIn("M2.4", warning["message"])
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
 
     def test_a_budget_within_the_limit_is_not_warned_about(self) -> None:
-        """One client: W = min(1 * 2, 4, 6) = 2, PostgreSQL 2.5 + 3 * 0.5 = 4 GiB,
-        PgDuckDB 2.5 + 2 * 0.5 + 1 * 2 = 5.5 GiB."""
+        """One client: W = min(1 * 3, 4, 6) = 3 of 4 shares sized for 5, so both stay below."""
         result = self._budget_result(
             _SPEC.replace("rounds: [1, 2]", "rounds: [1]")
             .replace("[system, concurrency]", "[system]"))
@@ -1754,13 +1757,16 @@ resources:
         self.assertEqual(len(result["estimate"]["memory_worst_case"]), 2)
 
     def test_an_override_enters_the_budget(self) -> None:
-        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 0.5 + 2 * 8 = 20.5 GiB."""
+        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 5.5 / 6 + 2 * 8 = 22.2 GiB."""
         result = self._budget_result(_SPEC.replace(
             "  - {name: PgDuckDB, profile: analytical-ssd}",
             "  - {name: PgDuckDB, profile: analytical-ssd, override: {duckdb.max_memory: 8GB}}"))
 
-        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 20.5 GiB of 8 GiB",
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 22.2 GiB of 8 GiB",
                       result["estimate"]["memory_worst_case"])
+        warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
+        self.assertIn("PostgreSQL cpu=4, memory=8Gi", warning["message"])
+        self.assertIn("M2.4", warning["message"])
 
     def test_a_budget_formula_allows_only_arithmetic_min_and_max(self) -> None:
         names = {"a": 2.0, "duckdb.max_memory": 3.0}

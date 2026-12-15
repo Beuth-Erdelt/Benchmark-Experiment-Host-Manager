@@ -40,7 +40,7 @@ was extracted from, and open questions.
 ## `derive:` expression language
 
 Deliberately minimal: arithmetic over exactly `{memory_limit, cpu_limit,
-storage_class, scaling_factor}` — no functions, no conditionals. A
+storage_class, scaling_factor, clients}` — no functions, no conditionals. A
 profile's `knobs:` are literal values an expert chose; `derive:` is only
 for the handful of quantities that should scale with an experiment's own
 resource limits. Richer than plain arithmetic and the catalog stops being
@@ -57,6 +57,44 @@ per-experiment *selection* choice made via `loading.post_load` /
 `systems[].post_load` in `experiment.yml`. PgDuckDB's `physical_design` is
 fully capable of all three, and an experiment can still choose not to apply
 them there.
+
+## `analytical-ssd` scales alike in both systems (2026-12-15, 1.19.0)
+
+Two agent studies (pg_duckdb vs PostgreSQL, cpu as a factor, #1090) showed
+the profile was not symmetric: `duckdb.threads` followed `cpu_limit` while
+PostgreSQL's parallel-worker knobs were literals (2/4/6), and
+`duckdb.max_memory` gave every connection a quarter of the memory limit while
+`work_mem` was 1/64 of it per plan node and process. The added cores reached
+DuckDB only, and PgDuckDB's `memory_budget` exceeded the limit from 4 clients.
+
+The profile now derives both:
+
+- CPU: a query may use every core in either engine.
+  `max_parallel_workers_per_gather = cpu_limit - 1` (the leader works too),
+  `max_parallel_workers = cpu_limit`, `max_worker_processes = cpu_limit + 2`
+  (6 at 4 cores, as before), `duckdb.threads = cpu_limit`.
+- Memory: what `shared_buffers` (0.3125) leaves is split into equal shares,
+  one per client and one per PostgreSQL parallel worker:
+  `duckdb.max_memory = 0.6875 * memory_limit / (clients + cpu_limit)`,
+  `work_mem` a quarter of a share (2 plan nodes at 2x, TPC-H's
+  `plan_memory_nodes`). Both `memory_budget` formulas then reach the limit
+  exactly, for any core and client count. PgDuckDB keeps PostgreSQL's worker
+  pool, so its share is reserved there too; giving DuckDB the whole remainder
+  per client would exceed the limit whenever engines mix within a run.
+
+`clients` is a new derive input, the largest `workload.rounds` entry (1 when
+absent), so the knobs are fixed across the rounds of one experiment and sized
+for the busiest one.
+
+Minor bump (1.18.0 -> 1.19.0): no specification that validated before is
+refused, but `analytical-ssd` resolves to different values than in 1.18.0, so
+results are not comparable with runs resolved by an earlier catalog. At
+64 GiB: `work_mem` 1 GiB before, 1.4 GiB at 4 cores and 4 clients, 469 MB at
+16 cores and 8 clients; `duckdb.max_memory` 16 GiB before, 5.5 and 1.8 GiB.
+
+The resource-scaling warning now compares how many of each system's bounding
+knobs follow the limit (all, some, none), so an override fixing one of them is
+warned about too.
 
 ## `memory_budget` as a formula, checked for every system (2026-12-15, 1.18.0)
 

@@ -22,7 +22,7 @@
 # verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
-catalog_contract_version: "1.18.0-draft"  # contract_catalog.yml's version + parked parts
+catalog_contract_version: "1.19.0-draft"  # contract_catalog.yml's version + parked parts
 
 catalog_concepts:
   experimental_design:
@@ -61,8 +61,8 @@ catalog_concepts:
     why: "lets a handful of profile knobs scale with an experiment's own
       resource limits, instead of being fixed literals an expert hand-tunes once"
     semantics: "arithmetic expression evaluated once per resolved resource
-      cell; the four inputs below are the only names in scope"
-    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor]
+      cell over the inputs below; clients = max(workload.rounds)"
+    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor, clients]
     out_of_scope: "no functions, no conditionals, no string ops -- only
       +, -, *, / over the inputs above"
   extends:
@@ -934,19 +934,20 @@ systems:
 
     profiles:
       analytical-ssd:
-        why: "OLAP on node-local NVMe, sized from this experiment's memory limit"
+        why: "OLAP on NVMe; a query may use all cores; memory past
+          shared_buffers is shared equally by clients and workers"
         requires: {storage_class: [ssd, null]}
         knobs:
           random_page_cost: 1.1
           effective_io_concurrency: 200
           io_method: io_uring
-          max_parallel_workers_per_gather: 2
-          max_parallel_workers: 4
-          max_worker_processes: 6
         derive:
+          max_parallel_workers_per_gather: "cpu_limit - 1"
+          max_parallel_workers: "cpu_limit"
+          max_worker_processes: "cpu_limit + 2"
           shared_buffers:       "0.3125 * memory_limit"
           effective_cache_size: "0.75 * memory_limit"
-          work_mem:              "0.015625 * memory_limit"
+          work_mem:              "0.6875 * memory_limit / (4 * (clients + cpu_limit))"
           maintenance_work_mem:  "0.03125 * memory_limit"
 
   PgDuckDB:
@@ -1023,5 +1024,5 @@ systems:
       analytical-ssd:
         ref: PostgreSQL.profiles.analytical-ssd
         derive:
-          duckdb.max_memory: "0.25 * memory_limit"
+          duckdb.max_memory: "0.6875 * memory_limit / (clients + cpu_limit)"
           duckdb.threads:    "cpu_limit"
