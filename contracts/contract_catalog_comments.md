@@ -60,22 +60,24 @@ them there.
 
 ## `fail_fast` — stop at the first failed test (2026-12-15, 1.17.0)
 
-`experiment_schema.fields.fail_fast` (bool, `default: false`) maps to
-`-ff/--fail-fast` (#1091). Both translators emit `-ff` only when it is
-true; `validate_experiment()` refuses anything but a bool. It is in both
+`experiment_schema.fields.fail_fast` (bool, `default: true`) maps to
+`-ff/--fail-fast` (#1091), which is the default of the entry scripts;
+`-nff/--no-fail-fast` turns it off. Both translators emit `-nff` only
+when it is false; `validate_experiment()` refuses anything but a bool. It is in both
 the catalog and the draft.
 
 Design points:
 
-- **Off by default.** A study may be about exactly what `-ff` stops at:
-  a SUT restarted by an OOM kill under concurrency is a finding of the
-  result contract (restart reasons, `failure_causality`), not only a
-  broken run. Stopping at it would drop the rounds that show it.
-- **On when a failure only wastes time.** A load that failed, a
-  benchmarker pod that failed or a SUT pod that was replaced makes the
-  rest of the plan unusable; `-ff` keeps the logs, removes the
+- **On by default.** Mostly a failure only wastes time: a load that
+  failed, a benchmarker pod that failed or a SUT pod that was replaced
+  makes the rest of the plan unusable; `-ff` keeps the logs, removes the
   experiment and leaves the failed test `Stopped early ...` in the
   result, where `Workflow as planned` is skipped.
+- **Off when the failure is the question.** A study may be about exactly
+  what `-ff` stops at: a SUT restarted by an OOM kill under concurrency
+  is a finding of the result contract (restart reasons,
+  `failure_causality`), not only a broken run. `fail_fast: false` keeps
+  the rounds that show it.
 - **Terse on purpose.** The draft is close to the catalog size ceiling;
   the field carries one `semantics:` and one `when:`, the details live
   in `docs/Malfunctions.md`.

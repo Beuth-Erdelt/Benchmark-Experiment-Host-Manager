@@ -51,9 +51,10 @@ maintained, runnable example, annotated field by field.
   same length.
 - Each system and resource cell is benchmarked on its own, one SUT at a time
   (`max_sut_experiment: 1`), so systems never share a node.
-- `fail_fast: true` stops the experiment at the first failed test (`-ff`, see
+- `fail_fast` stops the experiment at the first failed test (`-ff`, see
   [Stopping at the first failed test](Malfunctions.md#stopping-at-the-first-failed-test)).
-  It is off by default: SUT restarts under load can be the finding itself.
+  It is on by default; set `fail_fast: false` (`-nff`) when SUT restarts under
+  load can be the finding itself.
 - A profile derives knobs from the experiment's limits, e.g. `shared_buffers =
   0.3125 × memory_limit` for `analytical-ssd`.
 - Memory knob values: an integer with one of the system's units (`40GB`), a

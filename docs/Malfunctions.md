@@ -37,8 +37,9 @@ Failed operations of YCSB are an exception: they fail the test `Execution Phase:
 
 ### Stopping at the first failed test
 
-By default, an experiment runs its whole plan and judges it at the end.
-With `-ff` (`--fail-fast`), the tests that can be judged while it runs are checked as soon as they apply, and the first failure stops the whole experiment:
+By default (`-ff`, `--fail-fast`), the tests that can be judged while an experiment runs are checked as soon as they apply, and the first failure stops the whole experiment.
+With `-nff` (`--no-fail-fast`), the experiment runs its whole plan and judges it at the end, e.g. when SUT restarts under load are what a study looks at.
+The checks while running:
 
 | When | Checks |
 |---|---|

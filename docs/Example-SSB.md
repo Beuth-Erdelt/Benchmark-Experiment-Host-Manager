@@ -3149,7 +3149,9 @@ options:
   -ff, --fail-fast      stop the experiment and remove all its components at
                         the first failed test: after loading, after each
                         benchmark round and at the end of each repetition
-                        (default: off)
+                        (default: on)
+  -nff, --no-fail-fast  run the whole plan despite failed tests and judge it
+                        at the end (turns -ff off)
   -lt LOADING_TIMEOUT, --loading-timeout LOADING_TIMEOUT
                         maximum loading duration per configuration in minutes;
                         captures diagnostics and removes the experiment when

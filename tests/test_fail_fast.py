@@ -81,10 +81,12 @@ def _experiment(fail_fast: bool = True, path: str = '') -> ExperimentBase:
 
 
 class OptionTest(unittest.TestCase):
-    def test_off_by_default(self):
-        self.assertFalse(make_base_parser().parse_args([]).fail_fast)
+    def test_on_by_default(self):
+        self.assertTrue(make_base_parser().parse_args([]).fail_fast)
         self.assertTrue(make_base_parser().parse_args(['-ff']).fail_fast)
         self.assertTrue(make_base_parser().parse_args(['--fail-fast']).fail_fast)
+        self.assertFalse(make_base_parser().parse_args(['-nff']).fail_fast)
+        self.assertFalse(make_base_parser().parse_args(['--no-fail-fast']).fail_fast)
 
 
 class DisabledTest(unittest.TestCase):

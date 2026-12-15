@@ -1,9 +1,10 @@
 """
-Tests of the catalog field ``fail_fast`` (#1091): an experiment.yml asks for ``-ff``.
+Tests of the catalog field ``fail_fast`` (#1091): an experiment.yml turns ``-ff`` off.
 
-Both translators (TPC-H and YCSB) emit ``-ff`` only when the field is true;
-the default stays off, since SUT restarts and failures can be what a study
-looks at. The emitted argv parses back through the entry scripts.
+Fail fast is the default of the entry scripts and of the catalog, so both
+translators (TPC-H and YCSB) emit ``-nff`` only when the field is false, for a
+study about SUT restarts or failures. The emitted argv parses back through the
+entry scripts.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -25,31 +26,39 @@ _CATALOGS = ('contracts/contract_catalog.yml', 'contracts/contract_catalog_draft
 
 
 class FailFastFieldTest(unittest.TestCase):
-    """``fail_fast: true`` becomes ``-ff``; absent or false emits nothing."""
+    """``fail_fast: false`` becomes ``-nff``; absent or true emits nothing."""
 
     def _argv(self, catalog_file, base, **overrides):
         spec = copy.deepcopy(base)
         spec.update(overrides)
         return catalog_spec.build_argv(catalog_spec.load_catalog(catalog_file), spec)
 
-    def test_default_is_off(self):
+    def test_catalog_default_is_on(self):
         for catalog_file in _CATALOGS:
-            for base in (_TPCH_SPEC, _YCSB_SPEC):
-                with self.subTest(catalog=catalog_file, workload=base['workload']['name']):
-                    self.assertNotIn('-ff', self._argv(catalog_file, base))
-                    self.assertNotIn('-ff', self._argv(catalog_file, base, fail_fast=False))
+            with self.subTest(catalog=catalog_file):
+                field = catalog_spec.load_catalog(catalog_file)['experiment_schema']['fields']['fail_fast']
+                self.assertIs(field['default'], True)
 
-    def test_true_emits_ff(self):
+    def test_default_is_on(self):
         for catalog_file in _CATALOGS:
             for base in (_TPCH_SPEC, _YCSB_SPEC):
                 with self.subTest(catalog=catalog_file, workload=base['workload']['name']):
-                    self.assertEqual(self._argv(catalog_file, base, fail_fast=True).count('-ff'), 1)
+                    for argv in (self._argv(catalog_file, base), self._argv(catalog_file, base, fail_fast=True)):
+                        self.assertNotIn('-nff', argv)
+                        self.assertNotIn('-ff', argv)
+
+    def test_false_emits_nff(self):
+        for catalog_file in _CATALOGS:
+            for base in (_TPCH_SPEC, _YCSB_SPEC):
+                with self.subTest(catalog=catalog_file, workload=base['workload']['name']):
+                    self.assertEqual(self._argv(catalog_file, base, fail_fast=False).count('-nff'), 1)
 
     def test_emitted_argv_parses_back(self):
         for base, parser in ((_TPCH_SPEC, tpch.build_parser), (_YCSB_SPEC, ycsb.build_parser)):
             with self.subTest(workload=base['workload']['name']):
-                argv = self._argv(_CATALOGS[0], base, fail_fast=True)
-                self.assertTrue(parser().parse_args(argv).fail_fast)
+                self.assertTrue(parser().parse_args(self._argv(_CATALOGS[0], base)).fail_fast)
+                self.assertTrue(parser().parse_args(self._argv(_CATALOGS[0], base, fail_fast=True)).fail_fast)
+                self.assertFalse(parser().parse_args(self._argv(_CATALOGS[0], base, fail_fast=False)).fail_fast)
 
     def test_non_bool_rejected(self):
         with self.assertRaises(catalog_spec.SpecError):
