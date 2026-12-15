@@ -55,7 +55,7 @@ __all__ = [
 
 #: The harness version recorded with every run; see the module docstring for
 #: when to bump which part.
-HARNESS_VERSION = "1.3.0"
+HARNESS_VERSION = "1.2.0"
 
 #: :func:`text_fingerprint` of ``HARNESS_VERSION``. Update it only together
 #: with ``HARNESS_VERSION``.
