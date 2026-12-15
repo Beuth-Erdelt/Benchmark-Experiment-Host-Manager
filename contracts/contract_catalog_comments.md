@@ -58,7 +58,15 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
-## `analytical-ssd` scales alike in both systems (2026-12-15, 1.19.0)
+## `analytical-ssd` scales alike in both systems (2026-12-15, 1.19.0, draft only)
+
+Parked in `contract_catalog_draft.yml` until an experiment has verified it.
+`contract_catalog.yml` keeps the 1.18.0 values of `analytical-ssd` (fixed
+parallel workers 2/4/6, `work_mem = 0.015625 * memory_limit`,
+`duckdb.max_memory = 0.25 * memory_limit`); only the `clients` derive input
+is part of the catalog contract. A first study (20261215T153400574046) showed
+that the derived knobs tie the per-operation memory to the core count, so a
+cpu sweep with this profile changes cores and memory together.
 
 Two agent studies (pg_duckdb vs PostgreSQL, cpu as a factor, #1090) showed
 the profile was not symmetric: `duckdb.threads` followed `cpu_limit` while

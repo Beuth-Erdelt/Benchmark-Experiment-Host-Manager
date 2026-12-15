@@ -17,9 +17,10 @@
 # rejected as an unknown field.
 #
 # DRAFT: contract_catalog.yml plus the parts no experiment has verified yet:
-# catalog_concepts.ddl, systems[].ddl, systems.<name>.ddl, discriminates: ddl
-# and observe:. A part moves into contract_catalog.yml once an experiment has
-# verified it. Everything else must stay identical to contract_catalog.yml
+# catalog_concepts.ddl, systems[].ddl, systems.<name>.ddl, discriminates: ddl,
+# observe: and the analytical-ssd profiles of PostgreSQL and PgDuckDB (derived
+# from cpu_limit and clients instead of fixed). A part moves into
+# contract_catalog.yml once an experiment has verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
 catalog_contract_version: "1.19.0-draft"  # contract_catalog.yml's version + parked parts

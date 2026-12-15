@@ -16,9 +16,10 @@
 # never reads it, and an experiment.yml systems[] entry that sets engine: is
 # rejected as an unknown field.
 #
-# DDL parameters (systems[].ddl) and monitoring (observe:) are not part of
-# this contract: no experiment has verified them yet. They are kept in
-# contracts/contract_catalog_draft.yml.
+# DDL parameters (systems[].ddl), monitoring (observe:) and the analytical-ssd
+# profile that derives parallelism and per-client memory from cpu_limit and
+# clients are not part of this contract: no experiment has verified them yet.
+# They are kept in contracts/contract_catalog_draft.yml.
 
 catalog_contract_version: "1.19.0"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
 
@@ -845,20 +846,19 @@ systems:
 
     profiles:
       analytical-ssd:
-        why: "OLAP on NVMe; a query may use all cores; memory past
-          shared_buffers is shared equally by clients and workers"
+        why: "OLAP on node-local NVMe, sized from this experiment's memory limit"
         requires: {storage_class: [ssd, null]}
         knobs:
           random_page_cost: 1.1
           effective_io_concurrency: 200
           io_method: io_uring
+          max_parallel_workers_per_gather: 2
+          max_parallel_workers: 4
+          max_worker_processes: 6
         derive:
-          max_parallel_workers_per_gather: "cpu_limit - 1"
-          max_parallel_workers: "cpu_limit"
-          max_worker_processes: "cpu_limit + 2"
           shared_buffers:       "0.3125 * memory_limit"
           effective_cache_size: "0.75 * memory_limit"
-          work_mem:              "0.6875 * memory_limit / (4 * (clients + cpu_limit))"
+          work_mem:              "0.015625 * memory_limit"
           maintenance_work_mem:  "0.03125 * memory_limit"
 
   PgDuckDB:
@@ -935,5 +935,5 @@ systems:
       analytical-ssd:
         ref: PostgreSQL.profiles.analytical-ssd
         derive:
-          duckdb.max_memory: "0.6875 * memory_limit / (clients + cpu_limit)"
+          duckdb.max_memory: "0.25 * memory_limit"
           duckdb.threads:    "cpu_limit"
