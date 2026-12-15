@@ -91,6 +91,9 @@ _DEFAULT_REPETITIONS = 1
 #: The resources fields that sweep: lists paired by position, one entry per
 #: configuration, a single value broadcast to all of them.
 _SWEPT_RESOURCES = ("cpu", "memory", "storage_class")
+#: Resources a knob's ``bounds:`` may name, each with the ``derive:`` input
+#: that carries its limit (``catalog_concepts.knob_bounds``).
+_BOUND_LIMIT_INPUTS = {"cpu": "cpu_limit", "memory": "memory_limit"}
 _GIBIBYTE_BYTES = 1024 ** 3
 
 #: The workload whose benchmarking phase splits a finite operation count across
@@ -1068,15 +1071,22 @@ def _check_component_placement(
     return None
 
 
-def _design_warnings(experiment: dict[str, Any]) -> list[dict[str, str]]:
+def _design_warnings(
+    experiment: dict[str, Any], catalog: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
     """Name design risks that leave a specification valid.
 
     :param experiment: A loaded experiment.yml.
     :type experiment: dict[str, Any]
+    :param catalog: Loaded ``contract_catalog.yml``; the warnings that read
+        knob metadata are skipped without it.
+    :type catalog: dict[str, Any] | None
     :return: Warnings in the shape of errors; empty when none apply.
     :rtype: list[dict[str, str]]
     """
     warnings = _storage_placement_warnings(experiment)
+    if isinstance(catalog, dict):
+        warnings += _resource_scaling_warnings(catalog, experiment)
     workload = experiment.get("workload")
     if not isinstance(workload, dict) or workload.get("name") != _SPLIT_WORK_WORKLOAD:
         return warnings
@@ -1104,6 +1114,100 @@ def _storage_placement_warnings(experiment: dict[str, Any]) -> list[dict[str, st
             "warning; the specification remains valid."
         ),
     }]
+
+
+def _bounding_knobs(
+    catalog: dict[str, Any], system_spec: dict[str, Any], resource: str,
+) -> tuple[list[str], list[str]]:
+    """Describe how one system sets the knobs that bound ``resource``.
+
+    A knob bounds a resource when its catalog entry says ``bounds: <resource>``
+    (``catalog_concepts.knob_bounds``). Its value comes, in order of
+    precedence, from the system's ``override:``, the profile's ``derive:`` or
+    ``knobs:``, or the shipped template's default.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param system_spec: One entry of the specification's ``systems:``.
+    :param resource: ``cpu`` or ``memory``.
+    :return: The knobs whose value follows the resource's limit, and a
+        description of every other bounding knob's value and its source.
+    :rtype: tuple[list[str], list[str]]
+    :raises spec.SpecError: When the system or its profile does not exist.
+    """
+    limit_input = _BOUND_LIMIT_INPUTS[resource]
+    definition = spec.resolve_system_definition(catalog, system_spec["name"])
+    profile_name = system_spec.get("profile")
+    profile = spec.resolve_profile(catalog, system_spec["name"], profile_name) if profile_name else {}
+    override = system_spec.get("override") or {}
+    following, others = [], []
+    for knob, meta in (definition.get("knobs") or {}).items():
+        if not isinstance(meta, dict) or meta.get("bounds") != resource:
+            continue
+        derived = (profile.get("derive") or {}).get(knob)
+        if knob in override:
+            others.append(f"{knob} {override[knob]} (override)")
+        elif derived is not None and re.search(rf"\b{limit_input}\b", str(derived)):
+            following.append(knob)
+        elif derived is not None:
+            others.append(f"{knob} = {derived} (derive)")
+        elif knob in (profile.get("knobs") or {}):
+            others.append(f"{knob} {profile['knobs'][knob]} (profile)")
+        else:
+            others.append(f"{knob} {meta.get('default', 'unset')} (template default)")
+    return following, others
+
+
+def _resource_scaling_warnings(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Warn when a varied resource reaches the knobs of some systems only.
+
+    Comparable tuning effort (handbook M2.4) covers how each system's settings
+    respond to a resource that is a factor: a knob that follows the resource's
+    limit in one system while the corresponding knobs of another stay fixed
+    gives the added resource to one side's settings only, so the measured
+    effect of that resource includes the difference in tuning.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One warning per varied resource the systems treat differently.
+    :rtype: list[dict[str, str]]
+    """
+    systems = [entry for entry in experiment.get("systems") or []
+               if isinstance(entry, dict) and entry.get("name")]
+    if len(systems) < 2:
+        return []
+    configurations = resolved_configurations(experiment)
+    warnings = []
+    for resource, limit_input in _BOUND_LIMIT_INPUTS.items():
+        levels = list(dict.fromkeys(_cell_label(cell.get(resource)) for cell in configurations))
+        if len(levels) < 2:
+            continue
+        try:
+            treatments = [_bounding_knobs(catalog, entry, resource) for entry in systems]
+        except (spec.SpecError, KeyError, TypeError):
+            return warnings
+        if all(following for following, _ in treatments) or not any(following for following, _ in treatments):
+            continue
+        described = []
+        for entry, (following, others) in zip(systems, treatments):
+            parts = [f"{', '.join(following)} follow{'s' if len(following) == 1 else ''} {limit_input}"] if following else []
+            parts += [", ".join(others)] if others else []
+            described.append(f"{entry['name']}: {'; '.join(parts) or 'no bounding knobs'}")
+        warnings.append({
+            "stage": METHODOLOGY_STAGE, "kind": "resource_scaling_parity",
+            "message": (
+                f"{resource} varies across configurations ({', '.join(levels)}), but the "
+                f"knobs that bound {resource} follow its limit in some systems only. "
+                f"{'. '.join(described)}. The added {resource} reaches the settings of "
+                "some systems only, so a measured effect of it includes this difference "
+                "in tuning (handbook M2.4). An override: is one value for every level and "
+                "cannot follow the limit; use a profile whose derive: lets the bounding "
+                "knobs of every system follow it, or state the difference as part of what "
+                "is compared. This is a warning; the specification remains valid."
+            ),
+        })
+    return warnings
 
 
 def _split_work_warnings(
@@ -1176,7 +1280,7 @@ def _verdict(
         "environment_checked": environment_checked,
         "estimate": estimate,
     }
-    if warnings := (_design_warnings(experiment) if isinstance(experiment, dict) else []):
+    if warnings := (_design_warnings(experiment, catalog) if isinstance(experiment, dict) else []):
         verdict["warnings"] = warnings
     return verdict
 

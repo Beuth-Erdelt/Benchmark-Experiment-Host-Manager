@@ -50,6 +50,7 @@ __all__ = [
     "normalize_memory_knob",
     "parse_cpu_quantity",
     "resolve_system_definition",
+    "resolve_profile",
     "resolve_system",
     "DEFAULT_ARG_STYLE",
     "ARG_STYLE_MYSQL_FLAG",
@@ -74,7 +75,7 @@ __all__ = [
 #: Bump whenever experiment_schema/catalog_concepts/workloads/systems shape
 #: changes -- must equal contracts/contract_catalog.yml's catalog_contract_version
 #: (see tests/test_naming_conformance.py).
-CATALOG_CONTRACT_VERSION = "1.16.0"
+CATALOG_CONTRACT_VERSION = "1.17.0"
 
 #: Names a ``derive:`` expression is allowed to reference.
 DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor")
@@ -428,6 +429,19 @@ def _resolve_profile(catalog: dict[str, Any], definition: dict[str, Any], profil
         if key in profile:
             merged[key] = {**merged.get(key, {}), **profile[key]}
     return merged
+
+
+def resolve_profile(catalog: dict[str, Any], system_name: str, profile_name: str) -> dict[str, Any]:
+    """Resolve a system's named profile, ``extends:`` and ``ref:`` followed.
+
+    :param catalog: Parsed catalog.
+    :param system_name: System the profile is requested on.
+    :param profile_name: Profile name.
+    :return: Profile dict with ``knobs``/``derive``/``requires`` keys.
+    :rtype: dict[str, Any]
+    :raises SpecError: When the system or the profile does not exist.
+    """
+    return _resolve_profile(catalog, resolve_system_definition(catalog, system_name), profile_name)
 
 
 def resolve_system(

@@ -1671,6 +1671,59 @@ resources:
         self.assertTrue(result["valid"], result["errors"])
         self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
 
+    def _resource_swept(self, resource: str, systems: str | None = None) -> str:
+        """Build a spec sweeping ``cpu`` or ``memory`` over two levels."""
+        cells = {
+            "cpu": ("cpu: {request: 4, limit: 4}",
+                    "cpu:\n    - {request: 4, limit: 4}\n    - {request: 8, limit: 8}"),
+            "memory": ("memory: {request: 8Gi, limit: 8Gi}",
+                       "memory:\n    - {request: 8Gi, limit: 8Gi}\n    - {request: 16Gi, limit: 16Gi}"),
+        }
+        text = (_SPEC.replace(*cells[resource])
+                .replace("[system, concurrency]", f"[system, concurrency, {resource}]"))
+        if systems is not None:
+            text = text.replace("  - {name: PostgreSQL, profile: analytical-ssd}\n"
+                                "  - {name: PgDuckDB, profile: analytical-ssd}\n", systems)
+        return text
+
+    def _scaling_warnings(self, spec_text: str) -> list[dict[str, str]]:
+        """Validate a spec and return its resource-scaling warnings."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return [warning for warning in result.get("warnings", [])
+                if warning["kind"] == "resource_scaling_parity"]
+
+    def test_a_cpu_sweep_reaching_one_system_s_knobs_only_is_warned_about(self) -> None:
+        """duckdb.threads follows cpu_limit, PostgreSQL's parallel-worker knobs stay fixed."""
+        warnings = self._scaling_warnings(self._resource_swept("cpu"))
+
+        self.assertEqual(len(warnings), 1)
+        message = warnings[0]["message"]
+        self.assertIn("cpu varies across configurations (4, 8)", message)
+        self.assertIn("PgDuckDB: duckdb.threads follows cpu_limit", message)
+        self.assertIn("PostgreSQL: max_worker_processes 6 (profile)", message)
+        self.assertIn("M2.4", message)
+
+    def test_an_override_is_named_as_the_source_of_a_fixed_knob(self) -> None:
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {max_parallel_workers: 2}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertIn("max_parallel_workers 2 (override)", warnings[0]["message"])
+
+    def test_a_memory_sweep_derived_in_every_system_is_not_warned_about(self) -> None:
+        """shared_buffers and work_mem follow memory_limit in both systems."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("memory")), [])
+
+    def test_a_fixed_resource_or_a_single_system_is_not_warned_about(self) -> None:
+        self.assertEqual(self._scaling_warnings(_SPEC), [])
+        single = self._resource_swept(
+            "cpu", "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+        ).replace("[system, concurrency, cpu]", "[concurrency, cpu]")
+        self.assertEqual(self._scaling_warnings(single), [])
+
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
         self.workspace.write_file(self.path, self._storage_swept("[cephcsi, cephxfs]"))

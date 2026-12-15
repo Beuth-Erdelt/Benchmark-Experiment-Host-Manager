@@ -58,6 +58,35 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
+## Knob `bounds:` and the resource-scaling warning (2026-12-15, 1.17.0)
+
+A knob may now carry `bounds: cpu` or `bounds: memory`, naming the resource
+whose use it limits (`catalog_concepts.knob_bounds`). Tagged so far:
+PostgreSQL's `max_worker_processes`, `max_parallel_workers` and
+`max_parallel_workers_per_gather` (cpu), `shared_buffers` and `work_mem`
+(memory); PgDuckDB's `duckdb.threads` (cpu) and `duckdb.max_memory` (memory).
+PgDuckDB inherits the PostgreSQL tags through `extends:`.
+
+The agent's validator reads the tags when cpu or memory varies between
+configurations and at least two systems are compared. A system whose
+bounding knobs include one whose `derive:` uses the resource's limit
+follows the resource; when some systems follow it and others do not, the
+verdict carries a `resource_scaling_parity` warning that lists every
+bounding knob of every system and where its value comes from (override,
+derive, profile, template default). The specification stays valid. Comparable
+tuning effort (handbook M2.4) covers how settings respond to a resource that
+is a factor: settings that follow the limit in one system only give the added
+resource to that system's settings, and the measured effect includes the
+difference.
+
+`analytical-ssd` is such a case for cpu: `duckdb.threads` derives from
+`cpu_limit`, PostgreSQL's parallel-worker knobs are literals. Whether the
+profile should derive them as well is open (issue #1090); until then every cpu
+sweep comparing the two systems with this profile is warned about.
+
+Minor bump (1.16.0 -> 1.17.0): a new optional knob field. No specification
+that validated before is refused.
+
 ## DDL parameters and `observe:` parked in a draft (2026-12-10, 1.16.0)
 
 The catalog contract is slimmed down to the options that experiments have

@@ -22,7 +22,7 @@
 # verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
-catalog_contract_version: "1.16.0-draft"  # contract_catalog.yml's version + parked parts
+catalog_contract_version: "1.17.0-draft"  # contract_catalog.yml's version + parked parts
 
 catalog_concepts:
   experimental_design:
@@ -143,6 +143,10 @@ catalog_concepts:
       legal value in practice for this pairing -- e.g.
       PostgreSQL.knobs.shared_preload_libraries must stay pg_duckdb for
       PgDuckDB to function at all"
+  knob_bounds:
+    semantics: "bounds: cpu|memory names the resource a knob limits. When
+      that resource varies, compared systems' bounding knobs should follow
+      its limit (derive:) alike; validate warns otherwise"
 
 experiment_schema:
   why: "full top-level shape every experiment.yml must follow"
@@ -882,13 +886,13 @@ systems:
     knobs:
       # see catalog_concepts.knob_status for what status: reference-only means
       max_connections:                     {type: int, default: 640}
-      max_worker_processes:                {type: int, default: 16}
-      max_parallel_workers:                {type: int, default: 16}
-      max_parallel_workers_per_gather:     {type: int, default: 8}
+      max_worker_processes:                {type: int, default: 16, bounds: cpu}
+      max_parallel_workers:                {type: int, default: 16, bounds: cpu}
+      max_parallel_workers_per_gather:     {type: int, default: 8, bounds: cpu}
       max_parallel_maintenance_workers:    {type: int, default: 4}
-      shared_buffers:                      {type: memory, default: 16GB}
+      shared_buffers:                      {type: memory, default: 16GB, bounds: memory}
       effective_cache_size:                {type: memory, default: 40GB}
-      work_mem:                            {type: memory, default: 512MB}
+      work_mem:                            {type: memory, default: 512MB, bounds: memory}
       maintenance_work_mem:                {type: memory, default: 2GB}
       autovacuum:                          {type: enum, values: [on, off], default: off}
       wal_level:                           {type: enum, values: [minimal, replica, logical], default: minimal}
@@ -992,12 +996,14 @@ systems:
       duckdb.max_memory:
         type: memory
         default: 4GB
+        bounds: memory
         why: "memory cap of the DuckDB instance each connection gets, the
           DuckDB counterpart of work_mem; PostgreSQL's memory knobs do not
           bound it (see memory_budget)"
       duckdb.threads:
         type: int
         default: -1
+        bounds: cpu
         why: "DuckDB threads per connection; -1 means DuckDB's default, one
           per detected core, which need not match resources.cpu.limit"
 
