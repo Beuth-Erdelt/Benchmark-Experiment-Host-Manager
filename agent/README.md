@@ -280,6 +280,7 @@ the cluster they were written for.
 | `vllm-gemma4-31b.yml` | Gemma 4 31B | prefers H200 | default | not yet served self-hosted |
 | `vllm-nex-n25-mini.yml` | Nex-N2.5-mini | prefers H200, or B200 | 0.7 | not on OpenRouter |
 | `vllm-ornith-15-35b-a3b.yml` | Ornith-1.5-35B-A3B | prefers H200, or B200 | 0.6 | not on OpenRouter |
+| `vllm-glm47-flash-30b.yml` | GLM-4.7-Flash | prefers H200, or B200 | 0.7 | not yet served self-hosted |
 
 The sections below give each manifest's reasons and caveats. Select one with
 `MODEL_SERVER_MANIFEST=<path>` or `agent/lifecycle.py --model-server-manifest <path>`.
@@ -329,8 +330,8 @@ Its first start downloads roughly 60GB and loads it from Ceph, which took
 `agent/k8s/vllm-gemma4-31b.yml` deploys Google's Gemma 4 31B
 (`google/gemma-4-31B-it`) on the released vLLM v0.29.0 image, with the `gemma4`
 tool and reasoning parsers, vLLM's own Gemma 4 tool chat template, image and
-audio inputs switched off, and a 131072-token context to match the other
-models. It prefers the H200, leaving the benchmark's B200 free. Select it with
+audio inputs switched off, and a 131072-token context. It prefers the H200,
+leaving the benchmark's B200 free. Select it with
 `MODEL_SERVER_MANIFEST=agent/k8s/vllm-gemma4-31b.yml`, or per run with
 `agent/lifecycle.py --model-server-manifest agent/k8s/vllm-gemma4-31b.yml`.
 This manifest has not yet been served.
@@ -352,14 +353,32 @@ with `MODEL_SERVER_MANIFEST=agent/k8s/vllm-nex-n25-mini.yml`, or per run with
 (`ornith-ai/Ornith-1.5-35B-A3B`), a mixture-of-experts reasoning model with
 36B parameters and about 3B active per token, unquantized on the same vLLM
 image, with the `qwen3_xml` tool and `qwen3` reasoning parsers and a
-131072-token context. Like Nex, its ~72 GB of BF16 weights need an H200 or a
-B200, it prefers the H200, and it is not on OpenRouter. Its weights keep a
-100Gi volume of their own, as GLM's and Llama's do. The model card recommends
+202752-token context, the same as Qwen3.8 and GLM-4.7-Flash. Like Nex, its
+~72 GB of BF16 weights need an H200 or a B200, it prefers the H200, and it is
+not on OpenRouter. Its weights keep a 100Gi volume of their own, as GLM's and
+Llama's do. The model card recommends
 temperature 0.6 (`--temperature 0.6`, or `AGENT_EXTRA_BODY={"temperature": 0.6}`
 in the Job); top_p and top_k come from the checkpoint's own generation config.
 Select it with `MODEL_SERVER_MANIFEST=agent/k8s/vllm-ornith-15-35b-a3b.yml`, or
 per run with
 `agent/lifecycle.py --model-server-manifest agent/k8s/vllm-ornith-15-35b-a3b.yml`.
+
+`agent/k8s/vllm-glm47-flash-30b.yml` deploys GLM-4.7-Flash
+(`zai-org/GLM-4.7-Flash`), Zhipu's mixture-of-experts reasoning model with
+about 30B parameters and about 3B active per token, unquantized on the same
+vLLM image, with the `glm47` tool and `glm45` reasoning parsers and its full
+native 202752-token context, the same as Qwen3.8 and Ornith. Its architecture
+(`glm4_moe_lite`, latent attention in every layer), tokenizer and tool-call
+format are unrelated to the Qwen lineage of Qwen3.8 and Ornith. Its ~62.5 GB of
+BF16 weights need an H200 or a B200; it prefers the H200 and keeps a 100Gi
+volume of its own. The weights are tagged MIT on Hugging Face, with no LICENSE
+file in the repository. The model thinks by default. The card evaluated its
+agentic benchmarks at temperature 0.7 and top_p 1.0: pass `--temperature 0.7`
+(`AGENT_EXTRA_BODY={"temperature": 0.7}` in the Job); top_p stays at 1.0, since
+the checkpoint's generation config sets none. Select it with
+`MODEL_SERVER_MANIFEST=agent/k8s/vllm-glm47-flash-30b.yml`, or per run with
+`agent/lifecycle.py --model-server-manifest agent/k8s/vllm-glm47-flash-30b.yml`.
+This manifest has not yet been served.
 
 ### Starting a run by hand
 
@@ -387,9 +406,9 @@ for comparison (off by default).
 Either model also runs without any manifest or GPU through OpenRouter; see
 [Using OpenRouter](#using-openrouter).
 
-All seven manifests use the same Job and service names, so only one can be up
+All eight manifests use the same Job and service names, so only one can be up
 at a time, and their weights stay on persistent volumes -- a shared one, or
-their own for GLM, Llama and Ornith -- so switching between them never
+their own for GLM-4.5-Air, Llama, Ornith and GLM-4.7-Flash -- so switching between them never
 re-downloads any of their weights and none needs deleting. Kubernetes cannot
 change a Job's pod template in place, though, so switching which manifest is
 deployed needs the server brought down first:

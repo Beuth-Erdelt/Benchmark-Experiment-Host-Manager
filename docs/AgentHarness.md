@@ -141,6 +141,7 @@ manifest for your cluster.
 | `vllm-gemma4-31b.yml` | Gemma 4 31B | H200 | 0 |
 | `vllm-nex-n25-mini.yml` | Nex-N2.5-mini | H200, B200 | 0.7 |
 | `vllm-ornith-15-35b-a3b.yml` | Ornith-1.5-35B-A3B | H200, B200 | 0.6 |
+| `vllm-glm47-flash-30b.yml` | GLM-4.7-Flash | H200, B200 | 0.7 |
 
 `agent/model_server.sh` (`.ps1` on Windows) reads:
 

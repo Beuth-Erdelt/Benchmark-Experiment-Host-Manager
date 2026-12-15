@@ -572,7 +572,7 @@ class AgentLifecycleTest(unittest.TestCase):
         self.assertEqual(
             _model_job()["metadata"]["annotations"][
                 "bexhoma.local/model-server-generation"],
-            "idle-watchdog-v4",
+            "idle-watchdog-v5",
         )
         self.assertGreater(int(environment["IDLE_SHUTDOWN_SECONDS"]), 0)
         self.assertGreater(int(environment["IDLE_POLL_SECONDS"]), 0)
@@ -1655,8 +1655,8 @@ class ModelServerIdleSecondsTest(unittest.TestCase):
     """MODEL_SERVER_IDLE_SECONDS replaces the watchdog window of the applied manifest."""
 
     _EXPECTED = [
-        ("bexhoma.local/model-server-generation: idle-watchdog-v4",
-         "bexhoma.local/model-server-generation: idle-watchdog-v4-idle600"),
+        ("bexhoma.local/model-server-generation: idle-watchdog-v5",
+         "bexhoma.local/model-server-generation: idle-watchdog-v5-idle600"),
         ('value: "1200"', 'value: "600"'),
     ]
 
@@ -1669,7 +1669,7 @@ class ModelServerIdleSecondsTest(unittest.TestCase):
                 'eval "$(sed -n \'/^apply_manifest() {/,/^}/p\' agent/model_server.sh)"\n'
                 f'kubectl() {{ while [ "$1" != "-f" ]; do shift; done; cp "$2" "{applied.as_posix()}"; }}\n'
                 f'MANIFEST={_MANIFEST.as_posix()}; IDLE_SECONDS=600; '
-                'GENERATION=idle-watchdog-v4-idle600; apply_manifest\n')
+                'GENERATION=idle-watchdog-v5-idle600; apply_manifest\n')
             subprocess.run(["bash", "-c", program], check=True)
             self.assertEqual(_differences(applied.read_text(encoding="utf-8")), self._EXPECTED)
 
@@ -1698,7 +1698,7 @@ foreach ($definition in $ast.FindAll({ param($n)
     if ($definition.Name -in $names) { . ([scriptblock]::Create($definition.Extent.Text)) }
 }
 $idleNamePattern = '^\s*- name: IDLE_SHUTDOWN_SECONDS\s*$'
-$MANIFEST = $args[0]; $IDLE_SECONDS = '600'; $GENERATION = 'idle-watchdog-v4-idle600'
+$MANIFEST = $args[0]; $IDLE_SECONDS = '600'; $GENERATION = 'idle-watchdog-v5-idle600'
 $CONTEXT = 'c'; $NAMESPACE = 'n'; $kept = $args[1]
 function kubectl {
     Copy-Item -LiteralPath $args[[array]::IndexOf($args, '-f') + 1] -Destination $kept
