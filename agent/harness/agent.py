@@ -58,6 +58,10 @@ _AGENT_SUMMARY_VERSION = "1.1.0"
 _DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
 #: Summary fields that say who wrote a verdict; a later prompt never sees them.
 _SUMMARY_PROVENANCE = frozenset({"model", "harness_version"})
+#: Where a follow-up's queries come from (``follow_up.workload_scope``): the
+#: parent's list unchanged, a narrower ``target_queries`` list, or every query
+#: of the benchmark. Only ``full`` may widen what the parent ran.
+WORKLOAD_SCOPES = ("parent", "subset", "full")
 #: Numbered variants tried when an investigation's timestamp name is taken.
 _INVESTIGATION_NAME_LIMIT = 99
 
@@ -108,15 +112,37 @@ _EXHAUSTED_DRY_RUN_PASS_NOTICE = (
 #: read as the model's closing answer and end the phase with nothing done.
 _STALLED_TURN_NOTICE = (
     "Your previous turn produced only internal reasoning -- no tool call and no "
-    "answer. Stop deliberating and act now: make a single tool call, or write "
-    "your closing answer, on this turn. If a design decision is still open, pick "
-    "the reasonable default and move on rather than weighing it further."
+    "answer -- and none of it was kept. Stop deliberating and act now: make a "
+    "single tool call, or write your closing answer, on this turn. If a decision "
+    "is still open, pick the reasonable default and move on rather than weighing "
+    "it further."
 )
 
 #: Consecutive reasoning-only turns tolerated before the phase is left to end.
 #: One nudge is usually enough; a model that ignores several in a row is stuck,
 #: and each of its turns is expensive, so the loop stops paying for them.
 _MAX_CONSECUTIVE_STALLS = 3
+
+
+def _reply(model: model_client.ChatModel, messages: list[dict[str, Any]],
+           tools: list[dict[str, Any]] | None, quiet: bool) -> model_client.Reply:
+    """Ask the model for its next turn, without reasoning after a stalled one.
+
+    A reasoning model at temperature 0 that deliberated itself into the token
+    ceiling tends to repeat that deliberation word for word when asked again,
+    nudge or not. The turn after a stall therefore asks the chat template to
+    skip reasoning, so the model has to act on what it already concluded.
+
+    :param model: The chat model.
+    :param messages: The conversation so far.
+    :param tools: Tool schemas offered this turn, or ``None``.
+    :param quiet: Whether the previous turn stalled.
+    :return: The model's turn.
+    :rtype: model_client.Reply
+    """
+    if quiet:
+        return model.reply(messages, tools, thinking=False)
+    return model.reply(messages, tools)
 
 #: Turns a baseline answer may take. One is the norm; the slack lets a reasoning
 #: model that spent its first turn thinking be nudged into actually answering.
@@ -441,15 +467,19 @@ def _converse(
                               handover_pending=pending)
             notified = True
         _progress("waiting for the model", stage, turn)
-        reply = model.reply(
-            messages, None if (finished or (spent and not pending)) else tool_schemas)
+        quiet = stalls > 0
+        reply = _reply(
+            model, messages,
+            None if (finished or (spent and not pending)) else tool_schemas, quiet)
         stage_field = {"stage": stage} if stage else {}
+        quiet_field = {"thinking_disabled": True} if quiet else {}
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning,
                           tool_calls=[asdict(call) for call in reply.tool_calls],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, **stage_field)
+                          response_model=reply.response_model,
+                          **quiet_field, **stage_field)
         messages.append(reply.message)
 
         # A turn that produced only reasoning -- no tool call, no visible answer
@@ -460,11 +490,16 @@ def _converse(
         # done, so instead the model is told what happened and given another
         # turn. A model that does this several times in a row is stuck and each
         # of its turns is costly, so after a few nudges the loop stops and lets
-        # the phase end.
+        # the phase end. A stall on the last turn would leave the nudge no turn
+        # to act on, so it brings one more; the cap on consecutive stalls bounds
+        # these as well.
         stalled = (not reply.tool_calls and not reply.text.strip()
                    and reply.reasoning.strip() and not finished)
-        if stalled and turn < max_turns and stalls < _MAX_CONSECUTIVE_STALLS:
+        if stalled and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
+            if turn == max_turns:
+                max_turns += 1
+                trajectory.record("stall_turn_granted", turn=turn, **stage_field)
             # A replayed assistant turn with neither content nor tool calls is
             # rejected by some servers; a reasoning-only turn has both missing,
             # so give it an empty string to keep the exchange valid.
@@ -1048,12 +1083,15 @@ def run_baseline(
     while turn < _BASELINE_MAX_TURNS:
         turn += 1
         _progress("waiting for the model", "baseline", turn)
-        reply = model.reply(messages, None)
+        quiet = stalls > 0
+        reply = _reply(model, messages, None, quiet)
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning, tool_calls=[],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, stage="baseline")
+                          response_model=reply.response_model,
+                          **({"thinking_disabled": True} if quiet else {}),
+                          stage="baseline")
         messages.append(reply.message)
         if reply.text.strip():
             answer = reply.text
@@ -1792,21 +1830,25 @@ class _InterpretationGate:
         ):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.target_queries must be a list of query numbers"}
-        if not isinstance(follow_up.get("full_workload_required"), bool):
+        scope = follow_up.get("workload_scope")
+        if not _is_one_of(scope, set(WORKLOAD_SCOPES)):
             return {"kind": "invalid_follow_up",
-                    "error": "follow_up.full_workload_required must be true or false"}
+                    "error": "follow_up.workload_scope must be parent, subset or full"}
         if not isinstance(follow_up.get("cost_rationale"), str):
             return {"kind": "invalid_follow_up", "error": "follow_up.cost_rationale must be text"}
         independent_repeat = follow_up.get("independent_repeat", False)
         if not isinstance(independent_repeat, bool):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.independent_repeat must be true or false"}
-        if independent_repeat and (action != "followup" or target_queries):
+        if independent_repeat and (
+            action != "followup" or target_queries or scope != "parent"
+        ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "an independent repeat reruns its parent unchanged, so it needs "
-                    "action=followup and an empty target_queries list"
+                    "action=followup, workload_scope=parent and an empty "
+                    "target_queries list"
                 )
             }
         if action == "followup" and (
@@ -1821,26 +1863,48 @@ class _InterpretationGate:
                     "and cost rationale"
                 )
             }
-        if action == "followup" and target_queries and follow_up["full_workload_required"]:
+        if action == "followup" and (scope == "subset") != bool(target_queries):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
-                    "a focused target_queries list and full_workload_required=true "
-                    "are mutually exclusive"
+                    "workload_scope=subset needs a non-empty target_queries list, "
+                    "and only subset may name target_queries"
                 )
             }
         if action == "finish" and (
             follow_up.get("unresolved_question")
             or follow_up.get("experiment_goal")
             or target_queries
-            or follow_up["full_workload_required"]
+            or scope != "parent"
         ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
-                    "target_queries empty, with full_workload_required=false"
+                    "target_queries empty, with workload_scope=parent"
                 )
+            }
+        return None
+
+    def _follow_up_scope_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse widening a workload that already runs every query.
+
+        :param arguments: The record the model offered, already internally consistent.
+        :return: The refusal, or ``None`` when the scope changes what runs.
+        """
+        if arguments["follow_up"]["workload_scope"] != "full" or not self._specification:
+            return None
+        try:
+            parent = yaml.safe_load(self._specification)
+        except yaml.YAMLError:
+            return None
+        if isinstance(parent, dict) and validation.active_queries(parent) is None:
+            return {
+                "kind": "invalid_follow_up",
+                "error": (
+                    "this experiment already runs every query of its benchmark, so "
+                    "workload_scope=full changes nothing; use parent"
+                ),
             }
         return None
 
@@ -1857,7 +1921,9 @@ class _InterpretationGate:
             "disputes": self._disputes_error,
             "validity": self._validity_error,
             "questions": self._questions_error,
-            "follow_up": self._follow_up_error,
+            "follow_up": lambda arguments: (
+                self._follow_up_error(arguments) or self._follow_up_scope_error(arguments)
+            ),
         }
         return {
             field: error for field, check in checks.items()
@@ -2030,7 +2096,7 @@ def _interpret_evidence(
                     "unresolved_question": proposed.get("unresolved_question") or "",
                     "experiment_goal": "",
                     "target_queries": [],
-                    "full_workload_required": False,
+                    "workload_scope": "parent",
                     "cost_rationale": "",
                 })
             else:
@@ -2056,6 +2122,57 @@ def _interpret_evidence(
         comparison_quality, result_claims, follow_up, events, turns,
         gate.accepted_after_failed_repairs,
     )
+
+
+def _query_list_text(queries: frozenset[int] | None) -> str:
+    """Name a query set for a refusal: its numbers, or all of the benchmark's."""
+    return str(sorted(queries)) if queries is not None else "every query (none listed)"
+
+
+def _workload_scope_error(
+    decision: dict[str, Any], parent: Any, followup: dict[str, Any],
+) -> tuple[str, str] | None:
+    """Check a follow-up's query list against the workload scope it was approved with.
+
+    A decision recorded before ``workload_scope`` existed counts as ``subset``
+    when it names ``target_queries`` and as ``parent`` otherwise, so an old
+    ``full_workload_required=true`` can no longer widen a workload.
+
+    :param decision: The approved follow-up decision.
+    :param parent: The parsed parent specification, or ``None`` when unavailable.
+    :param followup: The parsed follow-up specification.
+    :return: ``(message, kind)`` of the refusal, or ``None`` when the list fits.
+    """
+    target = decision.get("target_queries") or []
+    scope = decision.get("workload_scope") or ("subset" if target else "parent")
+    actual = validation.active_queries(followup)
+    if scope == "subset":
+        expected = frozenset(target)
+        if actual != expected:
+            return (
+                "the approved follow-up narrows the workload to target_queries, so it "
+                f"requires workload.params.active_queries={sorted(expected)}, got "
+                f"{_query_list_text(actual)}",
+                "wrong_target_queries",
+            )
+    elif scope == "full":
+        if actual is not None:
+            return (
+                "the approved follow-up widens the workload to every query of the "
+                "benchmark, so omit workload.params.active_queries; got "
+                f"{_query_list_text(actual)}",
+                "workload_not_full",
+            )
+    elif isinstance(parent, dict):
+        expected = validation.active_queries(parent)
+        if actual != expected:
+            return (
+                "the approved follow-up keeps its parent's queries "
+                f"{_query_list_text(expected)}, got {_query_list_text(actual)}; only "
+                "a decision with workload_scope=full widens the workload",
+                "workload_changed",
+            )
+    return None
 
 
 def _author_followup(
@@ -2161,24 +2278,10 @@ def _author_followup(
                         "change at least one controlled treatment",
                         arguments["path"], "repeats_parent",
                     )
-            if decision.get("target_queries"):
-                try:
-                    active_queries = experiment["workload"]["params"]["active_queries"]
-                except (KeyError, TypeError):
-                    active_queries = None
-            else:
-                active_queries = None
-            if decision.get("target_queries"):
-                expected = sorted(set(decision["target_queries"]))
-                actual = (
-                    sorted(set(active_queries)) if isinstance(active_queries, list) else None
-                )
-                if actual != expected:
-                    return methodology_error(
-                        "the approved cost-aware follow-up requires "
-                        f"workload.params.active_queries={expected}, got {active_queries!r}",
-                        arguments["path"], "wrong_target_queries",
-                    )
+            if (error := _workload_scope_error(
+                    decision, parent_experiment, experiment)) is not None:
+                message, kind = error
+                return methodology_error(message, arguments["path"], kind)
         return workspace.call(name, arguments)
 
     trajectory.record("stage", name="followup_authoring", context_reset=True)
@@ -2989,6 +3092,11 @@ def _record_interpretation(
     :param outcome: What :func:`run_interpret` returned.
     """
     code = result_directory.name
+    # A rerun of an interpretation that failed resumes the study.
+    if record.get("status") == "failed":
+        record["status"] = "running"
+        for key in ("failure", "finished"):
+            record.pop(key, None)
     try:
         experiment = yaml.safe_load(specification) if specification else None
     except yaml.YAMLError:
@@ -3245,6 +3353,12 @@ def main() -> int:
             return _report_context_exhausted(error, args.max_tokens, trajectory)
         except InterpretationIncomplete as error:
             print(f"error: {error}", file=sys.stderr)
+            # Without a record there is neither an answer nor a follow-up, so the
+            # study would otherwise stay "running" with nothing left to run.
+            if record is not None:
+                study.finish(record, "failed", failure=(
+                    f"interpretation of {result_directory.name}: {error}"))
+                study.save(run_directory, record)
             return 1
         if record is not None:
             _record_interpretation(record, run_directory, result_directory,

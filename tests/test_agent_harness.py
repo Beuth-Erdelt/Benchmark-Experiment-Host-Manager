@@ -136,9 +136,11 @@ class _Model:
         self.extra_body: dict[str, Any] = {}
         self.tool_sets: list[set[str]] = []
         self.messages: list[list[dict[str, Any]]] = []
+        self.thinking: list[bool | None] = []
 
-    def reply(self, _messages, tools=None):
+    def reply(self, _messages, tools=None, thinking=None):
         self.messages.append(list(_messages))
+        self.thinking.append(thinking)
         self.tool_sets.append({tool["function"]["name"] for tool in (tools or [])})
         return self.replies.pop(0)
 
@@ -297,7 +299,7 @@ def _record_arguments(
             "unresolved_question": "",
             "experiment_goal": "",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "No additional cluster time is needed.",
         },
     }
@@ -2629,7 +2631,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory and compare the concurrency slope",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete concurrency workload.",
         }
         model = _Model([
@@ -2761,7 +2763,7 @@ resources:
             "action": "followup", "rationale": "a memory sweep is feasible",
             "unresolved_question": "is memory bandwidth limiting throughput?",
             "experiment_goal": "vary memory while holding CPU fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the concurrency slope.",
         }
         model = _Model([
@@ -2812,7 +2814,7 @@ resources:
             "action": "followup", "rationale": "a CPU sweep is feasible",
             "unresolved_question": "mechanism?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The concurrency slope needs the full workload.",
         }
         model = _Model([
@@ -2854,7 +2856,7 @@ resources:
             "action": "followup", "rationale": "Q2 needs a controlled retry",
             "unresolved_question": "why did Q2 time out?",
             "experiment_goal": "retry only Q2 with a longer timeout",
-            "target_queries": [2], "full_workload_required": False,
+            "target_queries": [2], "workload_scope": "subset",
             "cost_rationale": "The other queries cannot resolve the Q2 timeout.",
         }
         focused_spec = _followup_spec(query=2)
@@ -2896,6 +2898,103 @@ resources:
         ]
         self.assertFalse(validate_results[0]["valid"])
         self.assertTrue(validate_results[1]["valid"])
+
+    def _validate_results_for_scope(
+        self, scope: str, first: str, second: str,
+    ) -> list[dict]:
+        """Author a follow-up under one workload scope, trying two drafts in turn."""
+        assessment = {
+            "question": "does the advantage depend on cores?", "status": "partial",
+            "conclusion": "two CPU levels only", "evidence": "latency at 4 and 8 cores",
+            "missing": "more CPU levels",
+        }
+        decision = {
+            "action": "followup", "rationale": "the CPU range is narrow",
+            "unresolved_question": "does the advantage depend on cores?",
+            "experiment_goal": "add CPU levels",
+            "target_queries": [], "workload_scope": scope,
+            "cost_rationale": "One more CPU level.",
+        }
+        model = _Model([
+            _evidence_record_reply(
+                "record", _record_arguments([assessment], follow_up=decision)
+            ),
+            _text_reply(_interpretation_text()),
+            _tool_reply(
+                ToolCall("catalog", "read_file", {"path": "contracts/contract_catalog.yml"}),
+                ToolCall("write-first", "write_file", {"path": self.path, "text": first}),
+                ToolCall("validate-first", "validate", {"path": self.path}),
+            ),
+            _tool_reply(
+                ToolCall("write-second", "write_file", {"path": self.path, "text": second}),
+                ToolCall("validate-second", "validate", {"path": self.path}),
+            ),
+            _text_reply("The follow-up validates."),
+        ])
+        run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=1,
+            environment_path=None, attempts=2, dry_run=True,
+        )
+        return [
+            event["result"] for event in map(
+                json.loads, (self.run / "trajectory.jsonl").read_text().splitlines())
+            if event.get("tool") == "validate"
+        ]
+
+    def test_a_parent_scope_follow_up_keeps_its_parents_queries(self) -> None:
+        """A follow-up approved to keep its parent's query subset must not widen it.
+
+        Study 20261215T032157294933 recorded the old ``full_workload_required=true``
+        meaning the parent's three queries; the author read it as all 22.
+        """
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("parent", widened, _followup_spec())
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_changed")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_full_scope_follow_up_omits_its_query_list(self) -> None:
+        """Widening is explicit: the follow-up then runs every query of the benchmark."""
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("full", _followup_spec(), widened)
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_not_full")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_decision_without_a_workload_scope_never_widens(self) -> None:
+        """A decision recorded before workload_scope keeps its parent's queries."""
+        parent = yaml.safe_load(_SPEC)
+        widened = yaml.safe_load(_followup_spec().replace(", active_queries: [5]", ""))
+        legacy = {"target_queries": [], "full_workload_required": True}
+        self.assertEqual(
+            agent_module._workload_scope_error(legacy, parent, widened)[1],
+            "workload_changed",
+        )
+        self.assertIsNone(agent_module._workload_scope_error(
+            legacy, parent, yaml.safe_load(_followup_spec())))
+        focused = {"target_queries": [2]}
+        self.assertEqual(
+            agent_module._workload_scope_error(
+                focused, parent, yaml.safe_load(_followup_spec()))[1],
+            "wrong_target_queries",
+        )
+
+    def test_the_interpret_prompt_names_the_parents_queries(self) -> None:
+        """The model chooses a scope knowing what parent and full each mean here."""
+        def system(specification: str) -> str:
+            content = prompts.interpret_messages(
+                task="question", report_path=_REPORT_PATH,
+                result_contract_path=_RESULT_CONTRACT_PATH, specification=specification,
+            )[0]["content"]
+            return " ".join(content.split())
+
+        subset = system(_SPEC)
+        self.assertIn("`parent` keeps this experiment's queries ([5])", subset)
+        self.assertIn("more than the 1 this experiment ran", subset)
+        everything = system(_SPEC.replace(", active_queries: [5]", ""))
+        self.assertIn("so `full` is not available", everything)
 
     def test_validation_repair_keeps_the_full_previous_verdict_in_context(self) -> None:
         """A retry must see the complete structured rejection it is repairing."""
@@ -2948,7 +3047,7 @@ resources:
             "action": "followup", "rationale": "a CPU intervention is feasible",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU while holding the workload fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The full workload is needed for its concurrency slope.",
         }
         wrong_lineage = _followup_spec(code="different")
@@ -3014,11 +3113,11 @@ resources:
             "rationale": "one experiment cannot show that its result repeats",
             "unresolved_question": "does the slowdown reproduce?",
             "experiment_goal": "rerun the parent unchanged as a new experiment",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "Only the complete original run is a repeat of it.",
             "independent_repeat": True,
         }
-        subset = {**decision, "target_queries": [5], "full_workload_required": False}
+        subset = {**decision, "target_queries": [5], "workload_scope": "subset"}
         repeated = _SPEC.replace(
             "discriminates: [system, concurrency]",
             'discriminates: [system, concurrency]\nfollow_up_of: "old"',
@@ -3363,6 +3462,39 @@ resources:
         self.assertEqual(stalled[0]["consecutive"], 1)
         self.assertEqual(stalled[0]["finish_reason"], "stop")
         self.assertEqual(stalled[0]["completion_tokens"], 4096)
+        # Only the turn right after the stall is asked to skip its reasoning.
+        self.assertEqual(model.thinking, [None, False, None, None])
+        assistant = [event for event in events if event["type"] == "assistant"]
+        self.assertEqual([event.get("thinking_disabled") for event in assistant],
+                         [None, True, None, None])
+
+    def test_a_stall_on_the_last_turn_still_gets_its_retry(self) -> None:
+        """A model that reasons into the token ceiling on the last turn is not
+        cut off by the turn ceiling before the nudge can take effect."""
+        model = _Model([
+            _reasoning_only_reply("length"),
+            _tool_reply(ToolCall("record", "record", {})),
+            _text_reply("Recorded."),
+        ])
+        handled = []
+
+        def handler(name, arguments):
+            handled.append(name)
+            return {"recorded": True}
+
+        summary, turns, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=1, tool_handler=handler, require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+
+        self.assertEqual(handled, ["record"])
+        self.assertEqual(summary, "Recorded.")
+        self.assertEqual(model.thinking, [None, False, None])
+        types = [json.loads(line)["type"]
+                 for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertIn("stall_turn_granted", types)
 
     def test_a_model_that_only_ever_reasons_is_not_nudged_forever(self) -> None:
         """Each stalled turn is costly; a model ignoring the nudges is let go."""
@@ -3799,7 +3931,7 @@ resources:
             "unresolved_question": "whether it holds at 64 clients",
             "experiment_goal": "extend the sweep",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "One more round.",
         })
         replies = [_evidence_record_reply("first", broken)]
@@ -3905,7 +4037,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete workload.",
         })
         # No follow-up authoring turns are scripted: starting one would run out
@@ -3983,7 +4115,7 @@ resources:
             "action": "followup", "rationale": "the peak should be located precisely",
             "unresolved_question": "where exactly does throughput peak?",
             "experiment_goal": "sweep clients more finely around two",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the peak.",
         })
         model = _Model([
@@ -4497,13 +4629,45 @@ class RefusalKindTest(unittest.TestCase):
             ("unknown action", {"follow_up": {**good, "action": "stop"}}, "invalid_follow_up"),
             ("no rationale", {"follow_up": {**good, "rationale": ""}}, "invalid_follow_up"),
             ("query names", {"follow_up": {**good, "target_queries": ["Q1"]}}, "invalid_follow_up"),
-            ("workload flag", {"follow_up": {**good, "full_workload_required": "no"}},
+            ("workload scope", {"follow_up": {**good, "workload_scope": "everything"}},
              "invalid_follow_up"),
             ("cost rationale", {"follow_up": {**good, "cost_rationale": 3}}, "invalid_follow_up"),
             ("repeat flag", {"follow_up": {**good, "independent_repeat": "yes"}},
              "invalid_follow_up"),
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_follow_up_workload_scopes(self) -> None:
+        """Only subset names queries, and full must widen something."""
+        followup = {
+            **_record_arguments([])["follow_up"], "action": "followup",
+            "unresolved_question": "more cores?", "experiment_goal": "add CPU levels",
+            "cost_rationale": "one more level",
+        }
+        check = agent_module._InterpretationGate._follow_up_error
+        cases = [
+            ("subset without queries", {"workload_scope": "subset", "target_queries": []}),
+            ("queries without subset", {"workload_scope": "parent", "target_queries": [2]}),
+            ("full with queries", {"workload_scope": "full", "target_queries": [2]}),
+            ("finish widening", {"action": "finish", "unresolved_question": "",
+                                 "experiment_goal": "", "workload_scope": "full"}),
+            ("repeat with a scope", {"workload_scope": "full", "independent_repeat": True}),
+        ]
+        for name, change in cases:
+            with self.subTest(name):
+                self.assertEqual(
+                    check({"follow_up": {**followup, **change}})["kind"], "invalid_follow_up")
+        for scope, queries in (("parent", []), ("subset", [2]), ("full", [])):
+            with self.subTest(scope):
+                self.assertIsNone(check({"follow_up": {
+                    **followup, "workload_scope": scope, "target_queries": queries}}))
+
+        full = {"follow_up": {**followup, "workload_scope": "full"}}
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        self.assertIsNone(gate._follow_up_scope_error(full))
+        gate._specification = _SPEC.replace(", active_queries: [5]", "")
+        self.assertEqual(gate._follow_up_scope_error(full)["kind"], "invalid_follow_up")
 
     def test_disputes(self) -> None:
         cases = [
@@ -6062,6 +6226,22 @@ class ChatModelTest(unittest.TestCase):
             "provider": {"quantizations": ["bf16"]},
             "chat_template_kwargs": {"enable_thinking": True},
         })
+        self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
+
+    def test_thinking_false_turns_reasoning_off_for_that_request_only(self) -> None:
+        """The retry after a stalled turn; the configured switch is not changed."""
+        model = self._model()
+        model.extra_body = {"provider": {"quantizations": ["bf16"]}}
+        model.enable_thinking = True
+
+        model.reply([{"role": "user", "content": "question"}], thinking=False)
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["extra_body"], {
+            "provider": {"quantizations": ["bf16"]},
+            "chat_template_kwargs": {"enable_thinking": False},
+        })
+        self.assertTrue(model.enable_thinking)
         self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
 
     def test_a_named_window_with_no_room_left_is_reported_not_crashed(self) -> None:

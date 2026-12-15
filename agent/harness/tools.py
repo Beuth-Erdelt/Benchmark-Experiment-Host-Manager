@@ -2927,14 +2927,23 @@ _RECORD_INTERPRETATION = {
                             "type": "array",
                             "items": {"type": "integer", "minimum": 1},
                         },
-                        "full_workload_required": {"type": "boolean"},
+                        "workload_scope": {
+                            "type": "string",
+                            "enum": ["parent", "subset", "full"],
+                            "description": (
+                                "Which queries the follow-up runs: parent keeps "
+                                "this experiment's query list, subset narrows it "
+                                "to target_queries, full widens it to every query "
+                                "of the benchmark."
+                            ),
+                        },
                         "cost_rationale": {"type": "string"},
                         "independent_repeat": {"type": "boolean"},
                     },
                     "required": [
                         "action", "rationale", "unresolved_question",
                         "experiment_goal", "target_queries",
-                        "full_workload_required", "cost_rationale",
+                        "workload_scope", "cost_rationale",
                     ],
                 },
             },
