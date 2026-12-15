@@ -136,9 +136,11 @@ class _Model:
         self.extra_body: dict[str, Any] = {}
         self.tool_sets: list[set[str]] = []
         self.messages: list[list[dict[str, Any]]] = []
+        self.thinking: list[bool | None] = []
 
-    def reply(self, _messages, tools=None):
+    def reply(self, _messages, tools=None, thinking=None):
         self.messages.append(list(_messages))
+        self.thinking.append(thinking)
         self.tool_sets.append({tool["function"]["name"] for tool in (tools or [])})
         return self.replies.pop(0)
 
@@ -297,7 +299,7 @@ def _record_arguments(
             "unresolved_question": "",
             "experiment_goal": "",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "No additional cluster time is needed.",
         },
     }
@@ -1611,7 +1613,8 @@ resources:
         )
         # 2 systems x 3 backends x 2 rounds x 3 repetitions
         self.assertEqual(result["estimate"]["runs"], 36)
-        self.assertNotIn("warnings", result)
+        self.assertNotIn("storage_placement",
+                         [warning["kind"] for warning in result.get("warnings", [])])
 
     def test_a_storage_sweep_must_be_declared(self) -> None:
         self.workspace.write_file(
@@ -1670,6 +1673,175 @@ resources:
 
         self.assertTrue(result["valid"], result["errors"])
         self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
+
+    def _resource_swept(self, resource: str, systems: str | None = None) -> str:
+        """Build a spec sweeping ``cpu`` or ``memory`` over two levels."""
+        cells = {
+            "cpu": ("cpu: {request: 4, limit: 4}",
+                    "cpu:\n    - {request: 4, limit: 4}\n    - {request: 8, limit: 8}"),
+            "memory": ("memory: {request: 8Gi, limit: 8Gi}",
+                       "memory:\n    - {request: 8Gi, limit: 8Gi}\n    - {request: 16Gi, limit: 16Gi}"),
+        }
+        text = (_SPEC.replace(*cells[resource])
+                .replace("[system, concurrency]", f"[system, concurrency, {resource}]"))
+        if systems is not None:
+            text = text.replace("  - {name: PostgreSQL, profile: analytical-ssd}\n"
+                                "  - {name: PgDuckDB, profile: analytical-ssd}\n", systems)
+        return text
+
+    def _scaling_warnings(self, spec_text: str) -> list[dict[str, str]]:
+        """Validate a spec and return its resource-scaling warnings."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return [warning for warning in result.get("warnings", [])
+                if warning["kind"] == "resource_scaling_parity"]
+
+    def test_a_cpu_sweep_reaching_one_system_s_knobs_only_is_warned_about(self) -> None:
+        """duckdb.threads follows cpu_limit, PostgreSQL without a profile keeps its defaults."""
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertEqual(len(warnings), 1)
+        message = warnings[0]["message"]
+        self.assertIn("cpu varies across configurations (4, 8)", message)
+        self.assertIn("duckdb.threads follows cpu_limit", message)
+        self.assertIn("PostgreSQL: max_worker_processes 16", message)
+        self.assertIn("M2.4", message)
+
+    def test_a_cpu_sweep_of_the_catalog_s_shared_profile_is_warned_about(self) -> None:
+        """The catalog's analytical-ssd fixes PostgreSQL's parallel workers, duckdb.threads follows cpu_limit."""
+        warnings = self._scaling_warnings(self._resource_swept("cpu"))
+
+        self.assertEqual(len(warnings), 1)
+        message = warnings[0]["message"]
+        self.assertIn("PostgreSQL: max_worker_processes 6 (profile)", message)
+        self.assertIn("PgDuckDB: duckdb.threads follows cpu_limit", message)
+
+    def _use_draft_catalog(self) -> None:
+        """Validate against the draft catalog, which derives analytical-ssd from cores and clients."""
+        shutil.copyfile(Path("contracts") / "contract_catalog_draft.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
+
+    def test_a_cpu_sweep_of_the_draft_s_shared_profile_is_not_warned_about(self) -> None:
+        """The draft's analytical-ssd derives every system's cpu-bounding knobs from cpu_limit."""
+        self._use_draft_catalog()
+        self.assertEqual(self._scaling_warnings(self._resource_swept("cpu")), [])
+
+    def test_an_override_is_named_as_the_source_of_a_fixed_knob(self) -> None:
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {max_parallel_workers: 2}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertIn("max_parallel_workers 2 (override)", warnings[0]["message"])
+
+    def test_a_memory_sweep_derived_in_every_system_is_not_warned_about(self) -> None:
+        """shared_buffers and work_mem follow memory_limit in both systems."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("memory")), [])
+
+    def _budget_result(self, spec_text: str) -> dict[str, Any]:
+        """Validate a spec and return the verdict."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return result
+
+    def test_every_system_s_worst_case_memory_is_estimated(self) -> None:
+        """At 8Gi the profile derives shared_buffers 2.5Gi and work_mem 128Mi.
+
+        S = 2, H = 2 (tpch), W = min(2 * 2, 4, 6) = 4: PostgreSQL
+        2.5 + (2 + 4) * 2 * 0.125 * 2 = 5.5 GiB. PgDuckDB charges each
+        connection max(2 * 0.125 * 2, duckdb.max_memory 2Gi):
+        2.5 + 4 * 0.5 + 2 * 2 = 8.5 GiB.
+        """
+        result = self._budget_result(_SPEC)
+
+        self.assertEqual(result["estimate"]["memory_worst_case"], [
+            "PostgreSQL cpu=4, memory=8Gi: 5.5 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8.5 GiB of 8 GiB",
+        ])
+        warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi", warning["message"])
+        self.assertIn("M2.4", warning["message"])
+
+    def test_the_draft_profile_fills_the_limit_exactly(self) -> None:
+        """The draft's analytical-ssd splits the 5.5Gi past shared_buffers equally.
+
+        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: each of the 6 shares
+        is 5.5 / 6 GiB, work_mem a quarter of it (H = 2 at 2x), and
+        duckdb.max_memory one whole share, so both reach the limit.
+        """
+        self._use_draft_catalog()
+        result = self._budget_result(_SPEC)
+
+        self.assertEqual(result["estimate"]["memory_worst_case"], [
+            "PostgreSQL cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+        ])
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+
+    def test_a_budget_within_the_limit_is_not_warned_about(self) -> None:
+        """One client: W = min(1 * 2, 4, 6) = 2, PostgreSQL 2.5 + 3 * 0.5 = 4 GiB,
+        PgDuckDB 2.5 + 2 * 0.5 + 1 * 2 = 5.5 GiB."""
+        result = self._budget_result(
+            _SPEC.replace("rounds: [1, 2]", "rounds: [1]")
+            .replace("[system, concurrency]", "[system]"))
+
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+        self.assertEqual(len(result["estimate"]["memory_worst_case"]), 2)
+
+    def test_an_override_enters_the_budget(self) -> None:
+        """duckdb.max_memory 8GB: PgDuckDB 2.5 + 4 * 0.5 + 2 * 8 = 20.5 GiB."""
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PgDuckDB, profile: analytical-ssd}",
+            "  - {name: PgDuckDB, profile: analytical-ssd, override: {duckdb.max_memory: 8GB}}"))
+
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 20.5 GiB of 8 GiB",
+                      result["estimate"]["memory_worst_case"])
+
+    def test_a_budget_formula_allows_only_arithmetic_min_and_max(self) -> None:
+        names = {"a": 2.0, "duckdb.max_memory": 3.0}
+        self.assertEqual(validation._evaluate_budget("max(a, duckdb.max_memory) * 2", names), 6.0)
+        self.assertEqual(validation._evaluate_budget("min(a, 5) - a / 2", names), 1.0)
+        for formula in ("__import__('os')", "a ** 2", "b + 1", "abs(a)"):
+            with self.assertRaises(ValueError, msg=formula):
+                validation._evaluate_budget(formula, names)
+
+    def test_the_verdict_lists_settings_that_differ_with_their_source(self) -> None:
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PostgreSQL, profile: analytical-ssd}",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 512MB}}"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["work_mem"]["PostgreSQL"], "512MB (override)")
+        self.assertTrue(rows["work_mem"]["PgDuckDB"].endswith(
+            "(derive: 0.015625 * memory_limit)"))
+        self.assertEqual(rows["duckdb.threads"], {
+            "setting": "duckdb.threads", "PostgreSQL": "—", "PgDuckDB": "4 (derive: cpu_limit)"})
+        # Equal in both systems, and fixed knobs are no setting.
+        self.assertNotIn("shared_buffers", rows)
+        self.assertNotIn("shared_preload_libraries", rows)
+
+    def test_a_sweep_shows_one_value_per_configuration(self) -> None:
+        result = self._budget_result(self._resource_swept("cpu"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["duckdb.threads"]["PgDuckDB"], "4 / 8 (derive: cpu_limit)")
+        self.assertEqual(rows["duckdb_force_execution"]["PgDuckDB"], "false (default)")
+
+    def test_a_single_system_lists_no_tuning_differences(self) -> None:
+        self.workspace.write_file(self.path, _YCSB_SPEC)
+        self.assertNotIn("tuning_differences", self.workspace.validate(self.path))
+
+    def test_a_fixed_resource_or_a_single_system_is_not_warned_about(self) -> None:
+        self.assertEqual(self._scaling_warnings(_SPEC), [])
+        single = self._resource_swept(
+            "cpu", "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+        ).replace("[system, concurrency, cpu]", "[concurrency, cpu]")
+        self.assertEqual(self._scaling_warnings(single), [])
 
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
@@ -2491,7 +2663,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory and compare the concurrency slope",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete concurrency workload.",
         }
         model = _Model([
@@ -2623,7 +2795,7 @@ resources:
             "action": "followup", "rationale": "a memory sweep is feasible",
             "unresolved_question": "is memory bandwidth limiting throughput?",
             "experiment_goal": "vary memory while holding CPU fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the concurrency slope.",
         }
         model = _Model([
@@ -2674,7 +2846,7 @@ resources:
             "action": "followup", "rationale": "a CPU sweep is feasible",
             "unresolved_question": "mechanism?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The concurrency slope needs the full workload.",
         }
         model = _Model([
@@ -2716,7 +2888,7 @@ resources:
             "action": "followup", "rationale": "Q2 needs a controlled retry",
             "unresolved_question": "why did Q2 time out?",
             "experiment_goal": "retry only Q2 with a longer timeout",
-            "target_queries": [2], "full_workload_required": False,
+            "target_queries": [2], "workload_scope": "subset",
             "cost_rationale": "The other queries cannot resolve the Q2 timeout.",
         }
         focused_spec = _followup_spec(query=2)
@@ -2758,6 +2930,103 @@ resources:
         ]
         self.assertFalse(validate_results[0]["valid"])
         self.assertTrue(validate_results[1]["valid"])
+
+    def _validate_results_for_scope(
+        self, scope: str, first: str, second: str,
+    ) -> list[dict]:
+        """Author a follow-up under one workload scope, trying two drafts in turn."""
+        assessment = {
+            "question": "does the advantage depend on cores?", "status": "partial",
+            "conclusion": "two CPU levels only", "evidence": "latency at 4 and 8 cores",
+            "missing": "more CPU levels",
+        }
+        decision = {
+            "action": "followup", "rationale": "the CPU range is narrow",
+            "unresolved_question": "does the advantage depend on cores?",
+            "experiment_goal": "add CPU levels",
+            "target_queries": [], "workload_scope": scope,
+            "cost_rationale": "One more CPU level.",
+        }
+        model = _Model([
+            _evidence_record_reply(
+                "record", _record_arguments([assessment], follow_up=decision)
+            ),
+            _text_reply(_interpretation_text()),
+            _tool_reply(
+                ToolCall("catalog", "read_file", {"path": "contracts/contract_catalog.yml"}),
+                ToolCall("write-first", "write_file", {"path": self.path, "text": first}),
+                ToolCall("validate-first", "validate", {"path": self.path}),
+            ),
+            _tool_reply(
+                ToolCall("write-second", "write_file", {"path": self.path, "text": second}),
+                ToolCall("validate-second", "validate", {"path": self.path}),
+            ),
+            _text_reply("The follow-up validates."),
+        ])
+        run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=1,
+            environment_path=None, attempts=2, dry_run=True,
+        )
+        return [
+            event["result"] for event in map(
+                json.loads, (self.run / "trajectory.jsonl").read_text().splitlines())
+            if event.get("tool") == "validate"
+        ]
+
+    def test_a_parent_scope_follow_up_keeps_its_parents_queries(self) -> None:
+        """A follow-up approved to keep its parent's query subset must not widen it.
+
+        Study 20261215T032157294933 recorded the old ``full_workload_required=true``
+        meaning the parent's three queries; the author read it as all 22.
+        """
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("parent", widened, _followup_spec())
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_changed")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_full_scope_follow_up_omits_its_query_list(self) -> None:
+        """Widening is explicit: the follow-up then runs every query of the benchmark."""
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("full", _followup_spec(), widened)
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_not_full")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_decision_without_a_workload_scope_never_widens(self) -> None:
+        """A decision recorded before workload_scope keeps its parent's queries."""
+        parent = yaml.safe_load(_SPEC)
+        widened = yaml.safe_load(_followup_spec().replace(", active_queries: [5]", ""))
+        legacy = {"target_queries": [], "full_workload_required": True}
+        self.assertEqual(
+            agent_module._workload_scope_error(legacy, parent, widened)[1],
+            "workload_changed",
+        )
+        self.assertIsNone(agent_module._workload_scope_error(
+            legacy, parent, yaml.safe_load(_followup_spec())))
+        focused = {"target_queries": [2]}
+        self.assertEqual(
+            agent_module._workload_scope_error(
+                focused, parent, yaml.safe_load(_followup_spec()))[1],
+            "wrong_target_queries",
+        )
+
+    def test_the_interpret_prompt_names_the_parents_queries(self) -> None:
+        """The model chooses a scope knowing what parent and full each mean here."""
+        def system(specification: str) -> str:
+            content = prompts.interpret_messages(
+                task="question", report_path=_REPORT_PATH,
+                result_contract_path=_RESULT_CONTRACT_PATH, specification=specification,
+            )[0]["content"]
+            return " ".join(content.split())
+
+        subset = system(_SPEC)
+        self.assertIn("`parent` keeps this experiment's queries ([5])", subset)
+        self.assertIn("more than the 1 this experiment ran", subset)
+        everything = system(_SPEC.replace(", active_queries: [5]", ""))
+        self.assertIn("so `full` is not available", everything)
 
     def test_validation_repair_keeps_the_full_previous_verdict_in_context(self) -> None:
         """A retry must see the complete structured rejection it is repairing."""
@@ -2810,7 +3079,7 @@ resources:
             "action": "followup", "rationale": "a CPU intervention is feasible",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU while holding the workload fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The full workload is needed for its concurrency slope.",
         }
         wrong_lineage = _followup_spec(code="different")
@@ -2876,11 +3145,11 @@ resources:
             "rationale": "one experiment cannot show that its result repeats",
             "unresolved_question": "does the slowdown reproduce?",
             "experiment_goal": "rerun the parent unchanged as a new experiment",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "Only the complete original run is a repeat of it.",
             "independent_repeat": True,
         }
-        subset = {**decision, "target_queries": [5], "full_workload_required": False}
+        subset = {**decision, "target_queries": [5], "workload_scope": "subset"}
         repeated = _SPEC.replace(
             "discriminates: [system, concurrency]",
             'discriminates: [system, concurrency]\nfollow_up_of: "old"',
@@ -3225,6 +3494,39 @@ resources:
         self.assertEqual(stalled[0]["consecutive"], 1)
         self.assertEqual(stalled[0]["finish_reason"], "stop")
         self.assertEqual(stalled[0]["completion_tokens"], 4096)
+        # Only the turn right after the stall is asked to skip its reasoning.
+        self.assertEqual(model.thinking, [None, False, None, None])
+        assistant = [event for event in events if event["type"] == "assistant"]
+        self.assertEqual([event.get("thinking_disabled") for event in assistant],
+                         [None, True, None, None])
+
+    def test_a_stall_on_the_last_turn_still_gets_its_retry(self) -> None:
+        """A model that reasons into the token ceiling on the last turn is not
+        cut off by the turn ceiling before the nudge can take effect."""
+        model = _Model([
+            _reasoning_only_reply("length"),
+            _tool_reply(ToolCall("record", "record", {})),
+            _text_reply("Recorded."),
+        ])
+        handled = []
+
+        def handler(name, arguments):
+            handled.append(name)
+            return {"recorded": True}
+
+        summary, turns, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=1, tool_handler=handler, require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+
+        self.assertEqual(handled, ["record"])
+        self.assertEqual(summary, "Recorded.")
+        self.assertEqual(model.thinking, [None, False, None])
+        types = [json.loads(line)["type"]
+                 for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertIn("stall_turn_granted", types)
 
     def test_a_model_that_only_ever_reasons_is_not_nudged_forever(self) -> None:
         """Each stalled turn is costly; a model ignoring the nudges is let go."""
@@ -3661,7 +3963,7 @@ resources:
             "unresolved_question": "whether it holds at 64 clients",
             "experiment_goal": "extend the sweep",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "One more round.",
         })
         replies = [_evidence_record_reply("first", broken)]
@@ -3767,7 +4069,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete workload.",
         })
         # No follow-up authoring turns are scripted: starting one would run out
@@ -3845,7 +4147,7 @@ resources:
             "action": "followup", "rationale": "the peak should be located precisely",
             "unresolved_question": "where exactly does throughput peak?",
             "experiment_goal": "sweep clients more finely around two",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the peak.",
         })
         model = _Model([
@@ -4359,13 +4661,45 @@ class RefusalKindTest(unittest.TestCase):
             ("unknown action", {"follow_up": {**good, "action": "stop"}}, "invalid_follow_up"),
             ("no rationale", {"follow_up": {**good, "rationale": ""}}, "invalid_follow_up"),
             ("query names", {"follow_up": {**good, "target_queries": ["Q1"]}}, "invalid_follow_up"),
-            ("workload flag", {"follow_up": {**good, "full_workload_required": "no"}},
+            ("workload scope", {"follow_up": {**good, "workload_scope": "everything"}},
              "invalid_follow_up"),
             ("cost rationale", {"follow_up": {**good, "cost_rationale": 3}}, "invalid_follow_up"),
             ("repeat flag", {"follow_up": {**good, "independent_repeat": "yes"}},
              "invalid_follow_up"),
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_follow_up_workload_scopes(self) -> None:
+        """Only subset names queries, and full must widen something."""
+        followup = {
+            **_record_arguments([])["follow_up"], "action": "followup",
+            "unresolved_question": "more cores?", "experiment_goal": "add CPU levels",
+            "cost_rationale": "one more level",
+        }
+        check = agent_module._InterpretationGate._follow_up_error
+        cases = [
+            ("subset without queries", {"workload_scope": "subset", "target_queries": []}),
+            ("queries without subset", {"workload_scope": "parent", "target_queries": [2]}),
+            ("full with queries", {"workload_scope": "full", "target_queries": [2]}),
+            ("finish widening", {"action": "finish", "unresolved_question": "",
+                                 "experiment_goal": "", "workload_scope": "full"}),
+            ("repeat with a scope", {"workload_scope": "full", "independent_repeat": True}),
+        ]
+        for name, change in cases:
+            with self.subTest(name):
+                self.assertEqual(
+                    check({"follow_up": {**followup, **change}})["kind"], "invalid_follow_up")
+        for scope, queries in (("parent", []), ("subset", [2]), ("full", [])):
+            with self.subTest(scope):
+                self.assertIsNone(check({"follow_up": {
+                    **followup, "workload_scope": scope, "target_queries": queries}}))
+
+        full = {"follow_up": {**followup, "workload_scope": "full"}}
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        self.assertIsNone(gate._follow_up_scope_error(full))
+        gate._specification = _SPEC.replace(", active_queries: [5]", "")
+        self.assertEqual(gate._follow_up_scope_error(full)["kind"], "invalid_follow_up")
 
     def test_disputes(self) -> None:
         cases = [
@@ -5070,6 +5404,22 @@ class PhaseTest(unittest.TestCase):
             self.assertEqual(final_report.read_text(), "one result\n")
             self.assertEqual(final_answer, investigation / "answer.md")
             self.assertEqual(final_answer.read_text(), "one result\n")
+
+    def test_a_phase_report_discloses_the_validated_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            investigation = Path(directory)
+            phase = investigation / "phases" / "01-design"
+            phase.mkdir(parents=True)
+            (phase / "validated-experiment.yml").write_text(_SPEC, encoding="utf-8")
+
+            report, _ = _write_reports(
+                investigation, Trajectory(investigation), 1, "design", "design account",
+                False, "Model: m", catalog_path=Path("contracts/contract_catalog.yml"))
+
+            text = report.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("design account\n\n## Settings that differ between systems"))
+            self.assertIn("| `duckdb.threads` | — | 4 (derive: cpu_limit) |", text)
+            self.assertTrue(text.endswith("---\n\n_Model: m_\n"))
 
     def test_reasoning_trace_renders_this_phases_turns_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -5908,6 +6258,22 @@ class ChatModelTest(unittest.TestCase):
             "provider": {"quantizations": ["bf16"]},
             "chat_template_kwargs": {"enable_thinking": True},
         })
+        self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
+
+    def test_thinking_false_turns_reasoning_off_for_that_request_only(self) -> None:
+        """The retry after a stalled turn; the configured switch is not changed."""
+        model = self._model()
+        model.extra_body = {"provider": {"quantizations": ["bf16"]}}
+        model.enable_thinking = True
+
+        model.reply([{"role": "user", "content": "question"}], thinking=False)
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["extra_body"], {
+            "provider": {"quantizations": ["bf16"]},
+            "chat_template_kwargs": {"enable_thinking": False},
+        })
+        self.assertTrue(model.enable_thinking)
         self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
 
     def test_a_named_window_with_no_room_left_is_reported_not_crashed(self) -> None:

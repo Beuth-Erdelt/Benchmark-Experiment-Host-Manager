@@ -2,9 +2,11 @@
 The draft catalog is the catalog contract plus the parts no experiment has
 verified yet, and nothing else.
 
-``contracts/contract_catalog_draft.yml`` keeps DDL parameters and monitoring
-(``observe:``) that ``contracts/contract_catalog.yml`` leaves out. Every other
-part has to stay identical, so a change made to one file only fails here.
+``contracts/contract_catalog_draft.yml`` keeps DDL parameters, monitoring
+(``observe:``) and the ``analytical-ssd`` profiles that derive parallelism and
+per-client memory from ``cpu_limit`` and ``clients``, which
+``contracts/contract_catalog.yml`` leaves out or keeps fixed. Every other part
+has to stay identical, so a change made to one file only fails here.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -26,6 +28,9 @@ _ROOT = Path(__file__).resolve().parent.parent
 _CATALOG = _ROOT / "contracts" / "contract_catalog.yml"
 _DRAFT = _ROOT / "contracts" / "contract_catalog_draft.yml"
 
+#: Systems whose ``analytical-ssd`` profile differs between draft and catalog.
+_DRAFT_PROFILES = ("PostgreSQL", "PgDuckDB")
+
 
 def _without_draft_parts(draft: dict) -> dict:
     """Return the draft with every part the catalog contract leaves out removed."""
@@ -38,6 +43,14 @@ def _without_draft_parts(draft: dict) -> dict:
     for system in slim["systems"].values():
         if isinstance(system, dict):
             system.pop("ddl", None)
+    return _without_draft_profiles(slim)
+
+
+def _without_draft_profiles(catalog: dict) -> dict:
+    """Return the catalog with the profiles the draft changes removed."""
+    slim = copy.deepcopy(catalog)
+    for name in _DRAFT_PROFILES:
+        del slim["systems"][name]["profiles"]["analytical-ssd"]
     return slim
 
 
@@ -64,9 +77,19 @@ class CatalogDraftTest(unittest.TestCase):
         draft = _without_draft_parts(self.draft)
         self.assertEqual(draft.pop("catalog_contract_version"),
                          f"{self.catalog['catalog_contract_version']}-draft")
-        catalog = dict(self.catalog)
+        catalog = _without_draft_profiles(self.catalog)
         catalog.pop("catalog_contract_version")
         self.assertEqual(draft, catalog)
+
+    def test_draft_profiles_derive_from_clients_and_cores(self) -> None:
+        """The draft sizes analytical-ssd per client and core; the catalog keeps it fixed."""
+        for name in _DRAFT_PROFILES:
+            draft = self.draft["systems"][name]["profiles"]["analytical-ssd"]
+            catalog = self.catalog["systems"][name]["profiles"]["analytical-ssd"]
+            self.assertTrue(any("clients" in expression for expression in draft["derive"].values()), name)
+            self.assertFalse(any("clients" in expression for expression in catalog["derive"].values()), name)
+        knobs = self.catalog["systems"]["PostgreSQL"]["profiles"]["analytical-ssd"]["knobs"]
+        self.assertEqual(knobs["max_worker_processes"], 6)
 
     def test_catalog_refuses_draft_parts(self) -> None:
         """An experiment.yml using observe: or systems[].ddl validates only against the draft."""

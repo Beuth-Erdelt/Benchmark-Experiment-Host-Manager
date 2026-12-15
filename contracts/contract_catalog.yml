@@ -16,9 +16,10 @@
 # never reads it, and an experiment.yml systems[] entry that sets engine: is
 # rejected as an unknown field.
 #
-# DDL parameters (systems[].ddl) and monitoring (observe:) are not part of
-# this contract: no experiment has verified them yet. They are kept in
-# contracts/contract_catalog_draft.yml.
+# DDL parameters (systems[].ddl), monitoring (observe:) and the analytical-ssd
+# profile that derives parallelism and per-client memory from cpu_limit and
+# clients are not part of this contract: no experiment has verified them yet.
+# They are kept in contracts/contract_catalog_draft.yml.
 
 catalog_contract_version: "1.17.0"  # == bexhoma.spec.CATALOG_CONTRACT_VERSION
 
@@ -54,8 +55,8 @@ catalog_concepts:
     why: "lets a handful of profile knobs scale with an experiment's own
       resource limits, instead of being fixed literals an expert hand-tunes once"
     semantics: "arithmetic expression evaluated once per resolved resource
-      cell; the four inputs below are the only names in scope"
-    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor]
+      cell over the inputs below; clients = max(workload.rounds)"
+    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor, clients]
     out_of_scope: "no functions, no conditionals, no string ops -- only
       +, -, *, / over the inputs above"
   extends:
@@ -136,6 +137,10 @@ catalog_concepts:
       legal value in practice for this pairing -- e.g.
       PostgreSQL.knobs.shared_preload_libraries must stay pg_duckdb for
       PgDuckDB to function at all"
+  knob_bounds:
+    semantics: "bounds: cpu|memory names the resource a knob limits. When
+      that resource varies, compared systems' bounding knobs should follow
+      its limit (derive:) alike; validate warns otherwise"
 
 experiment_schema:
   why: "full top-level shape every experiment.yml must follow"
@@ -387,6 +392,7 @@ workloads:
     resource_profile:
       cpu: high
       memory: high
+      plan_memory_nodes: 2
       why: "multi-way hash joins and aggregation across 22 queries are CPU- and
         RAM-bound, and working-set size scales directly with scaling_factor;
         concurrent streams divide the available memory and worker budget, so a
@@ -617,6 +623,7 @@ workloads:
     resource_profile:
       cpu: medium
       memory: medium
+      plan_memory_nodes: 1
       why: "each operation is a single-row primary-key read or write, so per-op
         CPU is low; sustained throughput is bound by client concurrency,
         connection handling and storage IO latency rather than raw compute. The
@@ -797,14 +804,14 @@ systems:
     arg_style: pg-guc
     memory_units: [B, kB, MB, GB, TB]
     memory_budget:
+      worst_case: "shared_buffers + (S + W) * H * work_mem * 2"
+      terms: {W: "min(S * max_parallel_workers_per_gather, max_parallel_workers, max_worker_processes)"}
       semantics: "knobs interact; a peak above resources.memory limit
-        OOMKills the SUT. Worst case ~ shared_buffers + (S + W) * H *
-        work_mem * 2 (hash nodes may use 2x work_mem: PostgreSQL's
-        hash_mem_multiplier default, not a knob here), S = largest workload.rounds entry, W =
-        min(S * max_parallel_workers_per_gather, max_parallel_workers,
-        max_worker_processes), H = sort/hash nodes per plan (TPC-H ~2-4).
-        Every worker gets its own work_mem."
-      out_of_scope: "not checked; keep the estimate below the limit"
+        OOMKills the SUT. S = largest workload.rounds entry, W = parallel
+        workers, each with its own work_mem, H = the workload's
+        resource_profile.plan_memory_nodes; hash nodes may use 2x work_mem
+        (hash_mem_multiplier default, not a knob here)"
+      out_of_scope: "an upper bound, not a prediction; validate warns above the limit"
 
     engine:
       execution:   "row-based executor; uses PostgreSQL indexes when selective"
@@ -813,13 +820,13 @@ systems:
     knobs:
       # see catalog_concepts.knob_status for what status: reference-only means
       max_connections:                     {type: int, default: 640}
-      max_worker_processes:                {type: int, default: 16}
-      max_parallel_workers:                {type: int, default: 16}
-      max_parallel_workers_per_gather:     {type: int, default: 8}
+      max_worker_processes:                {type: int, default: 16, bounds: cpu}
+      max_parallel_workers:                {type: int, default: 16, bounds: cpu}
+      max_parallel_workers_per_gather:     {type: int, default: 8, bounds: cpu}
       max_parallel_maintenance_workers:    {type: int, default: 4}
-      shared_buffers:                      {type: memory, default: 16GB}
+      shared_buffers:                      {type: memory, default: 16GB, bounds: memory}
       effective_cache_size:                {type: memory, default: 40GB}
-      work_mem:                            {type: memory, default: 512MB}
+      work_mem:                            {type: memory, default: 512MB, bounds: memory}
       maintenance_work_mem:                {type: memory, default: 2GB}
       autovacuum:                          {type: enum, values: [on, off], default: off}
       wal_level:                           {type: enum, values: [minimal, replica, logical], default: minimal}
@@ -871,12 +878,12 @@ systems:
     image: pgduckdb/pgduckdb:18-v1.2.2
     arg_style: pg-guc
     memory_budget:
-      semantics: "PostgreSQL's memory_budget plus DuckDB's own: every
-        connection that runs a query in DuckDB gets its own DuckDB instance,
-        capped by duckdb.max_memory and not counted in work_mem. Worst case
-        ~ shared_buffers + S * duckdb.max_memory, S = largest
-        workload.rounds entry"
-      out_of_scope: "not checked; keep the estimate below the limit"
+      worst_case: "shared_buffers + W * H * work_mem * 2 + S * max(H * work_mem * 2, duckdb.max_memory)"
+      terms: {W: "min(S * max_parallel_workers_per_gather, max_parallel_workers, max_worker_processes)"}
+      semantics: "as PostgreSQL's, but the engine is chosen per query, so
+        each connection is charged the costlier one: PostgreSQL's executor
+        or its own DuckDB instance, capped by duckdb.max_memory, not work_mem"
+      out_of_scope: "an upper bound, not a prediction; validate warns above the limit"
 
     engine:
       execution:   "vectorized executor; scans heap directly, does not use PostgreSQL indexes"
@@ -910,12 +917,14 @@ systems:
       duckdb.max_memory:
         type: memory
         default: 4GB
+        bounds: memory
         why: "memory cap of the DuckDB instance each connection gets, the
           DuckDB counterpart of work_mem; PostgreSQL's memory knobs do not
           bound it (see memory_budget)"
       duckdb.threads:
         type: int
         default: -1
+        bounds: cpu
         why: "DuckDB threads per connection; -1 means DuckDB's default, one
           per detected core, which need not match resources.cpu.limit"
 

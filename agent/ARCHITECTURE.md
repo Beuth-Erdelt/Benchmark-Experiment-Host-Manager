@@ -256,7 +256,8 @@ to the same question share one investigation directory and trajectory:
    `follow_up_of` chain, and records whether one follow-up is justified. With
    budget, follow-up authoring uses a separate context and file-read allowance.
    The harness records the result's derived standing (sound, qualified or
-   failed) in `study.yml`.
+   failed) in `study.yml`. An interpretation that ends without a record closes
+   the study as `failed`; rerunning it resumes the study.
 5. A submitted follow-up ends that invocation and is added to `study.yml` as
    `follow_up`, or `repeat` for an independent repeat. Its result is
    interpreted by a later process. Its `follow_up_of` field preserves lineage.

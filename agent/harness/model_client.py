@@ -355,8 +355,12 @@ class ChatModel:
         counted, prefix = self._anchored(messages)
         return counted + _characters(messages[prefix:]) // _CHARACTERS_PER_TOKEN
 
-    def _extra_body(self) -> dict[str, Any]:
-        """Return the request fields this endpoint takes beyond the OpenAI API."""
+    def _extra_body(self, thinking: bool | None = None) -> dict[str, Any]:
+        """Return the request fields this endpoint takes beyond the OpenAI API.
+
+        :param thinking: ``False`` asks the chat template to skip reasoning on
+            this one request; ``None`` keeps the configured behaviour.
+        """
         # The OpenAI client forwards fields outside its own API only through
         # extra_body; a copy, so the thinking switch never leaks into the
         # configured set.
@@ -368,6 +372,12 @@ class ChatModel:
             # server's own default so it cannot be silently toggled off by
             # something upstream of this request.
             extra_body["chat_template_kwargs"] = {"enable_thinking": True}
+        if thinking is False:
+            # A turn that must act after the model reasoned itself into the
+            # token ceiling: the same switch, turned off for this request only.
+            kwargs = dict(extra_body.get("chat_template_kwargs") or {})
+            kwargs["enable_thinking"] = False
+            extra_body["chat_template_kwargs"] = kwargs
         return extra_body
 
     def _tokenized(
@@ -566,12 +576,17 @@ class ChatModel:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
+        thinking: bool | None = None,
     ) -> Reply:
         """Send one request and return the assistant's turn.
 
         :param messages: Full conversation so far, in OpenAI message shape.
         :param tools: Tool schemas the model may call; ``None`` withdraws them,
             which forces a text-only turn.
+        :param thinking: ``False`` asks a hybrid reasoning model's chat template
+            to answer without reasoning on this request; ``None`` leaves the
+            configured behaviour. A template that does not read the switch
+            ignores it.
         :return: The parsed assistant turn, carrying at most one tool call
             even when the model returned several; not every chat template
             can represent more than one when that turn is later replayed.
@@ -588,7 +603,7 @@ class ChatModel:
             "temperature": self.temperature,
             "max_tokens": budget,
         }
-        extra_body = self._extra_body()
+        extra_body = self._extra_body(thinking)
         if extra_body:
             request["extra_body"] = extra_body
         if tools:

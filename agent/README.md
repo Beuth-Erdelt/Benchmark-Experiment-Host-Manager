@@ -735,7 +735,9 @@ at all, call the validator directly:
 
 It prints the same structured verdict the design agent's `validate` tool
 receives — the `valid` flag, a list of `{stage, message}` errors, whether the
-environment was checked, and the run and timeout estimate — and exits 0 when the
+environment was checked, the run, timeout and worst-case memory estimate, and
+the settings that differ between the compared systems with their source — and
+exits 0 when the
 specification is valid and 1 otherwise. It touches no cluster, no model server,
 and no GPU: `agent/harness/validation.py` only reads the experiment, catalog,
 and environment files and never imports the model client, so no `agent` extra,
@@ -798,8 +800,9 @@ changes and is the study ID. Every interpretation and follow-up appends to the
 same directory:
 
 - `study.yml`: the study record, written only by the harness: the design
-  model, the status (`running`, `answered`, `incomplete`, or `no_experiment`
-  with its reason `refused`, `design_failed` or `budget_exhausted`), and each
+  model, the status (`running`, `answered`, `incomplete`, `no_experiment`
+  with its reason `refused`, `design_failed` or `budget_exhausted`, or `failed`
+  with a `failure` text when an interpretation ended without a record), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
   from the result folder);
@@ -808,12 +811,16 @@ same directory:
 - `task.txt`: the original question;
 - `phases/<number>-<phase>/`: immutable submitted specification, validation
   inputs, and Bexhoma log for that phase, when it submitted an experiment;
-- `reports/<number>-<phase>.md`: each phase's own account, ending with the
-  model of that phase (see [Which model answered](#which-model-answered));
+- `reports/<number>-<phase>.md`: each phase's own account, then, when the
+  phase validated a specification comparing several systems, a harness-written
+  table of the settings that differ between them and where each value comes
+  from, ending with the model of that phase (see
+  [Which model answered](#which-model-answered));
 - `reports/<number>-<phase>-reasoning.md`: that phase's model-authored
   turn-by-turn reasoning trace, rendered verbatim from the trajectory;
 - `answer.md`: created when the study ends. It lists the study's experiments,
-  built by the harness from each one's `agent_summary.yml`, followed by the
+  built by the harness from each one's `agent_summary.yml` with the table of
+  its differing settings from its archived `experiment.yml`, followed by the
   final interpretation's answer according to the archived result contract,
   unchanged. A study without an experiment states its reason and the design
   phase's account.

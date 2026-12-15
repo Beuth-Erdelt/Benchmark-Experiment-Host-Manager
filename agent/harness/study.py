@@ -26,6 +26,8 @@ from typing import Any
 
 import yaml
 
+from agent.harness import validation
+
 __all__ = [
     "STUDY_FILE", "STUDY_VERSION", "add_experiment", "create", "derive_standing",
     "finish", "load", "render_answer", "save", "set_standing", "study_id",
@@ -37,8 +39,9 @@ STUDY_VERSION = 1
 #: How an experiment came into the study.
 ROLES = ("initial", "follow_up", "repeat")
 #: How a study stands: still running, answered, answered on an incomplete record,
-#: or ended before any experiment ran.
-STATUSES = ("running", "answered", "incomplete", "no_experiment")
+#: ended before any experiment ran, or failed when an interpretation ended
+#: without any record, so the study can neither answer nor follow up.
+STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
 
@@ -163,25 +166,34 @@ def set_standing(
 
 def finish(
     record: dict[str, Any], status: str, no_experiment_reason: str | None = None,
-    answer: str | None = None,
+    answer: str | None = None, failure: str | None = None,
 ) -> None:
     """Close a study.
+
+    A study closed as ``failed`` may be closed again by a rerun of the phase
+    that failed; the earlier failure is then dropped.
 
     :param record: The study record.
     :param status: One of :data:`STATUSES` other than ``running``.
     :param no_experiment_reason: One of :data:`NO_EXPERIMENT_REASONS`; only
         with ``no_experiment``.
     :param answer: The answer file, relative to the study directory.
-    :raises ValueError: For an unknown status or reason, or a reason given
-        with another status.
+    :param failure: What failed; only with ``failed``.
+    :raises ValueError: For an unknown status or reason, or a reason or
+        failure given with another status.
     """
     if status not in STATUSES or status == "running":
         raise ValueError(f"a study cannot finish as {status!r}")
     if (status == "no_experiment") != (no_experiment_reason is not None):
         raise ValueError("a no-experiment reason goes with, and only with, no_experiment")
+    if (status == "failed") != (failure is not None):
+        raise ValueError("a failure goes with, and only with, failed")
     if no_experiment_reason is not None and no_experiment_reason not in NO_EXPERIMENT_REASONS:
         raise ValueError(f"unknown no-experiment reason {no_experiment_reason!r}")
     record["status"] = status
+    record.pop("failure", None)
+    if failure:
+        record["failure"] = failure
     if no_experiment_reason:
         record["no_experiment_reason"] = no_experiment_reason
     if answer:
@@ -271,6 +283,11 @@ def _experiment_section(
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
     if result_directory is not None:
         lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+        table = validation.describe_tuning_differences(
+            str(result_directory / "experiment.yml"), str(result_directory / "contract_catalog.yml"))
+        if table is not None:
+            lines += ["", "Settings that differ between systems (from the experiment's "
+                      "`experiment.yml`; source in parentheses):", "", *table]
     return lines
 
 

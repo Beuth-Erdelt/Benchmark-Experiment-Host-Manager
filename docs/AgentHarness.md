@@ -104,8 +104,11 @@ bexhoma agent validate experiment.yml --environment environment.yml [--catalog P
 ```
 
 Prints the verdict the design agent receives: `valid`, `{stage, message}`
-errors, `environment_checked`, and an estimate of runs and declared-timeout
-budget. Exit code 0 when valid. `--environment` is required; `""` skips the
+errors, `environment_checked`, an estimate of runs, declared-timeout budget
+and each system's worst-case memory, and, when several systems are compared,
+`tuning_differences`: every setting whose value differs between them, with
+its source (override, derive formula, profile, catalog default or template).
+Exit code 0 when valid. `--environment` is required; `""` skips the
 placement checks and says so in the verdict. Needs no model and no `agent`
 extra.
 
@@ -229,8 +232,13 @@ lifecycle messages, labelled by replica.
 | follow-up authoring | fresh | 6 × attempts + 2 | as design |
 | baseline | fresh | 4 | none |
 
-- A reply with only reasoning (no tool call, no answer) is nudged; three in a
-  row end the phase.
+- A reply with only reasoning (no tool call, no answer) is nudged, and the
+  next turn is sent with the chat template's reasoning switched off
+  (`enable_thinking: false`) so the model acts instead of deliberating again.
+  A stall on the last turn adds one turn for that retry. Three stalls in a row
+  end the phase.
+- An interpretation that ends without a structured record sets the study
+  status to `failed`; rerunning that interpretation resumes the study.
 - File text per context is capped at 60% of (context window − `--max-tokens`),
   at about 3.5 characters per token, or 110,000 characters when the server does
   not publish its window. Rereading unchanged text is free.
@@ -297,7 +305,9 @@ harness lets the model do with them.
 - At least one execution-relevant field must change (everything except title,
   hypothesis, discriminates, follow_up_of). An approved independent repeat
   must change none of them.
-- When the decision names `target_queries`, `active_queries` must equal them.
+- The decision's `workload_scope` fixes `active_queries`: `parent` keeps the
+  parent's list (or its absence), `subset` must equal `target_queries`, and
+  `full` omits it. Only `full` widens what the parent ran.
 
 **Interpretation**
 
@@ -332,7 +342,9 @@ harness lets the model do with them.
   its code; a validity scope when checks failed, naming every
   incomplete phase when complete-phase claims are used; one assessment per
   explicit question ("settled" needs supported evidence and nothing missing);
-  a consistent finish-or-follow-up decision.
+  a consistent finish-or-follow-up decision (`workload_scope` is `parent`,
+  `subset` with `target_queries`, or `full`; `full` only when this experiment
+  ran a query subset).
 - A refused record gets the reason back. After 4 refusals it is accepted
   incomplete: failing parts are dropped and no follow-up starts. A refusal on
   the last turn earns a repair turn.
@@ -346,7 +358,10 @@ harness lets the model do with them.
   qualification, the study, the design (workload, scale factor, systems,
   levels per factor), and the harness version.
 - When the study ends, `answer.md` lists the study's experiments from their
-  summaries, then the model's answer unchanged.
+  summaries, each with a table of the settings that differ between its
+  systems, then the model's answer unchanged.
+- A phase report whose phase validated a specification comparing several
+  systems ends with the same table, written by the harness.
 
 ### What a run writes
 

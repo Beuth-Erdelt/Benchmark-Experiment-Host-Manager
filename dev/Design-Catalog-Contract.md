@@ -574,11 +574,14 @@ systems:
           max_parallel_workers_per_gather: 2
           max_parallel_workers: 4
           max_worker_processes: 6
-        derive:
+        derive:   # inputs: memory_limit, cpu_limit, storage_class, scaling_factor, clients (= max(workload.rounds))
           shared_buffers:       0.3125  * memory_limit
           effective_cache_size: 0.75    * memory_limit
           work_mem:              0.015625 * memory_limit
           maintenance_work_mem:  0.03125  * memory_limit
+        # contract_catalog_draft.yml instead derives the parallel workers from cpu_limit
+        # (cpu_limit - 1, cpu_limit, cpu_limit + 2) and
+        # work_mem = 0.6875 * memory_limit / (4 * (clients + cpu_limit)); see contract_catalog_comments.md
       # Two dormant, code-unreferenced templates (deploymenttemplate-PostgreSQL-args.yml,
       # -old.yml) were found during the audit and could become named profiles here
       # (large-node OLTP; an older postgres:16.1 baseline) — deliberately not added,
@@ -608,7 +611,7 @@ systems:
     profiles:
       analytical-ssd:   # same profile object, both systems — this is what "parity" means — plus derive: for the duckdb.* knobs only PgDuckDB has
         ref: PostgreSQL.profiles.analytical-ssd
-        derive: {duckdb.max_memory: "0.25 * memory_limit", duckdb.threads: "cpu_limit"}
+        derive: {duckdb.max_memory: "0.25 * memory_limit", duckdb.threads: "cpu_limit"}   # draft: 0.6875 * memory_limit / (clients + cpu_limit), one share per client
 
   CedarDB:
     deployment: bexhoma-deployment-cedardb
