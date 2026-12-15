@@ -55,11 +55,11 @@ __all__ = [
 
 #: The harness version recorded with every run; see the module docstring for
 #: when to bump which part.
-HARNESS_VERSION = "1.2.0"
+HARNESS_VERSION = "1.3.0"
 
 #: :func:`text_fingerprint` of ``HARNESS_VERSION``. Update it only together
 #: with ``HARNESS_VERSION``.
-TEXT_FINGERPRINT = "476c9da28630182776e38e149753c4945244b3fbb11546a8cb00cb0f83dff502"
+TEXT_FINGERPRINT = "666cd55d0236d3b1bd9203b3fa1344d66eeb4d88f26884e0553e83e02e309e06"
 
 _PACKAGE = Path(__file__).resolve().parent
 
