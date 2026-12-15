@@ -578,7 +578,8 @@ SCENARIOS = {
     # the SUT restarts in round 1: stopped after it, round 2 is never submitted
     'fail-fast-restart-after-round-1': (
         lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), restart_after_round=1)], {'fail_fast': True}, {}),
-    # a load that finished but failed (e.g. a SUT restart during loading) stops all configurations
+    # a load that finished but failed (e.g. a SUT restart during loading) stops all configurations;
+    # pg-2 has not started loading: its SUT has no logs to store yet
     'fail-fast-loading-failed': (
         lambda sim: [cfg(sim, 'pg-1', loading_failed='SUT restarted 1 time during loading'),
                      cfg(sim, 'pg-2', pending_passes=3)], {'fail_fast': True}, {}),

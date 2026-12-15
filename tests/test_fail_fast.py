@@ -48,7 +48,7 @@ def _config(name: str = 'PostgreSQL-1') -> SimpleNamespace:
         configuration=name, num_experiment_to_apply_done=0, num_experiment_to_apply=1,
         loading_failed=[], storage_reused=False, loading_inherited=False, loading_deactivated=False,
         loading_expected=[], deployment_infos={'job': {'init': job_info}}, _job_info=job_info,
-        status=SimpleNamespace(sut_running=lambda: True),
+        status=SimpleNamespace(sut_running=lambda: True), loading_started=True,
         lifecycle=SimpleNamespace(stop_sut=mock.Mock(), generate_port_forward=lambda: 'kubectl port-forward x'))
 
 
@@ -220,6 +220,12 @@ class EvidenceTest(unittest.TestCase):
 
     def test_sut_not_running_has_no_logs_to_store(self):
         self.config.status = SimpleNamespace(sut_running=lambda: False)
+        self.main_loop.fail_fast.stop(['Something failed'])
+        self.main_loop._store_sut_logs.assert_not_called()
+
+    def test_sut_still_starting_has_no_logs_to_store(self):
+        # a SUT whose loading has not started has just been created: its containers have no logs yet
+        self.config.loading_started = False
         self.main_loop.fail_fast.stop(['Something failed'])
         self.main_loop._store_sut_logs.assert_not_called()
 

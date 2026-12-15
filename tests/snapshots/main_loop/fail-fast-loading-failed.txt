@@ -222,37 +222,6 @@ cluster.archive.store_pod_description('pg-1-init-job-pod', number=1)
 pg-1.host.get_host_restarts('pg-1-init-job-pod', counts={'dbms': 0})
 cluster.api.get_pod_uid('pg-1-init-job-pod')
 print: pg-1                          : had 0 restarts at worker pg-1-init-job-pod
-pg-2.status.sut_running()
-cluster.api.get_pods('bexhoma', 'sut', '42', 'pg-2', dbms='', status='')
-cluster.jobs.get_job_pods(app='bexhoma', component='', configuration='pg-2', jobname='pg-2-init-job')
-pg-2.get_worker_pods(component='worker')
-cluster.archive.store_pod_log('pg-2-sut', 'dbms', number=1)
-cluster.api.get_pod_restart_counts('pg-2-sut')
-cluster.archive.store_previous_pod_logs('pg-2-sut', number=1, counts={'dbms': 0})
-cluster.archive.pod_description_exists('pg-2-sut')
-debug: Store description of pod pg-2-sut
-cluster.archive.store_pod_description('pg-2-sut', number=1)
-pg-2.host.get_host_restarts('pg-2-sut', counts={'dbms': 0})
-cluster.api.get_pod_uid('pg-2-sut')
-print: pg-2                          : had 0 restarts at worker pg-2-sut
-cluster.archive.store_pod_log('pg-2-worker-0', 'dbms', number=1)
-cluster.api.get_pod_restart_counts('pg-2-worker-0')
-cluster.archive.store_previous_pod_logs('pg-2-worker-0', number=1, counts={'dbms': 0})
-cluster.archive.pod_description_exists('pg-2-worker-0')
-debug: Store description of pod pg-2-worker-0
-cluster.archive.store_pod_description('pg-2-worker-0', number=1)
-pg-2.host.get_host_restarts('pg-2-worker-0', counts={'dbms': 0})
-cluster.api.get_pod_uid('pg-2-worker-0')
-print: pg-2                          : had 0 restarts at worker pg-2-worker-0
-cluster.archive.store_pod_log('pg-2-init-job-pod', 'init', number=1)
-cluster.api.get_pod_restart_counts('pg-2-init-job-pod')
-cluster.archive.store_previous_pod_logs('pg-2-init-job-pod', number=1, counts={'dbms': 0})
-cluster.archive.pod_description_exists('pg-2-init-job-pod')
-debug: Store description of pod pg-2-init-job-pod
-cluster.archive.store_pod_description('pg-2-init-job-pod', number=1)
-pg-2.host.get_host_restarts('pg-2-init-job-pod', counts={'dbms': 0})
-cluster.api.get_pod_uid('pg-2-init-job-pod')
-print: pg-2                          : had 0 restarts at worker pg-2-init-job-pod
 remove_experiment()
 --- end
 pg-1: client=1 done=0 experiment_done=False loading_started=True loading_finished=True sut=running
@@ -323,30 +292,5 @@ experiment: client=0 workload={} monitor_cluster_exists=True waits=7
     },
     "uid": "uid-pg-1-init-job-pod",
     "job": "pg-1-init-job"
-  }
-}
---- file bexhoma-sut-pg-2-42-1-restarts.json
-{
-  "pg-2-sut": {
-    "counts": "0",
-    "containers": {
-      "dbms": 0
-    },
-    "uid": "uid-pg-2-sut"
-  },
-  "pg-2-worker-0": {
-    "counts": "0",
-    "containers": {
-      "dbms": 0
-    },
-    "uid": "uid-pg-2-worker-0"
-  },
-  "pg-2-init-job-pod": {
-    "counts": "0",
-    "containers": {
-      "dbms": 0
-    },
-    "uid": "uid-pg-2-init-job-pod",
-    "job": "pg-2-init-job"
   }
 }

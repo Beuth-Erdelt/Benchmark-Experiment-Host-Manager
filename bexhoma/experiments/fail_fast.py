@@ -119,8 +119,10 @@ class FailFast:
         the stop) are ended as usual, with their results and metrics. Then the
         logs and descriptions of every loading and benchmarker pod, also of
         running ones (their logs end where the stop cut them), and the logs,
-        previous logs, descriptions and restart snapshot of each running SUT,
-        as at the end of a repetition. A failure is printed and the next
+        previous logs, descriptions and restart snapshot of each running SUT
+        whose loading has started, as at the end of a repetition (a SUT that
+        is still starting has no logs yet; trying would only fail the test
+        ``Pod log stored``). A failure is printed and the next
         step goes on: the experiment is removed in any case.
 
         :param sut_logs_stored: A configuration whose SUT logs were stored just before (end of a repetition).
@@ -144,7 +146,8 @@ class FailFast:
                 except Exception as exc:  # noqa: BLE001
                     print(f"{'Experiment':30s}: WARNING - logs of {pod} not stored: {exc}")
         for config in experiment.configurations:
-            if config is sut_logs_stored or not self._sut_running(config):
+            if (config is sut_logs_stored or not getattr(config, 'loading_started', False)
+                    or not self._sut_running(config)):
                 continue
             try:
                 self._main_loop._store_sut_logs(config)
