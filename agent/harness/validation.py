@@ -11,15 +11,17 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import ast
 import itertools
 import math
+import operator
 import os
 import re
 from typing import Any, NamedTuple
 
 import yaml
 
-from bexhoma import spec
+from bexhoma import spec, spec_argv
 
 __all__ = [
     "PARSE_STAGE",
@@ -94,6 +96,17 @@ _SWEPT_RESOURCES = ("cpu", "memory", "storage_class")
 #: Resources a knob's ``bounds:`` may name, each with the ``derive:`` input
 #: that carries its limit (``catalog_concepts.knob_bounds``).
 _BOUND_LIMIT_INPUTS = {"cpu": "cpu_limit", "memory": "memory_limit"}
+
+#: What a ``memory_budget`` formula may use besides numbers and names: the four
+#: arithmetic operators and the two functions an upper bound needs.
+_BUDGET_BINARY_OPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub,
+    ast.Mult: operator.mul, ast.Div: operator.truediv,
+}
+_BUDGET_FUNCTIONS = {"min": min, "max": max}
+#: Bytes per unit of the memory suffixes systems declare in ``memory_units``;
+#: binary, as PostgreSQL reads them.
+_SYSTEM_MEMORY_UNITS = {"B": 1, "kB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4}
 _GIBIBYTE_BYTES = 1024 ** 3
 
 #: The workload whose benchmarking phase splits a finite operation count across
@@ -1087,6 +1100,7 @@ def _design_warnings(
     warnings = _storage_placement_warnings(experiment)
     if isinstance(catalog, dict):
         warnings += _resource_scaling_warnings(catalog, experiment)
+        warnings += _memory_budget_warnings(catalog, experiment)
     workload = experiment.get("workload")
     if not isinstance(workload, dict) or workload.get("name") != _SPLIT_WORK_WORKLOAD:
         return warnings
@@ -1210,6 +1224,188 @@ def _resource_scaling_warnings(
     return warnings
 
 
+def _budget_value(node: ast.AST, names: dict[str, float]) -> float:
+    """Evaluate one node of a whitelisted ``memory_budget`` formula.
+
+    A dotted knob name such as ``duckdb.max_memory`` parses as an attribute
+    access and is looked up whole.
+
+    :param node: AST node of the formula.
+    :param names: Values of the knobs and terms in scope.
+    :return: The node's value.
+    :rtype: float
+    :raises ValueError: On a construct outside the whitelist or an unknown name.
+    """
+    if isinstance(node, ast.BinOp) and type(node.op) in _BUDGET_BINARY_OPS:
+        return _BUDGET_BINARY_OPS[type(node.op)](
+            _budget_value(node.left, names), _budget_value(node.right, names))
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_budget_value(node.operand, names)
+    if (isinstance(node, ast.Constant) and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)):
+        return node.value
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        parts = []
+        while isinstance(node, ast.Attribute):
+            parts.append(node.attr)
+            node = node.value
+        if isinstance(node, ast.Name):
+            name = ".".join([node.id, *reversed(parts)])
+            if name not in names:
+                raise ValueError(f"no value for '{name}'")
+            return names[name]
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id in _BUDGET_FUNCTIONS and node.args and not node.keywords):
+        return _BUDGET_FUNCTIONS[node.func.id](*(_budget_value(arg, names) for arg in node.args))
+    raise ValueError(f"unsupported construct {ast.dump(node)}")
+
+
+def _evaluate_budget(formula: str, names: dict[str, float]) -> float:
+    """Evaluate a ``memory_budget`` formula over knob and term values."""
+    try:
+        tree = ast.parse(formula, mode="eval")
+    except SyntaxError as error:
+        raise ValueError(f"unparsable formula {formula!r}") from error
+    return _budget_value(tree.body, names)
+
+
+def _knob_number(value: Any, knob_type: str | None, memory_units: list[str]) -> float | None:
+    """Turn a knob value into a number: bytes for a memory knob, else the value.
+
+    :return: The number, or ``None`` when the value is not numeric.
+    :raises ValueError: When a memory value has no unit to convert it by.
+    """
+    if isinstance(value, bool):
+        return None
+    if knob_type != "memory":
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+    text = str(value).strip()
+    for unit in sorted(memory_units, key=len, reverse=True):
+        number = text[: -len(unit)]
+        if text.endswith(unit) and unit in _SYSTEM_MEMORY_UNITS and number.isdigit():
+            return float(number) * _SYSTEM_MEMORY_UNITS[unit]
+    if text.isdigit():
+        raise ValueError(f"memory value {value!r} has no unit")
+    try:
+        return float(spec.parse_memory_quantity(text))
+    except spec.SpecError as error:
+        raise ValueError(str(error)) from error
+
+
+def _memory_budgets(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Evaluate every system's catalog ``memory_budget`` in every configuration.
+
+    The formula sees the knob values each configuration resolves to -- profile,
+    ``derive:`` and ``override:`` applied, every other knob at its catalog
+    default -- plus ``S``, the largest ``workload.rounds`` entry, and ``H``,
+    the workload's ``resource_profile.plan_memory_nodes``. ``terms:`` are
+    evaluated first, in order, and may be used by later terms and the formula.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One entry per system and configuration, ``{"label", "worst_case",
+        "limit", "reason"}``; ``worst_case`` is ``None`` with a ``reason`` when
+        the budget cannot be evaluated. Empty when no system has a budget or the
+        specification does not resolve.
+    :rtype: list[dict[str, Any]]
+    """
+    workload = experiment.get("workload") or {}
+    rounds = [entry for entry in workload.get("rounds") or _DEFAULT_ROUNDS
+              if isinstance(entry, int) and not isinstance(entry, bool)]
+    profile = (catalog.get("workloads", {}).get(workload.get("name")) or {}).get("resource_profile") or {}
+    plan_nodes = profile.get("plan_memory_nodes")
+    try:
+        cells = spec_argv.resolve_resource_cells(catalog, experiment)
+        configurations = resolved_configurations(experiment)
+    except (spec.SpecError, KeyError, TypeError, ValueError, IndexError):
+        return []
+    budgets = []
+    for position, (system_spec, resolved, _) in enumerate(cells):
+        definition = spec.resolve_system_definition(catalog, system_spec["name"])
+        budget = definition.get("memory_budget") or {}
+        configuration = configurations[position % len(configurations)]
+        entry = {
+            "label": f"{system_spec['name']} {_describe_configuration(configuration)}",
+            "worst_case": None, "limit": None, "reason": None,
+        }
+        try:
+            entry["limit"] = spec.parse_memory_quantity((configuration.get("memory") or {}).get("limit"))
+        except (spec.SpecError, TypeError):
+            entry["limit"] = None
+        if not budget.get("worst_case"):
+            entry["reason"] = "the catalog gives this system no memory_budget.worst_case"
+        elif not rounds or plan_nodes is None:
+            entry["reason"] = "the workload has no resource_profile.plan_memory_nodes"
+        else:
+            try:
+                names = {"S": float(max(rounds)), "H": float(plan_nodes)}
+                units = definition.get("memory_units") or []
+                for knob, meta in (definition.get("knobs") or {}).items():
+                    meta = meta if isinstance(meta, dict) else {}
+                    value = resolved.knobs[knob].value if knob in resolved.knobs else meta.get("default")
+                    if (number := _knob_number(value, meta.get("type"), units)) is not None:
+                        names[knob] = number
+                for term, formula in (budget.get("terms") or {}).items():
+                    names[term] = _evaluate_budget(str(formula), names)
+                entry["worst_case"] = _evaluate_budget(str(budget["worst_case"]), names)
+            except (ValueError, ZeroDivisionError) as error:
+                entry["reason"] = f"memory_budget could not be evaluated: {error}"
+        budgets.append(entry)
+    if all(entry["reason"] == "the catalog gives this system no memory_budget.worst_case"
+           for entry in budgets):
+        return []
+    return budgets
+
+
+def _describe_budget(entry: dict[str, Any]) -> str:
+    """Render one evaluated budget as ``label: 100 GiB of 64 GiB``."""
+    if entry["worst_case"] is None:
+        return f"{entry['label']}: not estimated ({entry['reason']})"
+    text = f"{entry['label']}: {round(entry['worst_case'] / _GIBIBYTE_BYTES, 1):g} GiB"
+    if entry["limit"]:
+        text += f" of {round(entry['limit'] / _GIBIBYTE_BYTES, 1):g} GiB"
+    return text
+
+
+def _memory_budget_warnings(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Warn when a system's worst-case memory exceeds its configuration's limit.
+
+    Every system's figure is listed, not only the one above the limit, so a
+    remedy is weighed against all of them: re-tuning one system to fit is
+    tuning effort (handbook M2.4).
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One warning, or none when every estimate fits.
+    :rtype: list[dict[str, str]]
+    """
+    budgets = _memory_budgets(catalog, experiment)
+    if not any(entry["worst_case"] is not None and entry["limit"]
+               and entry["worst_case"] > entry["limit"] for entry in budgets):
+        return []
+    return [{
+        "stage": METHODOLOGY_STAGE, "kind": "memory_budget",
+        "message": (
+            "the catalog's worst-case memory estimate exceeds the memory limit, "
+            "and a peak above the limit OOMKills the SUT. "
+            f"{'; '.join(_describe_budget(entry) for entry in budgets)}. The "
+            "estimate is an upper bound, not a prediction: every sort or hash "
+            "node of every connection and worker at its cap at once. Lower the "
+            "largest round or the memory knobs, or raise the limit. Re-tuning one "
+            "system to fit is tuning effort (handbook M2.4): change only the "
+            "setting at fault and state it. This is a warning; the specification "
+            "remains valid."
+        ),
+    }]
+
+
 def _split_work_warnings(
     experiment: dict[str, Any], workload: dict[str, Any],
 ) -> list[dict[str, str]]:
@@ -1271,6 +1467,10 @@ def _verdict(
     }
     if isinstance(experiment, dict) and isinstance(catalog, dict):
         estimate.update(_timeout_budget(catalog, experiment))
+        # Every system's figure, whether or not one exceeds its limit, so no
+        # system is checked alone.
+        if budgets := _memory_budgets(catalog, experiment):
+            estimate["memory_worst_case"] = [_describe_budget(entry) for entry in budgets]
     verdict = {
         "valid": not errors,
         "errors": errors,

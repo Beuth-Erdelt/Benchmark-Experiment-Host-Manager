@@ -58,6 +58,43 @@ per-experiment *selection* choice made via `loading.post_load` /
 fully capable of all three, and an experiment can still choose not to apply
 them there.
 
+## `memory_budget` as a formula, checked for every system (2026-12-15, 1.18.0)
+
+`memory_budget` was prose marked "not checked", so a design could estimate
+one system's worst case and not the other's. It now has machine-readable
+fields:
+
+- `worst_case:` a formula over the system's knob names, `S` (largest
+  `workload.rounds` entry) and `H` (the workload's
+  `resource_profile.plan_memory_nodes`: tpch 4, ycsb 1);
+- `terms:` named sub-formulas evaluated first, in order (`W`, the parallel
+  workers).
+
+Formulas allow `+ - * /`, `min()` and `max()`; a dotted knob name such as
+`duckdb.max_memory` is one name. `extends:` does not merge `memory_budget`, so
+PgDuckDB states its own.
+
+PgDuckDB's worst case charges each connection the costlier engine:
+`shared_buffers + W * H * work_mem * 2 + S * max(H * work_mem * 2,
+duckdb.max_memory)`. pg_duckdb chooses the engine per query, even with
+`duckdb_force_execution` (a query DuckDB cannot plan falls back silently), so
+concurrent connections can run in different engines. The PostgreSQL
+parallel-worker pool is counted once, since only PostgreSQL-executed queries
+use it. The previous prose ("PostgreSQL's budget plus `S * duckdb.max_memory`")
+counted both engines for every connection at once.
+
+The agent's validator evaluates every system's budget in every configuration,
+with the knob values that configuration resolves to (profile, derive,
+override, else the catalog default), and reports all of them in
+`estimate.memory_worst_case`. When any exceeds its configuration's memory
+limit, a `memory_budget` warning lists every system's figure, so a remedy is
+weighed against all of them. It is a warning, not an error: the figure is an
+upper bound. PostgreSQL at 8 clients on 64 GiB is estimated at 116 GiB and ran
+without OOM; at 16 clients (~100 GiB with H = 2) it was OOMKilled.
+
+Minor bump (1.17.0 -> 1.18.0): new fields; the `memory_budget` prose changed.
+No specification that validated before is refused.
+
 ## Knob `bounds:` and the resource-scaling warning (2026-12-15, 1.17.0)
 
 A knob may now carry `bounds: cpu` or `bounds: memory`, naming the resource
