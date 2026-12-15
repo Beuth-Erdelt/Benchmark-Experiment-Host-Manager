@@ -24,6 +24,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import yaml
+
+from agent.harness import validation
+
 __all__ = [
     "DESIGN_SYSTEM_PROMPT", "design_messages",
     "INTERPRET_SYSTEM_PROMPT", "interpret_messages",
@@ -248,14 +252,17 @@ concrete experiment would materially improve the answer to the user's question -
 for instance by discriminating between explanations this result leaves open, or
 by settling a part of the question it left partial or unresolved. Choose `finish`
 when the result already answers the question, or when the result contract exposes
-no evidential route forward. Prefer the smallest controlled intervention. Put a
-focused query subset in `target_queries`; otherwise set
-`full_workload_required=true` and explain why the full workload is necessary. For
-finish, leave the experiment fields empty, use an empty query list, and set
-`full_workload_required=false`. When the open question is whether this result
+no evidential route forward. Prefer the smallest controlled intervention.
+`workload_scope` says which queries the follow-up runs: `parent` keeps this
+experiment's queries{parent_queries}; `subset` narrows them to the query numbers
+you list in `target_queries`; `full` widens them to every query of the
+benchmark{full_scope}. Only `subset` lists queries. For finish, leave the
+experiment fields empty, use an empty query list, and set
+`workload_scope=parent`. When the open question is whether this result
 reproduces, set `independent_repeat=true`: the follow-up then reruns this
 experiment's execution settings unchanged as a new, independent experiment, so
-its query list stays empty. Leave it false for every other follow-up.
+its scope is `parent` and its query list stays empty. Leave it false for every
+other follow-up.
 
 After the record is accepted, answer according to the `answer_contract` you
 read. Discuss this experiment, and the earlier experiments of its lineage only
@@ -328,8 +335,11 @@ Do not invent fields or knobs the catalog does not declare. Keep unrelated facto
 fixed, make the proposed intervention attributable in the result configuration
 names, and check that the run estimate is proportionate. If the approved
 decision lists `target_queries`, set `workload.params.active_queries` to exactly
-that list; validation rejects a broader follow-up. If it explicitly requires the
-full workload, preserve it and explain the cost in the closing account.
+that list. With `workload_scope=parent`, keep the parent's
+`workload.params.active_queries` exactly as it is, or leave it out if the parent
+does. Only `workload_scope=full` widens the workload: then leave
+`active_queries` out and explain the cost in the closing account. Validation
+rejects any other query list.
 Set `follow_up_of` to exactly `{experiment_code}`. The follow-up must change at
 least one execution-relevant field from its parent; changing only its title,
 hypothesis, discriminates, or lineage is rejected as a repeated experiment.
@@ -522,6 +532,35 @@ def design_messages(
     ]
 
 
+def _workload_scope_texts(specification: str | None) -> tuple[str, str]:
+    """Spell out what ``parent`` and ``full`` mean for the experiment that ran.
+
+    Naming the parent's actual query list keeps "the whole workload" from being
+    read as either the parent's list or the benchmark's, which differ when the
+    parent ran a subset.
+
+    :param specification: The experiment that ran, or ``None`` if unavailable.
+    :return: Text to follow ``parent`` and text to follow ``full``.
+    """
+    try:
+        experiment = yaml.safe_load(specification) if specification else None
+    except yaml.YAMLError:
+        experiment = None
+    if not isinstance(experiment, dict):
+        return "", ", which costs more, so say in `cost_rationale` why every query is needed"
+    queries = validation.active_queries(experiment)
+    if queries is None:
+        return (
+            " (it already runs every query of the benchmark)",
+            ", which this experiment already does, so `full` is not available",
+        )
+    return (
+        f" ({sorted(queries)})",
+        f" -- more than the {len(queries)} this experiment ran, so say in "
+        "`cost_rationale` why the others are needed",
+    )
+
+
 def interpret_messages(
     task: str,
     report_path: str,
@@ -572,10 +611,12 @@ def interpret_messages(
             "`followup` would only document an unresolved question rather than "
             "schedule one. "
         )
+    parent_queries, full_scope = _workload_scope_texts(specification)
     system = INTERPRET_SYSTEM_PROMPT.format(
         result_contract_path=result_contract_path, method_requirement=requirement,
         handbook_read="" if method_path is None else f" It also opens the handbook at {method_path}.",
-        followup_budget=followup_budget)
+        followup_budget=followup_budget, parent_queries=parent_queries,
+        full_scope=full_scope)
     if lineage_reports:
         system += _LINEAGE_INTERPRET.format(
             members=_lineage_lines(lineage_reports), facts_path=lineage_facts_path)

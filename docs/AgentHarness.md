@@ -302,7 +302,9 @@ harness lets the model do with them.
 - At least one execution-relevant field must change (everything except title,
   hypothesis, discriminates, follow_up_of). An approved independent repeat
   must change none of them.
-- When the decision names `target_queries`, `active_queries` must equal them.
+- The decision's `workload_scope` fixes `active_queries`: `parent` keeps the
+  parent's list (or its absence), `subset` must equal `target_queries`, and
+  `full` omits it. Only `full` widens what the parent ran.
 
 **Interpretation**
 
@@ -337,7 +339,9 @@ harness lets the model do with them.
   its code; a validity scope when checks failed, naming every
   incomplete phase when complete-phase claims are used; one assessment per
   explicit question ("settled" needs supported evidence and nothing missing);
-  a consistent finish-or-follow-up decision.
+  a consistent finish-or-follow-up decision (`workload_scope` is `parent`,
+  `subset` with `target_queries`, or `full`; `full` only when this experiment
+  ran a query subset).
 - A refused record gets the reason back. After 4 refusals it is accepted
   incomplete: failing parts are dropped and no follow-up starts. A refusal on
   the last turn earns a repair turn.

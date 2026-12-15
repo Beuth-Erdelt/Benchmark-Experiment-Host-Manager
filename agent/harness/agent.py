@@ -33,7 +33,7 @@ from collections.abc import Callable, Sequence
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, revision, study, tools
+from agent.harness import model_client, prompts, revision, study, tools, validation
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -58,6 +58,10 @@ _AGENT_SUMMARY_VERSION = "1.1.0"
 _DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
 #: Summary fields that say who wrote a verdict; a later prompt never sees them.
 _SUMMARY_PROVENANCE = frozenset({"model", "harness_version"})
+#: Where a follow-up's queries come from (``follow_up.workload_scope``): the
+#: parent's list unchanged, a narrower ``target_queries`` list, or every query
+#: of the benchmark. Only ``full`` may widen what the parent ran.
+WORKLOAD_SCOPES = ("parent", "subset", "full")
 #: Numbered variants tried when an investigation's timestamp name is taken.
 _INVESTIGATION_NAME_LIMIT = 99
 
@@ -1826,21 +1830,25 @@ class _InterpretationGate:
         ):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.target_queries must be a list of query numbers"}
-        if not isinstance(follow_up.get("full_workload_required"), bool):
+        scope = follow_up.get("workload_scope")
+        if not _is_one_of(scope, set(WORKLOAD_SCOPES)):
             return {"kind": "invalid_follow_up",
-                    "error": "follow_up.full_workload_required must be true or false"}
+                    "error": "follow_up.workload_scope must be parent, subset or full"}
         if not isinstance(follow_up.get("cost_rationale"), str):
             return {"kind": "invalid_follow_up", "error": "follow_up.cost_rationale must be text"}
         independent_repeat = follow_up.get("independent_repeat", False)
         if not isinstance(independent_repeat, bool):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.independent_repeat must be true or false"}
-        if independent_repeat and (action != "followup" or target_queries):
+        if independent_repeat and (
+            action != "followup" or target_queries or scope != "parent"
+        ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "an independent repeat reruns its parent unchanged, so it needs "
-                    "action=followup and an empty target_queries list"
+                    "action=followup, workload_scope=parent and an empty "
+                    "target_queries list"
                 )
             }
         if action == "followup" and (
@@ -1855,26 +1863,48 @@ class _InterpretationGate:
                     "and cost rationale"
                 )
             }
-        if action == "followup" and target_queries and follow_up["full_workload_required"]:
+        if action == "followup" and (scope == "subset") != bool(target_queries):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
-                    "a focused target_queries list and full_workload_required=true "
-                    "are mutually exclusive"
+                    "workload_scope=subset needs a non-empty target_queries list, "
+                    "and only subset may name target_queries"
                 )
             }
         if action == "finish" and (
             follow_up.get("unresolved_question")
             or follow_up.get("experiment_goal")
             or target_queries
-            or follow_up["full_workload_required"]
+            or scope != "parent"
         ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
-                    "target_queries empty, with full_workload_required=false"
+                    "target_queries empty, with workload_scope=parent"
                 )
+            }
+        return None
+
+    def _follow_up_scope_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse widening a workload that already runs every query.
+
+        :param arguments: The record the model offered, already internally consistent.
+        :return: The refusal, or ``None`` when the scope changes what runs.
+        """
+        if arguments["follow_up"]["workload_scope"] != "full" or not self._specification:
+            return None
+        try:
+            parent = yaml.safe_load(self._specification)
+        except yaml.YAMLError:
+            return None
+        if isinstance(parent, dict) and validation.active_queries(parent) is None:
+            return {
+                "kind": "invalid_follow_up",
+                "error": (
+                    "this experiment already runs every query of its benchmark, so "
+                    "workload_scope=full changes nothing; use parent"
+                ),
             }
         return None
 
@@ -1891,7 +1921,9 @@ class _InterpretationGate:
             "disputes": self._disputes_error,
             "validity": self._validity_error,
             "questions": self._questions_error,
-            "follow_up": self._follow_up_error,
+            "follow_up": lambda arguments: (
+                self._follow_up_error(arguments) or self._follow_up_scope_error(arguments)
+            ),
         }
         return {
             field: error for field, check in checks.items()
@@ -2064,7 +2096,7 @@ def _interpret_evidence(
                     "unresolved_question": proposed.get("unresolved_question") or "",
                     "experiment_goal": "",
                     "target_queries": [],
-                    "full_workload_required": False,
+                    "workload_scope": "parent",
                     "cost_rationale": "",
                 })
             else:
@@ -2090,6 +2122,57 @@ def _interpret_evidence(
         comparison_quality, result_claims, follow_up, events, turns,
         gate.accepted_after_failed_repairs,
     )
+
+
+def _query_list_text(queries: frozenset[int] | None) -> str:
+    """Name a query set for a refusal: its numbers, or all of the benchmark's."""
+    return str(sorted(queries)) if queries is not None else "every query (none listed)"
+
+
+def _workload_scope_error(
+    decision: dict[str, Any], parent: Any, followup: dict[str, Any],
+) -> tuple[str, str] | None:
+    """Check a follow-up's query list against the workload scope it was approved with.
+
+    A decision recorded before ``workload_scope`` existed counts as ``subset``
+    when it names ``target_queries`` and as ``parent`` otherwise, so an old
+    ``full_workload_required=true`` can no longer widen a workload.
+
+    :param decision: The approved follow-up decision.
+    :param parent: The parsed parent specification, or ``None`` when unavailable.
+    :param followup: The parsed follow-up specification.
+    :return: ``(message, kind)`` of the refusal, or ``None`` when the list fits.
+    """
+    target = decision.get("target_queries") or []
+    scope = decision.get("workload_scope") or ("subset" if target else "parent")
+    actual = validation.active_queries(followup)
+    if scope == "subset":
+        expected = frozenset(target)
+        if actual != expected:
+            return (
+                "the approved follow-up narrows the workload to target_queries, so it "
+                f"requires workload.params.active_queries={sorted(expected)}, got "
+                f"{_query_list_text(actual)}",
+                "wrong_target_queries",
+            )
+    elif scope == "full":
+        if actual is not None:
+            return (
+                "the approved follow-up widens the workload to every query of the "
+                "benchmark, so omit workload.params.active_queries; got "
+                f"{_query_list_text(actual)}",
+                "workload_not_full",
+            )
+    elif isinstance(parent, dict):
+        expected = validation.active_queries(parent)
+        if actual != expected:
+            return (
+                "the approved follow-up keeps its parent's queries "
+                f"{_query_list_text(expected)}, got {_query_list_text(actual)}; only "
+                "a decision with workload_scope=full widens the workload",
+                "workload_changed",
+            )
+    return None
 
 
 def _author_followup(
@@ -2195,24 +2278,10 @@ def _author_followup(
                         "change at least one controlled treatment",
                         arguments["path"], "repeats_parent",
                     )
-            if decision.get("target_queries"):
-                try:
-                    active_queries = experiment["workload"]["params"]["active_queries"]
-                except (KeyError, TypeError):
-                    active_queries = None
-            else:
-                active_queries = None
-            if decision.get("target_queries"):
-                expected = sorted(set(decision["target_queries"]))
-                actual = (
-                    sorted(set(active_queries)) if isinstance(active_queries, list) else None
-                )
-                if actual != expected:
-                    return methodology_error(
-                        "the approved cost-aware follow-up requires "
-                        f"workload.params.active_queries={expected}, got {active_queries!r}",
-                        arguments["path"], "wrong_target_queries",
-                    )
+            if (error := _workload_scope_error(
+                    decision, parent_experiment, experiment)) is not None:
+                message, kind = error
+                return methodology_error(message, arguments["path"], kind)
         return workspace.call(name, arguments)
 
     trajectory.record("stage", name="followup_authoring", context_reset=True)

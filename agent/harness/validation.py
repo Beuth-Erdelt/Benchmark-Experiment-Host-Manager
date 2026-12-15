@@ -25,6 +25,7 @@ __all__ = [
     "PARSE_STAGE",
     "CATALOG_STAGE",
     "ENVIRONMENT_STAGE",
+    "active_queries",
     "count_runs",
     "resolved_configurations",
     "validate_spec",
@@ -97,6 +98,24 @@ _GIBIBYTE_BYTES = 1024 ** 3
 #: its pods and reports the sum of their rates as the phase rate.
 _SPLIT_WORK_WORKLOAD = "ycsb"
 _DEFAULT_BENCHMARKING_PODS = 1
+
+
+def active_queries(experiment: Any) -> frozenset[int] | None:
+    """Return the queries an experiment restricts its workload to.
+
+    :param experiment: A parsed specification.
+    :return: The set in ``workload.params.active_queries``, or ``None`` when the
+        experiment names none and so runs every query of its benchmark.
+    """
+    workload = experiment.get("workload") if isinstance(experiment, dict) else None
+    params = workload.get("params") if isinstance(workload, dict) else None
+    queries = params.get("active_queries") if isinstance(params, dict) else None
+    if not isinstance(queries, list):
+        return None
+    try:
+        return frozenset(queries)
+    except TypeError:  # an unhashable entry; the catalog check names it
+        return frozenset()
 
 
 def _error(kind: str, message: str, stage: str = CATALOG_STAGE) -> dict[str, str]:
