@@ -10,6 +10,8 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -323,6 +325,28 @@ class RuntimeGapsTest(unittest.TestCase):
         self.assertTrue(experiment.main_loop.fail_fast.check_runtime_failures())
         self.assertEqual(experiment.main_loop.fail_fast.stopped,
                          "Stopped early (-ff): Pod log stored: bexhoma-benchmarker-x.dbmsbenchmarker.log")
+
+
+class OutcomeTest(unittest.TestCase):
+    """After the stop, the summary has one failed test (the stop) and the exit code is 1."""
+
+    def test_stopped_before_first_result(self):
+        with tempfile.TemporaryDirectory() as folder:
+            experiment = _experiment(path=folder)
+            experiment.workload = {'name': 'TPC-H', 'info': ''}
+            config = experiment.configurations[0]
+            self.assertFalse(experiment.main_loop.fail_fast.after_loading(config))
+            experiment.cluster.api.restarts['sut-pod'] = {'dbms': 1}
+            self.assertTrue(experiment.main_loop.fail_fast.after_jobs(config, []))
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                experiment._show_summary_or_abort_note()
+                exit_code = experiment.tests_outcome()
+            self.assertEqual(exit_code, 1)
+            tests = [line for line in output.getvalue().splitlines() if line.startswith('* TEST')]
+            self.assertEqual(tests, ["* TEST failed: Stopped early after a benchmark round of PostgreSQL-1 (-ff): "
+                                     "No SUT container restarts (failed: sut-pod: 1)"])
+            self.assertIn("Tests failed: 1 of 1", output.getvalue())
 
 
 if __name__ == '__main__':
