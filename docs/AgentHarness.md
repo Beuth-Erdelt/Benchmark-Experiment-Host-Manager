@@ -104,8 +104,11 @@ bexhoma agent validate experiment.yml --environment environment.yml [--catalog P
 ```
 
 Prints the verdict the design agent receives: `valid`, `{stage, message}`
-errors, `environment_checked`, and an estimate of runs and declared-timeout
-budget. Exit code 0 when valid. `--environment` is required; `""` skips the
+errors, `environment_checked`, an estimate of runs, declared-timeout budget
+and each system's worst-case memory, and, when several systems are compared,
+`tuning_differences`: every setting whose value differs between them, with
+its source (override, derive formula, profile, catalog default or template).
+Exit code 0 when valid. `--environment` is required; `""` skips the
 placement checks and says so in the verdict. Needs no model and no `agent`
 extra.
 
@@ -346,7 +349,10 @@ harness lets the model do with them.
   qualification, the study, the design (workload, scale factor, systems,
   levels per factor), and the harness version.
 - When the study ends, `answer.md` lists the study's experiments from their
-  summaries, then the model's answer unchanged.
+  summaries, each with a table of the settings that differ between its
+  systems, then the model's answer unchanged.
+- A phase report whose phase validated a specification comparing several
+  systems ends with the same table, written by the harness.
 
 ### What a run writes
 

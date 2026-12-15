@@ -28,7 +28,9 @@ __all__ = [
     "CATALOG_STAGE",
     "ENVIRONMENT_STAGE",
     "count_runs",
+    "describe_tuning_differences",
     "resolved_configurations",
+    "tuning_differences",
     "validate_spec",
 ]
 
@@ -1439,6 +1441,130 @@ def _split_work_warnings(
     }]
 
 
+def _knob_source(knob: str, profile: dict[str, Any], override: dict[str, Any],
+                 meta: dict[str, Any]) -> str:
+    """Name where a system's value of ``knob`` comes from.
+
+    In order of precedence: the system's ``override:``, the profile's
+    ``derive:`` (with its formula) or ``knobs:``, else the catalog's
+    ``default:``, else the shipped template's own value.
+    """
+    derived = (profile.get("derive") or {}).get(knob)
+    if knob in override:
+        return "override"
+    if derived is not None:
+        return f"derive: {derived}"
+    if knob in (profile.get("knobs") or {}):
+        return "profile"
+    return "default" if "default" in meta else "template"
+
+
+def _setting_text(value: Any) -> str:
+    """Render a knob value as the YAML a specification would write it in."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def _effective_settings(
+    catalog: dict[str, Any], system_spec: dict[str, Any], cells: list[Any],
+) -> dict[str, tuple[tuple[str, ...], str]]:
+    """Every settable knob of one system: its value per configuration, described.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param system_spec: One entry of the specification's ``systems:``.
+    :param cells: The system's resolved configurations, in order.
+    :return: ``{knob: (values per configuration, "value (source)")}``; a knob
+        marked ``fixed:`` is not a setting and is left out.
+    :rtype: dict[str, tuple[tuple[str, ...], str]]
+    """
+    definition = spec.resolve_system_definition(catalog, system_spec["name"])
+    profile_name = system_spec.get("profile")
+    profile = spec.resolve_profile(catalog, system_spec["name"], profile_name) if profile_name else {}
+    override = system_spec.get("override") or {}
+    settings = {}
+    for knob, meta in (definition.get("knobs") or {}).items():
+        meta = meta if isinstance(meta, dict) else {}
+        if meta.get("fixed"):
+            continue
+        values = tuple(
+            _setting_text(resolved.knobs[knob].value if knob in resolved.knobs
+                          else meta.get("default", "template value"))
+            for resolved in cells)
+        shown = " / ".join(values) if len(set(values)) > 1 else values[0]
+        settings[knob] = (values, f"{shown} ({_knob_source(knob, profile, override, meta)})")
+    return settings
+
+
+def tuning_differences(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[dict[str, str]]:
+    """List the settings whose effective value differs between the compared systems.
+
+    The disclosure half of comparable tuning effort (handbook M2.4): one row
+    per knob that has a different value in some system, or that only some
+    systems have, with each value's source -- ``override``, ``derive: <formula>``,
+    ``profile``, ``default`` (the catalog's) or ``template`` (the shipped
+    template's own value). A resource sweep shows one value per configuration,
+    in order, separated by ``/``.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: ``{"setting": knob, <system>: text, ...}`` rows; ``"—"`` marks a
+        system without that knob. Empty when fewer than two systems are compared.
+    :rtype: list[dict[str, str]]
+    :raises spec.SpecError: When a system or its profile does not resolve.
+    """
+    systems = [entry for entry in experiment.get("systems") or []
+               if isinstance(entry, dict) and entry.get("name")]
+    if len(systems) < 2:
+        return []
+    names = [entry["name"] for entry in systems]
+    labels = [name if names.count(name) == 1 else f"{name} #{names[:index + 1].count(name)}"
+              for index, name in enumerate(names)]
+    cells = spec_argv.resolve_resource_cells(catalog, experiment)
+    settings = [
+        _effective_settings(catalog, entry, [resolved for owner, resolved, _ in cells if owner is entry])
+        for entry in systems
+    ]
+    knobs = list(dict.fromkeys(knob for system in settings for knob in system))
+    rows = []
+    for knob in knobs:
+        if len({system[knob][0] if knob in system else None for system in settings}) < 2:
+            continue
+        row = {"setting": knob}
+        row.update({label: system[knob][1] if knob in system else "—"
+                    for label, system in zip(labels, settings)})
+        rows.append(row)
+    return rows
+
+
+def describe_tuning_differences(experiment_path: str, catalog_path: str) -> list[str] | None:
+    """Render :func:`tuning_differences` of a stored specification as a Markdown table.
+
+    :param experiment_path: Path to an experiment.yml.
+    :param catalog_path: Path to the ``contract_catalog.yml`` it was validated against.
+    :return: The table's lines, a sentence when no setting differs, or ``None``
+        when the files are missing, fewer than two systems are compared, or the
+        specification does not resolve.
+    :rtype: list[str] | None
+    """
+    try:
+        experiment = spec.load_experiment(experiment_path)
+        catalog = spec.load_catalog(catalog_path)
+        if len([entry for entry in experiment.get("systems") or []
+                if isinstance(entry, dict) and entry.get("name")]) < 2:
+            return None
+        rows = tuning_differences(catalog, experiment)
+    except (OSError, yaml.YAMLError, spec.SpecError, KeyError, TypeError, ValueError):
+        return None
+    if not rows:
+        return ["No setting differs between the systems."]
+    columns = list(rows[0])
+    lines = ["| " + " | ".join(["Setting"] + columns[1:]) + " |",
+             "|" + "---|" * len(columns)]
+    for row in rows:
+        cells = [f"`{row['setting']}`"] + [row[column].replace("|", "\\|") for column in columns[1:]]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
 def _verdict(
     errors: list[dict[str, str]],
     environment_checked: bool,
@@ -1481,6 +1607,15 @@ def _verdict(
         "environment_checked": environment_checked,
         "estimate": estimate,
     }
+    if isinstance(experiment, dict) and isinstance(catalog, dict):
+        # Disclosure of comparable tuning effort (handbook M2.4): what differs
+        # between the systems compared, and where each value comes from.
+        try:
+            if len([entry for entry in experiment.get("systems") or []
+                    if isinstance(entry, dict) and entry.get("name")]) > 1:
+                verdict["tuning_differences"] = tuning_differences(catalog, experiment)
+        except (spec.SpecError, KeyError, TypeError, ValueError):
+            pass
     if warnings := (_design_warnings(experiment, catalog) if isinstance(experiment, dict) else []):
         verdict["warnings"] = warnings
     return verdict

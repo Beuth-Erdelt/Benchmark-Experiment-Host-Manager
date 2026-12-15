@@ -26,6 +26,8 @@ from typing import Any
 
 import yaml
 
+from agent.harness import validation
+
 __all__ = [
     "STUDY_FILE", "STUDY_VERSION", "add_experiment", "create", "derive_standing",
     "finish", "load", "render_answer", "save", "set_standing", "study_id",
@@ -271,6 +273,11 @@ def _experiment_section(
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
     if result_directory is not None:
         lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+        table = validation.describe_tuning_differences(
+            str(result_directory / "experiment.yml"), str(result_directory / "contract_catalog.yml"))
+        if table is not None:
+            lines += ["", "Settings that differ between systems (from the experiment's "
+                      "`experiment.yml`; source in parentheses):", "", *table]
     return lines
 
 

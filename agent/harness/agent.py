@@ -33,7 +33,7 @@ from collections.abc import Callable, Sequence
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, revision, study, tools
+from agent.harness import model_client, prompts, revision, study, tools, validation
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -2705,6 +2705,7 @@ def _write_reports(
     final: bool,
     model_line: str | None = None,
     render_answer: Callable[[str], str] | None = None,
+    catalog_path: Path | None = None,
 ) -> tuple[Path, Path | None]:
     """Preserve a phase account and expose a completed interpretation as the answer.
 
@@ -2712,11 +2713,17 @@ def _write_reports(
         appended to both reports so that each names the weights behind it.
     :param render_answer: Builds ``answer.md`` around the phase account, for a
         study (:func:`study.render_answer`); the phase report stays the plain account.
+    :param catalog_path: The catalog the phase ran with, for the settings table
+        when the phase directory holds no staged copy.
     """
     reports = run_directory / "reports"
     reports.mkdir(parents=True, exist_ok=True)
+    account = summary
+    if tuning := _tuning_section(run_directory / "phases" / f"{phase_number:02d}-{phase}", catalog_path):
+        summary = f"{summary}\n\n{tuning}"
     if model_line:
         summary = f"{summary}\n\n---\n\n_{model_line}_"
+        account = f"{account}\n\n---\n\n_{model_line}_"
     phase_report = reports / f"{phase_number:02d}-{phase}.md"
     phase_report.write_text(summary + "\n", encoding="utf-8")
     reasoning_trace = _write_reasoning_trace(
@@ -2725,7 +2732,8 @@ def _write_reports(
     final_report: Path | None = None
     if final:
         final_report = run_directory / "answer.md"
-        answer = render_answer(summary) if render_answer else summary + "\n"
+        # A study lists every experiment's settings itself (study.render_answer).
+        answer = render_answer(account) if render_answer else summary + "\n"
         final_report.write_text(answer, encoding="utf-8")
     trajectory.record(
         "artifact", phase=phase, phase_number=phase_number,
@@ -2734,6 +2742,40 @@ def _write_reports(
         final_report=str(final_report) if final_report else None,
     )
     return phase_report, final_report
+
+
+def _tuning_section(phase_directory: Path, catalog_path: Path | None) -> str | None:
+    """Disclose what differs between the systems of the specification this phase validated.
+
+    Written by the harness from ``validated-experiment.yml``, so the disclosure
+    that comparable tuning effort asks for (handbook M2.4) does not depend on
+    the model's account.
+
+    :param phase_directory: The phase's directory under ``phases/``.
+    :param catalog_path: Fallback catalog when the phase staged none.
+    :return: A Markdown section, or ``None`` when the phase validated no
+        specification comparing several systems.
+    :rtype: str | None
+    """
+    specification = phase_directory / tools._VALIDATED_SPEC
+    catalog = phase_directory / tools._STAGED_CATALOG
+    if not catalog.is_file():
+        catalog = catalog_path
+    if not specification.is_file() or catalog is None:
+        return None
+    table = validation.describe_tuning_differences(str(specification), str(catalog))
+    if table is None:
+        return None
+    return "\n".join([
+        "## Settings that differ between systems",
+        "",
+        "_Listed by the harness from the specification validated in this phase: "
+        "each value with its source (override, derive, profile, catalog default, "
+        "or the template's own value); a resource sweep shows one value per "
+        "configuration._",
+        "",
+        *table,
+    ])
 
 
 def _report_unreachable(
@@ -3214,7 +3256,7 @@ def main() -> int:
         run_directory, trajectory, phase_number, args.phase, summary_text, final,
         model_client.provenance_line(
             model_client.model_provenance(model.model, model.base_url)),
-        render_answer=render,
+        render_answer=render, catalog_path=root / args.catalog,
     )
 
     return _print_phase_result(args.phase, run_directory, trajectory, phase_report, outcome, complete)

@@ -131,6 +131,24 @@ class StudyTest(unittest.TestCase):
         self.assertIn("No `agent_summary.yml`", answer[second:])
         self.assertTrue(answer.endswith("## Answer\n\nMODEL ANSWER\n"))
 
+    def test_the_answer_lists_each_experiment_s_differing_settings(self) -> None:
+        directory = self._result("101", _summary("101"))
+        (directory / "experiment.yml").write_text(
+            "workload: {name: tpch, params: {scaling_factor: 1}, rounds: [1]}\n"
+            "systems:\n"
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 64MB}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+            "resources: {cpu: {request: 4, limit: 4}, memory: {request: 8Gi, limit: 8Gi}}\n")
+        (directory / "contract_catalog.yml").write_bytes(
+            Path("contracts/contract_catalog.yml").read_bytes())
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 1)
+
+        answer = study.render_answer(self.directory, record, self.results, "MODEL ANSWER\n")
+
+        self.assertIn("Settings that differ between systems", answer)
+        self.assertIn("| `work_mem` | 64MB (override) |", answer)
+
     def test_a_study_without_an_experiment_gives_its_reason(self) -> None:
         record = study.create(self.directory, "m")
         study.finish(record, "no_experiment", "refused", answer="answer.md")

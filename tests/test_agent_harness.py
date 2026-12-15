@@ -1776,6 +1776,32 @@ resources:
             with self.assertRaises(ValueError, msg=formula):
                 validation._evaluate_budget(formula, names)
 
+    def test_the_verdict_lists_settings_that_differ_with_their_source(self) -> None:
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PostgreSQL, profile: analytical-ssd}",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 512MB}}"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["work_mem"]["PostgreSQL"], "512MB (override)")
+        self.assertTrue(rows["work_mem"]["PgDuckDB"].endswith(
+            "(derive: 0.6875 * memory_limit / (4 * (clients + cpu_limit)))"))
+        self.assertEqual(rows["duckdb.threads"], {
+            "setting": "duckdb.threads", "PostgreSQL": "—", "PgDuckDB": "4 (derive: cpu_limit)"})
+        # Equal in both systems, and fixed knobs are no setting.
+        self.assertNotIn("shared_buffers", rows)
+        self.assertNotIn("shared_preload_libraries", rows)
+
+    def test_a_sweep_shows_one_value_per_configuration(self) -> None:
+        result = self._budget_result(self._resource_swept("cpu"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["duckdb.threads"]["PgDuckDB"], "4 / 8 (derive: cpu_limit)")
+        self.assertEqual(rows["duckdb_force_execution"]["PgDuckDB"], "false (default)")
+
+    def test_a_single_system_lists_no_tuning_differences(self) -> None:
+        self.workspace.write_file(self.path, _YCSB_SPEC)
+        self.assertNotIn("tuning_differences", self.workspace.validate(self.path))
+
     def test_a_fixed_resource_or_a_single_system_is_not_warned_about(self) -> None:
         self.assertEqual(self._scaling_warnings(_SPEC), [])
         single = self._resource_swept(
@@ -5182,6 +5208,22 @@ class PhaseTest(unittest.TestCase):
             self.assertEqual(final_report.read_text(), "one result\n")
             self.assertEqual(final_answer, investigation / "answer.md")
             self.assertEqual(final_answer.read_text(), "one result\n")
+
+    def test_a_phase_report_discloses_the_validated_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            investigation = Path(directory)
+            phase = investigation / "phases" / "01-design"
+            phase.mkdir(parents=True)
+            (phase / "validated-experiment.yml").write_text(_SPEC, encoding="utf-8")
+
+            report, _ = _write_reports(
+                investigation, Trajectory(investigation), 1, "design", "design account",
+                False, "Model: m", catalog_path=Path("contracts/contract_catalog.yml"))
+
+            text = report.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("design account\n\n## Settings that differ between systems"))
+            self.assertIn("| `duckdb.threads` | — | 4 (derive: cpu_limit) |", text)
+            self.assertTrue(text.endswith("---\n\n_Model: m_\n"))
 
     def test_reasoning_trace_renders_this_phases_turns_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
