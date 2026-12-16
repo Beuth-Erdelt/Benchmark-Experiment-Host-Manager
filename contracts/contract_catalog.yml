@@ -900,20 +900,20 @@ systems:
         default: false
         arg_style: env-var
         env_var: DUCKDB_FORCE_EXECUTION
-        why: "pg_duckdb has no per-query engine choice: a query that reads
-          only PostgreSQL tables runs in
-          PostgreSQL's own executor unless this is true; DuckDB runs
-          automatically only for DuckDB-only features (DuckDB tables,
-          functions like read_parquet)"
-        when: "set it true whenever DuckDB is meant to execute queries on
-          PostgreSQL heap tables -- left false, those queries run in
-          PostgreSQL's executor with the extension idle"
-        out_of_scope: "true does not guarantee DuckDB ran: queries without
-          a FROM clause or touching pg_catalog stay in PostgreSQL, and a
-          query DuckDB cannot plan falls back to PostgreSQL silently. Only
-          EXPLAIN gives certainty -- a Custom Scan (DuckDBScan) node means
-          DuckDB executed it; use workload.params.store_explain when the
-          hypothesis depends on it"
+        why: "pg_duckdb has no per-query engine choice: left false, a query
+          on PostgreSQL tables runs in PostgreSQL's own executor with the
+          extension idle; DuckDB runs unasked only for DuckDB-only features
+          (DuckDB tables, read_parquet)"
+        when: "MUST be true whenever the question is about pg_duckdb or
+          DuckDB's engine (e.g. pg_duckdb vs PostgreSQL) -- left false,
+          PgDuckDB measures PostgreSQL and the comparison answers nothing.
+          false only to measure the idle extension. Spelled
+          duckdb_force_execution, not duckdb.force_execution"
+        out_of_scope: "true does not prove DuckDB ran: queries without FROM
+          or on pg_catalog, and queries DuckDB cannot plan, stay in
+          PostgreSQL silently; a Custom Scan (DuckDBScan) in EXPLAIN proves
+          it -- use workload.params.store_explain when the hypothesis
+          depends on it"
       duckdb.max_memory:
         type: memory
         default: 4GB
