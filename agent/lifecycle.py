@@ -1557,15 +1557,15 @@ def _step_jobs(
     return jobs
 
 
-def main() -> int:
-    # Same .env as the agent CLI reads, so the wrapper and its child phase agree
-    # on which model server is meant without exporting anything by hand.
-    load_dotenv()
-    _install_signal_handlers()
-    args = _parser().parse_args()
+def _argument_error(args: argparse.Namespace) -> str | None:
+    """Return why the wrapper's arguments do not go together, or ``None``.
+
+    :param args: Parsed arguments.
+    :return: The error message, without its ``error:`` prefix.
+    :rtype: str | None
+    """
     if not args.model:
-        print("error: no model given; pass --model or set AGENT_MODEL", file=sys.stderr)
-        return 2
+        return "no model given; pass --model or set AGENT_MODEL"
     if (
         args.poll_seconds <= 0
         or args.benchmark_timeout_seconds < 0
@@ -1574,35 +1574,37 @@ def main() -> int:
         or args.server_start_attempts < 0
         or args.replicas < 1
     ):
-        print(
-            "error: polling/retry intervals and replicas must be positive and "
-            "timeouts/attempts cannot be negative",
-            file=sys.stderr,
-        )
-        return 2
+        return ("polling/retry intervals and replicas must be positive and "
+                "timeouts/attempts cannot be negative")
     if args.replicas > 1 and args.resume:
-        print("error: --resume continues one investigation; resume each replica "
-              "on its own, with AGENT_MODEL_SERVER=shared", file=sys.stderr)
-        return 2
+        return ("--resume continues one investigation; resume each replica "
+                "on its own, with AGENT_MODEL_SERVER=shared")
     if args.replicas > 1 and args.execute:
-        print("error: --execute submits each design once; --replicas applies to "
-              "--task and --interpret", file=sys.stderr)
-        return 2
+        return "--execute submits each design once; --replicas applies to --task and --interpret"
     if args.no_interpret and not args.execute:
-        print("error: --no-interpret goes with --execute", file=sys.stderr)
-        return 2
+        return "--no-interpret goes with --execute"
     if (
         args.execute and len(_identifiers(args.execute)) > 1
         and not args.allow_parallel_runs
     ):
-        print("error: --execute with several investigations submits several "
-              "experiments at once; pass --allow-parallel-runs (or set "
-              "AGENT_ALLOW_PARALLEL_RUNS=1)", file=sys.stderr)
-        return 2
+        return ("--execute with several investigations submits several "
+                "experiments at once; pass --allow-parallel-runs (or set "
+                "AGENT_ALLOW_PARALLEL_RUNS=1)")
     if args.replicas > 1 and args.task and not args.allow_parallel_runs:
-        print("error: --replicas submits several experiments at once; pass "
-              "--allow-parallel-runs (or set AGENT_ALLOW_PARALLEL_RUNS=1)",
-              file=sys.stderr)
+        return ("--replicas submits several experiments at once; pass "
+                "--allow-parallel-runs (or set AGENT_ALLOW_PARALLEL_RUNS=1)")
+    return None
+
+
+def main() -> int:
+    # Same .env as the agent CLI reads, so the wrapper and its child phase agree
+    # on which model server is meant without exporting anything by hand.
+    load_dotenv()
+    _install_signal_handlers()
+    args = _parser().parse_args()
+    error = _argument_error(args)
+    if error:
+        print(f"error: {error}", file=sys.stderr)
         return 2
 
     root = Path(args.root).resolve()
