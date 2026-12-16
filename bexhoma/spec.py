@@ -118,6 +118,7 @@ ARG_STYLE_ENV_VAR = "env-var"
 ARG_STYLES_VIA_SET = (DEFAULT_ARG_STYLE, ARG_STYLE_MYSQL_FLAG)
 _KNOB_TYPE_MEMORY = "memory"
 _KNOB_TYPE_INT = "int"
+_KNOB_TYPE_FLOAT = "float"
 
 
 class SpecError(Exception):
@@ -375,6 +376,39 @@ def normalize_memory_knob(
     )
 
 
+def check_numeric_knob(knob_name: str, value: Any, knob_type: str) -> None:
+    """Reject a ``type: int`` or ``type: float`` knob value that is no number.
+
+    A value from a profile's ``knobs:`` or ``systems[].override`` is applied
+    as written: only a profile's ``derive:`` formulas are evaluated. A formula
+    such as ``"cpu_limit - 1"`` written as a value would reach the DBMS
+    as-is and stop it from starting, so it fails validation here. A string
+    that reads as the number (``"16"``) is accepted.
+
+    :param knob_name: Knob name, for the error message.
+    :param value: The value from a profile's ``knobs:`` or ``systems[].override``.
+    :param knob_type: The knob's catalog ``type:``, ``int`` or ``float``.
+    :raises SpecError: When the value is not a number of that type.
+    """
+    if isinstance(value, bool):
+        valid = False
+    elif knob_type == _KNOB_TYPE_INT:
+        valid = isinstance(value, int) or (
+            isinstance(value, str) and value.strip().lstrip("+-").isdigit())
+    else:
+        try:
+            float(value)
+            valid = isinstance(value, (int, float, str))
+        except (TypeError, ValueError):
+            valid = False
+    if not valid:
+        raise SpecError(
+            f"{knob_type} knob '{knob_name}'={value!r} is not a number: knob values "
+            f"are applied as written, formulas are evaluated only in a profile's "
+            f"derive: -- give a number, or a profile whose derive sets this knob"
+        )
+
+
 def parse_cpu_quantity(value: Any) -> float:
     """Parse a Kubernetes-style CPU quantity into whole cores.
 
@@ -555,6 +589,8 @@ def resolve_system(
             value = normalize_memory_knob(
                 knob_name, value, definition.get("memory_units", []), memory_formatter
             )
+        elif knob_meta.get("type") in (_KNOB_TYPE_INT, _KNOB_TYPE_FLOAT):
+            check_numeric_knob(knob_name, value, knob_meta["type"])
         resolved.knobs[knob_name] = ResolvedKnob(
             name=knob_name,
             value=value,

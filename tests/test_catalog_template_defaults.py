@@ -43,6 +43,13 @@ _CATALOGS = sorted((_ROOT / "contracts").glob("contract_catalog*.yml"))
 _REFERENCE_ONLY = "reference-only"
 #: A value no template sets, to find out whether a knob is present at all.
 _PROBE = "bexhoma-probe-value"
+#: The probe of a numeric knob, which only takes a number.
+_NUMERIC_PROBE = 987654321
+
+
+def _probe(meta: dict) -> object:
+    """Return a probe value the knob's catalog type accepts."""
+    return _NUMERIC_PROBE if meta.get("type") in ("int", "float") else _PROBE
 
 
 def _template(system: str) -> list:
@@ -121,7 +128,7 @@ class CatalogTemplateDefaultsTest(unittest.TestCase):
     def test_knobs_without_default_are_in_the_template(self) -> None:
         for file, catalog, name, definition in self._systems():
             docs = _template(name)
-            present = {knob: _PROBE for knob, meta in definition.get("knobs", {}).items()
+            present = {knob: _probe(meta) for knob, meta in definition.get("knobs", {}).items()
                        if meta.get("status") != _REFERENCE_ONLY and "default" not in meta}
             resolved = self._resolve(catalog, name, present)
             for knob in resolved.knobs.values():
@@ -132,7 +139,7 @@ class CatalogTemplateDefaultsTest(unittest.TestCase):
     def test_reference_only_knobs_are_not_in_the_template(self) -> None:
         for file, catalog, name, definition in self._systems():
             docs = _template(name)
-            reference = {knob: _PROBE for knob, meta in definition.get("knobs", {}).items()
+            reference = {knob: _probe(meta) for knob, meta in definition.get("knobs", {}).items()
                          if meta.get("status") == _REFERENCE_ONLY}
             resolved = self._resolve(catalog, name, reference)
             for knob in resolved.knobs.values():
