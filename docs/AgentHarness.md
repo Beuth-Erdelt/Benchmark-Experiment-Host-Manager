@@ -44,7 +44,8 @@ the baseline on.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--task TEXT` / `--resume DIR` | required, one of | new question, or continue a submitted investigation |
+| `--task TEXT` / `--resume DIR` / `--execute IDS` / `--interpret IDS` | required, one of | new question; continue a submitted investigation; submit the validated designs of existing investigations; interpret their latest results (see [Running one step](#running-one-step)) |
+| `--no-interpret` | off | with `--execute`: stop once the report exists |
 | `--followups N` | 1 | follow-up experiments allowed in the whole investigation |
 | `--attempts N` | 3 | validation calls per design or follow-up |
 | `--max-tokens N` | 16384 | tokens per reply, thinking included |
@@ -59,7 +60,7 @@ the baseline on.
 | `--poll-seconds S` | 30 | how often a running benchmark is checked |
 | `--benchmark-timeout-seconds S` | 0 = wait forever | give a benchmark up after S; failed benchmarks are cleaned up by experiment code |
 | `--unschedulable-timeout-seconds S` | 0 = wait forever | give a benchmark up once its pods were unschedulable for S |
-| `--replicas N` | 1 | run N investigations of the task in step on one model server; needs `--allow-parallel-runs`, not with `--resume` |
+| `--replicas N` | 1 | run N investigations of the task in step on one model server, needs `--allow-parallel-runs`; with `--interpret`, interpret each result N times, each in a copy of its investigation; not with `--resume` or `--execute` |
 | `--root`, `--trajectories`, `--status`, `--inbox` | repository, `<results>/agent/…` | working locations |
 
 ### `agent.harness.agent` (one phase)
@@ -76,6 +77,7 @@ Takes the same model, endpoint, catalog, environment, method, location,
 | `--report PATH` | interpret exactly this `report/index.md`, without trajectory or status |
 | `--extra-body JSON` | request-body additions |
 | `--run-record FILE` | write the investigation directory here; used by the lifecycle |
+| `--no-summary-beside-result` | interpret: write `agent_summary.yml` only into the investigation's `summaries/`, not beside the result; used by the lifecycle for copies |
 
 ```sh
 bexhoma agent design    --task "<question>" --followups 1
@@ -221,6 +223,49 @@ the replicas that proposed one. Each experiment starts as soon as its design
 submits it. Each replica's phases write to
 `<trajectories>/cohorts/<timestamp>/replica-<i>.log`; the console shows the
 lifecycle messages, labelled by replica.
+
+### Running one step
+
+Design, benchmark and interpretation can also run one at a time, on
+investigations that already exist. An investigation is named by its folder
+name under `<trajectories>`, a unique prefix of it, or its path; several are
+separated by commas and run in step on one model server, like replicas.
+
+```sh
+# 1. design only: each design is validated, nothing is submitted
+bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
+
+# compare the designs
+python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+
+# 2. run the benchmarks of some of them, without interpreting
+bexhoma agent lifecycle --execute <id1>,<id2> --allow-parallel-runs --no-interpret
+
+# 3. interpret one result ten times
+bexhoma agent lifecycle --interpret <id1> --replicas 10
+```
+
+`--execute` submits the validated design of each investigation's latest phase:
+its design, or the follow-up an interpretation authored. The design is validated
+again against the current catalog and `environment.yml` first, and an
+investigation whose latest phase already submitted, or validated nothing, is
+refused before anything starts. The benchmark's `bexhoma.log` and the archived
+specification and contracts go into that phase folder. Without
+`--no-interpret`, the lifecycle then continues like `--resume`: it interprets
+the result and runs follow-ups within `--followups`. With `--no-interpret`, it
+stops once the report exists, and the model server is never started. Several
+investigations need `--allow-parallel-runs`.
+
+`--interpret` interprets the latest result of each investigation once and
+stops. The phase runs as a dry run: a follow-up it decides on is authored and
+validated, not submitted, so `--execute` runs it. With `--replicas N`, each
+investigation is first copied to `<id>-1` … `<id>-N` (the next free numbers),
+and every copy interprets the result on its own. A copy is a study of its own:
+its `study.yml` names it and records `copy_of`. The copies share one result
+folder, so they keep their `agent_summary.yml` only in their own `summaries/`
+folder, and the summary beside the result stays the one of the original
+investigation. Every study reads its own `summaries/<code>.yml` first, for its
+answer and for the ancestors of a follow-up.
 
 ## Internals
 

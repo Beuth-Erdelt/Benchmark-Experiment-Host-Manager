@@ -144,6 +144,9 @@ class AgentLifecycleTest(unittest.TestCase):
             arguments = argparse.Namespace(
                 task="question",
                 resume=None,
+                execute=None,
+                interpret=None,
+                no_interpret=False,
                 model="served-model",
                 interpret_model=None,
                 base_url="https://model.example/v1",
@@ -222,7 +225,8 @@ class AgentLifecycleTest(unittest.TestCase):
     def _wrapper_arguments(self, root: Path, **overrides) -> argparse.Namespace:
         """Build a complete wrapper argument set, so a test states only its point."""
         arguments = argparse.Namespace(
-            task="question", resume=None, model="served-model",
+            task="question", resume=None, execute=None, interpret=None,
+            no_interpret=False, model="served-model",
             interpret_model=None,
             base_url="https://model.example/v1", api_key="key", root=str(root),
             results=None, trajectories="trajectories", status="status",
@@ -1975,6 +1979,233 @@ class CohortRunTest(unittest.TestCase):
             code = helper._run_main(
                 helper._wrapper_arguments(self.root, **overrides), {})
             self.assertEqual(code, 2, overrides)
+
+
+class _StepLifecycle(AgentLifecycle):
+    """Runs the interpret phase as a stub that appends a staged outcome."""
+
+    def __init__(self, *args, outcomes: list[dict], **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.outcomes = outcomes
+        self.invocations: list[tuple[str, Path | None, list[str]]] = []
+
+    def _invoke_agent(self, phase, task=None, source=None, extra_arguments=()):
+        self.invocations.append((phase, source, list(extra_arguments)))
+        with (source / "trajectory.jsonl").open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"type": "meta", "phase": phase}) + "\n")
+            log.write(json.dumps({"type": "outcome", **self.outcomes.pop(0)}) + "\n")
+        return source
+
+
+class StepTest(unittest.TestCase):
+    """--execute and --interpret run one step on existing investigations."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.trajectories = self.root / "agent"
+        self.results = self.root / "results"
+        for path in (self.trajectories, self.results, self.root / "status",
+                     self.root / "inbox"):
+            path.mkdir()
+        self.config = LifecycleConfig(
+            root=self.root, trajectories=self.trajectories, results=self.results,
+            status=self.root / "status", inbox=self.root / "inbox",
+            server_script=self.root / "server.sh", poll_seconds=0.001)
+        facts = mock.patch.object(lifecycle_module, "_model_server_facts",
+                                  return_value={"pod": None})
+        facts.start()
+        self.addCleanup(facts.stop)
+
+    def _investigation(self, name: str, code: str | None, report: bool = True) -> Path:
+        investigation = _trajectory(self.trajectories / name, "design", code=code,
+                                    summary="design", phase_complete=True)
+        (investigation / "phases" / "01-design").mkdir(parents=True)
+        (investigation / "phases" / "01-design" / "validated-experiment.yml").write_text(
+            "mode: run\n", encoding="utf-8")
+        lifecycle_module.study.save(investigation, {"study_id": name, "status": "running",
+                                                    "experiments": []})
+        if code and report:
+            self._report(code)
+        return investigation
+
+    def _report(self, code: str) -> None:
+        report = self.results / code / "report" / "index.md"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("done\n", encoding="utf-8")
+
+    def _executor(self, code: str, submitted: list[Path]):
+        def submit(investigation: Path) -> dict:
+            submitted.append(investigation)
+            lifecycle_module._append_event(
+                investigation, {"type": "outcome", "code": code, "summary": "executed"})
+            self._report(code)
+            return {"code": code, "log": "bexhoma.log"}
+        return submit
+
+    def _lifecycle(self, server, outcomes=(), executor=None) -> _StepLifecycle:
+        return _StepLifecycle(self.config, ["agent"], server, sleep=lambda _: None,
+                              outcomes=list(outcomes), executor=executor)
+
+    def test_execute_without_interpretation_never_starts_the_server(self) -> None:
+        investigation = self._investigation("20261216T1", code=None)
+        server = _Server()
+        submitted: list[Path] = []
+        lifecycle = self._lifecycle(server, executor=self._executor("301", submitted))
+
+        done = lifecycle.execute(investigation, interpret=False)
+
+        self.assertEqual(done, investigation)
+        self.assertEqual(submitted, [investigation])
+        self.assertEqual(server.actions, [])
+        self.assertEqual(lifecycle.invocations, [])
+
+    def test_execute_with_interpretation_goes_on_like_resume(self) -> None:
+        investigation = self._investigation("20261216T1", code=None)
+        server = _Server()
+        lifecycle = self._lifecycle(
+            server, outcomes=[{"code": None, "summary": "verdict", "phase_complete": True}],
+            executor=self._executor("301", []))
+
+        lifecycle.execute(investigation)
+
+        self.assertEqual([phase for phase, _, _ in lifecycle.invocations], ["interpret"])
+        self.assertEqual(server.actions, ["down", "up", "down"])
+
+    def test_a_refused_execution_is_a_lifecycle_error(self) -> None:
+        def refuse(_investigation: Path) -> dict:
+            raise lifecycle_module.execute_module.ExecuteError("nothing to execute")
+
+        lifecycle = self._lifecycle(_Server(), executor=refuse)
+        with self.assertRaisesRegex(LifecycleError, "nothing to execute"):
+            lifecycle.execute(self._investigation("20261216T1", code=None),
+                              interpret=False)
+
+    def test_interpret_once_is_a_dry_run_and_repeats_an_incomplete_phase(self) -> None:
+        investigation = self._investigation("20261216T1", code="301")
+        server = _Server()
+        lifecycle = self._lifecycle(server, outcomes=[
+            {"summary": "", "phase_complete": False},
+            {"summary": "verdict", "phase_complete": True},
+        ])
+
+        lifecycle.interpret_once(investigation, ["--no-summary-beside-result"])
+
+        self.assertEqual(len(lifecycle.invocations), 2)
+        self.assertEqual(lifecycle.invocations[0][2],
+                         ["--no-summary-beside-result", "--dry-run"])
+        self.assertEqual(server.actions, ["up", "down"])
+
+    def test_copies_take_the_next_free_suffixes_and_are_studies_of_their_own(self) -> None:
+        source = self._investigation("20261216T1", code="301")
+        (source / "answer.md").write_text("earlier verdict\n", encoding="utf-8")
+
+        first = lifecycle_module._copy_investigation(source, 2)
+        again = lifecycle_module._copy_investigation(source, 1)
+
+        self.assertEqual([path.name for path in first + again],
+                         ["20261216T1-1", "20261216T1-2", "20261216T1-3"])
+        record = lifecycle_module.study.load(first[1])
+        self.assertEqual(record["study_id"], "20261216T1-2")
+        self.assertEqual(record["copy_of"], "20261216T1")
+        self.assertFalse((first[0] / "answer.md").exists())
+        self.assertTrue((first[0] / "trajectory.jsonl").is_file())
+
+    def _step_arguments(self, **overrides) -> argparse.Namespace:
+        arguments = argparse.Namespace(execute=None, interpret=None, no_interpret=False,
+                                       replicas=1)
+        for name, value in overrides.items():
+            setattr(arguments, name, value)
+        return arguments
+
+    def test_interpret_with_replicas_runs_one_copy_each(self) -> None:
+        self._investigation("20261216T1", code="301")
+        self._investigation("20261216T2", code="302")
+
+        jobs = lifecycle_module._step_jobs(
+            self._step_arguments(interpret="20261216T1, 20261216T2", replicas=3),
+            self.config, self.results)
+
+        self.assertEqual([name for name, _, _ in jobs], [
+            "20261216T1-1", "20261216T1-2", "20261216T1-3",
+            "20261216T2-1", "20261216T2-2", "20261216T2-3"])
+
+        lifecycle = mock.Mock()
+        lifecycle.interpret_once.side_effect = lambda target, extra: target
+        jobs[0][2](lifecycle)
+        lifecycle.interpret_once.assert_called_once_with(
+            self.trajectories / "20261216T1-1", ["--no-summary-beside-result"])
+
+    def test_one_interpretation_runs_in_place(self) -> None:
+        investigation = self._investigation("20261216T1", code="301")
+
+        jobs = lifecycle_module._step_jobs(
+            self._step_arguments(interpret="20261216T1"), self.config, self.results)
+
+        lifecycle = mock.Mock()
+        lifecycle.interpret_once.side_effect = lambda target, extra: target
+        jobs[0][2](lifecycle)
+        lifecycle.interpret_once.assert_called_once_with(investigation, [])
+        self.assertFalse((self.trajectories / "20261216T1-1").exists())
+
+    def test_every_investigation_is_checked_before_anything_runs(self) -> None:
+        self._investigation("20261216T1", code="301")
+        self._investigation("20261216T2", code="302", report=False)
+        self._investigation("20261216T3", code=None)
+        submitted = self._investigation("20261216T4", code="304")
+        (submitted / "phases" / "01-design" / "submitted-experiment.yml").write_text("x")
+
+        cases = (
+            ({"interpret": "20261216T1,20261216T2", "replicas": 2}, "no report yet"),
+            ({"interpret": "20261216T3"}, "ran no benchmark"),
+            ({"execute": "20261216T4"}, "already submitted"),
+            ({"execute": "20261216T9"}, "no investigation"),
+        )
+        for overrides, message in cases:
+            with self.subTest(**overrides):
+                with self.assertRaisesRegex(lifecycle_module.execute_module.ExecuteError,
+                                            message):
+                    lifecycle_module._step_jobs(self._step_arguments(**overrides),
+                                                self.config, self.results)
+        # The check failed before the first investigation was copied.
+        self.assertFalse((self.trajectories / "20261216T1-1").exists())
+
+    def test_step_options_are_checked(self) -> None:
+        cases = (
+            {"no_interpret": True},
+            {"task": None, "execute": "a,b"},
+            {"task": None, "execute": "a", "replicas": 2, "allow_parallel_runs": True},
+        )
+        helper = AgentLifecycleTest()
+        for overrides in cases:
+            code = helper._run_main(helper._wrapper_arguments(self.root, **overrides), {})
+            self.assertEqual(code, 2, overrides)
+
+
+class FailureReasonTest(unittest.TestCase):
+    def test_a_failed_interpretation_does_not_report_the_design_account(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            events = [
+                {"type": "meta", "phase": "design"},
+                {"type": "tool_call", "tool": "validate",
+                 "result": {"errors": [{"message": "design refusal"}]}},
+                {"type": "outcome", "code": "301", "summary": "I designed an experiment"},
+                {"type": "meta", "phase": "interpret"},
+                {"type": "tool_call", "tool": "record_interpretation",
+                 "result": {"kind": "unread_evidence", "error": "cites unread evidence"}},
+                {"type": "phase_error", "phase": "interpret",
+                 "reason": "no structured interpretation was recorded", "turns": 27},
+            ]
+            (run / "trajectory.jsonl").write_text(
+                "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+
+            reason = lifecycle_module._failure_reason(run)
+
+        self.assertEqual(reason, "\n  last refusal: cites unread evidence"
+                                 "\n  phase ended: no structured interpretation was "
+                                 "recorded after 27 turns")
 
 
 if __name__ == "__main__":

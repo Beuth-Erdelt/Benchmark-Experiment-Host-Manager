@@ -346,5 +346,78 @@ class AncestorVersionTest(unittest.TestCase):
         self.assertEqual([summary["experiment_code"] for summary in loaded], ["2", "3"])
 
 
+class StudySummaryCopyTest(unittest.TestCase):
+    """Copies of a study interpret one result; each reads its own verdict."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.results = self.root / "results"
+        self.study = self.root / "agent" / "20261216T003027624843-2"
+        self.study.mkdir(parents=True)
+        (self.results / "101" / "report").mkdir(parents=True)
+        (self.results / "101" / "report" / "index.md").write_text("report\n")
+
+    def _write(self, beside_result: bool, study_directory: Path | None) -> Path:
+        path, _ = agent_module._write_agent_summary(
+            report_path=str(self.results / "101" / "report" / "index.md"),
+            specification=None,
+            hypothesis_verdict={"status": "supported", "conclusion": "faster",
+                                "evidence_paths": []},
+            validity={"failed_checks": 0, "scope": ""},
+            follow_up={"unresolved_question": ""},
+            root=self.root, study_directory=study_directory,
+            beside_result=beside_result)
+        return path
+
+    def test_a_copy_writes_only_its_own_summary(self) -> None:
+        path = self._write(beside_result=False, study_directory=self.study)
+
+        self.assertEqual(path, self.study / "summaries" / "101.yml")
+        self.assertTrue(path.is_file())
+        self.assertFalse((self.results / "101" / "agent_summary.yml").exists())
+
+    def test_a_study_writes_both_and_reads_its_own_first(self) -> None:
+        path = self._write(beside_result=True, study_directory=self.study)
+
+        self.assertEqual(path, self.results / "101" / "agent_summary.yml")
+        own = self.study / "summaries" / "101.yml"
+        self.assertTrue(own.is_file())
+        self.assertEqual(study.summary_file(self.study, self.results, "101"), own)
+        # Another study's verdict beside the result does not change this one's.
+        (self.results / "101" / "agent_summary.yml").write_text(
+            yaml.safe_dump(_summary("101", failed=2)))
+        self.assertEqual(study.derive_standing(self.results / "101", own),
+                         ("sound", None))
+
+    def test_without_its_own_copy_the_summary_beside_the_result_is_read(self) -> None:
+        self.assertEqual(study.summary_file(self.study, self.results, "101"),
+                         self.results / "101" / "agent_summary.yml")
+        self.assertIsNone(study.summary_file(None, None, "101"))
+
+    def test_ancestors_come_from_the_study_copy_first(self) -> None:
+        (self.results / "100").mkdir()
+        (self.results / "100" / "agent_summary.yml").write_text(
+            yaml.safe_dump(_summary("100", failed=3)))
+        (self.study / "summaries").mkdir()
+        (self.study / "summaries" / "100.yml").write_text(yaml.safe_dump(_summary("100")))
+
+        loaded = agent_module._load_ancestor_summaries(self.results / "101", "100",
+                                                       self.study)
+
+        self.assertEqual(loaded[0]["technical_validity"]["failed_checks"], 0)
+
+    def test_reopen_drops_what_closed_the_study(self) -> None:
+        record = study.create(self.study, "model")
+        study.finish(record, "answered", answer="answer.md")
+
+        study.reopen(record)
+
+        self.assertEqual(record["status"], "running")
+        self.assertNotIn("answer", record)
+        self.assertNotIn("finished", record)
+
+
 if __name__ == "__main__":
     unittest.main()
