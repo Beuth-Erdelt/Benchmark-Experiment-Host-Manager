@@ -43,6 +43,10 @@ configuration:
   - -c
   - shared_preload_libraries=pg_duckdb
   - -c
+  - duckdb.max_memory=4GB
+  - -c
+  - duckdb.threads=-1
+  - -c
   - max_connections=640
   - -c
   - max_worker_processes=16

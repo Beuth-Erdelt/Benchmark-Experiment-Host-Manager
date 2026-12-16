@@ -134,11 +134,33 @@ class ResolvedKnob:
     :ivar value: Final resolved value.
     :ivar arg_style: How this knob is applied — e.g. ``"pg-guc"`` or ``"env-var"``.
     :ivar env_var: Environment variable name, only set when ``arg_style == "env-var"``.
+    :ivar type: The knob's catalog ``type:`` (``int``, ``memory``, ``enum``, ``bool``, ...).
     """
     name: str
     value: Any
     arg_style: str
     env_var: Optional[str] = None
+    type: Optional[str] = None
+
+
+def render_knob_value(knob: ResolvedKnob) -> str:
+    """Return the text a knob value is written as into the SUT's manifest.
+
+    YAML reads ``on``/``off`` and ``true``/``false`` as booleans, in the catalog
+    and in an experiment.yml alike. ``str()`` would write ``False``, which a
+    DBMS may accept but a template's own shell test (``= "true"``) does not.
+    A boolean of a ``type: enum`` knob is written ``on``/``off``, the spelling
+    such enums use; any other boolean ``true``/``false``.
+
+    :param knob: Resolved knob.
+    :return: The value as written by ``--set``.
+    :rtype: str
+    """
+    if isinstance(knob.value, bool):
+        if knob.type == "enum":
+            return "on" if knob.value else "off"
+        return "true" if knob.value else "false"
+    return str(knob.value)
 
 
 @dataclass
@@ -535,6 +557,7 @@ def resolve_system(
             value=value,
             arg_style=knob_meta.get("arg_style", definition.get("arg_style", DEFAULT_ARG_STYLE)),
             env_var=knob_meta.get("env_var"),
+            type=knob_meta.get("type"),
         )
     return resolved
 

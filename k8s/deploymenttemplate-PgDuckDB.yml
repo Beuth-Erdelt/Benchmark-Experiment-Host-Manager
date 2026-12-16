@@ -118,6 +118,11 @@ spec:
           # --- Connection & Worker Processes ---
           - "-c"
           - "shared_preload_libraries=pg_duckdb"      # https://github.com/duckdb/pg_duckdb
+          # pg_duckdb's own defaults, written out so the catalog's defaults can be checked against them
+          - "-c"
+          - "duckdb.max_memory=4GB"                   # https://github.com/duckdb/pg_duckdb/blob/main/docs/settings.md
+          - "-c"
+          - "duckdb.threads=-1"                       # -1: DuckDB's default, one thread per detected core
           - "-c"
           - "max_connections=640"       # https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-MAX-CONNECTIONS
           - "-c"
