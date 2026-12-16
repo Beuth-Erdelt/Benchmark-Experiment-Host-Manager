@@ -415,8 +415,11 @@ class WorkspaceTest(unittest.TestCase):
             workspace.peek_text("agent/handbook/handbook_source_map.md")
 
     @unittest.skipIf(sys.platform == "win32", "the message shows native path separators")
-    def test_a_refused_read_aimed_at_the_handbook_names_its_path(self) -> None:
-        """Models guessed mount points for turns on end when the refusal said only 'no'."""
+    def test_a_read_aimed_at_the_handbook_is_served_from_it(self) -> None:
+        """Models guessed mount points for turns on end when the refusal said
+        only 'no'. A guess whose file name is the handbook's is served from the
+        handbook; a file of that name that exists elsewhere is refused with a
+        hint to the handbook's path."""
         method = self.root / "agent" / "handbook" / "handbook.md"
         method.parent.mkdir(parents=True, exist_ok=True)
         method.write_text("# Method contract\n")
@@ -428,26 +431,30 @@ class WorkspaceTest(unittest.TestCase):
             results_root=str(self.root / "results"), run_directory=self.run,
         )
 
+        def served_as(path: str) -> str:
+            return workspace.call("read_file", {"path": path})["read_as"]
+
         def refusal(path: str) -> str:
             return workspace.call("read_file", {"path": path})["error"]
 
         # Design phase: the read scope is the contracts, the inbox and the handbook.
-        self.assertIn("readable as 'agent/handbook/handbook.md'",
-                      refusal("/agent/handbook/handbook.md"))
-        self.assertIn("readable as 'agent/handbook/handbook_appendix.md'",
-                      refusal("handbook_appendix.md"))
+        self.assertEqual(served_as("/agent/handbook/handbook.md"), "agent/handbook/handbook.md")
+        self.assertEqual(served_as("handbook_appendix.md"),
+                         "agent/handbook/handbook_appendix.md")
         self.assertNotIn("handbook", refusal("/etc/hostname"))
 
         workspace.restrict_to_result(_REPORT_PATH, _RESULT_CONTRACT_PATH)
 
         for guess in ("/agent/handbook/handbook.md", "handbook.md",
                       "../handbook/handbook.md", "/state/results/1/agent/handbook/handbook.md"):
-            message = refusal(guess)
-            self.assertEqual(workspace.call("read_file", {"path": guess})["kind"],
-                             "not_reachable")
-            self.assertIn("readable as 'agent/handbook/handbook.md'", message)
+            self.assertEqual(served_as(guess), "agent/handbook/handbook.md")
+        # A real file of the handbook's name is not the handbook.
+        elsewhere = self.root / "results" / "old" / "report" / "handbook.md"
+        elsewhere.write_text("# Not the handbook\n")
+        self.assertEqual(
+            workspace.call("read_file", {"path": str(elsewhere)})["kind"], "not_reachable")
+        self.assertIn("readable as 'agent/handbook/handbook.md'", refusal(str(elsewhere)))
         self.assertNotIn("handbook", refusal("results/old/report/secret.md"))
-        self.assertIn("text", workspace.read_file("agent/handbook/handbook.md"))
 
     def test_a_claim_no_measurement_could_refute_is_rejected(self) -> None:
         """M1.1: adequacy language means every possible run confirms the hypothesis."""
