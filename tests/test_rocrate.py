@@ -33,6 +33,9 @@ from bexhoma.export.summary import exporters
 __all__: list[str] = []
 
 CODE = "1234567890"
+# Parts of the messages requests/urllib3 give a failed download, as roc-validator reports them
+NETWORK_ERRORS = ("Connection aborted", "RemoteDisconnected", "ConnectionError", "Max retries exceeded",
+                  "Read timed out", "NameResolutionError", "Temporary failure in name resolution")
 
 WORKLOAD = {"name": "Made-up Workload", "intro": "An experiment.", "info": "One DBMS.", "duration": 90}
 
@@ -205,7 +208,12 @@ class ValidCrateTest(unittest.TestCase):
                                                profile_identifier="process-run-crate-0.5",
                                                requirement_severity=models.Severity.REQUIRED)
         result = services.validate(settings)
-        self.assertTrue(result.passed(), [issue.message for issue in result.get_issues()])
+        messages = [str(issue.message) for issue in result.get_issues()]
+        # roc-validator fetches the JSON-LD context and profile resources while validating and
+        # reports a failed download as an issue: that is the network, not the crate (#1089)
+        if messages and all(any(marker in message for marker in NETWORK_ERRORS) for message in messages):
+            self.skipTest(f"roc-validator could not fetch remote resources: {messages}")
+        self.assertTrue(result.passed(), messages)
 
 
 if __name__ == "__main__":

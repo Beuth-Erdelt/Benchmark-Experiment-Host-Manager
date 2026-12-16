@@ -118,6 +118,16 @@ _STALLED_TURN_NOTICE = (
     "it further."
 )
 
+#: Given instead when the turn was cut off because its reasoning began
+#: repeating itself; see ``model_client.REPETITION_FINISH_REASON``.
+_REPEATING_TURN_NOTICE = (
+    "Your previous turn was cut off because its reasoning began repeating the "
+    "same passage word for word, and none of it was kept. Do not deliberate "
+    "again: act now on what you had already concluded, with a single tool call "
+    "or your closing answer, on this turn. If a decision is still open, pick the "
+    "reasonable default and move on."
+)
+
 #: Consecutive reasoning-only turns tolerated before the phase is left to end.
 #: One nudge is usually enough; a model that ignores several in a row is stuck,
 #: and each of its turns is expensive, so the loop stops paying for them.
@@ -154,6 +164,25 @@ _BASELINE_STALLED_NOTICE = (
     "Your previous turn produced only internal reasoning and no answer. Stop "
     "deliberating and write your short, direct answer now."
 )
+_BASELINE_REPEATING_NOTICE = (
+    "Your previous turn was cut off because its reasoning began repeating the "
+    "same passage word for word. Do not deliberate again: write your short, "
+    "direct answer now."
+)
+
+
+def _stall_notice(reply: model_client.Reply, repeating: str, stalled: str) -> tuple[str, str]:
+    """Pick the nudge for a turn that produced only reasoning.
+
+    :param reply: The stalled turn.
+    :param repeating: Notice for a turn cut off because it repeated itself.
+    :param stalled: Notice for any other reasoning-only turn.
+    :return: The notice, and the progress line's account of the stall.
+    :rtype: tuple[str, str]
+    """
+    if reply.finish_reason == model_client.REPETITION_FINISH_REASON:
+        return repeating, "reasoning began repeating itself; cut it off"
+    return stalled, "turn produced only reasoning"
 
 def _timestamp() -> str:
     """Return the current UTC time in ISO 8601 form.
@@ -485,7 +514,9 @@ def _converse(
         # A turn that produced only reasoning -- no tool call, no visible answer
         # -- is not the model's closing answer. It happens when a reasoning
         # model loops on its own deliberation until the server cuts the turn off
-        # for length, or until the model ends the turn itself still mid-thought.
+        # for length, until the model client cuts it off because the reasoning
+        # began repeating itself, or until the model ends the turn itself still
+        # mid-thought.
         # Reading that empty turn as the answer would end the phase with nothing
         # done, so instead the model is told what happened and given another
         # turn. A model that does this several times in a row is stuck and each
@@ -493,8 +524,9 @@ def _converse(
         # the phase end. A stall on the last turn would leave the nudge no turn
         # to act on, so it brings one more; the cap on consecutive stalls bounds
         # these as well.
+        cut_off = reply.finish_reason == model_client.REPETITION_FINISH_REASON
         stalled = (not reply.tool_calls and not reply.text.strip()
-                   and reply.reasoning.strip() and not finished)
+                   and (reply.reasoning.strip() or cut_off) and not finished)
         if stalled and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
             if turn == max_turns:
@@ -504,8 +536,10 @@ def _converse(
             # rejected by some servers; a reasoning-only turn has both missing,
             # so give it an empty string to keep the exchange valid.
             messages[-1].setdefault("content", "")
-            messages.append({"role": "user", "content": _STALLED_TURN_NOTICE})
-            _progress("turn produced only reasoning; asking it to act "
+            notice, account = _stall_notice(reply, _REPEATING_TURN_NOTICE,
+                                            _STALLED_TURN_NOTICE)
+            messages.append({"role": "user", "content": notice})
+            _progress(f"{account}; asking it to act "
                       f"(nudge {stalls} of {_MAX_CONSECUTIVE_STALLS})", stage, turn)
             trajectory.record("turn_stalled", turn=turn, consecutive=stalls,
                               finish_reason=reply.finish_reason,
@@ -1115,11 +1149,14 @@ def run_baseline(
         # An empty turn that is only hidden reasoning is not the answer; nudge
         # the model to write one, the way the tool-calling loop does, but a few
         # times at most because each stalled turn costs a full generation.
-        if reply.reasoning.strip() and stalls < _MAX_CONSECUTIVE_STALLS:
+        cut_off = reply.finish_reason == model_client.REPETITION_FINISH_REASON
+        if (reply.reasoning.strip() or cut_off) and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
             messages[-1].setdefault("content", "")
-            messages.append({"role": "user", "content": _BASELINE_STALLED_NOTICE})
-            _progress("turn produced only reasoning; asking it to answer "
+            notice, account = _stall_notice(reply, _BASELINE_REPEATING_NOTICE,
+                                            _BASELINE_STALLED_NOTICE)
+            messages.append({"role": "user", "content": notice})
+            _progress(f"{account}; asking it to answer "
                       f"(nudge {stalls} of {_MAX_CONSECUTIVE_STALLS})", "baseline", turn)
             trajectory.record("turn_stalled", turn=turn, consecutive=stalls,
                               finish_reason=reply.finish_reason,
