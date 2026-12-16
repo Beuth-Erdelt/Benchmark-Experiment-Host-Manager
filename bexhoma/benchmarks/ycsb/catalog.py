@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from bexhoma import spec
 from bexhoma.cli_args import format_metric_overrides
 from bexhoma.spec_argv import (
     append_ddl_flags, append_resource_flags, knob_set_arg, resolve_resource_cells, resource_sweep)
