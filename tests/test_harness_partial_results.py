@@ -233,7 +233,10 @@ class RepairTurnTest(unittest.TestCase):
 
     _SCHEMAS = [{"type": "function", "function": {"name": "record", "parameters": {}}}]
 
-    def _run(self, results: list[dict], replies: list[Reply], repair_turns: int) -> tuple[str, Path]:
+    def _run(
+        self, results: list[dict], replies: list[Reply], repair_turns: int,
+        prerequisite_turns: int = 0,
+    ) -> tuple[str, Path]:
         directory = Path(tempfile.mkdtemp())
         handler = mock.Mock(side_effect=results)
         summary, _, _ = _converse(
@@ -242,6 +245,7 @@ class RepairTurnTest(unittest.TestCase):
             done_when=lambda name, result: result.get("recorded") is True,
             tool_handler=handler, require_done=True,
             repair_tool="record", repair_turns=repair_turns,
+            prerequisite_turns=prerequisite_turns,
         )
         return summary, directory
 
@@ -268,6 +272,28 @@ class RepairTurnTest(unittest.TestCase):
         summary, directory = self._run([{"error": "malformed"}], [_call("a")], repair_turns=0)
         self.assertEqual(summary, "")
         self.assertNotIn("repair_turn_granted", [e["type"] for e in self._events(directory)])
+
+    def test_missing_prerequisites_extend_the_phase(self) -> None:
+        """One repair turn cannot hold a read per missing item and the record."""
+        done = Reply("done", "", [], {"role": "assistant", "content": "done"}, {})
+        summary, directory = self._run(
+            [{"error": "missing", "missing": ["a", "b"]}, {"read": "a"}, {"read": "b"},
+             {"recorded": True}],
+            [_call("a"), _call("b"), _call("c"), _call("d"), done],
+            repair_turns=0, prerequisite_turns=5,
+        )
+        self.assertEqual(summary, "done")
+        granted = [e for e in self._events(directory) if e["type"] == "prerequisite_turns_granted"]
+        self.assertEqual([e["granted"] for e in granted], [3])
+
+    def test_prerequisite_turns_are_bounded(self) -> None:
+        summary, directory = self._run(
+            [{"error": "missing", "missing": ["a", "b", "c"]}, {"read": "a"}],
+            [_call("a"), _call("b")], repair_turns=0, prerequisite_turns=1,
+        )
+        self.assertEqual(summary, "")
+        granted = [e for e in self._events(directory) if e["type"] == "prerequisite_turns_granted"]
+        self.assertEqual([(e["granted"], e["remaining"]) for e in granted], [(1, 0)])
 
 
 if __name__ == "__main__":
