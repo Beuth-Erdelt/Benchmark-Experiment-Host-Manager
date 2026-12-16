@@ -634,6 +634,24 @@ starts as soon as its own design has submitted it. Each replica's phases write
 to `<trajectories>/cohorts/<timestamp>/replica-<i>.log`. `--resume` continues
 one investigation, so it does not combine with `--replicas`.
 
+Each step can also run on its own, on investigations that already exist,
+named by folder name, unique prefix or path:
+
+```sh
+python agent/lifecycle.py --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
+python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+python agent/lifecycle.py --execute <id1>,<id2> --allow-parallel-runs --no-interpret
+python agent/lifecycle.py --interpret <id1> --replicas 10
+```
+
+`--execute` validates the design of each investigation's latest phase again
+and submits it, then continues like `--resume`, or stops at the report with
+`--no-interpret`. `--interpret` interprets the latest result once, as a dry
+run, so a follow-up is only validated and `--execute` runs it. With
+`--replicas N` it copies each investigation to `<id>-1` … `<id>-N` first; the
+copies keep their `agent_summary.yml` in their own `summaries/` folder, not
+beside the shared result. See `docs/AgentHarness.md`, "Running one step".
+
 ## Autonomous Kubernetes lifecycle
 
 For an unattended investigation, use the Kubernetes Job in

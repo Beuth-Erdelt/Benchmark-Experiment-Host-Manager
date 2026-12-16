@@ -9,7 +9,7 @@ column per validated experiment file, e.g. the designs of the replicas of
 Each PATH may be
 
 - an experiment YAML file,
-- a cohort folder (``<trajectories>/cohorts/<id>``): its ``replica-*.log``
+- a cohort folder (``<trajectories>/cohorts/<id>``): its ``*.log``
   files name the investigations of that cohort,
 - any other folder: searched recursively for ``validated-experiment.yml``
   (an investigation folder, or the whole trajectories folder).
@@ -42,7 +42,7 @@ _RE_INVESTIGATION = re.compile(r"^investigation:\s*(.+?)\s*$", re.MULTILINE)
 def _cohort_investigations(folder: Path) -> list[Path]:
     """Return the investigation folders named in a cohort's replica logs."""
     found: list[Path] = []
-    for log in sorted(folder.glob("replica-*.log")):
+    for log in sorted(folder.glob("*.log")):
         text = log.read_text(encoding="utf-8", errors="replace")
         for match in _RE_INVESTIGATION.finditer(text):
             path = Path(match.group(1))

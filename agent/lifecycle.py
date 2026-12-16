@@ -34,12 +34,27 @@ stops it once when none does, so a round of designs, benchmarks or
 interpretations pays for one server start, not N. A replica that reaches its
 final verdict, or fails, leaves the cohort, and the next round runs with the
 others.
+
+Each step can also run on its own, on investigations that already exist:
+
+- ``--dry-run`` stops after design, with the design validated but not submitted;
+- ``--execute id1,id2`` submits the validated design of each investigation's
+  latest phase -- its design, or the follow-up an interpretation authored --
+  and then goes on like ``--resume``; with ``--no-interpret`` it stops once
+  the report exists, and the model server is never started;
+- ``--interpret id1,id2`` interprets each investigation's latest result once
+  and stops, authoring any follow-up as a validated design only. With
+  ``--replicas N`` each investigation is copied to ``<id>-1`` ... ``<id>-N``
+  first, and each copy interprets the same result on its own.
+
+Several investigations run in step on one model server, like replicas.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -55,7 +70,9 @@ from collections.abc import Callable, Sequence
 
 from dotenv import load_dotenv
 
-from agent.harness.tools import default_result_root
+from agent.harness import execute as execute_module
+from agent.harness import study
+from agent.harness.tools import Workspace, default_result_root
 
 __all__ = ["AgentLifecycle", "CohortServer", "LifecycleConfig", "LifecycleError",
            "ModelServer", "main"]
@@ -533,6 +550,7 @@ class AgentLifecycle:
         server_facts: Callable[[str | None], dict[str, Any]] | None = None,
         output: TextIO | None = None,
         label: str = "",
+        executor: Callable[[Path], dict[str, Any]] | None = None,
     ) -> None:
         """
         :param output: Where the agent phases write, and where this
@@ -540,6 +558,9 @@ class AgentLifecycle:
             this process's console.
         :param label: Prefix of this lifecycle's console messages, which tells
             the replicas of a cohort apart.
+        :param executor: Submits the validated design of an investigation's
+            latest phase (:func:`agent.harness.execute.execute`); needed by
+            :meth:`execute` only.
         """
         self.config = config
         self._output = output
@@ -560,6 +581,7 @@ class AgentLifecycle:
         self._server_up = False
         self.interpret_model = interpret_model
         self.baseline = baseline
+        self._executor = executor
 
     def run(self, task: str | None, resume: Path | None = None) -> Path:
         """Run through the final verdict and return its investigation directory.
@@ -649,16 +671,87 @@ class AgentLifecycle:
                     "nor a complete final verdict"
                 )
         finally:
-            # Resource safety wins even when the model, benchmark, login, or the
-            # wrapper itself fails. down is idempotent and preserves the PVC.
-            primary_error = sys.exc_info()[0] is not None
-            try:
-                self._stop_server()
-            except Exception as error:
-                if not primary_error:
-                    raise
-                self._say(f"warning: could not stop model server during cleanup: {error}",
-                          error=True)
+            self._stop_server_at_exit()
+
+    def execute(self, investigation: Path, interpret: bool = True) -> Path:
+        """Submit the validated design of an investigation's latest phase.
+
+        :param investigation: The investigation directory.
+        :param interpret: Go on like :meth:`run` with ``resume``: interpret the
+            result, and run its follow-ups. Otherwise stop once the report
+            exists, without ever starting the model server.
+        :return: The investigation directory.
+        :rtype: Path
+        :raises LifecycleError: When there is nothing to submit, the submission
+            is refused, or the benchmark fails.
+        """
+        if self._executor is None:
+            raise LifecycleError("this lifecycle has no executor for validated designs")
+        self._set_investigation(investigation)
+        self._say(f"investigation: {investigation}")
+        try:
+            submission = self._executor(investigation)
+        except execute_module.ExecuteError as error:
+            raise LifecycleError(str(error)) from error
+        code = str(submission["code"])
+        self._say(f"submitted benchmark {code}; log: {submission.get('log')}")
+        if interpret:
+            return self.run(task=None, resume=investigation)
+        report = self._wait_for_report(code)
+        self._say(f"benchmark {code} finished: {report}")
+        return investigation
+
+    def interpret_once(
+        self, investigation: Path, extra_arguments: Sequence[str] = (),
+    ) -> Path:
+        """Interpret an investigation's latest result once, and stop.
+
+        The phase runs as a dry run: a follow-up it decides on is authored and
+        validated, not submitted, so :meth:`execute` can run it later.
+
+        :param investigation: The investigation directory.
+        :param extra_arguments: Added to the interpret phase's command line.
+        :return: The investigation directory.
+        :rtype: Path
+        :raises LifecycleError: When the interpretation does not complete.
+        """
+        self._set_investigation(investigation)
+        self._say(f"investigation: {investigation}")
+        arguments = list(extra_arguments)
+        if "--dry-run" not in self.agent_command:
+            arguments.append("--dry-run")
+        try:
+            self._start_server()
+            for attempt in range(_INCOMPLETE_INTERPRETATION_ATTEMPTS + 1):
+                if attempt:
+                    self._say(
+                        f"the interpretation ended without a complete verdict; "
+                        f"repeating that phase ({attempt} of "
+                        f"{_INCOMPLETE_INTERPRETATION_ATTEMPTS})")
+                self._invoke_agent("interpret", source=investigation,
+                                   extra_arguments=arguments)
+                _, outcome = self._read_phase_state(investigation)
+                if outcome.get("phase_complete") is True:
+                    return investigation
+            raise LifecycleError(
+                f"the interpretation of {investigation.name} did not complete")
+        finally:
+            self._stop_server_at_exit()
+
+    def _stop_server_at_exit(self) -> None:
+        """Stop the model server when a lifecycle ends, however it ends.
+
+        Resource safety wins even when the model, benchmark, login, or the
+        wrapper itself fails. down is idempotent and preserves the PVC.
+        """
+        primary_error = sys.exc_info()[0] is not None
+        try:
+            self._stop_server()
+        except Exception as error:
+            if not primary_error:
+                raise
+            self._say(f"warning: could not stop model server during cleanup: {error}",
+                      error=True)
 
     def _say(self, message: str, error: bool = False) -> None:
         """Print a message on the console, labelled, and copy it to the output.
@@ -764,8 +857,9 @@ class AgentLifecycle:
 
     def _invoke_agent(
         self, phase: str, task: str | None = None, source: Path | None = None,
+        extra_arguments: Sequence[str] = (),
     ) -> Path:
-        command = [*self.agent_command, "--phase", phase]
+        command = [*self.agent_command, "--phase", phase, *extra_arguments]
         record: Path | None = None
         if phase in ("design", "baseline"):
             command.extend(["--task", task or ""])
@@ -1138,6 +1232,21 @@ def _parser() -> argparse.ArgumentParser:
     start = parser.add_mutually_exclusive_group(required=True)
     start.add_argument("--task", help="question for a new design run")
     start.add_argument("--resume", help="submitted investigation to resume")
+    start.add_argument(
+        "--execute", metavar="IDS",
+        help="comma-separated investigations (name, unique name prefix or path) "
+             "whose latest phase holds a validated design not yet submitted, "
+             "e.g. from --dry-run: submit each, then go on like --resume")
+    start.add_argument(
+        "--interpret", metavar="IDS",
+        help="comma-separated investigations: interpret the latest result of "
+             "each once and stop; a follow-up is only authored and validated. "
+             "With --replicas N, each investigation is copied to <id>-1 ... "
+             "<id>-N first and every copy interprets the result on its own")
+    parser.add_argument(
+        "--no-interpret", action="store_true",
+        help="with --execute: stop once the benchmark's report exists; the "
+             "model server is never started")
     parser.add_argument("--model", default=os.environ.get("AGENT_MODEL"))
     parser.add_argument("--interpret-model",
                         default=os.environ.get("AGENT_INTERPRET_MODEL"),
@@ -1231,9 +1340,58 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--replicas", type=int, default=1,
         help="run this many investigations of the task in step, sharing each "
-             "model-server start; needs --allow-parallel-runs, not with --resume",
+             "model-server start; needs --allow-parallel-runs. With --interpret, "
+             "interpret each result this many times, each in its own copy of "
+             "the investigation. Not with --resume or --execute",
     )
     return parser
+
+
+def _copy_investigation(source: Path, count: int) -> list[Path]:
+    """Copy an investigation ``count`` times, to the next free ``<id>-<n>``.
+
+    Each copy is a study of its own: its ``study.yml`` names it, and the
+    investigation it was copied from. The source's final answer is not
+    copied, since each copy writes its own.
+
+    :param source: The investigation directory.
+    :param count: How many copies.
+    :return: The copies, in suffix order.
+    :rtype: list[Path]
+    """
+    suffixes = (path.name[len(source.name) + 1:]
+                for path in source.parent.glob(f"{source.name}-*"))
+    first = max((int(suffix) for suffix in suffixes if suffix.isdigit()), default=0) + 1
+    copies = []
+    for number in range(first, first + count):
+        target = source.parent / f"{source.name}-{number}"
+        shutil.copytree(source, target)
+        (target / "answer.md").unlink(missing_ok=True)
+        record = study.load(target)
+        if record is not None:
+            record["study_id"] = target.name
+            record["copy_of"] = source.name
+            study.save(target, record)
+        copies.append(target)
+    return copies
+
+
+def _report_of(config: LifecycleConfig, results_root: Path | None, code: str) -> Path:
+    """Return where the report of a benchmark is, as the status file records it."""
+    status_file = config.status / f"{code}.json"
+    if status_file.is_file():
+        recorded = json.loads(status_file.read_text(encoding="utf-8")).get("results")
+        if recorded:
+            return Path(recorded) / "report" / "index.md"
+    base = config.results or results_root
+    if base is None:
+        raise LifecycleError(f"cannot locate the results of benchmark {code}")
+    return base / code / "report" / "index.md"
+
+
+#: One lifecycle of a cohort: the name of its log file, its console label, and
+#: what it runs, which returns the line reported when it succeeded.
+_Job = tuple[str, str, Callable[[AgentLifecycle], str]]
 
 
 def _run_cohort(
@@ -1242,47 +1400,60 @@ def _run_cohort(
     agent_command: Sequence[str],
     server: ModelServer,
     lifecycle_type: Callable[..., AgentLifecycle] | None = None,
+    jobs: Sequence[_Job] | None = None,
+    executor: Callable[[Path], dict[str, Any]] | None = None,
 ) -> int:
-    """Run ``args.replicas`` lifecycles of one task in step on one model server.
+    """Run several lifecycles in step on one model server.
 
-    Each replica runs in its own thread and writes its phases to its own log
-    under ``<trajectories>/cohorts/<timestamp>/``; the console keeps the
-    lifecycles' own messages, labelled by replica.
+    By default these are ``args.replicas`` lifecycles of ``args.task``;
+    ``jobs`` runs others instead, one per investigation of ``--execute`` or
+    ``--interpret``. Each runs in its own thread and writes its phases to its
+    own log under ``<trajectories>/cohorts/<timestamp>/``; the console keeps
+    the lifecycles' own messages, labelled.
 
     :param args: Parsed arguments; ``replicas`` and ``task`` are used here.
-    :param config: Paths and timing shared by every replica.
-    :param agent_command: The agent invocation shared by every replica.
+    :param config: Paths and timing shared by every lifecycle.
+    :param agent_command: The agent invocation shared by every lifecycle.
     :param server: The real model server, switched by the cohort.
     :param lifecycle_type: The lifecycle class; tests replace it.
-    :return: Zero when every replica reached a final verdict, else one.
+    :param jobs: What each lifecycle runs; ``None`` runs the task's replicas.
+    :param executor: Submits a validated design, for :meth:`AgentLifecycle.execute`.
+    :return: Zero when every lifecycle succeeded, else one.
     :rtype: int
     """
-    cohort = CohortServer(server, args.replicas)
+    if jobs is None:
+        jobs = [
+            (f"replica-{number}", f"[replica {number}] ",
+             lambda lifecycle: f"final verdict: "
+                               f"{lifecycle.run(task=args.task) / 'answer.md'}")
+            for number in range(1, args.replicas + 1)
+        ]
+    cohort = CohortServer(server, len(jobs))
     logs = (config.trajectories / "cohorts"
             / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f"))
     logs.mkdir(parents=True, exist_ok=True)
-    print(f"running {args.replicas} replicas in step; their logs are in {logs}",
+    print(f"running {len(jobs)} lifecycles in step; their logs are in {logs}",
           flush=True)
-    outcomes: dict[int, Path | BaseException] = {}
+    outcomes: dict[int, str | BaseException] = {}
 
-    def replica(number: int) -> None:
-        log_path = logs / f"replica-{number}.log"
+    def member(index: int, log_name: str, label: str,
+               action: Callable[[AgentLifecycle], str]) -> None:
         try:
-            with log_path.open("w", encoding="utf-8") as output:
+            with (logs / f"{log_name}.log").open("w", encoding="utf-8") as output:
                 lifecycle = (lifecycle_type or AgentLifecycle)(
                     config, agent_command, cohort,
                     interpret_model=args.interpret_model, baseline=args.baseline,
                     server_base_url=args.base_url, output=output,
-                    label=f"[replica {number}] ")
-                outcomes[number] = lifecycle.run(task=args.task)
-        except BaseException as error:  # noqa: BLE001 -- reported per replica
-            outcomes[number] = error
+                    label=label, executor=executor)
+                outcomes[index] = action(lifecycle)
+        except BaseException as error:  # noqa: BLE001 -- reported per lifecycle
+            outcomes[index] = error
         finally:
             cohort.leave()
 
-    threads = [threading.Thread(target=replica, args=(number,), daemon=True,
-                                name=f"replica-{number}")
-               for number in range(1, args.replicas + 1)]
+    threads = [threading.Thread(target=member, args=(index, *job), daemon=True,
+                                name=job[0])
+               for index, job in enumerate(jobs)]
     for thread in threads:
         thread.start()
     try:
@@ -1291,25 +1462,87 @@ def _run_cohort(
             for thread in threads:
                 thread.join(timeout=1.0)
     except (LifecycleError, KeyboardInterrupt) as error:
-        # The replicas are daemon threads and end with this process; the
+        # The lifecycles are daemon threads and end with this process; the
         # server they share is stopped here, since none of them will.
         print(f"error: {error}; stopping the model server", file=sys.stderr)
         server.switch("down")
         return 1
 
     failed = 0
-    for number in sorted(outcomes):
-        outcome = outcomes[number]
-        if isinstance(outcome, Path):
-            print(f"[replica {number}] final verdict: {outcome / 'answer.md'}")
-        else:
+    for index in sorted(outcomes):
+        outcome = outcomes[index]
+        label = jobs[index][1]
+        if isinstance(outcome, BaseException):
             failed += 1
-            print(f"[replica {number}] error: {outcome}", file=sys.stderr)
+            print(f"{label}error: {outcome}", file=sys.stderr)
+        else:
+            print(f"{label}{outcome}")
     if server.shared:
         print("model server left running; its idle watchdog releases the GPU")
     elif server.bundled:
         print("model server is down")
     return 1 if failed else 0
+
+
+def _identifiers(value: str) -> list[str]:
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
+def _step_jobs(
+    args: argparse.Namespace, config: LifecycleConfig, results_root: Path | None,
+) -> list[_Job]:
+    """Resolve ``--execute`` or ``--interpret`` to the lifecycles they run.
+
+    Every investigation is checked before anything starts, so a mistyped
+    identifier or a missing report does not leave the others half run.
+
+    :raises execute_module.ExecuteError: When an investigation cannot take
+        the step.
+    """
+    jobs: list[_Job] = []
+    if args.execute:
+        for identifier in _identifiers(args.execute):
+            investigation = execute_module.resolve_investigation(
+                config.trajectories, identifier)
+            execute_module.latest_validated_phase(investigation)
+            interpret = not args.no_interpret
+
+            def run(lifecycle: AgentLifecycle, investigation=investigation,
+                    interpret=interpret) -> str:
+                done = lifecycle.execute(investigation, interpret=interpret)
+                return (f"final verdict: {done / 'answer.md'}" if interpret
+                        else f"executed: {done}")
+            jobs.append((investigation.name, f"[{investigation.name}] ", run))
+        return jobs
+    investigations = []
+    for identifier in _identifiers(args.interpret):
+        investigation = execute_module.resolve_investigation(
+            config.trajectories, identifier)
+        code = execute_module.latest_result_code(investigation)
+        if code is None:
+            raise execute_module.ExecuteError(
+                f"{investigation.name} ran no benchmark, so there is nothing to interpret")
+        try:
+            report = _report_of(config, results_root, code)
+        except LifecycleError as error:
+            raise execute_module.ExecuteError(str(error)) from error
+        if not report.is_file():
+            raise execute_module.ExecuteError(
+                f"{investigation.name}: benchmark {code} has no report yet: {report}")
+        investigations.append(investigation)
+    for investigation in investigations:
+        if args.replicas > 1:
+            targets = _copy_investigation(investigation, args.replicas)
+            # The copies share one result folder; none may overwrite the
+            # summary of the investigation they were copied from there.
+            extra = ["--no-summary-beside-result"]
+        else:
+            targets, extra = [investigation], []
+        for target in targets:
+            def run(lifecycle: AgentLifecycle, target=target, extra=extra) -> str:
+                return f"interpreted: {lifecycle.interpret_once(target, extra)}"
+            jobs.append((target.name, f"[{target.name}] ", run))
+    return jobs
 
 
 def main() -> int:
@@ -1339,7 +1572,22 @@ def main() -> int:
         print("error: --resume continues one investigation; resume each replica "
               "on its own, with AGENT_MODEL_SERVER=shared", file=sys.stderr)
         return 2
-    if args.replicas > 1 and not args.allow_parallel_runs:
+    if args.replicas > 1 and args.execute:
+        print("error: --execute submits each design once; --replicas applies to "
+              "--task and --interpret", file=sys.stderr)
+        return 2
+    if args.no_interpret and not args.execute:
+        print("error: --no-interpret goes with --execute", file=sys.stderr)
+        return 2
+    if (
+        args.execute and len(_identifiers(args.execute)) > 1
+        and not args.allow_parallel_runs
+    ):
+        print("error: --execute with several investigations submits several "
+              "experiments at once; pass --allow-parallel-runs (or set "
+              "AGENT_ALLOW_PARALLEL_RUNS=1)", file=sys.stderr)
+        return 2
+    if args.replicas > 1 and args.task and not args.allow_parallel_runs:
         print("error: --replicas submits several experiments at once; pass "
               "--allow-parallel-runs (or set AGENT_ALLOW_PARALLEL_RUNS=1)",
               file=sys.stderr)
@@ -1444,6 +1692,29 @@ def main() -> int:
     # other lifecycles may be using it; this tells it so.
     if shared:
         os.environ["MODEL_SERVER_SHARED"] = "1"
+    if args.execute or args.interpret:
+        results_root = config.results or default_result_root(root)
+        try:
+            jobs = _step_jobs(args, config, results_root)
+        except execute_module.ExecuteError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
+        def executor(investigation: Path) -> dict[str, Any]:
+            # A workspace per submission: the lifecycles submit from threads.
+            workspace = Workspace(
+                root=str(root), inbox=str(config.inbox), catalog_path=args.catalog,
+                environment_path=args.environment or None,
+                method_path=args.method or None,
+                results_root=str(results_root) if results_root else None,
+                status_dir=str(config.status),
+                allow_parallel_runs=args.allow_parallel_runs)
+            return execute_module.execute(investigation, workspace)
+
+        return _run_cohort(
+            args, config, agent_command,
+            ModelServer(config.server_script, bundled, shared=shared),
+            jobs=jobs, executor=executor)
     if args.replicas > 1:
         return _run_cohort(
             args, config, agent_command,
