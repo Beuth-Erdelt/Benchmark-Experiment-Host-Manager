@@ -214,7 +214,8 @@ AGENT_EXTRA_BODY={"provider": {"order": ["crusoe"], "allow_fallbacks": false, "q
 ```
 
 **2. Run.** Add `--dry-run` to stop once the design is validated, without
-submitting a benchmark.
+submitting a benchmark. The study is then `designed`, and its `answer.md` says
+that nothing ran.
 
 ```sh
 .venv/bin/python -m agent.lifecycle --task "<benchmark question>" --max-tokens 65536
@@ -859,8 +860,10 @@ same directory:
 
 - `study.yml`: the study record, written only by the harness: the design
   model, the status (`running`, `answered`, `incomplete`, `no_experiment`
-  with its reason `refused`, `design_failed` or `budget_exhausted`, or `failed`
-  with a `failure` text when an interpretation ended without a record), and each
+  with its reason `refused`, `design_failed` or `budget_exhausted`, `failed`
+  with a `failure` text when an interpretation ended without a record, or
+  `designed` when a dry run validated a design that `--execute` has not run
+  yet), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
   from the result folder);
@@ -876,12 +879,15 @@ same directory:
   [Which model answered](#which-model-answered));
 - `reports/<number>-<phase>-reasoning.md`: that phase's model-authored
   turn-by-turn reasoning trace, rendered verbatim from the trajectory;
+- `reports/<number>-<phase>-answer.md`: the `answer.md` that phase wrote, kept
+  when executing a design or follow-up later removes `answer.md`;
 - `answer.md`: created when the study ends. It lists the study's experiments,
   built by the harness from each one's `agent_summary.yml` with the table of
   its differing settings from its archived `experiment.yml`, followed by the
   final interpretation's answer according to the archived result contract,
   unchanged. A study without an experiment states its reason and the design
-  phase's account.
+  phase's account. A dry run's design says that nothing ran, then gives the
+  design phase's report.
 
 `bexhoma agent study list [--model TEXT] [--status STATUS]` prints one line per
 study: ID, model, scale factors, status, number of experiments, and whether a

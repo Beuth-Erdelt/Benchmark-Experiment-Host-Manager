@@ -226,6 +226,6 @@ def execute(
         }) + "\n")
     _record_in_study(investigation, phase, code, text, outcome, parent)
     # The dry run's answer named the design as the end of the study; the
-    # study goes on, and its phase report keeps that account.
+    # study goes on, and reports/<phase>-answer.md keeps that answer.
     (investigation / "answer.md").unlink(missing_ok=True)
     return submission

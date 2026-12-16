@@ -2877,15 +2877,16 @@ def _write_reports(
     summary: str,
     final: bool,
     model_line: str | None = None,
-    render_answer: Callable[[str], str] | None = None,
+    render_answer: Callable[[str, str], str] | None = None,
     catalog_path: Path | None = None,
 ) -> tuple[Path, Path | None]:
     """Preserve a phase account and expose a completed interpretation as the answer.
 
     :param model_line: The model of the phase (:func:`model_client.provenance_line`),
         appended to both reports so that each names the weights behind it.
-    :param render_answer: Builds ``answer.md`` around the phase account, for a
-        study (:func:`study.render_answer`); the phase report stays the plain account.
+    :param render_answer: Builds ``answer.md`` around the phase account and the
+        whole phase report, for a study (:func:`study.render_answer`); the phase
+        report stays the plain account.
     :param catalog_path: The catalog the phase ran with, for the settings table
         when the phase directory holds no staged copy.
     """
@@ -2906,8 +2907,12 @@ def _write_reports(
     if final:
         final_report = run_directory / "answer.md"
         # A study lists every experiment's settings itself (study.render_answer).
-        answer = render_answer(account) if render_answer else summary + "\n"
+        answer = render_answer(account, summary) if render_answer else summary + "\n"
         final_report.write_text(answer, encoding="utf-8")
+        # answer.md is the study's current answer, and executing a design or a
+        # follow-up removes it; the phase keeps its own copy.
+        (reports / f"{phase_number:02d}-{phase}-answer.md").write_text(
+            answer, encoding="utf-8")
     trajectory.record(
         "artifact", phase=phase, phase_number=phase_number,
         phase_report=str(phase_report),
@@ -3146,6 +3151,8 @@ def _record_design(
                              _scaling_factor(outcome.get("submitted_spec")))
     elif reason := _no_experiment_reason(outcome, attempts, dry_run):
         study.finish(record, "no_experiment", reason, answer="answer.md")
+    elif dry_run and outcome.get("validated_path"):
+        study.finish(record, "designed", answer="answer.md")
     study.save(run_directory, record)
 
 
@@ -3189,7 +3196,7 @@ def _record_interpretation(
 def _study_answer(
     record: dict[str, Any] | None, run_directory: Path, results: Path, phase: str,
     final: bool, outcome: dict[str, Any],
-) -> tuple[bool, Callable[[str], str] | None]:
+) -> tuple[bool, Callable[[str, str], str] | None]:
     """Close the study when its answer is final, and say how to render that answer.
 
     :param record: The study record, or ``None`` outside a study.
@@ -3200,7 +3207,7 @@ def _study_answer(
     :param outcome: What the phase returned.
     :return: Whether an ``answer.md`` is written, and the function that builds
         it around the phase account, or ``None`` for the plain account.
-    :rtype: tuple[bool, Callable[[str], str] | None]
+    :rtype: tuple[bool, Callable[[str, str], str] | None]
     """
     if record is None:
         return final, None
