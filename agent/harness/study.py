@@ -43,9 +43,10 @@ STUDY_VERSION = 1
 #: How an experiment came into the study.
 ROLES = ("initial", "follow_up", "repeat")
 #: How a study stands: still running, answered, answered on an incomplete record,
-#: ended before any experiment ran, or failed when an interpretation ended
-#: without any record, so the study can neither answer nor follow up.
-STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed")
+#: ended before any experiment ran, failed when an interpretation ended without
+#: any record, so the study can neither answer nor follow up, or designed when a
+#: dry run validated a design and submitted nothing; executing it reopens it.
+STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed", "designed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
 
@@ -339,23 +340,41 @@ def _experiment_section(
 
 def render_answer(
     directory: Path, record: dict[str, Any], results_root: Path | None, model_answer: str,
+    phase_report: str | None = None,
 ) -> str:
     """Build a study's ``answer.md``: its experiments, then the model's answer.
 
     The list of experiments is the harness's, from each experiment's summary; a
     missing summary is reported as missing. The model's answer follows
     unchanged. A study without an experiment gives its reason instead, followed
-    by the design phase's own account.
+    by the design phase's own account; a dry run's design says that nothing ran.
 
     :param directory: The study directory.
     :param record: The study record.
     :param results_root: Bexhoma's result folder.
     :param model_answer: The model's closing answer for the last phase.
+    :param phase_report: That phase's whole report. A dry run's design has no
+        experiment to list settings for, so its answer keeps the report's own
+        table of the settings that differ.
     :return: The Markdown text.
     :rtype: str
     """
-    lines = [f"# Study {record.get('study_id') or study_id(directory)}", ""]
+    identifier = record.get("study_id") or study_id(directory)
+    lines = [f"# Study {identifier}", ""]
     experiments = record.get("experiments") or []
+    if record.get("status") == "designed":
+        lines += [
+            "## Dry run: nothing ran",
+            "",
+            "The design was validated and not submitted; no benchmark ran, so "
+            "there is no result and no verdict yet. Run it with "
+            f"`bexhoma agent lifecycle --execute {identifier}`.",
+            "",
+            "## Design account",
+            "",
+            (phase_report or model_answer).strip(),
+        ]
+        return "\n".join(lines) + "\n"
     if record.get("status") == "no_experiment" or not experiments:
         lines += [
             "## No experiment",

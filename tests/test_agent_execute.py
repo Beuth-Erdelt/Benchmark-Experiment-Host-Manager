@@ -77,9 +77,12 @@ class ExecuteTest(unittest.TestCase):
              "summary": "validated"},
         ], {"01-design": {"validated-experiment.yml": _SPEC}})
         record = study.create(investigation, "model")
-        study.finish(record, "answered", answer="answer.md")
+        study.finish(record, "designed", answer="answer.md")
         study.save(investigation, record)
         (investigation / "answer.md").write_text("dry run\n", encoding="utf-8")
+        (investigation / "reports").mkdir(exist_ok=True)
+        (investigation / "reports" / "01-design-answer.md").write_text(
+            "dry run\n", encoding="utf-8")
         return investigation
 
     def test_identifiers_resolve_by_name_prefix_and_path(self) -> None:
@@ -118,6 +121,9 @@ class ExecuteTest(unittest.TestCase):
             "code": "1797000001", "role": "initial", "follow_up_of": None,
             "scaling_factor": 10}])
         self.assertFalse((investigation / "answer.md").exists())
+        # The dry run's answer stays with the phase that gave it.
+        self.assertEqual(
+            (investigation / "reports" / "01-design-answer.md").read_text(), "dry run\n")
         self.assertEqual(execute.latest_result_code(investigation), "1797000001")
 
     def test_a_validated_follow_up_spends_a_follow_up_and_names_its_parent(self) -> None:
@@ -167,7 +173,7 @@ class ExecuteTest(unittest.TestCase):
 
         self.assertNotIn("submit", [name for name, _ in workspace.calls])
         self.assertEqual(len(_events(investigation)), 2)
-        self.assertEqual(study.load(investigation)["status"], "answered")
+        self.assertEqual(study.load(investigation)["status"], "designed")
 
     def test_a_refused_submission_is_reported_and_recorded_nowhere(self) -> None:
         investigation = self._dry_run_design()

@@ -552,7 +552,8 @@ def resolved_configurations(experiment: dict[str, Any]) -> list[dict[str, Any]]:
     :param experiment: A loaded experiment.yml.
     :return: One ``{"cpu": cell, "memory": cell}`` mapping per configuration,
         plus ``"storage_class"`` (a class name, ``None`` for ephemeral) when
-        the specification sets one.
+        the specification sets one; empty when two lists with several entries
+        differ in length, which Bexhoma refuses, so nothing would run.
     :rtype: list[dict[str, Any]]
     """
     resources = experiment.get("resources") or {}
@@ -567,6 +568,10 @@ def resolved_configurations(experiment: dict[str, Any]) -> list[dict[str, Any]]:
             else [storage_classes]
         )
     count = max(len(cells) for cells in swept.values())
+    # The verdict that reports this refusal resolves the configurations too, so
+    # raising here would turn a refused design into a crashed tool call.
+    if any(len(cells) not in (1, count) for cells in swept.values()):
+        return []
     return [
         {
             resource: cells[index] if len(cells) > 1 else cells[0]
@@ -1675,6 +1680,86 @@ def _check_storage_class(
     }
 
 
+def _parse_error_message(error: OSError | yaml.YAMLError) -> str:
+    """Describe an unreadable file, quoting the YAML line the parser stopped on.
+
+    The parser names only a line and a column; a model handed that alone
+    repaired a different line three times. A plain scalar that contains ``": "``
+    is the usual cause, so that error also says how to write one.
+
+    :param error: The error from loading the experiment or the catalog.
+    :return: The message for the verdict.
+    :rtype: str
+    """
+    message = str(error)
+    mark = getattr(error, "problem_mark", None)
+    if mark is None or not mark.name or not os.path.isfile(mark.name):
+        return message
+    try:
+        with open(mark.name, encoding="utf-8") as source:
+            lines = source.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return message
+    if 0 <= mark.line < len(lines):
+        message += f"\nthe line: {lines[mark.line]}"
+    if getattr(error, "problem", None) == "mapping values are not allowed here":
+        message += ("\nA value that contains ': ' must be quoted, for example "
+                    "title: \"A vs B: what differs\".")
+    return message
+
+
+def _storage_requirement_hint(
+    catalog: dict[str, Any], experiment: dict[str, Any], environment_path: str | None,
+) -> str | None:
+    """Say which of a profile's required storage classes this cluster offers.
+
+    The catalog names classes generically, and a cluster need not have a class
+    of that name: ``analytical-ssd`` allows ``ssd`` or node-local, and a cluster
+    whose SSD class is called ``nvme`` offers only node-local. The refusal
+    alone sent one model to ``ssd``, which the next check refused as unusable.
+
+    :param catalog: The parsed catalog.
+    :param experiment: The specification being validated.
+    :param environment_path: Path to ``environment.yml``, if any.
+    :return: One sentence per answer, naming the systems it holds for, or
+        ``None`` without an environment or without such a profile.
+    :rtype: str | None
+    """
+    if not environment_path or not os.path.isfile(environment_path):
+        return None
+    try:
+        usable = spec.usable_storage_classes(spec.load_environment(environment_path))
+    except (OSError, yaml.YAMLError, spec.SpecError):
+        return None
+    # Systems that get the same answer share one sentence.
+    hints: dict[str, list[str]] = {}
+    for entry in experiment.get("systems") or []:
+        if not isinstance(entry, dict) or not entry.get("name") or not entry.get("profile"):
+            continue
+        try:
+            definition = spec.resolve_system_definition(catalog, entry["name"])
+            profile = spec._resolve_profile(catalog, definition, entry["profile"])
+        except (spec.SpecError, KeyError, TypeError):
+            continue
+        required = (profile.get("requires") or {}).get("storage_class", ...)
+        if required is ...:
+            continue
+        allowed = required if isinstance(required, list) else [required]
+        named = [name for name in allowed if name is not None and name in usable]
+        options = [f"storage_class: {name}" for name in named]
+        if None in allowed:
+            options.append("no resources.storage_class at all (node-local storage)")
+        if options:
+            answer = "can take only " + " or ".join(options) + "."
+        else:
+            answer = (f"cannot run: none of its storage classes is usable "
+                      f"(usable: {', '.join(usable) or 'none'}); choose another profile.")
+        hints.setdefault(f"profile '{entry['profile']}' {answer}", []).append(entry["name"])
+    return " ".join(
+        f"On this cluster, {', '.join(systems)} with {answer}" for answer, systems in hints.items()
+    ) or None
+
+
 def validate_spec(
     experiment_path: str,
     catalog_path: str,
@@ -1699,7 +1784,7 @@ def validate_spec(
         catalog = spec.load_catalog(catalog_path)
     except (OSError, yaml.YAMLError) as error:
         return _verdict([{"stage": PARSE_STAGE, "kind": "unreadable_input",
-                          "message": str(error)}], False)
+                          "message": _parse_error_message(error)}], False)
 
     # The shape walk indexes into the catalog's own structure, so a catalog that
     # has been restructured raises rather than returning a verdict. Report that
@@ -1716,8 +1801,12 @@ def validate_spec(
     try:
         spec.build_argv(catalog, experiment)
     except (spec.SpecError, IndexError, KeyError, TypeError, ValueError) as error:
+        message = str(error)
+        if "requires storage_class" in message and (
+                hint := _storage_requirement_hint(catalog, experiment, environment_path)):
+            message += f". {hint}"
         return _verdict(
-            [{"stage": CATALOG_STAGE, "kind": "catalog_rejected", "message": str(error)}], False,
+            [{"stage": CATALOG_STAGE, "kind": "catalog_rejected", "message": message}], False,
             experiment, catalog,
         )
 

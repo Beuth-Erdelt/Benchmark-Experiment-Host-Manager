@@ -40,6 +40,7 @@ from agent.harness.model_client import (
     ToolCall,
 )
 from agent.harness import model_client as model_client_module
+from agent.harness import study as study_module
 from agent.harness import tools as tools_module
 from agent.harness import validate as validate_cli
 from agent.harness import validation
@@ -573,6 +574,39 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("cephcsi, shared", message)
         self.assertNotIn("ceph,", message)
         self.assertIn("Omit the field", message)
+
+    def test_a_profile_storage_refusal_names_what_this_cluster_offers(self) -> None:
+        """analytical-ssd allows ssd or node-local; a cluster without ssd offers node-local.
+
+        Two copies of the pg_duckdb cohort were refused nvme by the profile,
+        and one then wrote ssd, which the cluster does not have.
+        """
+        (self.root / "environment.yml").write_text(
+            _ENVIRONMENT + "storage_classes:\n- {name: nvme, usable: true}\n")
+        self.workspace.write_file(
+            self.path, _SPEC.replace("  storage: {size: 10Gi}",
+                                     "  storage: {size: 10Gi}\n  storage_class: nvme"))
+
+        verdict = self.workspace.validate(self.path)
+
+        self.assertFalse(verdict["valid"])
+        message = verdict["errors"][0]["message"]
+        self.assertIn("requires storage_class in ['ssd', None]", message)
+        self.assertIn("PostgreSQL, PgDuckDB with profile 'analytical-ssd' can take only "
+                      "no resources.storage_class at all (node-local storage).", message)
+        self.assertNotIn("storage_class: ssd", message)
+
+    def test_a_yaml_error_quotes_the_line_and_how_to_quote_a_colon(self) -> None:
+        """A model handed only line and column repaired a different line three times."""
+        self.workspace.write_file(
+            self.path, "title: A vs B: which is faster\n" + _SPEC)
+
+        verdict = self.workspace.validate(self.path)
+
+        self.assertEqual(verdict["errors"][0]["kind"], "unreadable_input")
+        message = verdict["errors"][0]["message"]
+        self.assertIn("the line: title: A vs B: which is faster", message)
+        self.assertIn("must be quoted", message)
 
     def test_a_listed_but_unusable_storage_class_is_refused(self) -> None:
         """The cluster may list a class bexhoma cannot provision on."""
@@ -1603,6 +1637,29 @@ resources:
             _ENVIRONMENT + "nodes:\n- {name: node-1, allocatable: {cpu: '64', memory: 128Gi}}\n"
             "storage_classes:\n- {name: cephcsi, usable: true}\n- {name: shared, usable: true}\n"
             "- {name: cephxfs, usable: false}\n")
+
+    def test_sweep_lists_of_unequal_length_are_refused_not_crashed(self) -> None:
+        """Four cpu levels beside two storage classes pair with nothing: refuse them.
+
+        Copy 4 of the pg_duckdb cohort wrote this, and the verdict's own
+        configuration listing raised, which ended the design phase.
+        """
+        self._storage_environment()
+        self.workspace.write_file(
+            self.path,
+            self._storage_swept("[cephcsi, null]")
+            .replace("  cpu: {request: 4, limit: 4}",
+                     "  cpu: [{request: 2, limit: 2}, {request: 4, limit: 4},"
+                     " {request: 8, limit: 8}, {request: 16, limit: 16}]")
+            .replace("[system, concurrency, storage_class]",
+                     "[system, concurrency, cpu, storage_class]"),
+        )
+
+        result = self.workspace.validate(self.path)
+
+        self.assertFalse(result["valid"])
+        self.assertIn("must share one length", result["errors"][0]["message"])
+        self.assertEqual(result["estimate"]["configurations"], [])
 
     def test_a_storage_sweep_resolves_one_configuration_per_backend(self) -> None:
         """A storage list is a resource sweep like cpu and memory."""
@@ -5204,6 +5261,46 @@ class PhaseTest(unittest.TestCase):
         for text in ('["crusoe"]', "provider=crusoe"):
             with self.assertRaises(ValueError):
                 agent_module._parse_extra_body(text)
+
+    def test_a_crashed_phase_keeps_its_traceback_in_the_investigation(self) -> None:
+        """A cohort replica crashed in validate and left only its console behind."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "contracts").mkdir()
+            (root / "contracts" / "contract_catalog.yml").write_text("version: 1\n")
+            (root / "results").mkdir()
+            argv = [
+                "agent", "--model", "Qwen/Qwen3.8-27B-FP8",
+                "--root", str(root), "--trajectories", "investigations",
+                "--results", str(root / "results"), "--environment", "", "--method", "",
+                "--task", "question",
+            ]
+            with (
+                mock.patch("sys.argv", argv),
+                mock.patch("agent.harness.agent.model_client.ChatModel") as model_class,
+                mock.patch("agent.harness.agent.run_design",
+                           side_effect=IndexError("list index out of range")),
+            ):
+                model_class.return_value.model = "Qwen/Qwen3.8-27B-FP8"
+                # Raised again, so the exit code and the console stay as they were.
+                with self.assertRaises(IndexError):
+                    agent_main()
+
+            investigation = _only_investigation(root / "investigations")
+            saved = investigation / "phases" / "01-design" / agent_module.CRASH_TRACEBACK
+            self.assertIn("IndexError: list index out of range", saved.read_text(encoding="utf-8"))
+            self.assertIn("Traceback", saved.read_text(encoding="utf-8"))
+            last = json.loads(
+                (investigation / "trajectory.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+            self.assertEqual(last["type"], "phase_error")
+            self.assertEqual(last["reason"], "crashed: IndexError: list index out of range")
+            self.assertEqual(Path(last["traceback"]), saved)
+            # Nothing is left to run it, so the study does not stay "running".
+            record = study_module.load(investigation)
+            self.assertEqual(record["status"], "failed")
+            self.assertEqual(record["failure"],
+                             "design crashed: IndexError: list index out of range")
+            self.assertIn("finished", record)
 
     def test_completed_design_keeps_its_timestamp_directory(self) -> None:
         """The investigation keeps its timestamp name; model and scale stay in the trajectory."""

@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+import traceback
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -2977,15 +2978,16 @@ def _write_reports(
     summary: str,
     final: bool,
     model_line: str | None = None,
-    render_answer: Callable[[str], str] | None = None,
+    render_answer: Callable[[str, str], str] | None = None,
     catalog_path: Path | None = None,
 ) -> tuple[Path, Path | None]:
     """Preserve a phase account and expose a completed interpretation as the answer.
 
     :param model_line: The model of the phase (:func:`model_client.provenance_line`),
         appended to both reports so that each names the weights behind it.
-    :param render_answer: Builds ``answer.md`` around the phase account, for a
-        study (:func:`study.render_answer`); the phase report stays the plain account.
+    :param render_answer: Builds ``answer.md`` around the phase account and the
+        whole phase report, for a study (:func:`study.render_answer`); the phase
+        report stays the plain account.
     :param catalog_path: The catalog the phase ran with, for the settings table
         when the phase directory holds no staged copy.
     """
@@ -3006,8 +3008,12 @@ def _write_reports(
     if final:
         final_report = run_directory / "answer.md"
         # A study lists every experiment's settings itself (study.render_answer).
-        answer = render_answer(account) if render_answer else summary + "\n"
+        answer = render_answer(account, summary) if render_answer else summary + "\n"
         final_report.write_text(answer, encoding="utf-8")
+        # answer.md is the study's current answer, and executing a design or a
+        # follow-up removes it; the phase keeps its own copy.
+        (reports / f"{phase_number:02d}-{phase}-answer.md").write_text(
+            answer, encoding="utf-8")
     trajectory.record(
         "artifact", phase=phase, phase_number=phase_number,
         phase_report=str(phase_report),
@@ -3246,6 +3252,8 @@ def _record_design(
                              _scaling_factor(outcome.get("submitted_spec")))
     elif reason := _no_experiment_reason(outcome, attempts, dry_run):
         study.finish(record, "no_experiment", reason, answer="answer.md")
+    elif dry_run and outcome.get("validated_path"):
+        study.finish(record, "designed", answer="answer.md")
     study.save(run_directory, record)
 
 
@@ -3289,7 +3297,7 @@ def _record_interpretation(
 def _study_answer(
     record: dict[str, Any] | None, run_directory: Path, results: Path, phase: str,
     final: bool, outcome: dict[str, Any],
-) -> tuple[bool, Callable[[str], str] | None]:
+) -> tuple[bool, Callable[[str, str], str] | None]:
     """Close the study when its answer is final, and say how to render that answer.
 
     :param record: The study record, or ``None`` outside a study.
@@ -3300,7 +3308,7 @@ def _study_answer(
     :param outcome: What the phase returned.
     :return: Whether an ``answer.md`` is written, and the function that builds
         it around the phase account, or ``None`` for the plain account.
-    :rtype: tuple[bool, Callable[[str], str] | None]
+    :rtype: tuple[bool, Callable[[str, str], str] | None]
     """
     if record is None:
         return final, None
@@ -3373,9 +3381,59 @@ def _print_phase_result(phase: str, run_directory: Path, trajectory: Trajectory,
     return 0
 
 
+#: Name of the file a crashed phase leaves its traceback in, in its phase directory.
+CRASH_TRACEBACK = "traceback.txt"
+
+
+def _record_crash(crash: dict[str, Any], error: BaseException) -> None:
+    """Keep a crashed phase's traceback in its investigation directory, and fail its study.
+
+    The traceback otherwise goes only to the console, and a cohort prints a
+    replica's last refusal, which was the agent's own and not the cause. The
+    study would stay ``running`` with nothing left to run it, so a study still
+    running is closed as ``failed``; one the phase already closed keeps its status.
+
+    :param crash: ``trajectory``, ``phase``, ``run_directory`` and
+        ``directory`` (the phase directory) of the running phase.
+    :param error: The exception that ended it.
+    """
+    path = crash["directory"] / CRASH_TRACEBACK
+    reason = f"crashed: {type(error).__name__}: {error}"
+    try:
+        path.write_text("".join(traceback.format_exception(error)), encoding="utf-8")
+        crash["trajectory"].record(
+            "phase_error", phase=crash["phase"], traceback=str(path), reason=reason)
+        record = study.load(crash["run_directory"])
+        if record is not None and record.get("status") == "running":
+            study.finish(record, "failed", failure=f"{crash['phase']} {reason}")
+            study.save(crash["run_directory"], record)
+    except OSError:
+        # The original error is the one to report; never mask it with this one.
+        pass
+
+
 def main() -> int:
     """Run one phase from the command line.
 
+    An exception the phase does not handle is recorded in the investigation
+    directory and raised again, so the exit code and the console stay as they were.
+
+    :return: Process exit code; zero when the phase produced what it should.
+    :rtype: int
+    """
+    crash: dict[str, Any] = {}
+    try:
+        return _main(crash)
+    except Exception as error:
+        if crash:
+            _record_crash(crash, error)
+        raise
+
+
+def _main(crash: dict[str, Any]) -> int:
+    """Run one phase; :func:`main` without the crash record.
+
+    :param crash: Filled with the phase's trajectory and directory once they exist.
     :return: Process exit code; zero when the phase produced what it should.
     :rtype: int
     """
@@ -3405,6 +3463,8 @@ def main() -> int:
     phase_directory.mkdir(parents=True, exist_ok=True)
     _record_run_directory(args.run_record, run_directory)
     trajectory = Trajectory(run_directory)
+    crash.update(trajectory=trajectory, phase=args.phase, run_directory=run_directory,
+                 directory=phase_directory)
     model = model_client.ChatModel(model=args.model, base_url=args.base_url,
                                    api_key=args.api_key, temperature=args.temperature,
                                    max_tokens=args.max_tokens,

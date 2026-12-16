@@ -421,6 +421,10 @@ harness lets the model do with them.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.
+- A dry run's design closes the study as `designed`. Its `answer.md` opens by
+  saying that nothing ran and how to execute the design. `--execute` reopens
+  the study and removes `answer.md`; every phase keeps the answer it wrote as
+  `reports/<n>-<phase>-answer.md`.
 - A phase report whose phase validated a specification comparing several
   systems ends with the same table, written by the harness.
 
@@ -436,6 +440,7 @@ harness lets the model do with them.
     phases/<n>-interpret/lineage.yml   deployment differences to the follow_up_of chain
     reports/<n>-<phase>.md             each phase's account
     reports/<n>-<phase>-reasoning.md   the model's reasoning, verbatim
+    reports/<n>-<phase>-answer.md      the answer.md that phase wrote, kept when execute removes it
     answer.md                          the study's experiments, then the final answer
   inbox/                               drafts
   status/<code>.json                   running | finished | failed, for resume

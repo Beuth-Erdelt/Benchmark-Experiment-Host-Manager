@@ -2207,6 +2207,25 @@ class FailureReasonTest(unittest.TestCase):
                                  "\n  phase ended: no structured interpretation was "
                                  "recorded after 27 turns")
 
+    def test_a_crash_reports_its_traceback_not_the_refusal_before_it(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            events = [
+                {"type": "meta", "phase": "design"},
+                {"type": "tool_call", "tool": "validate",
+                 "result": {"errors": [{"message": "M2.6: discriminates must name"}]}},
+                {"type": "phase_error", "phase": "design",
+                 "reason": "crashed: IndexError: list index out of range",
+                 "traceback": "phases/01-design/traceback.txt"},
+            ]
+            (run / "trajectory.jsonl").write_text(
+                "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+
+            reason = lifecycle_module._failure_reason(run)
+
+        self.assertEqual(reason, "\n  phase ended: crashed: IndexError: list index out of range"
+                                 "\n  traceback: phases/01-design/traceback.txt")
+
 
 if __name__ == "__main__":
     unittest.main()
