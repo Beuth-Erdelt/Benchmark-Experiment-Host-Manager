@@ -5,7 +5,10 @@ at, is the study ID and never changes. ``study.yml`` beside the trajectory says
 which experiments the study ran, in which role, and how it ended; only the
 harness writes it, never the model. The final ``answer.md`` opens with a list of
 those experiments, built from each one's ``agent_summary.yml``, followed by the
-model's answer unchanged.
+model's answer unchanged. The study keeps its own copy of each summary under
+``summaries/<code>.yml`` and reads that one first: several copies of a study
+may interpret one result folder, and the one ``agent_summary.yml`` beside it
+can hold only one of their verdicts.
 
 Nothing here reaches the model.
 
@@ -29,8 +32,9 @@ import yaml
 from agent.harness import validation
 
 __all__ = [
-    "STUDY_FILE", "STUDY_VERSION", "add_experiment", "create", "derive_standing",
-    "finish", "load", "render_answer", "save", "set_standing", "study_id",
+    "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment", "create",
+    "derive_standing", "finish", "load", "render_answer", "reopen", "save",
+    "set_standing", "study_id", "summary_file",
 ]
 
 STUDY_FILE = "study.yml"
@@ -47,6 +51,29 @@ NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
 
 #: Written by the agent harness beside a result's report after interpreting it.
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
+#: The study's own copies of its summaries, one ``<code>.yml`` per experiment.
+SUMMARIES_DIRECTORY = "summaries"
+
+
+def summary_file(directory: Path | None, results_root: Path | None, code: str) -> Path | None:
+    """Return the summary of one experiment as this study sees it.
+
+    The study's own copy wins; the summary beside the result is the fallback,
+    for studies interpreted before they kept copies.
+
+    :param directory: The study directory, or ``None`` outside a study.
+    :param results_root: Bexhoma's result folder, or ``None`` when unknown.
+    :param code: The experiment code.
+    :return: The file to read, or ``None`` when there is neither.
+    :rtype: Path | None
+    """
+    if directory is not None:
+        own = directory / SUMMARIES_DIRECTORY / f"{code}.yml"
+        if own.is_file():
+            return own
+    if results_root is None:
+        return None
+    return results_root / str(code) / _AGENT_SUMMARY_NAME
 
 
 def _now() -> str:
@@ -201,11 +228,25 @@ def finish(
     record["finished"] = _now()
 
 
-def _summary(result_directory: Path) -> dict[str, Any] | None:
-    """Read an experiment's agent summary, or ``None`` when it has no usable one."""
+def reopen(record: dict[str, Any]) -> None:
+    """Mark a closed study as running again, because another experiment of it starts.
+
+    A dry run closes its study with the validated design or follow-up as the
+    answer; executing that design later continues the same study.
+
+    :param record: The study record.
+    """
+    record["status"] = "running"
+    for key in ("failure", "finished", "answer", "no_experiment_reason"):
+        record.pop(key, None)
+
+
+def _summary(path: Path | None) -> dict[str, Any] | None:
+    """Read an agent summary file, or ``None`` when there is no usable one."""
+    if path is None:
+        return None
     try:
-        summary = yaml.safe_load(
-            (result_directory / _AGENT_SUMMARY_NAME).read_text(encoding="utf-8"))
+        summary = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return None
     if not isinstance(summary, dict) or not isinstance(summary.get("verdict"), dict):
@@ -213,8 +254,10 @@ def _summary(result_directory: Path) -> dict[str, Any] | None:
     return summary
 
 
-def derive_standing(result_directory: Path) -> tuple[str, str | None]:
-    """Derive an experiment's standing from its result folder alone.
+def derive_standing(
+    result_directory: Path, summary_path: Path | None = None,
+) -> tuple[str, str | None]:
+    """Derive an experiment's standing from its result folder and its summary.
 
     ``sound``: a report and a complete summary, no failed checks, no
     restriction. ``qualified``: a report, but failed checks, an incomplete
@@ -223,12 +266,14 @@ def derive_standing(result_directory: Path) -> tuple[str, str | None]:
     not part of this.
 
     :param result_directory: The experiment's result folder.
+    :param summary_path: The summary to judge, from :func:`summary_file`;
+        ``None`` reads the one beside the result.
     :return: The standing and, for ``failed``, why.
     :rtype: tuple[str, str | None]
     """
     if not (result_directory / "report" / "index.md").is_file():
         return "failed", "no report"
-    summary = _summary(result_directory)
+    summary = _summary(summary_path or result_directory / _AGENT_SUMMARY_NAME)
     if summary is None:
         return "failed", "not interpreted"
     validity = summary.get("technical_validity")
@@ -247,6 +292,7 @@ def _bullet(label: str, value: Any) -> str:
 
 def _experiment_section(
     index: int, entry: dict[str, Any], results_root: Path | None,
+    directory: Path | None = None,
 ) -> list[str]:
     """Render one experiment of the study from its summary, never from the trajectory."""
     code = entry.get("code")
@@ -258,7 +304,7 @@ def _experiment_section(
         standing += f" ({entry['failure']})"
     lines.append(_bullet("Standing", standing))
     result_directory = results_root / str(code) if results_root else None
-    summary = _summary(result_directory) if result_directory else None
+    summary = _summary(summary_file(directory, results_root, str(code)))
     if summary is None:
         lines.append("- No `agent_summary.yml`: this experiment was not interpreted.")
     else:
@@ -329,7 +375,7 @@ def render_answer(
         "order the study ran them._",
     ]
     for index, entry in enumerate(experiments, 1):
-        lines += [""] + _experiment_section(index, entry, results_root)
+        lines += [""] + _experiment_section(index, entry, results_root, directory)
     lines += ["", "## Answer", "", model_answer.strip()]
     return "\n".join(lines) + "\n"
 

@@ -690,8 +690,14 @@ def _write_agent_summary(
     provenance: dict[str, Any] | None = None,
     lineage: Sequence[Path] = (),
     study_id: str | None = None,
+    study_directory: Path | None = None,
+    beside_result: bool = True,
 ) -> tuple[Path, dict[str, Any]]:
     """Persist one compact, portable interpretation beside its result.
+
+    The study keeps its own copy too (:func:`study.summary_file` reads it
+    first). Copies of a study that interpret one result side by side write only
+    that copy, so none of them overwrites the summary beside the result.
 
     :param report_path: Entry point of the interpreted result folder.
     :param specification: Exact experiment specification, when one exists.
@@ -708,7 +714,10 @@ def _write_agent_summary(
     :param lineage: Result folders of the experiments this one follows up,
         whose files the verdict may also cite.
     :param study_id: The study that interpreted it, ``None`` outside a study.
-    :return: Written path and summary object.
+    :param study_directory: The study directory, for its own copy; ``None``
+        outside a study.
+    :param beside_result: Whether the summary is also written beside the result.
+    :return: Written path (beside the result, else the study's copy) and summary object.
     :rtype: tuple[Path, dict[str, Any]]
     """
     report = Path(report_path)
@@ -759,14 +768,19 @@ def _write_agent_summary(
     if provenance:
         summary["model"] = provenance
     summary["harness_version"] = revision.HARNESS_VERSION
-    target = result_directory / _AGENT_SUMMARY_NAME
-    temporary = result_directory / f".{_AGENT_SUMMARY_NAME}.tmp"
-    temporary.write_text(
-        yaml.safe_dump(summary, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-    )
-    temporary.replace(target)
-    return target, summary
+    text = yaml.safe_dump(summary, sort_keys=False, allow_unicode=True)
+    targets = []
+    if beside_result or study_directory is None:
+        targets.append(result_directory / _AGENT_SUMMARY_NAME)
+    if study_directory is not None:
+        targets.append(study_directory / study.SUMMARIES_DIRECTORY
+                       / f"{result_directory.name}.yml")
+    for target in targets:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(target)
+    return targets[0], summary
 
 
 def _level(value: float | str) -> float | int | str:
@@ -842,12 +856,14 @@ def _incomplete_record_notice(incomplete: dict[str, Any]) -> str:
 
 
 def _load_ancestor_summaries(
-    result_directory: Path, follow_up_of: Any,
+    result_directory: Path, follow_up_of: Any, study_directory: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Load compact ancestor records by following parent experiment codes.
 
     :param result_directory: Directory of the result being interpreted.
     :param follow_up_of: Its parent experiment code, if any.
+    :param study_directory: The study, whose own copies of the summaries win
+        over the ones beside the results; ``None`` outside a study.
     :return: Valid summaries ordered from the oldest ancestor to the newest.
     :rtype: list[dict[str, Any]]
     """
@@ -859,7 +875,7 @@ def _load_ancestor_summaries(
         if experiment_code in seen:
             break
         seen.add(experiment_code)
-        source = result_root / experiment_code / _AGENT_SUMMARY_NAME
+        source = study.summary_file(study_directory, result_root, experiment_code)
         try:
             summary = yaml.safe_load(source.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError):
@@ -2324,6 +2340,8 @@ def run_interpret(
     attempts: int = _DEFAULT_ATTEMPTS,
     dry_run: bool = False,
     study_id: str | None = None,
+    study_directory: Path | None = None,
+    summary_beside_result: bool = True,
 ) -> dict[str, Any]:
     """Read a finished result folder and say what it means.
 
@@ -2337,6 +2355,10 @@ def run_interpret(
     :param followups: Follow-up experiments still available.
     :param study_id: The study this interpretation belongs to, recorded in the
         summary; ``None`` outside a study.
+    :param study_directory: The study directory, which keeps its own copy of
+        the summary; ``None`` outside a study.
+    :param summary_beside_result: Whether the summary is also written beside
+        the result; off for copies of a study interpreting one result.
     :return: Interpretation summary, evidence reads, and any follow-up submission.
     :rtype: dict[str, Any]
     """
@@ -2410,12 +2432,13 @@ def run_interpret(
         follow_up=decision, root=workspace.root, incomplete=record_incomplete,
         restriction=rate_notice,
         provenance=model_client.model_provenance(model.model, model.base_url),
-        lineage=lineage, study_id=study_id,
+        lineage=lineage, study_id=study_id, study_directory=study_directory,
+        beside_result=summary_beside_result,
     )
     trajectory.record("artifact", phase="interpret",
                       agent_summary=str(agent_summary_path))
     ancestor_summaries = _load_ancestor_summaries(
-        result_directory, agent_summary.get("follow_up_of")
+        result_directory, agent_summary.get("follow_up_of"), study_directory
     )
 
     if decision.get("action") == "followup" and followups > 0:
@@ -2656,6 +2679,11 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="file this phase writes its investigation directory "
                              "into, so a wrapper running several agents side by "
                              "side learns which directory is its own")
+    parser.add_argument(
+        "--summary-beside-result", action=argparse.BooleanOptionalAction, default=True,
+        help="interpret: also write agent_summary.yml beside the result, not only "
+             "into the study's summaries/ folder; the lifecycle turns it off for "
+             "copies of a study that interpret one result side by side")
     return parser
 
 
@@ -3110,7 +3138,8 @@ def _record_interpretation(
     # A study started before study records existed lists none of its experiments.
     study.add_experiment(record, code, "follow_up" if parent else "initial",
                          str(parent) if parent else None, _scaling_factor(specification))
-    study.set_standing(record, code, *study.derive_standing(result_directory))
+    study.set_standing(record, code, *study.derive_standing(
+        result_directory, study.summary_file(run_directory, result_directory.parent, code)))
     if outcome.get("code"):
         decision = outcome.get("followup_decision") or {}
         study.add_experiment(
@@ -3340,6 +3369,8 @@ def main() -> int:
                 task=task, report_path=str(report), specification=specification,
                 workspace=workspace, model=model, trajectory=trajectory,
                 study_id=study.study_id(run_directory) if record is not None else None,
+                study_directory=run_directory if record is not None else None,
+                summary_beside_result=args.summary_beside_result,
                 result_contract_path=(
                     str(result_contract) if result_contract.is_file()
                     else _DEFAULT_RESULT_CONTRACT
