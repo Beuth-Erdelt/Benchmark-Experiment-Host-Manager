@@ -80,6 +80,10 @@ _TURNS_PER_ATTEMPT = 6
 _INTERPRET_TURNS = 24
 #: Extra turns beyond the budget, for the closing answer.
 _CLOSING_TURNS = 2
+#: Extra turns, at most, for reading what a refused interpretation record
+#: names as missing: the report, its validity checks and the contract, the
+#: required handbook chapters, then the record again. One read each.
+_PREREQUISITE_TURNS = 3 + len(prompts.INTERPRET_METHOD_SECTIONS) + 1
 
 #: Told to the agent when a budgeted tool runs out, so its last turn is a report
 #: rather than more attempts it cannot make.
@@ -428,6 +432,7 @@ def _converse(
     ended_on_pass: Callable[[list[tuple[str, dict[str, Any], dict[str, Any]]]], bool] | None = None,
     repair_tool: str | None = None,
     repair_turns: int = 0,
+    prerequisite_turns: int = 0,
 ) -> tuple[str, int, list[tuple[str, dict[str, Any], dict[str, Any]]]]:
     """Drive the model until it stops calling tools, the phase is done, or turns run out.
 
@@ -458,11 +463,17 @@ def _converse(
         last turn earns one more turn to repair the record, up to
         ``repair_turns`` times.
     :param repair_turns: How many such extra turns the phase may grant.
+    :param prerequisite_turns: How many extra turns the phase may grant, in
+        all, for reading what a refused call to ``repair_tool`` names in its
+        ``missing`` list. A refusal for missing prerequisites needs one read per
+        item and then the record again, which a single repair turn cannot hold;
+        the phase is extended to that many turns after the refusal, at most.
     :return: The closing text, the turns used, and every tool call made.
     :rtype: tuple[str, int, list[tuple[str, dict, dict]]]
     """
     remaining = limit
     repairs_left = repair_turns
+    prerequisites_left = prerequisite_turns
     finished = False
     notified = False
     summary = ""
@@ -600,6 +611,22 @@ def _converse(
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result, ensure_ascii=False)})
 
+        # A record refused for missing prerequisites names them; reading them
+        # takes a turn each before the record can come again. A refusal near the
+        # end of the phase gets those turns, from a bounded allowance.
+        missing = max((
+            len(call_result["missing"])
+            for name, _, call_result in events[len(events) - len(reply.tool_calls):]
+            if name == repair_tool and isinstance(call_result.get("missing"), list)
+        ), default=0)
+        if missing and not finished and prerequisites_left > 0:
+            granted = min(prerequisites_left, max(0, turn + missing + 1 - max_turns))
+            if granted:
+                max_turns += granted
+                prerequisites_left -= granted
+                trajectory.record("prerequisite_turns_granted", turn=turn,
+                                  granted=granted, remaining=prerequisites_left,
+                                  **stage_field)
         # A record accepted on the last turn left no turn for the closing answer,
         # and a phase without one counts as incomplete although its work is done.
         # It gets that one turn, with the tools withdrawn because it is finished.
@@ -1504,6 +1531,8 @@ class _InterpretationGate:
         self.result_claims: dict[str, Any] | None = None
         self.validity_scope: dict[str, Any] | None = None
         self._specification = specification
+        #: The handbook as the prompts name it, which refusals repeat.
+        self._method_named = method_path
         self.method = self._resolve(method_path) if method_path else None
         self.required_method_sections = _present_method_sections(self.method)
         self._method_sections_read: set[str] = set()
@@ -1520,7 +1549,9 @@ class _InterpretationGate:
         result = self._workspace.call("read_file", arguments)
         if "text" not in result:
             return result
-        source = self._resolve(arguments["path"])
+        # A read served from another path than the one asked for (the
+        # handbook by its file name) counts as a read of the file served.
+        source = self._resolve(result.get("read_as") or arguments["path"])
         self._read_paths.add(source)
         if source == self.method and result.get("section"):
             self._method_sections_read.add(str(result["section"]).strip())
@@ -1639,6 +1670,58 @@ class _InterpretationGate:
             return {**_QUALITY_NOT_APPLICABLE, "reason": result["error"]}
         return result
 
+    def _prerequisites_error(self) -> dict[str, Any] | None:
+        """Refuse a record before its prerequisites, naming all that are missing.
+
+        The reads of the report, its validity checks and the contract, the
+        required handbook chapters, and the comparison-quality assessment are
+        each a precondition. Naming only the first one missing cost a refused
+        record and a turn per precondition; the list names them all, one read
+        each, and the conversation grants turns for them (``missing``).
+
+        :return: The refusal, or ``None`` when every prerequisite is met. Its
+            kind is that of the one kind of prerequisite missing, or
+            ``prerequisites_missing`` when several are.
+        :rtype: dict[str, Any] | None
+        """
+        groups: list[tuple[str, str, list[str]]] = []
+        missing_reads = []
+        if self.report not in self._read_paths:
+            missing_reads.append(str(self.report))
+        if self.result_contract not in self._read_paths:
+            missing_reads.append(str(self.result_contract))
+        if not self._validity_read:
+            missing_reads.append(f"{self.report} — whole file or Tests section")
+        if missing_reads:
+            groups.append(("inputs_unread",
+                           "read the report, validity checks, and result contract",
+                           missing_reads))
+        unread_chapters = [
+            section for section in self.required_method_sections
+            if section not in self._method_sections_read
+        ]
+        if unread_chapters:
+            groups.append(("handbook_unread", "read the required handbook chapters",
+                           [f"{self._method_named} — {section}"
+                            for section in unread_chapters]))
+        # The assessment still has to have been run -- the verdict is meant to be
+        # formed against it -- but the model is no longer asked to retype what it
+        # said. The harness holds those values and files them with the record.
+        # The harness runs it before the first turn, so it is missing only when
+        # that run failed.
+        if self.benchmarking.is_file() and self.comparison_quality is None:
+            groups.append(("quality_not_assessed",
+                           "run assess_comparison_quality on benchmarking.md",
+                           [str(self.benchmarking)]))
+        if not groups:
+            return None
+        return {
+            "kind": groups[0][0] if len(groups) == 1 else "prerequisites_missing",
+            "error": "before recording a verdict, "
+                     + "; ".join(step for _, step, _ in groups),
+            "missing": [item for _, _, items in groups for item in items],
+        }
+
     def _evidence_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
         """Refuse a record whose verdict does not cite read evidence from this result.
 
@@ -1665,40 +1748,11 @@ class _InterpretationGate:
                     "whole record as one object in a single call"
                 )
             }
-        missing_reads = []
-        if self.report not in self._read_paths:
-            missing_reads.append(str(self.report))
-        if self.result_contract not in self._read_paths:
-            missing_reads.append(str(self.result_contract))
-        if not self._validity_read:
-            missing_reads.append(f"{self.report} — whole file or Tests section")
-        if missing_reads:
-            return {"kind": "inputs_unread",
-                    "error": "read the report, validity checks, and result contract first",
-                    "missing": missing_reads}
-        unread_chapters = [
-            section for section in self.required_method_sections
-            if section not in self._method_sections_read
-        ]
-        if unread_chapters:
-            return {
-                "kind": "handbook_unread",
-                "error": "read the required handbook chapters before recording a verdict",
-                "missing": [f"{self.method} — {section}" for section in unread_chapters],
-            }
+        if (refusal := self._prerequisites_error()) is not None:
+            return refusal
         if self.failed_checks is None:
             return {"kind": "report_status_missing",
                     "error": "report frontmatter has no valid overall_status.failed count"}
-
-        # The assessment still has to have been run -- the verdict is meant to be
-        # formed against it -- but the model is no longer asked to retype what it
-        # said. The harness holds those values and files them with the record.
-        if self.benchmarking.is_file() and self.comparison_quality is None:
-            return {
-                "kind": "quality_not_assessed",
-                "error": "run assess_comparison_quality on benchmarking.md first",
-                "missing": [str(self.benchmarking)],
-            }
 
         hypothesis_verdict = arguments.get("hypothesis_verdict")
         verdict_statuses = {"supported", "refuted", "inconclusive", "invalid"}
@@ -1994,6 +2048,9 @@ class _InterpretationGate:
     #: Consecutive refusals of one record before the harness stops refusing. A
     #: model that cannot satisfy a structural rule after this many tries is not
     #: going to, and a phase that dies here throws away a finished benchmark.
+    #: A refusal for a missing prerequisite read or assessment does not use up
+    #: a try: it is never waived, and the model fixes it by reading, not by
+    #: repairing the record.
     MAX_REPAIR_ROUNDS = 4
 
     def validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -2012,6 +2069,8 @@ class _InterpretationGate:
         result = self._validate_record(arguments)
         if result.get("recorded"):
             self._failed_repairs = 0
+            return result
+        if arguments and self._prerequisites_error() is not None:
             return result
         self._failed_repairs += 1
         if (
@@ -2058,6 +2117,45 @@ class _InterpretationGate:
 
 class InterpretationIncomplete(RuntimeError):
     """Raised when an interpretation phase ends without its structured record."""
+
+
+def _assess_before_first_turn(
+    gate: _InterpretationGate, workspace: tools.Workspace,
+    messages: list[dict[str, Any]], trajectory: Trajectory,
+) -> None:
+    """Run the comparison-quality assessment and hand its result to the model.
+
+    The assessment is deterministic and every record needs it. Left to the
+    model, it was called late or not at all: the record was refused for it, and
+    without its per-query timings the model paged through the benchmarking
+    page instead. Its result joins the opening message; the tool stays offered.
+
+    :param gate: The interpretation's gate, which keeps the result.
+    :param workspace: The read scope; the report index's links join it, as
+        they would once the model read the index.
+    :param messages: The opening conversation; its last message is extended.
+    :param trajectory: Where the run is recorded, as a tool call of turn 0.
+    """
+    if not gate.benchmarking.is_file():
+        return
+    arguments = {"path": str(gate.benchmarking)}
+    try:
+        workspace.admit_links(str(gate.report))
+        result = gate.assess_comparison_quality(arguments)
+    except tools.ToolError:
+        # A page the report does not link stays the model's to reach, or not.
+        return
+    trajectory.record("tool_call", turn=0, tool="assess_comparison_quality",
+                      args=arguments, result=_loggable("assess_comparison_quality", result),
+                      stage="evidence_interpretation", by_harness=True)
+    note = (
+        f"\n\nThe harness has run assess_comparison_quality on {gate.benchmarking} "
+        "for you. Its result:\n\n" + json.dumps(result, ensure_ascii=False)
+    )
+    if messages and messages[-1].get("role") == "user":
+        messages[-1] = {**messages[-1], "content": str(messages[-1]["content"]) + note}
+    else:
+        messages.append({"role": "user", "content": note.strip()})
 
 
 def _interpret_evidence(
@@ -2157,6 +2255,7 @@ def _interpret_evidence(
         return result
 
     trajectory.record("stage", name="evidence_interpretation", context_reset=True)
+    _assess_before_first_turn(gate, workspace, messages, trajectory)
     interpretation, turns, events = _converse(
         messages, model, workspace, trajectory, tools.INTERPRET_TOOLS,
         max_turns=_INTERPRET_TURNS + _CLOSING_TURNS,
@@ -2167,7 +2266,8 @@ def _interpret_evidence(
         # The gate accepts a record incomplete after this many refusals, so as
         # many repair turns always reach an accepted record when the verdict holds.
         repair_tool="record_interpretation",
-        repair_turns=_InterpretationGate.MAX_REPAIR_ROUNDS)
+        repair_turns=_InterpretationGate.MAX_REPAIR_ROUNDS,
+        prerequisite_turns=_PREREQUISITE_TURNS)
     if gate.comparison_quality:
         comparison_quality["details"] = gate.comparison_quality
     return (

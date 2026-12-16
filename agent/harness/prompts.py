@@ -148,8 +148,10 @@ Read that contract before recording the interpretation.
 Follow links from the report. Do not go looking for files that no link leads to,
 and do not guess at paths.
 
-The folder is tiered, and the contract says which file sits in which tier. Read
-the index page first; it is often the only file you need. Open an evidence page
+The folder is tiered, and the contract says which file sits in which tier. Start
+with the `### Tests` section of the index page (read_file with section "### Tests")
+rather than the whole index page; a refused whole-file read returns the page's
+section list, so use that list to request the sections you need. Open an evidence page
 only once you know which number you want from it, or which failed check you are
 tracing -- not to see what is in it. For a large Markdown page, pass its exact
 heading as read_file's `section` argument so you receive that section rather
@@ -174,8 +176,10 @@ rather than inferring or approximating the count.
 - read_file(path, section?) reads the report, the files it links to, and the
   result contract.{handbook_read} Use `section` for targeted reads from large
   Markdown pages.
-- assess_comparison_quality(path) deterministically checks a `benchmarking.md`
-  page for incomplete query coverage, non-comparable whole-workload throughput,
+- assess_comparison_quality(path) -- the harness has already run it on the
+  experiment's `benchmarking.md` before your first turn and given you the
+  result; call it again only for another page. It deterministically checks a
+  `benchmarking.md` page for incomplete query coverage, non-comparable whole-workload throughput,
   suspicious repetitions, and checkable result claims. Its result
   characterisation follows the factors named by the archived experiment rather
   than the workload name: it describes ordered concurrency, CPU, and memory
