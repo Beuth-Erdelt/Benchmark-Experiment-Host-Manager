@@ -4404,6 +4404,13 @@ resources:
         self.assertEqual(refusal["unread"], ["report/x.md"])
         self.assertIn("report/index.md", refusal["read"])
 
+    def _run_events(self) -> list[dict[str, Any]]:
+        """Return the events this test's run recorded."""
+        return [
+            json.loads(line)
+            for line in (self.run / "trajectory.jsonl").read_text().splitlines()
+        ]
+
     def _handbook_workspace(self, headings: tuple[str, ...]) -> Workspace:
         """Build a workspace whose handbook carries exactly these chapters."""
         method = self.root / "agent" / "handbook" / "handbook.md"
@@ -4468,6 +4475,154 @@ resources:
         self.assertEqual(rejections[0]["kind"], "handbook_unread")
         self.assertEqual(len(rejections[0]["missing"]),
                          len(prompts.INTERPRET_METHOD_SECTIONS))
+
+    def test_missing_prerequisites_are_refused_at_once(self) -> None:
+        """Refusing reads, chapters and the assessment one after another spent
+        a turn per refusal; one refusal names everything still missing."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        arguments = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+            "evidence_paths": [_REPORT_PATH],
+        }])
+        model = _Model([
+            _tool_reply(ToolCall("too-early", "record_interpretation", arguments)),
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                *[ToolCall(section, "read_file", {
+                    "path": "agent/handbook/handbook.md", "section": section,
+                }) for section in prompts.INTERPRET_METHOD_SECTIONS],
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+            method_path="agent/handbook/handbook.md",
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        rejections = [
+            event["result"] for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ]
+        self.assertEqual(len(rejections), 1)
+        self.assertEqual(rejections[0]["kind"], "prerequisites_missing")
+        self.assertTrue(rejections[0]["error"].startswith("before recording a verdict"))
+        missing = rejections[0]["missing"]
+        self.assertGreater(len(missing), len(prompts.INTERPRET_METHOD_SECTIONS))
+        for section in prompts.INTERPRET_METHOD_SECTIONS:
+            self.assertTrue(any(section in str(item) for item in missing), section)
+
+    def test_the_handbook_is_served_by_its_file_name(self) -> None:
+        """Models shortened the handbook path to its file name; the read was
+        refused as unreachable and cost a turn without bringing a chapter."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        section = prompts.INTERPRET_METHOD_SECTIONS[0]
+
+        result = workspace.read_file("handbook.md", section=section)
+
+        self.assertEqual(result["section"], section)
+        self.assertIn("read_as", result)
+        self.assertTrue(str(result["read_as"]).endswith("handbook.md"))
+        self.assertNotEqual(result["read_as"], "handbook.md")
+
+    def test_a_chapter_read_by_its_file_name_counts_for_the_verdict(self) -> None:
+        """The gate counts what was served, not the path as the model wrote it."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        arguments = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+            "evidence_paths": [_REPORT_PATH],
+        }])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                *[ToolCall(section, "read_file", {
+                    "path": "handbook.md", "section": section,
+                }) for section in prompts.INTERPRET_METHOD_SECTIONS],
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+            method_path="agent/handbook/handbook.md",
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        self.assertFalse([
+            event for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ])
+
+    def test_a_section_is_found_whatever_its_heading_level(self) -> None:
+        """A heading asked for at the wrong level or case was refused, and the
+        model re-read the page to find out why."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        section = prompts.INTERPRET_METHOD_SECTIONS[1]
+        asked = "### " + section.lstrip("#").strip().lower()
+
+        result = workspace.read_file("agent/handbook/handbook.md", section=asked)
+
+        self.assertEqual(result["section"], section)
+        self.assertEqual(result["requested_section"], asked)
+        self.assertNotIn("read_as", result)
+
+    def test_the_harness_assesses_comparison_quality_before_the_first_turn(self) -> None:
+        """The assessment is deterministic and every verdict needs it, so the
+        model receives its result instead of spending turns to request it."""
+        benchmarking = self.root / "results" / "old" / "report" / "benchmarking.md"
+        benchmarking.write_text(
+            _false_peak_report([(2000.0, 1000.0), (1000.0, 2000.0)]))
+        record = _record_arguments([{
+            "question": "where does throughput peak?", "status": "partial",
+            "conclusion": "it peaks at two clients", "evidence": "the summed rates",
+            "missing": "a wider client sweep",
+        }])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("record", "record_interpretation", record),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="where does throughput peak?", report_path=_REPORT_PATH,
+            specification=_FALSE_PEAK_SPEC, workspace=self.workspace, model=model,
+            trajectory=Trajectory(self.run), result_contract_path=_RESULT_CONTRACT_PATH,
+            followups=0, environment_path=None, attempts=1,
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        pre_run = [
+            event for event in self._run_events()
+            if event.get("tool") == "assess_comparison_quality"
+        ]
+        self.assertEqual(len(pre_run), 1)
+        self.assertEqual(pre_run[0]["turn"], 0)
+        self.assertTrue(pre_run[0]["by_harness"])
+        opening = "\n".join(str(message.get("content", "")) for message in model.messages[0])
+        self.assertIn("The harness has run assess_comparison_quality", opening)
+        self.assertFalse([
+            event for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and event.get("result", {}).get("kind") == "quality_not_assessed"
+        ])
 
     def test_a_chapter_the_handbook_no_longer_has_is_not_demanded(self) -> None:
         """Headings get rewritten between revisions; demanding a heading that no

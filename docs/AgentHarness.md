@@ -274,7 +274,7 @@ answer and for the ancestors of a follow-up.
 | Phase | Context | Turn budget | Tools |
 |---|---|---|---|
 | design | fresh | 6 × attempts + 2 | `read_file`, `write_file`, `validate`, `submit` |
-| interpret | fresh | 24 + 2, plus up to 4 repair turns | `read_file`, `assess_comparison_quality`, `record_interpretation` |
+| interpret | fresh | 24 + 2, plus up to 4 repair turns and up to 9 prerequisite turns | `read_file`, `assess_comparison_quality`, `record_interpretation` |
 | follow-up authoring | fresh | 6 × attempts + 2 | as design |
 | baseline | fresh | 4 | none |
 
@@ -363,6 +363,13 @@ harness lets the model do with them.
 - Before a verdict can be recorded, the context must have read the report index
   and its Tests, the result contract, and the handbook chapters `Navigation`,
   `M2`, `M3`, `M5`, `M7`, and must have run `assess_comparison_quality`.
+  - The harness runs `assess_comparison_quality` on the result's
+    `benchmarking.md` before the first turn and hands the result to the model.
+  - A record refused for missing prerequisites names all of them at once. When
+    that refusal leaves too few turns for the reads plus the record, the phase
+    is extended by one turn per missing item, within the prerequisite turns.
+  - The handbook is also served when only its file name is given, and a
+    section is found whatever the level or case of the heading asked for.
 - The assessor, not the model, computes the claims: sweeps over concurrency,
   CPU and memory, rankings of systems and storage classes, query coverage, suspect repetitions,
   validity scope. They are filed with the record; the model can only dispute
