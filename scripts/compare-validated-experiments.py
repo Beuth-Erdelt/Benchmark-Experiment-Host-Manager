@@ -31,6 +31,14 @@ values as the catalog reads them (``--raw`` turns this off):
   ``memory_knob_format`` rewrites it); a row of quantities lists the amounts,
 - lists whose items come from a fixed ``values:`` set (``discriminates``) are
   sets: their order does not count.
+
+With the catalog, each system also gets one row per knob its profile or
+``override:`` sets (``systems[PgDuckDB].knobs.duckdb.max_memory``): the value
+the run is given, as Bexhoma resolves it -- profile ``knobs:``, ``derive:``
+evaluated against each configuration's limits, then ``override:`` -- with its
+source. A knob that takes different values across configurations shows one
+per configuration (``8 / 64 (derive)``); a file that does not set the knob
+counts as the catalog's default for it.
 """
 
 from __future__ import annotations
@@ -50,7 +58,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from agent.harness import validation  # noqa: E402
-from bexhoma import spec  # noqa: E402
+from bexhoma import spec, spec_argv  # noqa: E402
 
 VALIDATED_NAME = "validated-experiment.yml"
 MISSING = "–"
@@ -60,6 +68,7 @@ _RE_INDEX = re.compile(r"\[[^\]]*\]")
 _RE_RESOURCE_MEMORY = re.compile(r"^resources\.(memory|storage)\.(request|limit|size)$")
 _RE_RESOURCE_CPU = re.compile(r"^resources\.cpu\.(request|limit)$")
 _RE_OVERRIDE = re.compile(r"^systems\[([^\]]+)\]\.override\.(.+)$")
+_RE_KNOB = re.compile(r"^systems\[([^\]]+)\]\.knobs\.(.+)$")
 _BINARY_UNITS = (("Ti", 1024 ** 4), ("Gi", 1024 ** 3), ("Mi", 1024 ** 2), ("Ki", 1024))
 
 
@@ -217,6 +226,80 @@ def quantity_reader(catalog: dict[str, Any], key: str) -> Callable[[str], str] |
     return None
 
 
+def _knob_label(value: Any, knob_type: str | None, units: list[str]) -> str:
+    """Show a knob value; a memory knob as an amount (``16Gi``)."""
+    if knob_type == "memory" and value is not None:
+        try:
+            return _bytes_label(validation._knob_number(value, "memory", units))
+        except (ValueError, TypeError):
+            pass
+    return _scalar(value)
+
+
+def _knob_source(catalog: dict[str, Any], system_spec: dict[str, Any], knob: str) -> str:
+    """Name where a resolved knob's value comes from: override, derive or profile."""
+    if knob in (system_spec.get("override") or {}):
+        return "override"
+    profile_name = system_spec.get("profile")
+    if profile_name:
+        profile = spec.resolve_profile(catalog, system_spec["name"], profile_name)
+        if knob in (profile.get("derive") or {}):
+            return "derive"
+        if knob in (profile.get("knobs") or {}):
+            return "profile"
+    return ""
+
+
+def resolved_knobs(catalog: dict[str, Any], document: dict[str, Any],
+                   path: Path) -> dict[str, tuple[str, str]]:
+    """Return the knobs each system is given, as ``{row key: (cell, amount)}``.
+
+    Resolved per configuration as Bexhoma does (profile, ``derive:``,
+    ``override:``); the cell adds the source, the amount compares without it.
+    """
+    try:
+        cells = spec_argv.resolve_resource_cells(catalog, document)
+    except (spec.SpecError, KeyError, TypeError, ValueError, IndexError) as error:
+        print(f"warning: {path}: knobs not resolved: {error}", file=sys.stderr)
+        return {}
+    values: dict[str, list[str]] = {}
+    sources: dict[str, str] = {}
+    for system_spec, resolved, _ in cells:
+        definition, units = _system_knob(catalog, system_spec["name"], "")
+        for name, knob in resolved.knobs.items():
+            key = f"systems[{system_spec['name']}].knobs.{name}"
+            values.setdefault(key, []).append(_knob_label(knob.value, knob.type, units))
+            sources[key] = _knob_source(catalog, system_spec, name)
+    found = {}
+    for key, labels in values.items():
+        amount = labels[0] if len(set(labels)) == 1 else " / ".join(labels)
+        found[key] = (f"{amount} ({sources[key]})" if sources[key] else amount, amount)
+    return found
+
+
+def _knob_default(catalog: dict[str, Any], key: str) -> str:
+    """The catalog default of the knob a ``systems[X].knobs.<knob>`` row shows."""
+    system, knob = _RE_KNOB.match(key).groups()
+    definition, units = _system_knob(catalog, system, knob)
+    if "default" not in definition:
+        return MISSING
+    return _knob_label(definition["default"], definition.get("type"), units)
+
+
+def _insert_after_systems(flat: dict[str, str], extra: dict[str, str]) -> dict[str, str]:
+    """Place the knob rows right after a file's ``systems`` rows."""
+    keys = list(flat)
+    last = max((i for i, k in enumerate(keys) if k.startswith("systems[")), default=len(keys) - 1)
+    merged: dict[str, str] = {}
+    for index, key in enumerate(keys):
+        merged[key] = flat[key]
+        if index == last:
+            merged.update(extra)
+    if not keys:
+        merged.update(extra)
+    return merged
+
+
 def _read(reader: Callable[[str], str], value: str) -> str:
     try:
         return reader(value)
@@ -268,6 +351,10 @@ def build_matrix(files: list[Path], catalog: dict[str, Any] | None
     """
     documents = [_load(path) for path in files]
     flats = [flatten(document) for document in documents]
+    knobs = [resolved_knobs(catalog, document, path) if catalog else {}
+             for document, path in zip(documents, files)]
+    flats = [_insert_after_systems(flat, {k: cell for k, (cell, _) in found.items()})
+             for flat, found in zip(flats, knobs)]
     keys: list[str] = []
     for flat in flats:
         keys.extend(k for k in flat if k not in keys)
@@ -279,6 +366,13 @@ def build_matrix(files: list[Path], catalog: dict[str, Any] | None
         written = [flat.get(key, MISSING) for flat in flats]
         if not catalog:
             rows[key] = Row(written, written)
+            continue
+        if _RE_KNOB.match(key):
+            default = _knob_default(catalog, key)
+            effective = [found[key][1] if key in found else default for found in knobs]
+            notes = ["resolved"] + ([f"default {default}"] if default != MISSING
+                                    and MISSING in written else [])
+            rows[key] = Row(written, effective, "; ".join(notes))
             continue
         reader = quantity_reader(catalog, key)
         general = _RE_INDEX.sub("", key)
