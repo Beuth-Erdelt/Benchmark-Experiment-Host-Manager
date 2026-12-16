@@ -168,6 +168,27 @@ class StudyTest(unittest.TestCase):
         self.assertIn("The study ended without an experiment: refused.", answer)
         self.assertTrue(answer.endswith("## Design account\n\nI will not.\n"))
 
+    def test_a_designed_study_says_that_nothing_ran(self) -> None:
+        record = study.create(self.directory, "m")
+        study.finish(record, "designed", answer="answer.md")
+
+        answer = study.render_answer(
+            self.directory, record, self.results, "The design.",
+            "The design.\n\n## Settings that differ between systems\n")
+
+        self.assertIn("## Dry run: nothing ran", answer)
+        self.assertIn(f"--execute {record['study_id']}", answer)
+        self.assertNotIn("without an experiment", answer)
+        # No experiment lists its settings, so the phase report's table stays.
+        self.assertIn("## Settings that differ between systems", answer)
+
+    def test_executing_a_designed_study_reopens_it(self) -> None:
+        record = study.create(self.directory, "m")
+        study.finish(record, "designed", answer="answer.md")
+        study.reopen(record)
+        self.assertEqual(record["status"], "running")
+        self.assertNotIn("answer", record)
+
     def test_list_prints_one_line_per_study(self) -> None:
         record = study.create(self.directory, "qwen@1")
         study.add_experiment(record, "101", "initial", None, 10)
@@ -238,6 +259,45 @@ class DesignOutcomeTest(unittest.TestCase):
             answer = (investigation / "answer.md").read_text()
             self.assertIn("ended without an experiment: refused", answer)
             self.assertIn("I will not design this.", answer)
+            self.assertEqual(
+                (investigation / "reports" / "01-design-answer.md").read_text(), answer)
+
+    def test_a_dry_run_design_closes_the_study_as_designed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "contracts").mkdir()
+            (root / "contracts" / "contract_catalog.yml").write_text("catalog\n")
+            results = root / "results"
+            results.mkdir()
+
+            def design_phase(**kwargs):
+                return {"summary": "Validated the design.", "code": None,
+                        "validated_path": "inbox/a.yml", "attempts_used": 1,
+                        "turns": 3, "phase_complete": True}
+
+            argv = ["agent", "--model", "fake", "--root", str(root),
+                    "--trajectories", "investigations", "--results", str(results),
+                    "--environment", "", "--method", "", "--task", "question",
+                    "--dry-run"]
+            with (
+                mock.patch("sys.argv", argv),
+                mock.patch("agent.harness.agent.model_client.ChatModel"),
+                mock.patch("agent.harness.agent.run_design", side_effect=design_phase),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                agent_main()
+
+            investigation = next(path for path in (root / "investigations").iterdir()
+                                 if (path / study.STUDY_FILE).is_file())
+            record = study.load(investigation)
+            self.assertEqual(record["status"], "designed")
+            self.assertEqual(record["experiments"], [])
+            answer = (investigation / "answer.md").read_text()
+            self.assertIn("## Dry run: nothing ran", answer)
+            self.assertIn("Validated the design.", answer)
+            self.assertEqual(
+                (investigation / "reports" / "01-design-answer.md").read_text(), answer)
 
 
 class RecordInterpretationTest(unittest.TestCase):
