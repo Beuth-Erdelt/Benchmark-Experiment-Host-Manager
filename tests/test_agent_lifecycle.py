@@ -2183,5 +2183,30 @@ class StepTest(unittest.TestCase):
             self.assertEqual(code, 2, overrides)
 
 
+class FailureReasonTest(unittest.TestCase):
+    def test_a_failed_interpretation_does_not_report_the_design_account(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            events = [
+                {"type": "meta", "phase": "design"},
+                {"type": "tool_call", "tool": "validate",
+                 "result": {"errors": [{"message": "design refusal"}]}},
+                {"type": "outcome", "code": "301", "summary": "I designed an experiment"},
+                {"type": "meta", "phase": "interpret"},
+                {"type": "tool_call", "tool": "record_interpretation",
+                 "result": {"kind": "unread_evidence", "error": "cites unread evidence"}},
+                {"type": "phase_error", "phase": "interpret",
+                 "reason": "no structured interpretation was recorded", "turns": 27},
+            ]
+            (run / "trajectory.jsonl").write_text(
+                "".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
+
+            reason = lifecycle_module._failure_reason(run)
+
+        self.assertEqual(reason, "\n  last refusal: cites unread evidence"
+                                 "\n  phase ended: no structured interpretation was "
+                                 "recorded after 27 turns")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1128,8 +1128,11 @@ def _failure_reason(run: Path) -> str:
 
     The agent explains itself on the way out, but that scrolls past during a long
     run, and an exit code and a directory tell an operator nothing about why a
-    question could not be answered. The refusal that ended the attempt and the
-    agent's own closing account are both durable, so they are repeated here.
+    question could not be answered. The refusal that ended the attempt, the
+    harness's reason for ending the phase and the agent's own closing account
+    are all durable, so they are repeated here. Only the last phase counts: an
+    interpretation that fails writes no outcome, and the design's account from
+    hours earlier would otherwise be reported as its own.
 
     :param run: Investigation directory of the phase that failed.
     :return: Indented lines to append to the error message, empty when the
@@ -1140,6 +1143,7 @@ def _failure_reason(run: Path) -> str:
     if not log.is_file():
         return ""
     refusal = ""
+    error = ""
     summary = ""
     for line in log.read_text(encoding="utf-8").splitlines():
         try:
@@ -1147,18 +1151,26 @@ def _failure_reason(run: Path) -> str:
         except json.JSONDecodeError:
             # A killed process can leave its last line half written.
             continue
-        if event.get("type") == "tool_call":
+        if event.get("type") == "meta" and event.get("phase"):
+            refusal = error = summary = ""
+        elif event.get("type") == "tool_call":
             result = event.get("result") or {}
             refusals = result.get("errors") or []
             if refusals:
                 refusal = str(refusals[0].get("message", "")).strip()
             elif result.get("error"):
                 refusal = str(result["error"]).strip()
+        elif event.get("type") == "phase_error":
+            error = str(event.get("reason") or "").strip()
+            if error and event.get("turns") is not None:
+                error += f" after {event['turns']} turns"
         elif event.get("type") == "outcome":
             summary = str(event.get("summary") or "").strip()
     parts = []
     if refusal:
         parts.append(f"last refusal: {refusal[:_REASON_CHARS]}")
+    if error:
+        parts.append(f"phase ended: {error[:_REASON_CHARS]}")
     if summary:
         parts.append(f"the agent reported: {summary[:_REASON_CHARS]}")
     return "".join(f"\n  {part}" for part in parts)
