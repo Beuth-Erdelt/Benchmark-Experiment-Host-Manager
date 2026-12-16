@@ -82,7 +82,25 @@ Design points:
   the field carries one `semantics:` and one `when:`, the details live
   in `docs/Malfunctions.md`.
 
-## PgDuckDB's budget charges one engine, not both (2026-12-16, 1.17.0, draft only)
+## Derived `analytical-ssd` moved into the catalog (2026-12-16, 1.17.0)
+
+The `max_cpu_limit` derive input, the derived `analytical-ssd` profiles of
+PostgreSQL and PgDuckDB and PgDuckDB's one-engine `memory_budget` (the three
+sections below) moved from `contract_catalog_draft.yml` into
+`contract_catalog.yml`. A cohort of 9 agent designs (cohort
+20261216T161922115603, pg_duckdb vs PostgreSQL, TPC-H SF 10, 64Gi, cpu 8 to
+64) resolved them as the formulas say: `work_mem` 156Mi to 281Mi,
+`duckdb.max_memory` 5.5Gi at 8 streams and 2.75Gi at 16, workers and
+`duckdb.threads` following each cpu level. Only DDL parameters and
+`observe:` stay in the draft.
+
+The same cohort set `duckdb_force_execution` in 3 of 9 designs, so its
+`when:` now says it must be true whenever the question is about pg_duckdb's
+engine, and names the spelling (`duckdb_force_execution`, not the GUC
+`duckdb.force_execution`, which one design wrote and then lost while fixing
+the error).
+
+## PgDuckDB's budget charges one engine, not both (2026-12-16, 1.17.0)
 
 A cohort of 10 agent designs (cohort 20261216T153116970696, pg_duckdb vs
 PostgreSQL, TPC-H SF 10, 64Gi, 16/32 or 32/64 cores, up to 8 streams) got
@@ -113,7 +131,7 @@ PostgreSQL's workers are capped by `max_parallel_workers` across all
 connections. That is a cpu asymmetry, and deriving threads from `clients`
 would leave cores idle at one stream.
 
-## `max_cpu_limit`: a cpu sweep changes cores, not memory (2026-12-16, 1.17.0, draft only)
+## `max_cpu_limit`: a cpu sweep changes cores, not memory (2026-12-16, 1.17.0)
 
 A cohort of 10 agent designs (cohort 20261216T134124001745, pg_duckdb vs
 PostgreSQL, cpu as a factor) showed the trade-off of the derived profile
@@ -132,13 +150,13 @@ The worker knobs and `duckdb.threads` still follow `cpu_limit`. Both
 it at the others; the smaller levels leave memory unused, alike in both
 systems. Without a cpu sweep nothing changes.
 
-## `analytical-ssd` scales alike in both systems (2026-12-15, 1.17.0, draft only)
+## `analytical-ssd` scales alike in both systems (2026-12-15, 1.17.0)
 
-Parked in `contract_catalog_draft.yml` until an experiment has verified it.
-`contract_catalog.yml` keeps the earlier values of `analytical-ssd` (fixed
+Parked in `contract_catalog_draft.yml` until 2026-12-16 (see above). Until
+then `contract_catalog.yml` kept the earlier values of `analytical-ssd` (fixed
 parallel workers 2/4/6, `work_mem = 0.015625 * memory_limit`,
 `duckdb.max_memory = 0.25 * memory_limit`); only the `clients` derive input
-is part of the catalog contract. A first study (20261215T153400574046) showed
+was part of the catalog contract. A first study (20261215T153400574046) showed
 that the derived knobs tie the per-operation memory to the core count, so a
 cpu sweep with this profile changes cores and memory together.
 

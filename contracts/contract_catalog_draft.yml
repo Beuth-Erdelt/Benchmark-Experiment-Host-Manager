@@ -18,9 +18,7 @@
 #
 # DRAFT: contract_catalog.yml plus the parts no experiment has verified yet:
 # catalog_concepts.ddl, systems[].ddl, systems.<name>.ddl, discriminates: ddl,
-# observe:, the max_cpu_limit derive input and the analytical-ssd profiles of
-# PostgreSQL and PgDuckDB (derived from cpu_limit, max_cpu_limit and clients
-# instead of fixed) with PgDuckDB's memory_budget. A part moves into
+# observe:. A part moves into
 # contract_catalog.yml once an experiment has verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 

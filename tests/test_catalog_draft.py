@@ -2,13 +2,13 @@
 The draft catalog is the catalog contract plus the parts no experiment has
 verified yet, and nothing else.
 
-``contracts/contract_catalog_draft.yml`` keeps DDL parameters, monitoring
-(``observe:``), the ``max_cpu_limit`` derive input and the ``analytical-ssd``
-profiles that derive parallelism from ``cpu_limit`` and per-client memory from
-``max_cpu_limit`` and ``clients``, with the PgDuckDB ``memory_budget`` that
-charges either engine, which ``contracts/contract_catalog.yml`` leaves out or
-keeps fixed. Every other part
-has to stay identical, so a change made to one file only fails here.
+``contracts/contract_catalog_draft.yml`` keeps DDL parameters and monitoring
+(``observe:``), which ``contracts/contract_catalog.yml`` leaves out. Every
+other part has to stay identical, so a change made to one file only fails
+here. The ``analytical-ssd`` profiles that derive parallelism from
+``cpu_limit`` and per-client memory from ``max_cpu_limit`` and ``clients``,
+with the PgDuckDB ``memory_budget`` that charges either engine, moved into the
+catalog; their tests stay here and check both files.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -30,17 +30,14 @@ _ROOT = Path(__file__).resolve().parent.parent
 _CATALOG = _ROOT / "contracts" / "contract_catalog.yml"
 _DRAFT = _ROOT / "contracts" / "contract_catalog_draft.yml"
 
-#: Systems whose ``analytical-ssd`` profile differs between draft and catalog.
-_DRAFT_PROFILES = ("PostgreSQL", "PgDuckDB")
+#: Systems whose ``analytical-ssd`` profile derives from clients and cores.
+_DERIVED_PROFILES = ("PostgreSQL", "PgDuckDB")
 
 
 def _without_draft_parts(draft: dict) -> dict:
     """Return the draft with every part the catalog contract leaves out removed."""
     slim = copy.deepcopy(draft)
     del slim["catalog_concepts"]["ddl"]
-    derive = slim["catalog_concepts"]["derive"]
-    del derive["max_cpu_limit"]
-    derive["inputs"].remove("max_cpu_limit")
     fields = slim["experiment_schema"]["fields"]
     del fields["observe"]
     del fields["systems"]["item_fields"]["ddl"]
@@ -48,15 +45,6 @@ def _without_draft_parts(draft: dict) -> dict:
     for system in slim["systems"].values():
         if isinstance(system, dict):
             system.pop("ddl", None)
-    return _without_draft_profiles(slim)
-
-
-def _without_draft_profiles(catalog: dict) -> dict:
-    """Return the catalog with the profiles and the budget the draft changes removed."""
-    slim = copy.deepcopy(catalog)
-    for name in _DRAFT_PROFILES:
-        del slim["systems"][name]["profiles"]["analytical-ssd"]
-    del slim["systems"]["PgDuckDB"]["memory_budget"]
     return slim
 
 
@@ -83,21 +71,19 @@ class CatalogDraftTest(unittest.TestCase):
         draft = _without_draft_parts(self.draft)
         self.assertEqual(draft.pop("catalog_contract_version"),
                          f"{self.catalog['catalog_contract_version']}-draft")
-        catalog = _without_draft_profiles(self.catalog)
+        catalog = copy.deepcopy(self.catalog)
         catalog.pop("catalog_contract_version")
         self.assertEqual(draft, catalog)
 
-    def test_draft_profiles_derive_from_clients_and_cores(self) -> None:
-        """The draft sizes analytical-ssd per client and core; the catalog keeps it fixed."""
-        for name in _DRAFT_PROFILES:
-            draft = self.draft["systems"][name]["profiles"]["analytical-ssd"]
-            catalog = self.catalog["systems"][name]["profiles"]["analytical-ssd"]
-            self.assertTrue(any("clients" in expression for expression in draft["derive"].values()), name)
-            self.assertFalse(any("clients" in expression for expression in catalog["derive"].values()), name)
-        knobs = self.catalog["systems"]["PostgreSQL"]["profiles"]["analytical-ssd"]["knobs"]
-        self.assertEqual(knobs["max_worker_processes"], 6)
+    def test_profiles_derive_from_clients_and_cores(self) -> None:
+        """analytical-ssd sizes memory per client and parallelism per core."""
+        for name in _DERIVED_PROFILES:
+            profile = self.catalog["systems"][name]["profiles"]["analytical-ssd"]
+            self.assertTrue(any("clients" in expression for expression in profile["derive"].values()), name)
+        derive = self.catalog["systems"]["PostgreSQL"]["profiles"]["analytical-ssd"]["derive"]
+        self.assertEqual(derive["max_worker_processes"], "cpu_limit + 2")
 
-    def test_draft_cpu_sweep_changes_cores_not_memory(self) -> None:
+    def test_cpu_sweep_changes_cores_not_memory(self) -> None:
         """Across a cpu sweep the workers follow each level, the memory knobs stay fixed."""
         experiment = {
             "workload": {"name": "tpch", "rounds": [1, 4], "params": {"scaling_factor": 10}},
@@ -106,12 +92,12 @@ class CatalogDraftTest(unittest.TestCase):
             "resources": {"cpu": [{"request": 8, "limit": 8}, {"request": 32, "limit": 32}],
                           "memory": {"request": "64Gi", "limit": "64Gi"}},
         }
-        cells = spec_argv.resolve_resource_cells(self.draft, experiment)
+        cells = spec_argv.resolve_resource_cells(self.catalog, experiment)
         knobs = {}
         for system_spec, resolved, _ in cells:
             for name, knob in resolved.knobs.items():
                 knobs.setdefault((system_spec["name"], name), []).append(knob.value)
-        for system in _DRAFT_PROFILES:
+        for system in _DERIVED_PROFILES:
             self.assertEqual(knobs[(system, "max_parallel_workers")], [8, 32], system)
             self.assertEqual(len(set(knobs[(system, "work_mem")])), 1, system)
         self.assertEqual(knobs[("PgDuckDB", "duckdb.threads")], [8, 32])
@@ -119,9 +105,9 @@ class CatalogDraftTest(unittest.TestCase):
         # One share per client, no worker shares: a DuckDB query runs no
         # PostgreSQL workers. 0.6875 * 64Gi / 4 clients = 11Gi.
         self.assertEqual(knobs[("PgDuckDB", "duckdb.max_memory")][0], "11264MB")
-        self.assertEqual(validation._resource_scaling_warnings(self.draft, experiment), [])
+        self.assertEqual(validation._resource_scaling_warnings(self.catalog, experiment), [])
 
-    def test_draft_budgets_give_both_engines_the_same_memory(self) -> None:
+    def test_budgets_give_both_engines_the_same_memory(self) -> None:
         """At the largest cpu level both budgets reach the limit.
 
         PostgreSQL spends the 0.6875 share on clients and workers, so a smaller
@@ -138,7 +124,7 @@ class CatalogDraftTest(unittest.TestCase):
             "resources": {"cpu": [{"request": 16, "limit": 16}, {"request": 32, "limit": 32}],
                           "memory": {"request": "64Gi", "limit": "64Gi"}},
         }
-        budgets = {entry["label"]: entry for entry in validation._memory_budgets(self.draft, experiment)}
+        budgets = {entry["label"]: entry for entry in validation._memory_budgets(self.catalog, experiment)}
         self.assertEqual(len(budgets), 4, budgets)
         for label, entry in budgets.items():
             if "cpu=32" in label or label.startswith("PgDuckDB"):
@@ -152,7 +138,7 @@ class CatalogDraftTest(unittest.TestCase):
     def test_max_cpu_limit_of_one_cell_is_its_cpu_limit(self) -> None:
         """Without a sweep max_cpu_limit equals cpu_limit, also for callers that do not pass it."""
         resources = {"memory_limit": "64Gi", "cpu_limit": 16, "storage_class": None, "clients": 4}
-        resolved = spec.resolve_system(self.draft, {"name": "PostgreSQL", "profile": "analytical-ssd"},
+        resolved = spec.resolve_system(self.catalog, {"name": "PostgreSQL", "profile": "analytical-ssd"},
                                        resources)
         self.assertEqual(resolved.knobs["work_mem"].value,
                          str(int(0.6875 * 64 * 1024 ** 3 / (4 * (4 + 16)))))

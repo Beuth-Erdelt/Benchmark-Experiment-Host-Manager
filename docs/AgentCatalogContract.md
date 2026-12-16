@@ -56,7 +56,10 @@ maintained, runnable example, annotated field by field.
   It is on by default; set `fail_fast: false` (`-nff`) when SUT restarts under
   load can be the finding itself.
 - A profile derives knobs from the experiment's limits, e.g. `shared_buffers =
-  0.3125 × memory_limit` for `analytical-ssd`.
+  0.3125 × memory_limit` for `analytical-ssd`. That profile also derives the
+  parallel workers and `duckdb.threads` from `cpu_limit`, and the memory per
+  query from `clients` and `max_cpu_limit` (the largest cpu limit of a
+  sweep), so a cpu sweep changes cores, not memory.
 - Memory knob values: an integer with one of the system's units (`40GB`), a
   Kubernetes quantity (`40Gi`), or a bare integer in the knob's base unit.
 - TPC-H repetitions: 1 is a smoke test; a comparison needs at least 3.
