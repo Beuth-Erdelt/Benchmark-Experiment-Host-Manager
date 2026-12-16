@@ -6455,6 +6455,214 @@ _LINEAGE_CONNECTIONS = """\
 """
 
 
+class _Stream:
+    """A streamed reply: yields its chunks and records how far it was read."""
+
+    def __init__(self, chunks: list[Any], failure: Exception | None = None) -> None:
+        self.chunks = chunks
+        self.failure = failure
+        self.read = 0
+        self.closed = False
+
+    def __iter__(self):
+        for chunk in self.chunks:
+            if self.closed:
+                return
+            self.read += 1
+            yield chunk
+        if self.failure is not None:
+            raise self.failure
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _chunk(reasoning: str | None = None, content: str | None = None,
+           tool_call: dict[str, Any] | None = None, finish_reason: str | None = None,
+           usage: dict[str, int] | None = None, reasoning_field: str = "reasoning") -> Any:
+    """Build one chunk of a streamed chat completion as vLLM sends it."""
+    from openai.types.chat import ChatCompletionChunk
+    delta: dict[str, Any] = {}
+    if reasoning is not None:
+        delta[reasoning_field] = reasoning
+    if content is not None:
+        delta["content"] = content
+    if tool_call is not None:
+        delta["tool_calls"] = [tool_call]
+    choices = [] if usage is not None else [
+        {"index": 0, "delta": delta, "finish_reason": finish_reason}]
+    return ChatCompletionChunk.model_validate({
+        "id": "chatcmpl-1", "object": "chat.completion.chunk", "created": 1,
+        "model": "served", "choices": choices, "usage": usage,
+    })
+
+
+class StreamedReplyTest(unittest.TestCase):
+    """A streamed turn is assembled like a plain one, and cut off when it loops."""
+
+    @staticmethod
+    def _model(*streams: _Stream) -> ChatModel:
+        model = ChatModelTest._model(max_tokens=65536)
+        model._stream = True
+        model._client.chat.completions.create.side_effect = list(streams)
+        return model
+
+    def test_a_streamed_tool_call_is_assembled_from_its_fragments(self) -> None:
+        stream = _Stream([
+            _chunk(reasoning="Read the catalog "),
+            _chunk(reasoning="first."),
+            _chunk(tool_call={"index": 0, "id": "call-1", "type": "function",
+                              "function": {"name": "read_file", "arguments": '{"pa'}}),
+            _chunk(tool_call={"index": 0, "function": {"arguments": 'th": "a.yml"}'}}),
+            _chunk(finish_reason="tool_calls"),
+            _chunk(usage={"prompt_tokens": 10, "completion_tokens": 7,
+                          "total_tokens": 17}),
+        ])
+        model = self._model(stream)
+
+        reply = model.reply([{"role": "user", "content": "question"}])
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertTrue(request["stream"])
+        self.assertEqual(request["stream_options"], {"include_usage": True})
+        self.assertEqual(reply.reasoning, "Read the catalog first.")
+        self.assertEqual(reply.text, "")
+        self.assertEqual([(call.id, call.name, call.arguments) for call in reply.tool_calls],
+                         [("call-1", "read_file", {"path": "a.yml"})])
+        self.assertEqual(reply.finish_reason, "tool_calls")
+        self.assertEqual(reply.usage["completion_tokens"], 7)
+        self.assertEqual(reply.response_model, "served")
+        # Reasoning is logged but never replayed.
+        self.assertNotIn("reasoning", reply.message)
+        self.assertEqual(reply.message["tool_calls"][0]["function"]["arguments"],
+                         '{"path": "a.yml"}')
+
+    def test_the_legacy_reasoning_field_and_plain_text_are_kept(self) -> None:
+        stream = _Stream([
+            _chunk(reasoning="Short.", reasoning_field="reasoning_content"),
+            _chunk(content="The answer."),
+            _chunk(finish_reason="stop"),
+        ])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.reasoning, "Short.")
+        self.assertEqual(reply.text, "The answer.")
+        self.assertEqual(reply.finish_reason, "stop")
+
+    def test_reasoning_that_repeats_itself_is_cut_off_early(self) -> None:
+        """Four paragraphs repeated verbatim, as GLM-4.7-Flash did 280 times."""
+        cycle = "".join(
+            f"Paragraph {n}: I will set up the experiment with two systems, several "
+            f"CPU levels and several concurrency levels, ensuring a thorough "
+            f"investigation of the performance characteristics of each one.\n\n"
+            for n in range(4))
+        text = "Let me design the experiment.\n\n" + cycle * 280
+        pieces = [text[i:i + 40] for i in range(0, len(text), 40)]
+        stream = _Stream([_chunk(reasoning=piece) for piece in pieces]
+                         + [_chunk(finish_reason="length")])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, model_client_module.REPETITION_FINISH_REASON)
+        self.assertTrue(stream.closed)
+        self.assertLess(stream.read, len(pieces) / 20)
+        self.assertTrue(text.startswith(reply.reasoning))
+        self.assertEqual(reply.text, "")
+        self.assertEqual(reply.tool_calls, [])
+        self.assertEqual(reply.usage, {})
+
+    def test_visible_text_that_repeats_itself_is_dropped(self) -> None:
+        """A looping answer is not a closing answer: no text survives the cut."""
+        line = "The design varies system, CPU and concurrency in a full factorial. "
+        pieces = [line] * 200
+        stream = _Stream([_chunk(content=piece) for piece in pieces])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, model_client_module.REPETITION_FINISH_REASON)
+        self.assertEqual(reply.text, "")
+        self.assertLess(stream.read, 100)
+
+    def test_long_reasoning_that_moves_on_is_not_cut_off(self) -> None:
+        text = " ".join(f"step {n} weighs option {n * 7 % 13} against {n * 3}."
+                        for n in range(3000))
+        pieces = [text[i:i + 50] for i in range(0, len(text), 50)]
+        stream = _Stream([_chunk(reasoning=piece) for piece in pieces]
+                         + [_chunk(finish_reason="length")])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, "length")
+        self.assertEqual(reply.reasoning, text)
+        self.assertFalse(stream.closed)
+
+    def test_a_stream_that_breaks_off_is_retried(self) -> None:
+        broken = _Stream([_chunk(reasoning="Half a")],
+                         failure=httpx.RemoteProtocolError("peer closed connection"))
+        whole = _Stream([_chunk(content="Done."), _chunk(finish_reason="stop")])
+        model = self._model(broken, whole)
+
+        reply = model.reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.text, "Done.")
+        self.assertEqual(reply.reasoning, "")
+        model._sleep.assert_called_once()
+
+    def test_a_model_built_by_its_constructor_streams(self) -> None:
+        self.assertTrue(ChatModel("m", "http://localhost:1/v1")._stream)
+        self.assertFalse(ChatModel("m", "http://localhost:1/v1", stream=False)._stream)
+
+
+class RepetitionNudgeTest(unittest.TestCase):
+    """A turn cut off for repeating itself is nudged with its own notice."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.run = Path(self.directory.name)
+        self.workspace = mock.Mock()
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def _converse(self, first: Reply) -> tuple[_Model, list[dict[str, Any]]]:
+        model = _Model([first, _tool_reply(ToolCall("record", "record", {})),
+                        _text_reply("Recorded.")])
+        summary, _, _ = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=5, tool_handler=lambda name, arguments: {"recorded": True},
+            require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+        self.assertEqual(summary, "Recorded.")
+        events = [json.loads(line)
+                  for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        return model, events
+
+    def test_the_nudge_names_the_repetition_and_thinking_is_switched_off(self) -> None:
+        cut = Reply("", "the same paragraph again", [], {"role": "assistant"}, {},
+                    finish_reason=model_client_module.REPETITION_FINISH_REASON)
+        model, events = self._converse(cut)
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._REPEATING_TURN_NOTICE)
+        self.assertEqual(model.thinking, [None, False, None])
+        stalled = [event for event in events if event["type"] == "turn_stalled"]
+        self.assertEqual(stalled[0]["finish_reason"],
+                         model_client_module.REPETITION_FINISH_REASON)
+
+    def test_a_cut_off_turn_without_reasoning_is_not_taken_as_the_answer(self) -> None:
+        cut = Reply("", "", [], {"role": "assistant"}, {},
+                    finish_reason=model_client_module.REPETITION_FINISH_REASON)
+        model, _ = self._converse(cut)
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._REPEATING_TURN_NOTICE)
+
+    def test_any_other_stall_keeps_the_general_notice(self) -> None:
+        model, _ = self._converse(_reasoning_only_reply("length"))
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._STALLED_TURN_NOTICE)
+
+
 class LineageTest(unittest.TestCase):
     """A follow-up is read against the experiments it follows up.
 

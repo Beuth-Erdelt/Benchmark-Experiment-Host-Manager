@@ -30,10 +30,12 @@ from openai import (
     APIConnectionError, BadRequestError, InternalServerError, OpenAI, OpenAIError,
     RateLimitError,
 )
+from openai.types.chat import ChatCompletion
 
 __all__ = [
     "ModelNotServed", "ModelUnreachable", "ContextWindowExhausted", "ToolCall",
     "Reply", "ChatModel", "model_provenance", "provenance_line",
+    "REPETITION_FINISH_REASON",
 ]
 
 #: vLLM does not check credentials, but the OpenAI client insists on a key.
@@ -86,6 +88,23 @@ _PROMPT_TOKENS_PATTERN = re.compile(
 _CHARACTERS_PER_TOKEN = 2
 #: Path vLLM serves its tokenizer under, beside (not inside) ``/v1``.
 _TOKENIZE_PATH = "/tokenize"
+
+#: The finish reason a turn gets when the harness cut it off because its text
+#: began repeating itself; not one a server sends.
+REPETITION_FINISH_REASON = "repetition"
+#: A streamed turn is cut off once the last this many characters of its
+#: reasoning (or of its visible text) already occur this many times in it. A
+#: reasoning model at low temperature that loses its way repeats the same few
+#: paragraphs verbatim until the token ceiling: GLM-4.7-Flash spent 65,536
+#: tokens, nine minutes, on 280 copies of four paragraphs. Caught at four
+#: copies, that turn would have ended after a few thousand tokens. A passage
+#: this long recurring four times word for word is not deliberation; a model
+#: drafting the same specification twice does not reach it.
+_REPETITION_WINDOW_CHARS = 400
+_REPETITION_OCCURRENCES = 4
+#: How often, in characters received, the repetition check runs while a turn
+#: streams; it counts the window across the whole text, so not on every chunk.
+_REPETITION_CHECK_CHARS = 1000
 
 
 class ContextWindowExhausted(RuntimeError):
@@ -205,8 +224,11 @@ class Reply:
     :ivar usage: Token counts reported by the server.
     :ivar finish_reason: Why the server stopped generating -- ``stop`` for a
         completed turn, ``length`` when the turn was cut off at the token
-        ceiling, ``tool_calls`` when it ended on a tool call. Empty when the
-        server did not report one.
+        ceiling, ``tool_calls`` when it ended on a tool call, and
+        ``repetition`` (:data:`REPETITION_FINISH_REASON`) when the harness cut
+        a streamed turn off because its text began repeating itself; such a
+        turn keeps its reasoning up to that point, but no text and no tool
+        call. Empty when the server did not report one.
     :ivar generation_budget: Tokens this turn was allowed to generate, after
         the served context window narrowed the configured ceiling.
     :ivar response_model: The model identifier this completion itself
@@ -241,6 +263,11 @@ class ChatModel:
         OpenRouter's provider routing, added to every request body.
     """
 
+    #: Whether replies are streamed, so a turn that repeats itself can be cut
+    #: off while it is generated instead of after the token ceiling. Set by
+    #: the constructor; an instance built without it does not stream.
+    _stream = False
+
     def __init__(
         self,
         model: str,
@@ -251,8 +278,10 @@ class ChatModel:
         timeout: float = 600.0,
         enable_thinking: bool = False,
         extra_body: dict[str, Any] | None = None,
+        stream: bool = True,
     ) -> None:
         self.model = model
+        self._stream = stream
         self.base_url = base_url
         self.temperature = temperature
         self.max_tokens = max_tokens
@@ -503,7 +532,7 @@ class ChatModel:
         wait = _RETRY_BACKOFF_SECONDS
         for attempt in range(1, _RETRY_ATTEMPTS + 1):
             try:
-                return self._client.chat.completions.create(**request)
+                return self._complete(request)
             except (RateLimitError, InternalServerError, APIConnectionError) as error:
                 if isinstance(error, RateLimitError):
                     refusal = "rate limiting"
@@ -524,6 +553,31 @@ class ChatModel:
                 )
                 self._sleep(delay)
                 wait = min(wait * 2, _RETRY_BACKOFF_CAP_SECONDS)
+
+    def _complete(self, request: dict[str, Any]) -> Any:
+        """Send one request and return the completion, streamed when enabled.
+
+        A streamed reply is watched while it arrives and cut off as soon as
+        its reasoning or its visible text starts repeating itself; see
+        :func:`_assembled`. The completion returned has the same shape either
+        way.
+
+        :param request: Keyword arguments for the chat-completions call.
+        :return: The server's completion.
+        """
+        if not self._stream:
+            return self._client.chat.completions.create(**request)
+        stream = self._client.chat.completions.create(
+            **request, stream=True, stream_options={"include_usage": True})
+        try:
+            return _assembled(stream)
+        except httpx.HTTPError as error:
+            # A connection lost mid-reply surfaces from httpx unwrapped; report
+            # it the way a refused connection is, so the backoff retries it.
+            raise APIConnectionError(
+                message=f"the reply stream broke off: {error}",
+                request=httpx.Request("POST", self.base_url),
+            ) from error
 
     def _retry_within_named_window(
         self,
@@ -808,6 +862,104 @@ def _replayable_arguments(raw: str, call: ToolCall) -> str:
     except json.JSONDecodeError:
         return json.dumps(call.arguments)
     return raw
+
+
+def _repeating(text: str) -> bool:
+    """Tell whether a text has begun repeating itself word for word.
+
+    :param text: Reasoning or visible text received so far.
+    :return: Whether its last :data:`_REPETITION_WINDOW_CHARS` characters
+        already occur :data:`_REPETITION_OCCURRENCES` times in it.
+    :rtype: bool
+    """
+    if len(text) < _REPETITION_WINDOW_CHARS * _REPETITION_OCCURRENCES:
+        return False
+    return text.count(text[-_REPETITION_WINDOW_CHARS:]) >= _REPETITION_OCCURRENCES
+
+
+def _assembled(stream: Any) -> ChatCompletion:
+    """Collect a streamed reply into the completion a plain request returns.
+
+    Reasoning (``reasoning``, or ``reasoning_content`` before vLLM 0.27),
+    visible text and tool-call fragments are accumulated chunk by chunk. When
+    the reasoning or the text starts repeating itself (:func:`_repeating`),
+    the stream is closed, which makes vLLM abort the generation, and the
+    completion carries the reasoning so far, no text, no tool call and the
+    finish reason :data:`REPETITION_FINISH_REASON`. The caller then treats it
+    as a turn that produced only reasoning.
+
+    :param stream: The chunk stream the client library returned.
+    :return: The assembled completion.
+    :rtype: ChatCompletion
+    """
+    texts = {"reasoning": [], "content": []}
+    sizes = {"reasoning": 0, "content": 0}
+    checked = {"reasoning": 0, "content": 0}
+    calls: dict[int, dict[str, Any]] = {}
+    finish_reason: Any = None
+    usage: Any = None
+    identifier, created, model = "", 0, ""
+    repeated = False
+    for chunk in stream:
+        identifier = getattr(chunk, "id", None) or identifier
+        created = getattr(chunk, "created", None) or created
+        model = getattr(chunk, "model", None) or model
+        if getattr(chunk, "usage", None) is not None:
+            usage = chunk.usage
+        if not chunk.choices:
+            continue
+        choice = chunk.choices[0]
+        finish_reason = choice.finish_reason or finish_reason
+        delta = choice.delta
+        pieces = {
+            "reasoning": (getattr(delta, "reasoning", None)
+                          or getattr(delta, "reasoning_content", None)),
+            "content": delta.content,
+        }
+        for key, piece in pieces.items():
+            if not isinstance(piece, str) or not piece:
+                continue
+            texts[key].append(piece)
+            sizes[key] += len(piece)
+            if sizes[key] - checked[key] >= _REPETITION_CHECK_CHARS:
+                checked[key] = sizes[key]
+                if _repeating("".join(texts[key])):
+                    repeated = True
+        for fragment in delta.tool_calls or []:
+            call = calls.setdefault(fragment.index, {
+                "id": "", "type": "function", "function": {"name": "", "arguments": ""},
+            })
+            if fragment.id:
+                call["id"] = fragment.id
+            if fragment.function is not None:
+                if fragment.function.name:
+                    call["function"]["name"] += fragment.function.name
+                if fragment.function.arguments:
+                    call["function"]["arguments"] += fragment.function.arguments
+        if repeated:
+            stream.close()
+            break
+    message: dict[str, Any] = {"role": "assistant"}
+    reasoning = "".join(texts["reasoning"])
+    if reasoning:
+        message["reasoning"] = reasoning
+    if not repeated:
+        message["content"] = "".join(texts["content"]) or None
+        if calls:
+            message["tool_calls"] = [calls[index] for index in sorted(calls)]
+    completion = ChatCompletion.model_validate({
+        "id": identifier or "streamed",
+        "object": "chat.completion",
+        "created": created or 0,
+        "model": model or "",
+        # Validated with a placeholder: the library admits only the finish
+        # reasons OpenAI defines, and the real one may be absent or ours.
+        "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+        "usage": usage.model_dump() if usage is not None else None,
+    })
+    completion.choices[0].finish_reason = (
+        REPETITION_FINISH_REASON if repeated else finish_reason)
+    return completion
 
 
 def _parse_tool_call(call: Any) -> ToolCall:
