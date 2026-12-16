@@ -1468,6 +1468,15 @@ def _run_cohort(
                 outcomes[index] = action(lifecycle)
         except BaseException as error:  # noqa: BLE001 -- reported per lifecycle
             outcomes[index] = error
+            # Said now as well, not only in the summary after the slowest
+            # member ends: a member failing at submission would otherwise
+            # leave its log silent for as long as the others benchmark.
+            print(f"{label}error: {error}", file=sys.stderr, flush=True)
+            try:
+                with (logs / f"{log_name}.log").open("a", encoding="utf-8") as output:
+                    output.write(f"error: {error}\n")
+            except OSError:
+                pass
         finally:
             cohort.leave()
 

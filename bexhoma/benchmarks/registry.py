@@ -28,6 +28,7 @@ from __future__ import annotations
 import importlib
 import os
 import pkgutil
+import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
@@ -70,6 +71,10 @@ class BenchmarkDescriptor:
 _BY_NAME: dict[str, BenchmarkDescriptor] = {}
 _BY_TYPE: dict[str, BenchmarkDescriptor] = {}
 _state = {'loaded': False, 'loading': False}
+#: Reentrant, so a lookup made while the folders are imported (the import cycle
+#: the lazy load exists for) returns at once in the loading thread, while
+#: lookups from other threads wait until every benchmark is registered.
+_LOAD_LOCK = threading.RLock()
 
 
 def register(descriptor: BenchmarkDescriptor) -> BenchmarkDescriptor:
@@ -97,24 +102,27 @@ def _load() -> None:
     Import every benchmark folder and register its ``DESCRIPTOR``, once.
 
     A folder that fails to import, or defines no ``DESCRIPTOR``, raises: a
-    benchmark must not vanish silently.
+    benchmark must not vanish silently. Safe to call from several threads.
     """
-    if _state['loaded'] or _state['loading']:
+    if _state['loaded']:
         return
-    _state['loading'] = True
-    try:
-        folder = os.path.dirname(os.path.abspath(__file__))
-        for module_info in sorted(pkgutil.iter_modules([folder]), key=lambda info: info.name):
-            if not module_info.ispkg:
-                continue
-            module = importlib.import_module(f"{__package__}.{module_info.name}")
-            descriptor = getattr(module, 'DESCRIPTOR', None)
-            if not isinstance(descriptor, BenchmarkDescriptor):
-                raise ImportError(f"{module.__name__} defines no DESCRIPTOR (a BenchmarkDescriptor)")
-            register(descriptor)
-        _state['loaded'] = True
-    finally:
-        _state['loading'] = False
+    with _LOAD_LOCK:
+        if _state['loaded'] or _state['loading']:
+            return
+        _state['loading'] = True
+        try:
+            folder = os.path.dirname(os.path.abspath(__file__))
+            for module_info in sorted(pkgutil.iter_modules([folder]), key=lambda info: info.name):
+                if not module_info.ispkg:
+                    continue
+                module = importlib.import_module(f"{__package__}.{module_info.name}")
+                descriptor = getattr(module, 'DESCRIPTOR', None)
+                if not isinstance(descriptor, BenchmarkDescriptor):
+                    raise ImportError(f"{module.__name__} defines no DESCRIPTOR (a BenchmarkDescriptor)")
+                register(descriptor)
+            _state['loaded'] = True
+        finally:
+            _state['loading'] = False
 
 
 def descriptors() -> tuple:
