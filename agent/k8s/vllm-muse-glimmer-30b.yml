@@ -97,6 +97,13 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # the model card recommends 1.0 for all modes.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "1.0"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -241,7 +248,10 @@ spec:
               # INFO (already the level set above), which is how to confirm the
               # temperature model_client.py sends is the one actually used -- the
               # model's generation_config.json only supplies temperature/top_k/top_p
-              # for requests that omit them.
+              # for requests that omit them. The model card recommends
+              # temperature 1.0, top_p 0.95 and top_k 64; top_p and top_k come
+              # from that file, the temperature from DEFAULT_TEMPERATURE through
+              # --override-generation-config.
               vllm serve "$LOCAL_DIR" \
                 --served-model-name "$SERVED_MODEL_NAME" \
                 --tensor-parallel-size 1 \
@@ -251,6 +261,7 @@ spec:
                 --tool-call-parser muse_glimmer \
                 --reasoning-parser muse_glimmer \
                 --generation-config auto \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --enable-log-requests \
                 --host 0.0.0.0 \
                 --port 8000 &

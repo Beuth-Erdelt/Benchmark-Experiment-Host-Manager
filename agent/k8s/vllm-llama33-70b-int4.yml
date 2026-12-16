@@ -135,6 +135,15 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # neither model card recommends one, so this is the checkpoint's
+            # generation_config.json value (0.6, with top_p 0.9), which vLLM
+            # also applied before.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "0.6"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -330,6 +339,7 @@ spec:
                 --kv-cache-dtype fp8 \
                 --gpu-memory-utilization 0.90 \
                 --enable-auto-tool-choice \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --tool-call-parser llama3_json \
                 --chat-template "$CHAT_TEMPLATE" \
                 --trust-remote-code \
