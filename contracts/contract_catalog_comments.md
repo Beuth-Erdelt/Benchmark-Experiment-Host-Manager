@@ -82,6 +82,25 @@ Design points:
   the field carries one `semantics:` and one `when:`, the details live
   in `docs/Malfunctions.md`.
 
+## `max_cpu_limit`: a cpu sweep changes cores, not memory (2026-12-16, 1.17.0, draft only)
+
+A cohort of 10 agent designs (cohort 20261216T134124001745, pg_duckdb vs
+PostgreSQL, cpu as a factor) showed the trade-off of the derived profile
+below: dividing memory by `clients + cpu_limit` cut `duckdb.max_memory` from
+3.7 GiB at 8 cores to 662 MB at 64, so the measured effect of cores included
+less memory per query. With the slim catalog's fixed workers every agent
+declared the parity warning "the mechanism under test" instead.
+
+`max_cpu_limit` is a new derive input: the largest `resources.cpu` limit of
+the sweep, the same in every cell (`cpu_limit` without a sweep). The memory
+knobs divide by it, so they are sized once for the largest cpu level:
+`work_mem = 0.6875 * memory_limit / (4 * (clients + max_cpu_limit))`,
+`duckdb.max_memory = 0.6875 * memory_limit / (clients + max_cpu_limit)`.
+The worker knobs and `duckdb.threads` still follow `cpu_limit`. Both
+`memory_budget` formulas reach the limit at the largest level and stay below
+it at the others; the smaller levels leave memory unused, alike in both
+systems. Without a cpu sweep nothing changes.
+
 ## `analytical-ssd` scales alike in both systems (2026-12-15, 1.17.0, draft only)
 
 Parked in `contract_catalog_draft.yml` until an experiment has verified it.

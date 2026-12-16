@@ -18,8 +18,9 @@
 #
 # DRAFT: contract_catalog.yml plus the parts no experiment has verified yet:
 # catalog_concepts.ddl, systems[].ddl, systems.<name>.ddl, discriminates: ddl,
-# observe: and the analytical-ssd profiles of PostgreSQL and PgDuckDB (derived
-# from cpu_limit and clients instead of fixed). A part moves into
+# observe:, the max_cpu_limit derive input and the analytical-ssd profiles of
+# PostgreSQL and PgDuckDB (derived from cpu_limit, max_cpu_limit and clients
+# instead of fixed). A part moves into
 # contract_catalog.yml once an experiment has verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
@@ -63,7 +64,9 @@ catalog_concepts:
       resource limits, instead of being fixed literals an expert hand-tunes once"
     semantics: "arithmetic expression evaluated once per resolved resource
       cell over the inputs below; clients = max(workload.rounds)"
-    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor, clients]
+    inputs: [memory_limit, cpu_limit, storage_class, scaling_factor, clients, max_cpu_limit]
+    max_cpu_limit: "the largest resources.cpu limit of the sweep, the same in
+      every cell: a knob derived from it stays fixed while cpu varies"
     out_of_scope: "no functions, no conditionals, no string ops -- only
       +, -, *, / over the inputs above"
   extends:
@@ -943,7 +946,8 @@ systems:
     profiles:
       analytical-ssd:
         why: "OLAP on NVMe; a query may use all cores; memory past
-          shared_buffers is shared equally by clients and workers"
+          shared_buffers is shared equally by clients and the workers of the
+          sweep's largest cpu level, so a cpu sweep changes cores, not memory"
         requires: {storage_class: [ssd, null]}
         knobs:
           random_page_cost: 1.1
@@ -955,7 +959,7 @@ systems:
           max_worker_processes: "cpu_limit + 2"
           shared_buffers:       "0.3125 * memory_limit"
           effective_cache_size: "0.75 * memory_limit"
-          work_mem:              "0.6875 * memory_limit / (4 * (clients + cpu_limit))"
+          work_mem:              "0.6875 * memory_limit / (4 * (clients + max_cpu_limit))"
           maintenance_work_mem:  "0.03125 * memory_limit"
 
   PgDuckDB:
@@ -1032,5 +1036,5 @@ systems:
       analytical-ssd:
         ref: PostgreSQL.profiles.analytical-ssd
         derive:
-          duckdb.max_memory: "0.6875 * memory_limit / (clients + cpu_limit)"
+          duckdb.max_memory: "0.6875 * memory_limit / (clients + max_cpu_limit)"
           duckdb.threads:    "cpu_limit"

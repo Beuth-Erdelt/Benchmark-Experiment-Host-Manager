@@ -3,8 +3,9 @@ The draft catalog is the catalog contract plus the parts no experiment has
 verified yet, and nothing else.
 
 ``contracts/contract_catalog_draft.yml`` keeps DDL parameters, monitoring
-(``observe:``) and the ``analytical-ssd`` profiles that derive parallelism and
-per-client memory from ``cpu_limit`` and ``clients``, which
+(``observe:``), the ``max_cpu_limit`` derive input and the ``analytical-ssd``
+profiles that derive parallelism from ``cpu_limit`` and per-client memory from
+``max_cpu_limit`` and ``clients``, which
 ``contracts/contract_catalog.yml`` leaves out or keeps fixed. Every other part
 has to stay identical, so a change made to one file only fails here.
 
@@ -22,7 +23,7 @@ from pathlib import Path
 import yaml
 
 from agent.harness import validation
-from bexhoma import spec
+from bexhoma import spec, spec_argv
 
 _ROOT = Path(__file__).resolve().parent.parent
 _CATALOG = _ROOT / "contracts" / "contract_catalog.yml"
@@ -36,6 +37,9 @@ def _without_draft_parts(draft: dict) -> dict:
     """Return the draft with every part the catalog contract leaves out removed."""
     slim = copy.deepcopy(draft)
     del slim["catalog_concepts"]["ddl"]
+    derive = slim["catalog_concepts"]["derive"]
+    del derive["max_cpu_limit"]
+    derive["inputs"].remove("max_cpu_limit")
     fields = slim["experiment_schema"]["fields"]
     del fields["observe"]
     del fields["systems"]["item_fields"]["ddl"]
@@ -90,6 +94,37 @@ class CatalogDraftTest(unittest.TestCase):
             self.assertFalse(any("clients" in expression for expression in catalog["derive"].values()), name)
         knobs = self.catalog["systems"]["PostgreSQL"]["profiles"]["analytical-ssd"]["knobs"]
         self.assertEqual(knobs["max_worker_processes"], 6)
+
+    def test_draft_cpu_sweep_changes_cores_not_memory(self) -> None:
+        """Across a cpu sweep the workers follow each level, the memory knobs stay fixed."""
+        experiment = {
+            "workload": {"name": "tpch", "rounds": [1, 4], "params": {"scaling_factor": 10}},
+            "systems": [{"name": "PostgreSQL", "profile": "analytical-ssd"},
+                        {"name": "PgDuckDB", "profile": "analytical-ssd"}],
+            "resources": {"cpu": [{"request": 8, "limit": 8}, {"request": 32, "limit": 32}],
+                          "memory": {"request": "64Gi", "limit": "64Gi"}},
+        }
+        cells = spec_argv.resolve_resource_cells(self.draft, experiment)
+        knobs = {}
+        for system_spec, resolved, _ in cells:
+            for name, knob in resolved.knobs.items():
+                knobs.setdefault((system_spec["name"], name), []).append(knob.value)
+        for system in _DRAFT_PROFILES:
+            self.assertEqual(knobs[(system, "max_parallel_workers")], [8, 32], system)
+            self.assertEqual(len(set(knobs[(system, "work_mem")])), 1, system)
+        self.assertEqual(knobs[("PgDuckDB", "duckdb.threads")], [8, 32])
+        self.assertEqual(len(set(knobs[("PgDuckDB", "duckdb.max_memory")])), 1)
+        # Sized for the largest level: 0.6875 * 64Gi / (4 clients + 32 cores) = 1.22Gi.
+        self.assertEqual(knobs[("PgDuckDB", "duckdb.max_memory")][0], "1251MB")
+        self.assertEqual(validation._resource_scaling_warnings(self.draft, experiment), [])
+
+    def test_max_cpu_limit_of_one_cell_is_its_cpu_limit(self) -> None:
+        """Without a sweep max_cpu_limit equals cpu_limit, also for callers that do not pass it."""
+        resources = {"memory_limit": "64Gi", "cpu_limit": 16, "storage_class": None, "clients": 4}
+        resolved = spec.resolve_system(self.draft, {"name": "PostgreSQL", "profile": "analytical-ssd"},
+                                       resources)
+        self.assertEqual(resolved.knobs["work_mem"].value,
+                         str(int(0.6875 * 64 * 1024 ** 3 / (4 * (4 + 16)))))
 
     def test_catalog_refuses_draft_parts(self) -> None:
         """An experiment.yml using observe: or systems[].ddl validates only against the draft."""

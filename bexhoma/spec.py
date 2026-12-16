@@ -78,7 +78,7 @@ __all__ = [
 CATALOG_CONTRACT_VERSION = "1.17.0"
 
 #: Names a ``derive:`` expression is allowed to reference.
-DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor", "clients")
+DERIVE_INPUTS = ("memory_limit", "cpu_limit", "max_cpu_limit", "storage_class", "scaling_factor", "clients")
 
 #: Kubernetes-style memory quantity unit suffixes, longest first so "Ki" is
 #: tried before the decimal "K" would otherwise wrongly match its prefix.
@@ -485,8 +485,9 @@ def resolve_system(
     :param system_spec: One entry of experiment.yml's ``systems:`` list
         (``name``, optional ``profile``, optional ``override``).
     :param resources: Experiment resource limits — ``memory_limit``,
-        ``cpu_limit``, ``storage_class``, ``scaling_factor``, and ``clients``
-        (the largest ``workload.rounds`` entry, 1 when absent).
+        ``cpu_limit``, ``max_cpu_limit`` (the largest cpu limit of the sweep,
+        ``cpu_limit`` when absent), ``storage_class``, ``scaling_factor``, and
+        ``clients`` (the largest ``workload.rounds`` entry, 1 when absent).
     :param memory_formatter: Formats a byte count for a ``type: memory``
         knob — derived, or given as a Kubernetes quantity such as ``40Gi`` —
         into the value the target system actually expects (e.g. a
@@ -528,6 +529,8 @@ def resolve_system(
         derive_inputs = {
             "memory_limit": parse_memory_quantity(resources["memory_limit"]),
             "cpu_limit": float(resources.get("cpu_limit", 0)),
+            # The sweep's largest cpu limit; a single cell is its own largest.
+            "max_cpu_limit": float(resources.get("max_cpu_limit") or resources.get("cpu_limit", 0)),
             "storage_class": resources.get("storage_class"),
             "scaling_factor": float(resources.get("scaling_factor", 0)),
             "clients": float(resources.get("clients") or 1),
