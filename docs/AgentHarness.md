@@ -267,6 +267,13 @@ folder, and the summary beside the result stays the one of the original
 investigation. Every study reads its own `summaries/<code>.yml` first, for its
 answer and for the ancestors of a follow-up.
 
+The investigation does not store the options it was started with, so pass
+`--execute` and `--interpret` the model options again: `--model` and
+`--model-server-manifest` for the model that designed it, and `--max-tokens`
+and `--enable-thinking` as before. Otherwise the defaults from `.env` apply.
+`--followups` decides whether an interpretation may author a follow-up, and
+`--attempts` how often that follow-up is validated.
+
 ## Internals
 
 ### Phases and budgets
