@@ -45,8 +45,8 @@ class PgDuckDBKnobsTest(unittest.TestCase):
     def test_draft_profile_shares_memory_per_client_and_core(self):
         self.catalog = catalog_spec.load_catalog('contracts/contract_catalog_draft.yml')
         knobs = self._resolve({'name': 'PgDuckDB', 'profile': 'analytical-ssd'})
-        # 0.6875 * 64Gi / (1 client + 16 cores)
-        self.assertEqual(knobs['duckdb.max_memory'], '2650MB')
+        # 0.6875 * 64Gi / 1 client: a DuckDB query runs no PostgreSQL workers
+        self.assertEqual(knobs['duckdb.max_memory'], '45056MB')
         self.assertEqual(knobs['max_worker_processes'], 18)
 
     def test_ref_profile_keeps_parity_with_postgresql(self):

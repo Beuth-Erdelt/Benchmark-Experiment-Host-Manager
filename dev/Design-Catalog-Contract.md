@@ -611,7 +611,7 @@ systems:
     profiles:
       analytical-ssd:   # same profile object, both systems — this is what "parity" means — plus derive: for the duckdb.* knobs only PgDuckDB has
         ref: PostgreSQL.profiles.analytical-ssd
-        derive: {duckdb.max_memory: "0.25 * memory_limit", duckdb.threads: "cpu_limit"}   # draft: 0.6875 * memory_limit / (clients + cpu_limit), one share per client
+        derive: {duckdb.max_memory: "0.25 * memory_limit", duckdb.threads: "cpu_limit"}   # draft: 0.6875 * memory_limit / clients, one share per client; DuckDB runs no PostgreSQL workers
 
   CedarDB:
     deployment: bexhoma-deployment-cedardb

@@ -82,6 +82,37 @@ Design points:
   the field carries one `semantics:` and one `when:`, the details live
   in `docs/Malfunctions.md`.
 
+## PgDuckDB's budget charges one engine, not both (2026-12-16, 1.17.0, draft only)
+
+A cohort of 10 agent designs (cohort 20261216T153116970696, pg_duckdb vs
+PostgreSQL, TPC-H SF 10, 64Gi, 16/32 or 32/64 cores, up to 8 streams) got
+`duckdb.max_memory` of 563MB to 1.2GB per connection: about 35 MB per DuckDB
+thread for Q18, which most likely spills, so the comparison would have
+been biased against DuckDB. The cause was the budget: it charged
+PostgreSQL's parallel workers (`W * H * work_mem * 2`) on top of the
+costlier engine per connection, and the derive reserved one share per
+worker for them. With `duckdb_force_execution` a query runs in DuckDB
+and starts no PostgreSQL workers.
+
+The budget now charges the costlier engine as a whole:
+`shared_buffers + max((W + S) * H * work_mem * 2, S * duckdb.max_memory)`,
+and `duckdb.max_memory = 0.6875 * memory_limit / clients`. Both engines get
+the same pool past shared_buffers: PostgreSQL splits it across clients and
+workers, DuckDB across clients (5.5Gi per connection at 64Gi and 8 streams).
+It still does not depend on cpu, so a cpu sweep changes cores, not memory per
+query. At a smaller cpu level PostgreSQL leaves part of the pool unused while
+DuckDB does not; that difference comes from how each engine uses memory, it
+is not a sizing choice.
+
+Not covered: the bound is exact only when every query runs in one engine. A
+query DuckDB cannot plan falls back to PostgreSQL silently, and a mix of
+fallbacks with all workers busy beside DuckDB instances can go over it
+(`out_of_scope`). Still open: `duckdb.threads = cpu_limit` is per
+connection, so S streams start S * cpu_limit DuckDB threads, while
+PostgreSQL's workers are capped by `max_parallel_workers` across all
+connections. That is a cpu asymmetry, and deriving threads from `clients`
+would leave cores idle at one stream.
+
 ## `max_cpu_limit`: a cpu sweep changes cores, not memory (2026-12-16, 1.17.0, draft only)
 
 A cohort of 10 agent designs (cohort 20261216T134124001745, pg_duckdb vs

@@ -20,7 +20,7 @@
 # catalog_concepts.ddl, systems[].ddl, systems.<name>.ddl, discriminates: ddl,
 # observe:, the max_cpu_limit derive input and the analytical-ssd profiles of
 # PostgreSQL and PgDuckDB (derived from cpu_limit, max_cpu_limit and clients
-# instead of fixed). A part moves into
+# instead of fixed) with PgDuckDB's memory_budget. A part moves into
 # contract_catalog.yml once an experiment has verified it. Everything else must stay identical to contract_catalog.yml
 # (tests/test_catalog_draft.py). Use it with --catalog / -c.
 
@@ -972,12 +972,14 @@ systems:
     image: pgduckdb/pgduckdb:18-v1.2.2
     arg_style: pg-guc
     memory_budget:
-      worst_case: "shared_buffers + W * H * work_mem * 2 + S * max(H * work_mem * 2, duckdb.max_memory)"
+      worst_case: "shared_buffers + max((W + S) * H * work_mem * 2, S * duckdb.max_memory)"
       terms: {W: "min(S * max_parallel_workers_per_gather, max_parallel_workers, max_worker_processes)"}
-      semantics: "as PostgreSQL's, but the engine is chosen per query, so
-        each connection is charged the costlier one: PostgreSQL's executor
-        or its own DuckDB instance, capped by duckdb.max_memory, not work_mem"
-      out_of_scope: "an upper bound, not a prediction; validate warns above the limit"
+      semantics: "the costlier engine: PostgreSQL's executor with its
+        workers, or one DuckDB instance per connection, capped by
+        duckdb.max_memory, not work_mem; a DuckDB query runs no workers"
+      out_of_scope: "an upper bound, not a prediction; validate warns above
+        the limit. Exact only when all queries run in one engine: a fallback
+        to PostgreSQL beside DuckDB queries can exceed it"
 
     engine:
       execution:   "vectorized executor; scans heap directly, does not use PostgreSQL indexes"
@@ -1036,5 +1038,5 @@ systems:
       analytical-ssd:
         ref: PostgreSQL.profiles.analytical-ssd
         derive:
-          duckdb.max_memory: "0.6875 * memory_limit / (clients + max_cpu_limit)"
+          duckdb.max_memory: "0.6875 * memory_limit / clients"
           duckdb.threads:    "cpu_limit"

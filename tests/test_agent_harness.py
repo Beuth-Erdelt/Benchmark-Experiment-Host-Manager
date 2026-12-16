@@ -1834,9 +1834,10 @@ resources:
     def test_the_draft_profile_fills_the_limit_exactly(self) -> None:
         """The draft's analytical-ssd splits the 5.5Gi past shared_buffers equally.
 
-        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: each of the 6 shares
-        is 5.5 / 6 GiB, work_mem a quarter of it (H = 2 at 2x), and
-        duckdb.max_memory one whole share, so both reach the limit.
+        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: PostgreSQL's 6
+        shares are 5.5 / 6 GiB each, work_mem a quarter of one (H = 2 at 2x);
+        PgDuckDB charges the costlier engine, its DuckDB instances get
+        5.5 / 2 GiB each, so both reach the limit.
         """
         self._use_draft_catalog()
         result = self._budget_result(_SPEC)

@@ -5,8 +5,9 @@ verified yet, and nothing else.
 ``contracts/contract_catalog_draft.yml`` keeps DDL parameters, monitoring
 (``observe:``), the ``max_cpu_limit`` derive input and the ``analytical-ssd``
 profiles that derive parallelism from ``cpu_limit`` and per-client memory from
-``max_cpu_limit`` and ``clients``, which
-``contracts/contract_catalog.yml`` leaves out or keeps fixed. Every other part
+``max_cpu_limit`` and ``clients``, with the PgDuckDB ``memory_budget`` that
+charges either engine, which ``contracts/contract_catalog.yml`` leaves out or
+keeps fixed. Every other part
 has to stay identical, so a change made to one file only fails here.
 
 Authors: Patrick K. Erdelt
@@ -51,10 +52,11 @@ def _without_draft_parts(draft: dict) -> dict:
 
 
 def _without_draft_profiles(catalog: dict) -> dict:
-    """Return the catalog with the profiles the draft changes removed."""
+    """Return the catalog with the profiles and the budget the draft changes removed."""
     slim = copy.deepcopy(catalog)
     for name in _DRAFT_PROFILES:
         del slim["systems"][name]["profiles"]["analytical-ssd"]
+    del slim["systems"]["PgDuckDB"]["memory_budget"]
     return slim
 
 
@@ -114,9 +116,38 @@ class CatalogDraftTest(unittest.TestCase):
             self.assertEqual(len(set(knobs[(system, "work_mem")])), 1, system)
         self.assertEqual(knobs[("PgDuckDB", "duckdb.threads")], [8, 32])
         self.assertEqual(len(set(knobs[("PgDuckDB", "duckdb.max_memory")])), 1)
-        # Sized for the largest level: 0.6875 * 64Gi / (4 clients + 32 cores) = 1.22Gi.
-        self.assertEqual(knobs[("PgDuckDB", "duckdb.max_memory")][0], "1251MB")
+        # One share per client, no worker shares: a DuckDB query runs no
+        # PostgreSQL workers. 0.6875 * 64Gi / 4 clients = 11Gi.
+        self.assertEqual(knobs[("PgDuckDB", "duckdb.max_memory")][0], "11264MB")
         self.assertEqual(validation._resource_scaling_warnings(self.draft, experiment), [])
+
+    def test_draft_budgets_give_both_engines_the_same_memory(self) -> None:
+        """At the largest cpu level both budgets reach the limit.
+
+        PostgreSQL spends the 0.6875 share on clients and workers, so a smaller
+        level leaves part of it unused; PgDuckDB spends it on one DuckDB
+        instance per client at every level, as its threads need no own share.
+        The cohort that motivated this (20261216T153116970696) got 1.1Gi per
+        DuckDB instance instead of 5.5Gi.
+        """
+        experiment = {
+            "workload": {"name": "tpch", "rounds": [1, 8], "params": {"scaling_factor": 10}},
+            "systems": [{"name": "PostgreSQL", "profile": "analytical-ssd"},
+                        {"name": "PgDuckDB", "profile": "analytical-ssd",
+                         "override": {"duckdb_force_execution": True}}],
+            "resources": {"cpu": [{"request": 16, "limit": 16}, {"request": 32, "limit": 32}],
+                          "memory": {"request": "64Gi", "limit": "64Gi"}},
+        }
+        budgets = {entry["label"]: entry for entry in validation._memory_budgets(self.draft, experiment)}
+        self.assertEqual(len(budgets), 4, budgets)
+        for label, entry in budgets.items():
+            if "cpu=32" in label or label.startswith("PgDuckDB"):
+                # within 0.5%: derived memory knobs are rounded down to whole MB
+                self.assertAlmostEqual(entry["worst_case"], entry["limit"],
+                                       delta=0.005 * entry["limit"], msg=label)
+                self.assertLessEqual(entry["worst_case"], entry["limit"], label)
+            else:
+                self.assertLess(entry["worst_case"], entry["limit"], label)
 
     def test_max_cpu_limit_of_one_cell_is_its_cpu_limit(self) -> None:
         """Without a sweep max_cpu_limit equals cpu_limit, also for callers that do not pass it."""
