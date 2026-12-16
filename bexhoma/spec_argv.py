@@ -189,12 +189,17 @@ def resolve_resource_cells(
     cpu_cells, memory_cells, storage_class_cells, num_cells = resource_sweep(experiment.get("resources", {}))
     scaling_factor = experiment["workload"].get("params", {}).get("scaling_factor")
     clients = max(experiment["workload"].get("rounds") or [1])
+    # One value for every cell, so a knob derived from it stays fixed across a cpu sweep.
+    cpu_limits = [spec.parse_cpu_quantity(cell["limit"]) for cell in cpu_cells
+                  if isinstance(cell, dict) and cell.get("limit") is not None]
+    max_cpu_limit = max(cpu_limits) if cpu_limits else None
     resolved_cells = []
     for system_spec in experiment.get("systems", []):
         for cell_index in range(num_cells):
             resolve_inputs = {
                 "memory_limit": _resource_cell(memory_cells, cell_index).get("limit"),
                 "cpu_limit": _resource_cell(cpu_cells, cell_index).get("limit"),
+                "max_cpu_limit": max_cpu_limit,
                 "storage_class": _resource_cell(storage_class_cells, cell_index),
                 "scaling_factor": scaling_factor,
                 "clients": clients,
