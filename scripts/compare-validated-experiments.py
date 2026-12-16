@@ -38,7 +38,22 @@ the run is given, as Bexhoma resolves it -- profile ``knobs:``, ``derive:``
 evaluated against each configuration's limits, then ``override:`` -- with its
 source. A knob that takes different values across configurations shows one
 per configuration (``8 / 64 (derive)``); a file that does not set the knob
-counts as the catalog's default for it.
+counts as the catalog's default for it. Such a row names ``override`` as its
+source, so the raw ``override.<knob>`` row is left out.
+
+Rows are normalized so that one setting is one row:
+
+- lists of unnamed mappings show one row per field, the items joined by
+  `` / `` (``resources.cpu.request: 8 / 16``); a one-item ``memory:`` list
+  reads like a ``memory:`` mapping,
+- with the catalog, ``loading.post_load`` and ``systems[X].post_load`` become
+  the post_load each system resolves to (``systems[X].post_load.indexes``),
+- a setting with the same values for every system in every file is shown once
+  as ``systems[*]``,
+- a setting only some files have stays next to its neighbours; cohort columns
+  are in investigation-id order.
+
+In the Markdown table ``null`` shows as ``–``, like an unset field.
 """
 
 from __future__ import annotations
@@ -62,6 +77,7 @@ from bexhoma import spec, spec_argv  # noqa: E402
 
 VALIDATED_NAME = "validated-experiment.yml"
 MISSING = "–"
+ITEM_SEPARATOR = " / "
 DEFAULT_CATALOG = REPO_ROOT / "contracts" / "contract_catalog.yml"
 _RE_INVESTIGATION = re.compile(r"^investigation:\s*(.+?)\s*$", re.MULTILINE)
 _RE_INDEX = re.compile(r"\[[^\]]*\]")
@@ -69,6 +85,7 @@ _RE_RESOURCE_MEMORY = re.compile(r"^resources\.(memory|storage)\.(request|limit|
 _RE_RESOURCE_CPU = re.compile(r"^resources\.cpu\.(request|limit)$")
 _RE_OVERRIDE = re.compile(r"^systems\[([^\]]+)\]\.override\.(.+)$")
 _RE_KNOB = re.compile(r"^systems\[([^\]]+)\]\.knobs\.(.+)$")
+_RE_SYSTEM = re.compile(r"^systems\[([^\]]+)\](\..+)$")
 _BINARY_UNITS = (("Ti", 1024 ** 4), ("Gi", 1024 ** 3), ("Mi", 1024 ** 2), ("Ki", 1024))
 
 
@@ -83,7 +100,8 @@ def _cohort_investigations(folder: Path) -> list[Path]:
             path = Path(match.group(1))
             if path not in found:
                 found.append(path)
-    return found
+    # The logs finish in any order; the investigation ids sort by start time.
+    return sorted(found, key=lambda path: path.name)
 
 
 def find_specifications(paths: list[str]) -> list[Path]:
@@ -131,8 +149,10 @@ def flatten(node: Any, prefix: str = "") -> dict[str, str]:
     """Flatten a YAML tree to ``{key.path: value}``.
 
     Lists of scalars stay one cell (``[1, 2, 4]``). Lists of mappings are keyed
-    by their ``name`` when every item has one (``systems[PgDuckDB].profile``),
-    by position otherwise.
+    by their ``name`` when every item has one (``systems[PgDuckDB].profile``).
+    Other lists of mappings give one row per field, with the items' values
+    joined by `` / `` (``resources.cpu.request: 8 / 16``): position is no
+    identity, and a one-item list reads like the single mapping it can replace.
     """
     flat: dict[str, str] = {}
     if isinstance(node, dict):
@@ -143,14 +163,53 @@ def flatten(node: Any, prefix: str = "") -> dict[str, str]:
     elif isinstance(node, list):
         if all(not isinstance(item, (dict, list)) for item in node):
             flat[prefix] = "[" + ", ".join(_scalar(item) for item in node) + "]"
+        elif all(isinstance(item, dict) and "name" in item for item in node):
+            for item in node:
+                flat.update(flatten(item, f"{prefix}[{item['name']}]"))
         else:
-            named = all(isinstance(item, dict) and "name" in item for item in node)
-            for index, item in enumerate(node):
-                key = item["name"] if named else index
-                flat.update(flatten(item, f"{prefix}[{key}]"))
+            parts = [flatten(item, prefix) if isinstance(item, (dict, list))
+                     else {prefix: _scalar(item)} for item in node]
+            for key in dict.fromkeys(k for part in parts for k in part):
+                flat[key] = ITEM_SEPARATOR.join(part.get(key, MISSING) for part in parts)
     else:
         flat[prefix] = _scalar(node)
     return flat
+
+
+def merge_key_order(flats: list[dict[str, str]]) -> list[str]:
+    """Return all row keys, each new one placed after its predecessor in its file.
+
+    So a setting only one file has stays next to its neighbours
+    (``resources.memory.request`` after ``resources.cpu.limit``) instead of
+    trailing at the end.
+    """
+    keys: list[str] = []
+    for flat in flats:
+        previous = None
+        for key in flat:
+            if key not in keys:
+                keys.insert(keys.index(previous) + 1 if previous else 0, key)
+            previous = key
+    return keys
+
+
+def normalize_post_load(document: dict[str, Any]) -> dict[str, Any]:
+    """Give each system the post_load it resolves to, as Bexhoma does.
+
+    A system's own ``post_load:`` replaces the shared ``loading.post_load``, so
+    both spellings compare as ``systems[X].post_load.<option>``.
+    """
+    loading = document.get("loading")
+    systems = document.get("systems")
+    if not isinstance(loading, dict) or "post_load" not in loading or not isinstance(systems, list):
+        return document
+    shared = loading.get("post_load") or {}
+    document = dict(document)
+    document["loading"] = {k: v for k, v in loading.items() if k != "post_load"}
+    document["systems"] = [
+        {**system, "post_load": spec.effective_post_load(system, shared)}
+        if isinstance(system, dict) else system for system in systems]
+    return document
 
 
 # ── Reading values as the catalog does ────────────────────────────────────────
@@ -315,7 +374,19 @@ def effective_value(value: str, definition: dict[str, Any],
     if "values" in definition and value.startswith("[") and value.endswith("]"):
         items = [item.strip() for item in value[1:-1].split(",") if item.strip()]
         return "[" + ", ".join(sorted(items)) + "]"
-    return _read(reader, value) if reader else value
+    if not reader:
+        return value
+    # One amount per list item (resources.cpu.request: 8 / 16).
+    return ITEM_SEPARATOR.join(_read(reader, part) if part != MISSING else part
+                               for part in value.split(ITEM_SEPARATOR))
+
+
+def field_key(key: str) -> str:
+    """The catalog field a row key reads like (see :func:`catalog_fields`)."""
+    general = _RE_INDEX.sub("", key)
+    if general.startswith("systems.post_load."):
+        return "loading." + general[len("systems."):]
+    return general
 
 
 # ── Matrix ────────────────────────────────────────────────────────────────────
@@ -350,14 +421,19 @@ def build_matrix(files: list[Path], catalog: dict[str, Any] | None
         values as written.
     """
     documents = [_load(path) for path in files]
+    if catalog:
+        documents = [normalize_post_load(document) for document in documents]
     flats = [flatten(document) for document in documents]
     knobs = [resolved_knobs(catalog, document, path) if catalog else {}
              for document, path in zip(documents, files)]
+    # A resolved knob row names its override as the source: the raw override
+    # row would only repeat it.
+    flats = [{k: v for k, v in flat.items()
+              if not (_RE_OVERRIDE.match(k) and _override_to_knob(k) in found)}
+             for flat, found in zip(flats, knobs)]
     flats = [_insert_after_systems(flat, {k: cell for k, (cell, _) in found.items()})
              for flat, found in zip(flats, knobs)]
-    keys: list[str] = []
-    for flat in flats:
-        keys.extend(k for k in flat if k not in keys)
+    keys = merge_key_order(flats)
     fields = [catalog_fields(catalog, (d.get("workload") or {}).get("name"))
               if catalog else {} for d in documents]
 
@@ -375,7 +451,7 @@ def build_matrix(files: list[Path], catalog: dict[str, Any] | None
             rows[key] = Row(written, effective, "; ".join(notes))
             continue
         reader = quantity_reader(catalog, key)
-        general = _RE_INDEX.sub("", key)
+        general = field_key(key)
         definitions = [f.get(general, {}) for f in fields]
         effective = [effective_value(value, definition, reader)
                      for value, definition in zip(written, definitions)]
@@ -388,7 +464,53 @@ def build_matrix(files: list[Path], catalog: dict[str, Any] | None
                 w not in (e, MISSING) for w, e in zip(written, effective)):
             notes.append("amounts " + ", ".join(dict.fromkeys(e for e in effective if e != MISSING)))
         rows[key] = Row(written, effective, "; ".join(notes))
-    return keys, rows
+    systems = list(dict.fromkeys(
+        s["name"] for d in documents for s in (d.get("systems") or [])
+        if isinstance(s, dict) and "name" in s))
+    return collapse_systems(keys, rows, systems)
+
+
+def _override_to_knob(key: str) -> str:
+    system, knob = _RE_OVERRIDE.match(key).groups()
+    return f"systems[{system}].knobs.{knob}"
+
+
+def collapse_systems(keys: list[str], rows: dict[str, Row], systems: list[str]
+                     ) -> tuple[list[str], dict[str, Row]]:
+    """Show a setting once when every system has the same values in every file.
+
+    ``systems[PostgreSQL].knobs.work_mem`` and ``systems[PgDuckDB].knobs.work_mem``
+    become ``systems[*].knobs.work_mem`` (or ``systems[A,B]`` when not all
+    systems have the row). Rows that differ between systems stay apart.
+    """
+    groups: dict[str, list[str]] = {}
+    for key in keys:
+        match = _RE_SYSTEM.match(key)
+        if match:
+            groups.setdefault(match.group(2), []).append(key)
+    merged_keys: list[str] = []
+    merged_rows: dict[str, Row] = {}
+    for key in keys:
+        match = _RE_SYSTEM.match(key)
+        members = groups.get(match.group(2), []) if match else []
+        if len(members) < 2:
+            merged_keys.append(key)
+            merged_rows[key] = rows[key]
+            continue
+        first = rows[members[0]]
+        if any((rows[m].written, rows[m].effective, rows[m].note)
+               != (first.written, first.effective, first.note) for m in members[1:]):
+            merged_keys.append(key)
+            merged_rows[key] = rows[key]
+            continue
+        if key != members[0]:
+            continue
+        names = [_RE_SYSTEM.match(m).group(1) for m in members]
+        label = "*" if set(names) == set(systems) else ",".join(names)
+        merged = f"systems[{label}]{match.group(2)}"
+        merged_keys.append(merged)
+        merged_rows[merged] = first
+    return merged_keys, merged_rows
 
 
 def _cell(value: str, width: int) -> str:
@@ -413,12 +535,13 @@ def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
         row = rows[key]
         mark = "≠" if row.differs else ""
         lines.append(f"| {mark} | {_cell(_setting(key, row), 0)} | "
-                     + " | ".join(_cell(v, width) for v in row.written) + " |")
+                     + " | ".join(_cell(MISSING if v == "null" else v, width)
+                                  for v in row.written) + " |")
     differing = sum(rows[k].differs for k in keys)
     lines += [
         "",
         f"{len(files)} files, {len(keys)} settings, {differing} differ"
-        f" ({MISSING} = not set in that file).",
+        f" ({MISSING} = not set in that file, or null).",
         "",
         "| column | file |",
         "|---|---|",

@@ -1145,6 +1145,7 @@ def _failure_reason(run: Path) -> str:
     refusal = ""
     error = ""
     summary = ""
+    crash_trace = ""
     for line in log.read_text(encoding="utf-8").splitlines():
         try:
             event = json.loads(line)
@@ -1152,7 +1153,7 @@ def _failure_reason(run: Path) -> str:
             # A killed process can leave its last line half written.
             continue
         if event.get("type") == "meta" and event.get("phase"):
-            refusal = error = summary = ""
+            refusal = error = summary = crash_trace = ""
         elif event.get("type") == "tool_call":
             result = event.get("result") or {}
             refusals = result.get("errors") or []
@@ -1164,6 +1165,11 @@ def _failure_reason(run: Path) -> str:
             error = str(event.get("reason") or "").strip()
             if error and event.get("turns") is not None:
                 error += f" after {event['turns']} turns"
+            if event.get("traceback"):
+                # A crash, not a refusal, ended the phase: the refusal before it
+                # was one the agent had already been answered with.
+                refusal = ""
+                crash_trace = str(event["traceback"])
         elif event.get("type") == "outcome":
             summary = str(event.get("summary") or "").strip()
     parts = []
@@ -1171,6 +1177,8 @@ def _failure_reason(run: Path) -> str:
         parts.append(f"last refusal: {refusal[:_REASON_CHARS]}")
     if error:
         parts.append(f"phase ended: {error[:_REASON_CHARS]}")
+    if crash_trace:
+        parts.append(f"traceback: {crash_trace}")
     if summary:
         parts.append(f"the agent reported: {summary[:_REASON_CHARS]}")
     return "".join(f"\n  {part}" for part in parts)

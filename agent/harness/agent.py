@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+import traceback
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -3380,9 +3381,59 @@ def _print_phase_result(phase: str, run_directory: Path, trajectory: Trajectory,
     return 0
 
 
+#: Name of the file a crashed phase leaves its traceback in, in its phase directory.
+CRASH_TRACEBACK = "traceback.txt"
+
+
+def _record_crash(crash: dict[str, Any], error: BaseException) -> None:
+    """Keep a crashed phase's traceback in its investigation directory, and fail its study.
+
+    The traceback otherwise goes only to the console, and a cohort prints a
+    replica's last refusal, which was the agent's own and not the cause. The
+    study would stay ``running`` with nothing left to run it, so a study still
+    running is closed as ``failed``; one the phase already closed keeps its status.
+
+    :param crash: ``trajectory``, ``phase``, ``run_directory`` and
+        ``directory`` (the phase directory) of the running phase.
+    :param error: The exception that ended it.
+    """
+    path = crash["directory"] / CRASH_TRACEBACK
+    reason = f"crashed: {type(error).__name__}: {error}"
+    try:
+        path.write_text("".join(traceback.format_exception(error)), encoding="utf-8")
+        crash["trajectory"].record(
+            "phase_error", phase=crash["phase"], traceback=str(path), reason=reason)
+        record = study.load(crash["run_directory"])
+        if record is not None and record.get("status") == "running":
+            study.finish(record, "failed", failure=f"{crash['phase']} {reason}")
+            study.save(crash["run_directory"], record)
+    except OSError:
+        # The original error is the one to report; never mask it with this one.
+        pass
+
+
 def main() -> int:
     """Run one phase from the command line.
 
+    An exception the phase does not handle is recorded in the investigation
+    directory and raised again, so the exit code and the console stay as they were.
+
+    :return: Process exit code; zero when the phase produced what it should.
+    :rtype: int
+    """
+    crash: dict[str, Any] = {}
+    try:
+        return _main(crash)
+    except Exception as error:
+        if crash:
+            _record_crash(crash, error)
+        raise
+
+
+def _main(crash: dict[str, Any]) -> int:
+    """Run one phase; :func:`main` without the crash record.
+
+    :param crash: Filled with the phase's trajectory and directory once they exist.
     :return: Process exit code; zero when the phase produced what it should.
     :rtype: int
     """
@@ -3412,6 +3463,8 @@ def main() -> int:
     phase_directory.mkdir(parents=True, exist_ok=True)
     _record_run_directory(args.run_record, run_directory)
     trajectory = Trajectory(run_directory)
+    crash.update(trajectory=trajectory, phase=args.phase, run_directory=run_directory,
+                 directory=phase_directory)
     model = model_client.ChatModel(model=args.model, base_url=args.base_url,
                                    api_key=args.api_key, temperature=args.temperature,
                                    max_tokens=args.max_tokens,
