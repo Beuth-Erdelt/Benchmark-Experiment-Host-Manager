@@ -399,7 +399,8 @@ harness lets the model do with them.
   `subset` with `target_queries`, or `full`; `full` only when this experiment
   ran a query subset).
 - A refused record gets the reason back. After 4 refusals it is accepted
-  incomplete: failing parts are dropped and no follow-up starts. A refusal on
+  incomplete: failing parts are dropped and no follow-up starts. A refusal for a
+  missing prerequisite read or assessment does not count toward the 4. A refusal on
   the last turn earns a repair turn.
 
 **Answer**

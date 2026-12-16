@@ -4209,6 +4209,38 @@ resources:
         self.assertEqual(outcome["incomplete_record"]["rounds"],
                          agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
 
+    def test_a_missing_prerequisite_does_not_use_up_a_repair_try(self) -> None:
+        """A record refused for a missing read is never waived; counting it left
+        copy 5 of the pg_duckdb study three tries to repair its questions."""
+        broken = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "a larger scale",
+        }])
+        model = _Model([
+            _tool_reply(ToolCall("too-early", "record_interpretation", broken)),
+            _evidence_record_reply("broken", broken),
+        ] + [
+            _tool_reply(ToolCall(f"again-{index}", "record_interpretation", broken))
+            for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS - 1)
+        ] + [_text_reply(_interpretation_text())])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        self.assertEqual(outcome["incomplete_record"]["rounds"],
+                         agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
+        kinds = [
+            event["result"].get("kind") for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ]
+        self.assertEqual(len(kinds), agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
+        self.assertEqual(kinds[0], "inputs_unread")
+
     def test_an_interpretation_that_never_records_fails_readably(self) -> None:
         """Running out of turns must report the phase, not break on a missing field."""
         model = _Model([_text_reply("I could not record this.")] * 30)

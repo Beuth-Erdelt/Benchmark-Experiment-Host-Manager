@@ -2048,6 +2048,9 @@ class _InterpretationGate:
     #: Consecutive refusals of one record before the harness stops refusing. A
     #: model that cannot satisfy a structural rule after this many tries is not
     #: going to, and a phase that dies here throws away a finished benchmark.
+    #: A refusal for a missing prerequisite read or assessment does not use up
+    #: a try: it is never waived, and the model fixes it by reading, not by
+    #: repairing the record.
     MAX_REPAIR_ROUNDS = 4
 
     def validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -2066,6 +2069,8 @@ class _InterpretationGate:
         result = self._validate_record(arguments)
         if result.get("recorded"):
             self._failed_repairs = 0
+            return result
+        if arguments and self._prerequisites_error() is not None:
             return result
         self._failed_repairs += 1
         if (
