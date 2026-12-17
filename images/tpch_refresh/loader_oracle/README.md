@@ -9,7 +9,7 @@ See [images/tpch_refresh/README.md](https://github.com/Beuth-Erdelt/Benchmark-Ex
 
 ## Environment variables
 
-As the [PostgreSQL refresh loader](../loader_postgresql/README.md#environment-variables), with these defaults:
+As the [PostgreSQL refresh loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/loader_postgresql/README.md#environment-variables), with these defaults:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -23,7 +23,7 @@ As the [PostgreSQL refresh loader](../loader_postgresql/README.md#environment-va
 
 ## Execution flow
 
-Steps 1-4 (set range, data folder, job and round counters) are those of the [PostgreSQL refresh loader](../loader_postgresql/README.md#execution-flow).
+Steps 1-4 (set range, data folder, job and round counters) are those of the [PostgreSQL refresh loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch_refresh/loader_postgresql/README.md#execution-flow).
 For each set K:
 
 * **RF1**: `sqlldr` with the control files `ctl/orders.ctl` and `ctl/lineitem.ctl` into `<schema>.orders|lineitem` from `<file>.tbl.u<K>`, conventional path (the query streams run at the same time), `errors=0`; the reported `<n> Rows successfully loaded.` must equal the lines of the file.

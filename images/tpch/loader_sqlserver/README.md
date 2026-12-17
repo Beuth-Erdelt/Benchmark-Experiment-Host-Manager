@@ -1,7 +1,7 @@
 # Loader for TPC-H data into SQL Server
 
 Loads pre-generated TPC-H `.tbl` files into Microsoft SQL Server using `bcp` of `mssql-tools18`.
-It is the [PostgreSQL loader](../loader_postgresql/README.md) with `bcp` instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
+It is the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md) with `bcp` instead of `psql \COPY`; the execution flow, the synchronisation and the multi-tenant remapping are the same.
 
 See [images/tpch/README.md](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/README.md) for the shared TPC-H pipeline design.
 
@@ -20,7 +20,7 @@ bcp <schema>.<table> in <file> -S <host>,<port> -U <user> -P <password> -d <data
 
 ## Environment variables
 
-As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables), with these defaults:
+As the [PostgreSQL loader](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_postgresql/README.md#environment-variables), with these defaults:
 
 * `BEXHOMA_PORT`: `1433`
 * `BEXHOMA_USER`: `sa`
@@ -35,5 +35,5 @@ As the [PostgreSQL loader](../loader_postgresql/README.md#environment-variables)
 Base `ubuntu:22.04` with `redis-tools`, the repository configuration of `packages.microsoft.com` and the open-source dependencies of Microsoft's tools.
 
 The image contains no Microsoft software: the licence terms of `msodbcsql18` and `mssql-tools18` do not allow publishing them in an image.
-[`install-tools.sh`](install-tools.sh), sourced at the start of `loader.sh`, downloads both packages (`MSSQL_TOOLS_VERSION`) from `packages.microsoft.com` into `MSSQL_TOOLS_CACHE`, once per version, and installs them with `ACCEPT_EULA=Y`.
+[`install-tools.sh`](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/images/tpch/loader_sqlserver/install-tools.sh), sourced at the start of `loader.sh`, downloads both packages (`MSSQL_TOOLS_VERSION`) from `packages.microsoft.com` into `MSSQL_TOOLS_CACHE`, once per version, and installs them with `ACCEPT_EULA=Y`.
 Running the loader means accepting Microsoft's licence terms, as deploying SQL Server does.
