@@ -4971,6 +4971,22 @@ resources:
                     and "error" in event.get("result", {})]
         self.assertEqual(len(rejected), 1)
 
+class ResourceQuantityTest(unittest.TestCase):
+
+    def test_decimal_memory_suffixes_decode(self) -> None:
+        """A specification with memory: 64G left every factor unsupported."""
+        quantity = tools_module._numeric_quantity
+        self.assertEqual(quantity("64Gi", "memory"), 64)
+        self.assertAlmostEqual(quantity("64G", "memory"), 64e9 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("512M", "memory"), 512e6 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("1T", "memory"), 1e12 / 1024 ** 3)
+        self.assertEqual(quantity("500m", "cpu"), 0.5)
+        self.assertIsNone(quantity("4G", "cpu"))
+        cells = tools_module._resource_dimensions({"resources": {
+            "cpu": [{"limit": "4"}, {"limit": "16"}], "memory": {"limit": "64G"}}})
+        self.assertEqual([cell["cpu"] for cell in cells], [4.0, 16.0])
+
+
 class AssessorClaimIdTest(unittest.TestCase):
 
     def test_assessor_claims_are_numbered_in_the_order_listed(self) -> None:

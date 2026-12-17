@@ -1859,6 +1859,11 @@ def _numeric_quantity(value: Any, factor: str) -> float | None:
     if match is None:
         return None
     number = float(match.group(1))
+    # Kubernetes' decimal suffixes are case-sensitive (M is mega, m milli), so
+    # they are matched before the binary ones are compared ignoring case.
+    decimal = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(match.group(2))
+    if factor == "memory" and decimal is not None:
+        return number * decimal / (1024 ** 3)
     suffix = match.group(2).casefold()
     if factor == "cpu":
         return number / 1000 if suffix == "m" else number if not suffix else None
