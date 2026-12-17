@@ -2376,7 +2376,13 @@ resources:
         self.assertEqual((result_dir / "experiment.yml").read_text(), _SPEC)
         self.assertTrue((result_dir / "contract_catalog.yml").is_file())
         self.assertTrue((result_dir / "contract_result.yml").is_file())
-        self.assertEqual((self.run / "submitted-experiment.yml").read_text(), _SPEC)
+        # The submission keeps its own archive under its code, log included.
+        archive = self.run / result["code"]
+        self.assertEqual((archive / "submitted-experiment.yml").read_text(), _SPEC)
+        self.assertTrue((archive / "submitted-contract_catalog.yml").is_file())
+        self.assertEqual(Path(result["log"]), archive / "bexhoma.log")
+        self.assertEqual(Path(result["spec"]), archive / "submitted-experiment.yml")
+        self.assertFalse((self.run / "submitted-experiment.yml").exists())
         # A design without a handbook archives none.
         self.assertFalse((result_dir / "handbook.md").exists())
         self.assertFalse((result_dir / "handbook_appendix.md").exists())
@@ -2552,6 +2558,52 @@ resources:
 
         self.assertEqual(listing[0]["state"], "finished")
         self.assertEqual(json.loads(status.read_text())["state"], "finished")
+
+    def test_list_results_tells_a_stopped_run_from_one_that_never_started(self) -> None:
+        """A process gone without a report: stopped once its result folder exists."""
+        started = self.root / "results" / "42"
+        started.mkdir(parents=True)
+        for code, results in (("42", started), ("43", self.root / "results" / "43")):
+            (self.workspace.status_dir / f"{code}.json").write_text(json.dumps({
+                "code": code, "state": "running", "results": str(results),
+                "pid": 99999999,
+            }))
+
+        listing = {entry["code"]: entry["state"]
+                   for entry in self.workspace.list_results()["experiments"]}
+
+        self.assertEqual(listing, {"42": "stopped", "43": "failed"})
+        self.assertEqual(tools_module.experiment_state(self.workspace.status_dir, "42"), "stopped")
+        self.assertIsNone(tools_module.experiment_state(self.workspace.status_dir, "44"))
+
+    def test_two_submissions_of_one_phase_keep_their_own_archives(self) -> None:
+        """A phase executed again must not overwrite what the first run's status names."""
+        codes = []
+
+        def launch(argv, **_kwargs):
+            code = argv[argv.index("--experiment-code") + 1]
+            (self.root / "results" / code).mkdir()
+            codes.append(code)
+            return _Process()
+
+        with (
+            mock.patch("agent.harness.tools.subprocess.Popen", side_effect=launch),
+            mock.patch.object(Workspace, "_unfinished_experiments", return_value=[]),
+        ):
+            for _ in range(2):
+                self._validate()
+                self.workspace.submit(self.path)
+                # The detached child is gone; the next submission may run.
+                (self.root / "results" / ".bexhoma-agent.lock").unlink(missing_ok=True)
+
+        self.assertEqual(len(set(codes)), 2)
+        for code in codes:
+            status = json.loads((self.workspace.status_dir / f"{code}.json").read_text())
+            self.assertEqual(Path(status["spec"]),
+                             self.run / code / "submitted-experiment.yml")
+            self.assertEqual(Path(status["log"]), self.run / code / "bexhoma.log")
+            self.assertTrue(all(Path(path).parent == self.run / code
+                                for path in status["provenance"].values()))
 
     def _hold_run_lock(self, code: str, finished: bool) -> None:
         """Leave a held run lock behind an experiment, finished or not.

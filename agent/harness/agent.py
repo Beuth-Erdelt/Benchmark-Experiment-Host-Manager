@@ -2699,7 +2699,12 @@ def _carry_forward(
     specification = None
     archived = run_directory / "submitted-experiment.yml"
     if not archived.is_file():
-        phase_archives = sorted(
+        # Each submission is archived in <phase>/<code>/; the one that ran
+        # under the current code is the specification. Older investigations
+        # archived the submission in the phase itself.
+        own = sorted((run_directory / "phases").glob(f"*/{code}/submitted-experiment.yml")
+                     ) if code else []
+        phase_archives = own or sorted(
             (run_directory / "phases").glob("*/submitted-experiment.yml")
         )
         if phase_archives:

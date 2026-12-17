@@ -18,6 +18,7 @@ from unittest import mock
 import yaml
 
 from agent import lifecycle as lifecycle_module
+from agent.harness import study
 from agent.lifecycle import (
     AgentLifecycle,
     CohortServer,
@@ -1155,6 +1156,34 @@ probe_activity() {{
 
         self.assertEqual(
             json.loads(status_file.read_text(encoding="utf-8"))["state"], "failed")
+
+    def test_a_benchmark_stopped_after_it_started_is_recorded_as_stopped(self) -> None:
+        """A run that created its result folder and then ended has been stopped."""
+        investigation = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        study.save(investigation, {"study_id": "1", "status": "running", "experiments": [
+            {"code": "101", "role": "initial", "follow_up_of": None}]})
+        (self.results / "101").mkdir(parents=True)
+        status_file = self.status / "101.json"
+        status_file.write_text(json.dumps({
+            "code": "101", "state": "running", "pid": 4242,
+            "results": str(self.results / "101")}), encoding="utf-8")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[], sleep=lambda _: None,
+            refused_pods=lambda _code: [])
+        lifecycle._set_investigation(investigation)
+
+        with (
+            mock.patch("agent.lifecycle._pid_alive", return_value=False),
+            self.assertRaisesRegex(LifecycleError, "exited before producing"),
+        ):
+            lifecycle._wait_for_report("101")
+
+        self.assertEqual(
+            json.loads(status_file.read_text(encoding="utf-8"))["state"], "stopped")
+        entry = study.load(investigation)["experiments"][0]
+        self.assertEqual(entry["standing"], "stopped")
+        self.assertIn("no report", entry["failure"])
 
     def test_a_benchmark_whose_process_may_still_run_keeps_its_state(self) -> None:
         """While bexhoma may still run, the harness must count the cluster as busy."""

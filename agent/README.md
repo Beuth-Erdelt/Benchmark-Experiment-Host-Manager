@@ -870,12 +870,15 @@ same directory:
   `followup_failed` or `no_closing_answer` study), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
-  from the result folder);
+  from the result folder, or `stopped` when its benchmark ended without a
+  report); a phase executed again after that lists both experiments, linked
+  by `superseded_by` and `supersedes`;
 - `trajectory.jsonl`: the append-only record of all phases, prompts, reasoning,
   tool calls, stages, hashes, budgets, and outcomes;
 - `task.txt`: the original question;
-- `phases/<number>-<phase>/`: immutable submitted specification, validation
-  inputs, and Bexhoma log for that phase, when it submitted an experiment;
+- `phases/<number>-<phase>/`: the validated specification of that phase, and
+  per submission a folder `<code>/` with the immutable submitted
+  specification, validation inputs and Bexhoma log;
 - `reports/<number>-<phase>.md`: each phase's own account, then, when the
   phase validated a specification comparing several systems, a harness-written
   table of the settings that differ between them and where each value comes

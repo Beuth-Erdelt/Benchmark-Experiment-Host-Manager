@@ -35,7 +35,8 @@ from agent.harness import validation
 from agent.harness import _runlock
 
 __all__ = [
-    "ToolError", "Workspace", "default_result_root", "without_submit",
+    "ToolError", "Workspace", "default_result_root", "derive_state",
+    "experiment_state", "without_submit", "TERMINAL_STATES",
     "DESIGN_TOOLS", "INTERPRET_TOOLS", "FOLLOWUP_AUTHOR_TOOLS",
     "NO_COMPARISON_TABLES",
 ]
@@ -76,6 +77,10 @@ _CODE_WAIT_SECONDS = 120
 _RUN_LOCK = ".bexhoma-agent.lock"
 #: Status-file states of an experiment that has not reached a terminal one.
 _UNFINISHED_STATES = ("reserved", "starting", "running")
+#: Terminal states: ``finished`` has a report; ``stopped`` started its result
+#: folder but its process ended without a report, whether stopped or crashed;
+#: ``failed`` ended before it created a result folder.
+TERMINAL_STATES = ("finished", "stopped", "failed")
 _SUBMITTED_SPEC = "submitted-experiment.yml"
 #: Archived beside the phase's own trajectory whenever validation fully
 #: passes, so a dry run still leaves the design behind even though it is
@@ -253,6 +258,45 @@ def default_result_root(
     # two sides would otherwise disagree on a Windows-authored configuration.
     folder = Path(configured.replace("\\", "/").replace("C:", ""))
     return folder if folder.is_absolute() else (root / folder)
+
+
+def derive_state(entry: dict[str, Any]) -> str | None:
+    """Derive an experiment's state from its status entry and its result folder.
+
+    A report makes it ``finished``. A process that is gone without a report
+    makes it ``stopped`` once it had created its result folder, else
+    ``failed``. Otherwise the recorded state stands.
+
+    :param entry: A status file's content, with ``results`` and ``pid``.
+    :return: The state.
+    :rtype: str | None
+    """
+    state = entry.get("state")
+    results = entry.get("results")
+    result_directory = Path(str(results)) if results else None
+    if result_directory is not None and (result_directory / "report" / "index.md").is_file():
+        return "finished"
+    if state in TERMINAL_STATES:
+        return state
+    pid = entry.get("pid")
+    if isinstance(pid, int) and pid > 0 and not _runlock.pid_alive(pid):
+        return "stopped" if result_directory is not None and result_directory.is_dir() else "failed"
+    return state
+
+
+def experiment_state(status_dir: Path, code: str) -> str | None:
+    """Return the derived state of one submitted experiment.
+
+    :param status_dir: The folder of the status files.
+    :param code: The experiment code.
+    :return: The state, or ``None`` when the experiment has no status file.
+    :rtype: str | None
+    """
+    try:
+        entry = json.loads((Path(status_dir) / f"{code}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return derive_state(entry) if isinstance(entry, dict) else None
 
 
 class Workspace:
@@ -921,10 +965,18 @@ class Workspace:
             raise ToolError(f"submit refused: {error}", "submit_refused") from error
 
         try:
-            submitted = (self.run_directory or self.inbox) / _SUBMITTED_SPEC
+            # Each submission of a phase keeps its own archive under its code:
+            # a phase executed again after a stopped run must not overwrite the
+            # specification, inputs and log the stopped run's status points to.
+            if self.run_directory is not None:
+                archive = self.run_directory / code
+                archive.mkdir(parents=True, exist_ok=True)
+            else:
+                archive = self.inbox
+            submitted = archive / _SUBMITTED_SPEC
             submitted.write_bytes(contents)
             provenance = self._stage_provenance(submitted)
-            log_path = (self.run_directory or self.root) / "bexhoma.log"
+            log_path = (archive if self.run_directory is not None else self.root) / "bexhoma.log"
             with log_path.open("w", encoding="utf-8") as log:
                 process = subprocess.Popen(
                     [sys.executable, "-m", "agent.harness.submit", str(submitted),
@@ -1063,8 +1115,9 @@ class Workspace:
         return "timeout"
 
     def _stage_provenance(self, submitted: Path) -> dict[str, str]:
-        """Snapshot the exact inputs before the detached process starts."""
-        staging_directory = self.run_directory or self.inbox
+        """Snapshot the exact inputs, beside the submitted specification, before
+        the detached process starts."""
+        staging_directory = submitted.parent
         sources = {
             "experiment.yml": submitted,
             "contract_catalog.yml": Path(self.catalog_path),
@@ -1151,10 +1204,7 @@ class Workspace:
             if result_directory.is_dir() and isinstance(provenance, dict):
                 self._archive_provenance(str(entry["code"]), provenance)
             report = result_directory / "report" / "index.md"
-            if report.is_file():
-                entry["state"] = "finished"
-            elif entry.get("pid") and not _runlock.pid_alive(entry["pid"]):
-                entry["state"] = "failed"
+            entry["state"] = derive_state(entry)
             if entry.get("state") != stored_state:
                 # Persist the derived terminal state. The harness does not need
                 # a separate watcher, and status files stop misleading humans
