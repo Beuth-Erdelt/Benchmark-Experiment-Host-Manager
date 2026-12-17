@@ -710,7 +710,10 @@ def _evidence_candidates(
     count as separators and a drive letter as a root, so a Windows path reads
     the same on Linux; anchoring on the code finds the file even after the
     result folder was moved to another location. A file of a lineage member is
-    found the same way, anchored on that member's code.
+    found the same way, anchored on that member's code. A ``#heading`` after
+    the file, the form an observation's source takes, names the file: models
+    citing ``report/benchmarking.md#Per Phase`` as evidence were refused as
+    unread until their turns ran out.
 
     :param value: The evidence path as the model wrote it.
     :param result_directory: The result folder being interpreted.
@@ -719,7 +722,7 @@ def _evidence_candidates(
     :return: Resolved, distinct candidate files.
     :rtype: list[Path]
     """
-    text = value.strip()
+    text = value.partition("#")[0].strip() or value.strip()
     parts = PurePosixPath(text.replace("\\", "/")).parts
     absolute = bool(parts) and (
         parts[0].startswith("/") or re.fullmatch(r"[A-Za-z]:", parts[0]) is not None

@@ -178,6 +178,18 @@ class VerifyTest(unittest.TestCase):
                     "connection": "citus-1-1-2-1-2"},
             "phase": "citus-1-1-2", "metric": "Latency of Timer Execution [ms]",
             "unit": "ms"})
+        # Quoted the way it is filed: the heading as metric, the column as connection.
+        heading = "Latency of Timer Execution [ms]"
+        refusal, filed = observations.verify(
+            page, heading, heading, {"Queries": "Pricing Summary Report (TPC-H Q1)",
+                                     "connection": "citus-1-1-2-1-2"}, 17648.61)
+        self.assertIsNone(refusal)
+        self.assertEqual(filed, match)
+        refusal, _ = observations.verify(
+            page, heading, heading, {"Queries": "Pricing Summary Report (TPC-H Q1)"},
+            17648.61)
+        self.assertEqual(refusal["kind"], "unknown_metric")
+        self.assertIn("condition.connection", refusal["error"])
 
     def test_each_phase_has_its_concurrency(self) -> None:
         self.assertEqual(observations.phase_concurrency(_PAGE),

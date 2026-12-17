@@ -4545,6 +4545,8 @@ resources:
             report.as_posix().replace("/", "\\"),
             "D:\\data\\benchmarks\\old\\report\\index.md",
             "/data/benchmarks/old/report/index.md",
+            # An observation's source form names the page it is on.
+            "report/index.md#Tests", "report/index.md### Tests",
         ]
         for form in forms:
             with self.subTest(form):

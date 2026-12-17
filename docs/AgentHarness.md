@@ -446,7 +446,8 @@ harness lets the model do with them.
   the column name, the matched `row` (its `phase` where the table has one),
   the same however the condition picked it, and the phase's factor levels
   (`setup`). In a table with one column per connection the metric is the
-  table's heading and the connection part of the row. A claim whose
+  table's heading and the connection part of the row, and a quote may name
+  the cell that way (`condition.connection`). A claim whose
   observations do not fit its kind is refused, e.g. a trend resting on two
   systems.
 - Claims are what the verdict rests on: kind `value` (one observation),

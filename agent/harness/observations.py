@@ -255,6 +255,19 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
         return {"kind": "no_table",
                 "error": f"no table under exactly one heading '{heading}' on this page"}, None
     columns, own, rows = table
+    if metric not in columns and metric.casefold() == heading.casefold() \
+            and "phase" not in own and _phase_of_column(own[-1], _phases(text)):
+        # A table with a column per connection is filed with its heading as
+        # the metric and the column as the row's connection; a quote may
+        # name the cell the same way.
+        connection = condition.get("connection")
+        if not isinstance(connection, str) or connection not in own[1:]:
+            return {"kind": "unknown_metric",
+                    "error": f"'{heading}' has one column per connection: name the "
+                             "column as condition.connection (or as the metric) and "
+                             f"the row by {own[0]}", "columns": columns}, None
+        metric = connection
+        condition = {key: wanted for key, wanted in condition.items() if key != "connection"}
     if metric not in columns:
         return {"kind": "unknown_metric",
                 "error": f"'{metric}' is not a column of '{heading}'", "columns": columns}, None
