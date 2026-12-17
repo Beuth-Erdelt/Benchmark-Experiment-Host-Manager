@@ -108,8 +108,8 @@ def get_phase_factors(df_connections):
     factors = factors.mask(factors.isna(), pd.NA)
 
     def generated(column):
-        text = factors[column].astype(str)
-        return any(code and code in value for code, value in zip(codes, text))
+        # plain strings: pandas 3 keeps a missing value as NaN under astype(str)
+        return any(code and code in str(value) for code, value in zip(codes, factors[column]))
 
     factors = factors[[c for c in factors.columns if c == 'configuration' or not generated(c)]]
     per_phase = factors.groupby(df['phase'].astype(str), sort=False)
@@ -119,9 +119,9 @@ def get_phase_factors(df_connections):
     table = per_phase[single].first()
     varying = get_non_constant(table.drop(columns=['configuration'], errors='ignore'))
     if 'configuration' in table:
-        configuration = table['configuration'].astype(str).str.lower()
+        configuration = [str(value).lower() for value in table['configuration']]
         varying = varying[[c for c in varying.columns
-                           if not varying[c].astype(str).str.lower().eq(configuration).all()]]
+                           if [str(value).lower() for value in varying[c]] != configuration]]
         varying.insert(0, 'configuration', table['configuration'])
     first = [c for c in _PHASE_IDENTITY if c in varying]
     varying = varying[first + [c for c in varying.columns if c not in first]]
