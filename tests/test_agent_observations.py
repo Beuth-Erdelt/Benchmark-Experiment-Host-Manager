@@ -70,7 +70,14 @@ class VerifyTest(unittest.TestCase):
 
     def verify(self, condition, value, metric="Throughput (requests/second)",
                heading="Per Phase"):
-        return observations.verify(_PAGE, heading, metric, condition, value)
+        """Return only the refusal; the matched row is tested on its own."""
+        return observations.verify(_PAGE, heading, metric, condition, value)[0]
+
+    def row(self, condition, value, metric="Throughput (requests/second)",
+            heading="Per Phase"):
+        refusal, row = observations.verify(_PAGE, heading, metric, condition, value)
+        self.assertIsNone(refusal)
+        return row
 
     def test_a_row_is_picked_by_its_phase_even_behind_a_link(self) -> None:
         self.assertIsNone(self.verify({"phase": "citus-1-1-1"}, 1458.35))
@@ -119,8 +126,32 @@ class VerifyTest(unittest.TestCase):
 
     def test_a_table_without_a_phase_column_keeps_its_own_columns(self) -> None:
         page = "#### Loading\n\n| configuration | time_load [s] |\n|---|---|\n| citus-1 | 120.5 |\n"
-        self.assertIsNone(observations.verify(
-            page, "Loading", "time_load [s]", {"configuration": "citus-1"}, 120.5))
+        self.assertEqual(observations.verify(
+            page, "Loading", "time_load [s]", {"configuration": "citus-1"}, 120.5),
+            (None, {"configuration": "citus-1"}))
+
+    def test_the_same_row_has_one_name_however_it_was_picked(self) -> None:
+        """The comparison key does not depend on the columns a model chose."""
+        by_factor = self.row({"host_limits_cpu": 4}, 1372.72)
+        by_name = self.row({"DBMS": "citus-1-1-2"}, 1372.72)
+        by_place = self.row({"experiment_run": 1, "client": 2}, 1372.72)
+        self.assertEqual(by_factor, {"phase": "citus-1-1-2"})
+        self.assertEqual(by_factor, by_name)
+        self.assertEqual(by_factor, by_place)
+
+    def test_a_row_is_named_by_the_first_column_that_tells_rows_apart(self) -> None:
+        page = ("#### Queries\n\n| DBMS | query | latency [ms] |\n|---|---|---|\n"
+                "| a | Q1 | 3 |\n| a | Q2 | 4 |\n| b | Q1 | 5 |\n")
+        # Neither DBMS nor query alone tells the rows apart: all own columns but
+        # the metric name the row.
+        self.assertEqual(
+            observations.verify(page, "Queries", "latency [ms]", {"DBMS": "b"}, 5)[1],
+            {"DBMS": "b", "query": "Q1"})
+        page = ("#### Queries\n\n| DBMS | query | latency [ms] |\n|---|---|---|\n"
+                "| a | Q1 | 3 |\n| a | Q2 | 4 |\n")
+        self.assertEqual(
+            observations.verify(page, "Queries", "latency [ms]", {"query": "Q2"}, 4)[1],
+            {"query": "Q2"})
 
 
 if __name__ == "__main__":

@@ -427,8 +427,9 @@ harness lets the model do with them.
   `source` (`<file>#<heading>`), `metric` (column) and `condition` (columns
   that pick one row; a table with a `phase` column also offers the Phase
   Factors columns). The harness looks each one up and refuses a record whose
-  value the report does not show; it adds the experiment code and the unit
-  from the column name. They are empty only for an `invalid` verdict.
+  value the report does not show; it adds the experiment code, the unit from
+  the column name and the matched `row` (its `phase` where the table has one),
+  the same however the condition picked it. They are empty only for an `invalid` verdict.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.

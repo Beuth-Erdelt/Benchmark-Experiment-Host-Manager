@@ -287,11 +287,12 @@ agent_summary_contract:
         id: {type: str, semantics: "o1, o2, ...; unique within the summary"}
         experiment: {type: str, semantics: "experiment code of the result folder the page belongs to: this one or one of its follow_up_of chain"}
         metric: {type: str, semantics: "the column the value is read from, named as in the report"}
-        condition: {type: "map[str, scalar]", semantics: "columns and values that pick exactly one row of the table; a table with a phase column also offers the Phase Factors columns of its page (structure.phase_factors)"}
+        condition: {type: "map[str, scalar]", semantics: "columns and values that pick exactly one row of the table, as the interpretation chose them; a table with a phase column also offers the Phase Factors columns of its page (structure.phase_factors)"}
+        row: {type: "map[str, str]", semantics: "the matched row, named by the harness: phase where the table has it, else the first of its own columns whose values tell its rows apart, else all its own columns but the metric; the same row has the same name however the condition picked it"}
         value: {type: number, semantics: "as the report shows it, possibly rounded further"}
         unit: {type: "str|null", semantics: "the unit the column name ends with, in () or []; null when it names none"}
         source: {type: str, semantics: "<path relative to that experiment's folder>#<heading of the table>"}
-      comparison_key: "(experiment, metric, condition): observations of several interpretations of the same result line up on it"
+      comparison_key: "(experiment, source, row, metric): observations of several interpretations of the same result line up on it, whichever columns their conditions used"
   lineage_use: "follow follow_up_of through sibling result directories and read only agent_summary.yml from each ancestor, oldest first; stop at a missing, malformed, mismatched, or cyclic record"
 
 answer_contract:

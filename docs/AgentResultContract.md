@@ -122,7 +122,9 @@ a design block (workload, scale factor, systems, `discriminates`, levels per
 factor), and since 1.2.0 the observations: each value the verdict quotes as one
 report table cell (`source` page and heading, `metric` column, `condition`
 picking the row, `value`, `unit`, `experiment`), looked up and checked by the
-harness. A reader accepts every summary of the same major version. Evidence paths are relative to the result
+harness, which also names the matched `row` (its `phase` where the table has
+one), so observations line up on `(experiment, source, row, metric)` however
+their condition picked the row. A reader accepts every summary of the same major version. Evidence paths are relative to the result
 folder; a file of an earlier experiment of the chain is `../<code>/<path>`.
 Summaries are never evidence.
 

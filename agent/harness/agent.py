@@ -1994,8 +1994,8 @@ class _InterpretationGate:
             except OSError as error:
                 return {"kind": "invalid_observations",
                         "error": f"{field}.source cannot be read: {error}"}
-            if (refusal := observations.verify(
-                    text, heading, metric, condition, float(value))) is not None:
+            refusal, row = observations.verify(text, heading, metric, condition, float(value))
+            if refusal is not None:
                 return {**refusal, "error": f"{field}: {refusal['error']}"}
             folder = next(directory for directory in (self.result_directory, *self.lineage)
                           if page.is_relative_to(directory))
@@ -2004,6 +2004,7 @@ class _InterpretationGate:
                 "experiment": folder.name,
                 "metric": metric,
                 "condition": dict(condition),
+                "row": row,
                 "value": value,
                 "unit": observations.unit_of(metric),
                 "source": f"{page.relative_to(folder).as_posix()}#{heading}",

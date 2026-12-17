@@ -2865,7 +2865,8 @@ resources:
         # The quoted value, as the harness checked it, with experiment and unit.
         self.assertEqual(summary["observations"], [{
             "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
-            "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
             "unit": "requests/second", "source": "report/index.md#Overview",
         }])
         self.assertEqual(outcome["observations"], summary["observations"])
@@ -5005,7 +5006,8 @@ class RefusalKindTest(unittest.TestCase):
         self.assertIsNone(gate._observations_error(record))
         self.assertEqual(gate.observations, [{
             "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
-            "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
             "unit": "requests/second", "source": "report/index.md#Overview",
         }])
 

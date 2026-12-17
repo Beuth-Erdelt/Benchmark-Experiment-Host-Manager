@@ -126,8 +126,12 @@ named by the factor varied, not by a phase name to decode. A computed mean is
 not an observation; its inputs are. The model names neither the experiment nor
 the unit: the harness reads them off the folder and the column name.
 
-`(experiment, metric, condition)` is the key on which observations of several
-interpretations line up. Judgements built on them (claims) follow separately.
+Two interpretations may pick the same row by different columns (a test run
+with two copies did: one by configuration and Phase Factors, one by the `DBMS`
+column). The harness therefore names the row it matched itself, `row`: `phase`
+where the table has it, else the first column that tells the rows apart.
+`(experiment, source, row, metric)` is the key on which observations of
+several interpretations line up. Judgements built on them (claims) follow separately.
 
 The summary goes to 1.2.0: one optional field. The result folder is unchanged,
 so the result contract keeps its version.

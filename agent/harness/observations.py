@@ -8,6 +8,11 @@ value is not what the report shows, so every observation that reaches the
 record is one a reader finds in the report. Interpretations of the same result
 can then be compared value by value instead of sentence by sentence.
 
+Two interpretations may pick the same row by different columns, so the
+harness also names the row it matched by one column that tells the rows of
+that table apart (``phase`` where the table has it): the key on which
+observations of several interpretations line up.
+
 A table that names its phases in a ``phase`` column also offers the setup of
 each phase from the page's Phase Factors table, so a row can be picked by the
 factor the experiment varied (``host_limits_cpu: 4``) rather than by a phase
@@ -107,13 +112,14 @@ def _value_matches(cell: str, value: float) -> bool:
     return abs(shown - value) <= tolerance * (1 + 1e-9)
 
 
-def _rows(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]] | None:
+def _rows(text: str, heading: str) -> tuple[list[str], list[str], list[dict[str, str]]] | None:
     """Return a table's columns and rows, each row joined with its phase's factors.
 
     :param text: The report page.
     :param heading: The table's heading, at any level.
-    :return: Column names (the table's own, then the factor columns it gains)
-        and rows, or ``None`` when no table sits under exactly one such heading.
+    :return: Column names (the table's own, then the factor columns it gains),
+        the table's own column names, and rows; ``None`` when no table sits
+        under exactly one such heading.
     """
     table = tools._markdown_table(text, heading)
     if table is None:
@@ -121,10 +127,10 @@ def _rows(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]] | N
     headers, cells = table
     rows = [{header: _plain(cell) for header, cell in zip(headers, row)} for row in cells]
     if "phase" not in headers or heading.casefold() == _PHASE_FACTORS.casefold():
-        return headers, rows
+        return headers, headers, rows
     factors = tools._markdown_table(text, _PHASE_FACTORS)
     if factors is None or not factors[0] or factors[0][0] != "phase":
-        return headers, rows
+        return headers, headers, rows
     factor_headers = [header for header in factors[0] if header not in headers]
     by_phase = {
         _plain(row[0]): {header: _plain(cell) for header, cell in zip(factors[0], row)}
@@ -133,11 +139,26 @@ def _rows(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]] | N
     for row in rows:
         setup = by_phase.get(row["phase"], {})
         row.update({header: setup.get(header, "") for header in factor_headers})
-    return headers + factor_headers, rows
+    return headers + factor_headers, headers, rows
+
+
+def _identity(own: list[str], rows: list[dict[str, str]], row: dict[str, str],
+              metric: str) -> dict[str, str]:
+    """Name a row by the first column whose values tell the table's rows apart.
+
+    ``phase`` comes first, then the table's own columns left to right. A table
+    where no single column does uses all its own columns but the metric.
+    """
+    for column in ("phase", *own):
+        if column in own and column != metric and row[column]:
+            values = [other[column] for other in rows]
+            if len(set(values)) == len(values):
+                return {column: row[column]}
+    return {column: row[column] for column in own if column != metric}
 
 
 def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
-           value: float) -> dict[str, Any] | None:
+           value: float) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
     """Check one observation against the table it names.
 
     :param text: The report page the source names.
@@ -145,22 +166,23 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     :param metric: The column the value is read from.
     :param condition: Columns and values that pick exactly one row.
     :param value: The value quoted.
-    :return: ``None`` when the cell holds the value; otherwise the refusal,
-        with what the model needs to correct it.
+    :return: ``(None, row)`` when the cell holds the value, ``row`` naming
+        the matched row (:func:`_identity`); otherwise ``(refusal, None)``, the
+        refusal saying what the model needs to correct it.
     """
     table = _rows(text, heading)
     if table is None:
         return {"kind": "no_table",
-                "error": f"no table under exactly one heading '{heading}' on this page"}
-    columns, rows = table
+                "error": f"no table under exactly one heading '{heading}' on this page"}, None
+    columns, own, rows = table
     if metric not in columns:
         return {"kind": "unknown_metric",
-                "error": f"'{metric}' is not a column of '{heading}'", "columns": columns}
+                "error": f"'{metric}' is not a column of '{heading}'", "columns": columns}, None
     unknown = [key for key in condition if key not in columns]
     if unknown:
         return {"kind": "unknown_condition",
                 "error": f"condition names columns '{heading}' does not have: "
-                         + ", ".join(unknown), "columns": columns}
+                         + ", ".join(unknown), "columns": columns}, None
     matching = [
         row for row in rows
         if all(_same(row[key], wanted) for key, wanted in condition.items())
@@ -174,10 +196,10 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
             ),
             **({"phases": [row.get("phase", "") for row in matching][:12]}
                if "phase" in columns and matching else {}),
-        }
+        }, None
     cell = matching[0][metric]
     if not _value_matches(cell, value):
         return {"kind": "value_mismatch",
                 "error": f"the report shows {cell or 'an empty cell'} there, not {value}",
-                "shown": cell}
-    return None
+                "shown": cell}, None
+    return None, _identity(own, rows, matching[0], metric)
