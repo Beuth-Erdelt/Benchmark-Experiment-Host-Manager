@@ -380,7 +380,11 @@ def _experiment_section(
         if summary.get("measurement_restriction"):
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
     if result_directory is not None:
-        lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+        report = result_directory / "report" / "index.md"
+        if entry.get("standing") == "stopped" and not report.is_file():
+            lines.append(_bullet("Result folder", f"{result_directory.as_posix()} (no report)"))
+        else:
+            lines.append(_bullet("Report", report.as_posix()))
         table = validation.describe_tuning_differences(
             str(result_directory / "experiment.yml"), str(result_directory / "contract_catalog.yml"))
         if table is not None:

@@ -219,6 +219,12 @@ class ExecuteTest(unittest.TestCase):
         record = study.load(investigation)
         answer = study.render_answer(investigation, record, results, "answer")
         self.assertIn("Stopped before it finished", answer)
+        # A stopped run names its result folder, never a report it does not have.
+        self.assertIn(f"- Result folder: {(results / '1797000001').as_posix()} (no report)",
+                      answer)
+        self.assertNotIn("1797000001/report/index.md", answer)
+        self.assertIn(f"- Report: {(results / '1797000002').as_posix()}/report/index.md",
+                      answer)
         self.assertIn("Superseded by: 1797000002", answer)
         self.assertIn("Supersedes: 1797000001", answer)
 
