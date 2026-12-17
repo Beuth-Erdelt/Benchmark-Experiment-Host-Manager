@@ -1029,7 +1029,7 @@ class AgentLifecycle:
                         # bexhoma's process, and while it may still run the
                         # harness must count this benchmark as occupying the
                         # cluster.
-                        self._cleanup_failed_benchmark(code)
+                        self._cleanup_failed_benchmark(code, "given up as unschedulable")
                         raise LifecycleError(
                             f"benchmark {code} was unschedulable for "
                             f"{self.config.unschedulable_timeout_seconds / 60:.0f} "
@@ -1042,7 +1042,7 @@ class AgentLifecycle:
                 status = json.loads(status_file.read_text(encoding="utf-8"))
                 if status.get("state") in ("failed", "stopped"):
                     self._record_stopped_in_study(code, status["state"])
-                    self._cleanup_failed_benchmark(code)
+                    self._cleanup_failed_benchmark(code, status["state"])
                     raise LifecycleError(f"benchmark {code} is marked {status['state']}")
                 pid = status.get("pid")
                 if isinstance(pid, int) and pid > 0 and not _pid_alive(pid):
@@ -1051,7 +1051,7 @@ class AgentLifecycle:
                     state = "stopped" if report.parent.parent.is_dir() else "failed"
                     _record_benchmark_state(status_file, state)
                     self._record_stopped_in_study(code, state)
-                    self._cleanup_failed_benchmark(code)
+                    self._cleanup_failed_benchmark(code, state)
                     raise LifecycleError(
                         f"benchmark {code} process {pid} exited before producing {report}"
                     )
@@ -1075,9 +1075,14 @@ class AgentLifecycle:
         study.set_standing(record, code, *study.unreported_standing(state))
         study.save(self._investigation, record)
 
-    def _cleanup_failed_benchmark(self, code: str) -> None:
-        """Remove live Kubernetes objects for one definitively failed run."""
-        self._say(f"benchmark {code} failed; removing its cluster resources")
+    def _cleanup_failed_benchmark(self, code: str, reason: str = "failed") -> None:
+        """Remove live Kubernetes objects of a run that will not finish.
+
+        :param code: The experiment code.
+        :param reason: How it ended, as the console says it: ``stopped``,
+            ``failed`` or ``given up as unschedulable``.
+        """
+        self._say(f"benchmark {code} {reason}; removing its cluster resources")
         result = subprocess.run(
             [sys.executable, "-c", _MANAGER_ENTRY, "stop", "-e", code],
             cwd=self.config.root,

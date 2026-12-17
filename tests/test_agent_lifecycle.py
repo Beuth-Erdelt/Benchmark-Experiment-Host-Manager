@@ -106,6 +106,7 @@ class _Lifecycle(AgentLifecycle):
         self.runs = runs
         self.invocations: list[tuple[str, Path | None]] = []
         self.cleaned_codes: list[str] = []
+        self.cleanup_reasons: list[str] = []
 
     def _invoke_agent(self, phase, task=None, source=None):
         self.invocations.append((phase, source))
@@ -118,9 +119,10 @@ class _Lifecycle(AgentLifecycle):
             destination.write((staged / "trajectory.jsonl").read_text(encoding="utf-8"))
         return source
 
-    def _cleanup_failed_benchmark(self, code: str) -> None:
+    def _cleanup_failed_benchmark(self, code: str, reason: str = "failed") -> None:
         """Record deterministic cleanup without calling a real cluster."""
         self.cleaned_codes.append(code)
+        self.cleanup_reasons.append(reason)
 
 
 def _trajectory(directory: Path, phase: str, **outcome) -> Path:
@@ -1181,6 +1183,7 @@ probe_activity() {{
 
         self.assertEqual(
             json.loads(status_file.read_text(encoding="utf-8"))["state"], "stopped")
+        self.assertEqual(lifecycle.cleanup_reasons, ["stopped"])
         entry = study.load(investigation)["experiments"][0]
         self.assertEqual(entry["standing"], "stopped")
         self.assertIn("no report", entry["failure"])
@@ -1232,6 +1235,19 @@ probe_activity() {{
             cwd=self.root,
             check=False,
         )
+
+    def test_cleanup_says_how_the_benchmark_ended(self) -> None:
+        """A stopped run is announced as stopped, not as failed."""
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        with (
+            mock.patch("agent.lifecycle.subprocess.run",
+                       return_value=mock.Mock(returncode=0)),
+            mock.patch.object(lifecycle, "_say") as say,
+        ):
+            lifecycle._cleanup_failed_benchmark("101", "stopped")
+
+        say.assert_called_once_with("benchmark 101 stopped; removing its cluster resources")
 
     def test_incomplete_final_phase_is_an_error_and_cleans_up(self) -> None:
         """Once its repetitions are spent, an interpretation that never completes
