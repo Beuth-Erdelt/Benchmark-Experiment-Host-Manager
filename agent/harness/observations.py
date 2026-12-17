@@ -32,13 +32,15 @@ from typing import Any
 
 from agent.harness import tools
 
-__all__ = ["MAX_OBSERVATIONS", "split_source", "unit_of", "verify"]
+__all__ = ["MAX_OBSERVATIONS", "phase_concurrency", "split_source", "unit_of", "verify"]
 
 #: Most observations one record may carry. They back the verdict's numbers; a
 #: record that copies whole tables compares worse, not better.
 MAX_OBSERVATIONS = 24
 
 _PHASE_FACTORS = "Phase Factors"
+#: Per-phase tables that give each phase's concurrency, in the order tried.
+_PER_PHASE = ("Per Phase", "Per Phase (Complete Phases Only)")
 #: A unit at the end of a column name: ``Throughput (requests/second)``,
 #: ``Geo Times [s]``, ``[OVERALL].Throughput(ops/sec)``.
 _UNIT = re.compile(r"[(\[]([^()\[\]]+)[)\]]\s*$")
@@ -157,8 +159,55 @@ def _identity(own: list[str], rows: list[dict[str, str]], row: dict[str, str],
     return {column: row[column] for column in own if column != metric}
 
 
+def _phases(text: str) -> list[str]:
+    """Return the phases a page names in its Phase Factors or per-phase table."""
+    for heading in (_PHASE_FACTORS, *_PER_PHASE):
+        table = tools._markdown_table(text, heading)
+        if table is not None and "phase" in table[0]:
+            position = table[0].index("phase")
+            return [_plain(row[position]) for row in table[1]]
+    return []
+
+
+def _phase_of_column(column: str, phases: list[str]) -> str | None:
+    """Return the phase a column of a transposed table belongs to, if any.
+
+    A table with one column per connection (``<phase>-<benchmark_run>-<pod>``)
+    or per phase holds the same metric in every such column.
+    """
+    owners = [phase for phase in phases if column == phase or column.startswith(f"{phase}-")]
+    return max(owners, key=len) if owners else None
+
+
+def phase_concurrency(text: str) -> dict[str, float]:
+    """Return each phase's concurrency as the assessor counts it.
+
+    Client threads where the per-phase table has them (YCSB totals its pods'
+    threads per round), else the benchmarker pods, each one stream.
+
+    :param text: The report's ``benchmarking.md`` page.
+    :return: Phase to concurrency; empty when no per-phase table decodes.
+    """
+    for heading in _PER_PHASE:
+        table = tools._markdown_table(text, heading)
+        if table is None or "phase" not in table[0]:
+            continue
+        headers, cells = table
+        clients = "threads" if "threads" in headers else "pod_count"
+        if clients not in headers:
+            continue
+        concurrency = {}
+        for row in cells:
+            number = _number(_plain(row[headers.index(clients)]))
+            if number is not None:
+                concurrency[_plain(row[headers.index("phase")])] = number
+        if concurrency:
+            return concurrency
+    return {}
+
+
 def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
-           value: float) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+           value: float) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Check one observation against the table it names.
 
     :param text: The report page the source names.
@@ -166,9 +215,14 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     :param metric: The column the value is read from.
     :param condition: Columns and values that pick exactly one row.
     :param value: The value quoted.
-    :return: ``(None, row)`` when the cell holds the value, ``row`` naming
-        the matched row (:func:`_identity`); otherwise ``(refusal, None)``, the
-        refusal saying what the model needs to correct it.
+    :return: ``(None, match)`` when the cell holds the value, otherwise
+        ``(refusal, None)``, the refusal saying what the model needs to
+        correct it. ``match`` holds ``row``, the matched row
+        (:func:`_identity`); ``phase``, the phase the cell belongs to or
+        ``None``; and ``metric`` and ``unit`` as filed. A table with one column
+        per connection or phase holds one metric, named by its heading, and
+        the column becomes part of the row (``connection``), so the same
+        quantity has the same metric whichever column was quoted.
     """
     table = _rows(text, heading)
     if table is None:
@@ -202,4 +256,13 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
         return {"kind": "value_mismatch",
                 "error": f"the report shows {cell or 'an empty cell'} there, not {value}",
                 "shown": cell}, None
-    return None, _identity(own, rows, matching[0], metric)
+    row = _identity(own, rows, matching[0], metric)
+    if "phase" in own:
+        return None, {"row": row, "phase": matching[0]["phase"] or None,
+                      "metric": metric, "unit": unit_of(metric)}
+    owner = _phase_of_column(metric, _phases(text))
+    if owner is not None:
+        first = own[0]
+        return None, {"row": {first: matching[0][first], "connection": metric},
+                      "phase": owner, "metric": heading, "unit": unit_of(heading)}
+    return None, {"row": row, "phase": None, "metric": metric, "unit": unit_of(metric)}

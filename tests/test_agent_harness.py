@@ -5101,7 +5101,8 @@ class RefusalKindTest(unittest.TestCase):
         trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout",
                  "derived_from": ["o1", "o2"]}
         interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
-                       "change": "widens", "derived_from": ["o1", "o2", "o3", "o4"]}
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
         cases = [
             ("not a list", {**record, "claims": {}}, "invalid_claims"),
             ("empty for an inconclusive verdict", {**record, "claims": []}, "invalid_claims"),
@@ -5133,6 +5134,8 @@ class RefusalKindTest(unittest.TestCase):
              "invalid_claims"),
             ("interaction without change", with_claim(**{**interaction, "change": "grows"}),
              "invalid_claims"),
+            ("interaction without measure", with_claim(**{**interaction, "measure": None}),
+             "invalid_claims"),
             ("comparison without factor", with_claim(**{**comparison, "factor": ""}),
              "invalid_claims"),
             ("comparison of a factor not varied", with_claim(**{**comparison, "factor": "cpu"}),
@@ -5154,8 +5157,10 @@ class RefusalKindTest(unittest.TestCase):
         self.assertIsNone(gate._claims_error(with_claim(**comparison)))
         self.assertIsNone(gate._claims_error(with_claim(**trend)))
         self.assertIsNone(gate._claims_error(with_claim(**interaction)))
-        self.assertEqual({key: gate.claims[0][key] for key in ("factor", "by", "change")},
-                         {"factor": "system", "by": "concurrency", "change": "widens"})
+        self.assertEqual(
+            {key: gate.claims[0][key] for key in ("factor", "by", "change", "measure")},
+            {"factor": "system", "by": "concurrency", "change": "widens",
+             "measure": "absolute"})
         # Filed with the question's text and the metric of what it rests on.
         self.assertIsNone(gate._claims_error(record))
         self.assertEqual(gate.claims, [{
@@ -5208,6 +5213,66 @@ class RefusalKindTest(unittest.TestCase):
         # The same finding resting on observations alone is the model's own.
         self.assertIsNone(check(**{**comparison, "ranking": ["PostgreSQL", "PgDuckDB"],
                                    "derived_from": ["o1", "o3"]}))
+
+    def test_a_claim_s_observations_have_the_shape_its_kind_needs(self) -> None:
+        """Each observation carries its phase's factor levels; claims are checked on them."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual([cell["setup"] for cell in gate.observations], [
+            {"system": "PostgreSQL", "concurrency": 1.0},
+            {"system": "PostgreSQL", "concurrency": 2.0},
+            {"system": "PgDuckDB", "concurrency": 1.0},
+            {"system": "PgDuckDB", "concurrency": 2.0}])
+
+        def check(**claim):
+            return gate._claims_error({**record, "claims": [{**_CLAIM, **claim}]})
+
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout"}
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["PgDuckDB", "PostgreSQL"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
+        self.assertIsNone(check(**trend, derived_from=["o1", "o2"]))
+        self.assertIsNone(check(**comparison, derived_from=["o1", "o3", "o2", "o4"]))
+        self.assertIsNone(check(**interaction))
+        cases = {
+            "trend across systems": check(**trend, derived_from=["o1", "o2", "o3", "o4"]),
+            "trend at one level": check(**trend, derived_from=["o1", "o3"]),
+            "comparison of one system": check(**comparison, derived_from=["o1", "o2"]),
+            "comparison with a stray cell": check(**comparison,
+                                                  derived_from=["o1", "o3", "o2"]),
+        }
+        for name, refusal in cases.items():
+            with self.subTest(name):
+                self.assertEqual(refusal["kind"], "claim_structure")
+        self.assertIn("interaction", cases["trend across systems"]["error"])
+
+    def test_an_interaction_needs_two_levels_of_each_factor(self) -> None:
+        def cell(identifier, system, concurrency, metric="m"):
+            return {"id": identifier, "metric": metric,
+                    "setup": {"system": system, "concurrency": concurrency}}
+
+        claim = {"factor": "system", "by": "concurrency"}
+        complete = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2), cell("o4", "B", 2)]
+        structure = agent_module._structure_error
+        discriminates = ["system", "concurrency"]
+        self.assertIsNone(structure("c", "interaction", claim, complete, discriminates))
+        one_level = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 1),
+                     cell("o4", "B", 1)]
+        two_metrics = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2, "n"),
+                       cell("o4", "B", 2, "n")]
+        for name, cells in (("one level of by", one_level), ("two metrics", two_metrics)):
+            with self.subTest(name):
+                self.assertEqual(
+                    structure("c", "interaction", claim, cells, discriminates)["kind"],
+                    "claim_structure")
 
     def test_claims_are_left_out_with_the_observations_they_rest_on(self) -> None:
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)

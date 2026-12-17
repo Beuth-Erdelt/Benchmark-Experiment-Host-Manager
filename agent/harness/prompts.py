@@ -261,8 +261,11 @@ hypothesis (`stance`: `supports`, `refutes` or `neutral`). Its `kind` is
 ranked best first in `ranking`), `trend` (concurrency, cpu or memory swept,
 its `shape` in the assessor's words), `interaction` (how the difference between
 the levels of `factor` changes along the ordered factor `by`: `widens`,
-`narrows`, `reverses`, `constant` or `non_monotone`, resting on at least four
-observations) or `check` (a validity finding). `derived_from` names the
+`narrows`, `reverses`, `constant` or `non_monotone`, with `measure` saying
+whether that is the `absolute` difference or the `relative` one (the ratio),
+which can move in opposite directions; it rests on at least four observations)
+or `check` (a validity finding). A trend is about one system: where the claim
+is how the gap between systems changes along a factor, it is an interaction. `derived_from` names the
 observations (`o1`, ...) and the assessor's claims (`a1`, ...) it rests on; only
 a check may rest on nothing. When the hypothesis has several parts, a claim
 takes its stance toward the part its question asks about. A claim resting on an assessor claim

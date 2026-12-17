@@ -428,14 +428,19 @@ harness lets the model do with them.
   that pick one row; a table with a `phase` column also offers the Phase
   Factors columns). The harness looks each one up and refuses a record whose
   value the report does not show; it adds the experiment code, the unit from
-  the column name and the matched `row` (its `phase` where the table has one),
-  the same however the condition picked it.
+  the column name, the matched `row` (its `phase` where the table has one),
+  the same however the condition picked it, and the phase's factor levels
+  (`setup`). In a table with one column per connection the metric is the
+  table's heading and the connection part of the row. A claim whose
+  observations do not fit its kind is refused, e.g. a trend resting on two
+  systems.
 - Claims are what the verdict rests on: kind `value` (one observation),
   `comparison` (system or storage_class ranked), `trend` (concurrency, cpu or
   memory swept, with its shape), `interaction` (how the difference between the
   levels of `factor` changes along the ordered factor `by`: widens, narrows,
-  reverses, constant or non_monotone; at least four observations) or `check`,
-  a stance toward the hypothesis,
+  reverses, constant or non_monotone, of the `absolute` difference or the
+  `relative` one; at least four observations) or `check`, a stance toward the
+  hypothesis,
   and `derived_from`, the observations (`o1`, ...) and claims of the
   comparison assessment (`a1`, ..., numbered by the harness) it rests on. A
   claim resting on an assessor claim keeps its ranking or shape; disagreement

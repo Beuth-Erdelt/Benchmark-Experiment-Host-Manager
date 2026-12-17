@@ -3136,6 +3136,13 @@ _RECORD_INTERPRETATION = {
                                 "description": "interaction: how the difference "
                                                "between the factor's levels moves along by",
                             },
+                            "measure": {
+                                "type": "string",
+                                "enum": ["absolute", "relative"],
+                                "description": "interaction: whether change is about "
+                                               "the difference (absolute) or the ratio "
+                                               "(relative) between the levels",
+                            },
                             "ranking": {
                                 "type": "array", "items": {"type": "string"},
                                 "description": "comparison: the levels, best first",

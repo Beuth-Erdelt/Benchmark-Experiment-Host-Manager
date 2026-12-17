@@ -75,9 +75,9 @@ class VerifyTest(unittest.TestCase):
 
     def row(self, condition, value, metric="Throughput (requests/second)",
             heading="Per Phase"):
-        refusal, row = observations.verify(_PAGE, heading, metric, condition, value)
+        refusal, match = observations.verify(_PAGE, heading, metric, condition, value)
         self.assertIsNone(refusal)
-        return row
+        return match["row"]
 
     def test_a_row_is_picked_by_its_phase_even_behind_a_link(self) -> None:
         self.assertIsNone(self.verify({"phase": "citus-1-1-1"}, 1458.35))
@@ -128,7 +128,8 @@ class VerifyTest(unittest.TestCase):
         page = "#### Loading\n\n| configuration | time_load [s] |\n|---|---|\n| citus-1 | 120.5 |\n"
         self.assertEqual(observations.verify(
             page, "Loading", "time_load [s]", {"configuration": "citus-1"}, 120.5),
-            (None, {"configuration": "citus-1"}))
+            (None, {"row": {"configuration": "citus-1"}, "phase": None,
+                    "metric": "time_load [s]", "unit": "s"}))
 
     def test_the_same_row_has_one_name_however_it_was_picked(self) -> None:
         """The comparison key does not depend on the columns a model chose."""
@@ -145,13 +146,46 @@ class VerifyTest(unittest.TestCase):
         # Neither DBMS nor query alone tells the rows apart: all own columns but
         # the metric name the row.
         self.assertEqual(
-            observations.verify(page, "Queries", "latency [ms]", {"DBMS": "b"}, 5)[1],
+            observations.verify(page, "Queries", "latency [ms]", {"DBMS": "b"}, 5)[1]["row"],
             {"DBMS": "b", "query": "Q1"})
         page = ("#### Queries\n\n| DBMS | query | latency [ms] |\n|---|---|---|\n"
                 "| a | Q1 | 3 |\n| a | Q2 | 4 |\n")
         self.assertEqual(
-            observations.verify(page, "Queries", "latency [ms]", {"query": "Q2"}, 4)[1],
+            observations.verify(page, "Queries", "latency [ms]", {"query": "Q2"}, 4)[1]["row"],
             {"query": "Q2"})
+
+    def test_a_cell_names_its_phase_metric_and_unit(self) -> None:
+        refusal, match = observations.verify(
+            _PAGE, "Per Phase", "Throughput (requests/second)", {"host_limits_cpu": 4}, 1372.72)
+        self.assertIsNone(refusal)
+        self.assertEqual(match, {
+            "row": {"phase": "citus-1-1-2"}, "phase": "citus-1-1-2",
+            "metric": "Throughput (requests/second)", "unit": "requests/second"})
+
+    def test_a_table_with_a_column_per_connection_holds_one_metric(self) -> None:
+        """The latency table: one row per query, one column per connection."""
+        page = _PAGE + (
+            "\n### Latency of Timer Execution [ms]\n\n"
+            "| Queries | citus-1-1-1-1-1 | citus-1-1-2-1-1 | citus-1-1-2-1-2 |\n"
+            "|---|---|---|---|\n"
+            "| Pricing Summary Report (TPC-H Q1) | 11068.40 | 18382.62 | 17648.61 |\n")
+        refusal, match = observations.verify(
+            page, "Latency of Timer Execution [ms]", "citus-1-1-2-1-2",
+            {"Queries": "Pricing Summary Report (TPC-H Q1)"}, 17648.61)
+        self.assertIsNone(refusal)
+        self.assertEqual(match, {
+            "row": {"Queries": "Pricing Summary Report (TPC-H Q1)",
+                    "connection": "citus-1-1-2-1-2"},
+            "phase": "citus-1-1-2", "metric": "Latency of Timer Execution [ms]",
+            "unit": "ms"})
+
+    def test_each_phase_has_its_concurrency(self) -> None:
+        self.assertEqual(observations.phase_concurrency(_PAGE),
+                         {"citus-1-1-1": 1, "citus-1-2-1": 1, "citus-1-1-2": 2})
+        threads = ("#### Per Phase\n\n| phase | pod_count | threads |\n|---|---|---|\n"
+                   "| a-1-1-1 | 2 | 64 |\n")
+        self.assertEqual(observations.phase_concurrency(threads), {"a-1-1-1": 64})
+        self.assertEqual(observations.phase_concurrency("no table"), {})
 
 
 if __name__ == "__main__":

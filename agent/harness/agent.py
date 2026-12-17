@@ -74,6 +74,8 @@ _KIND_HINTS = {
 _INTERACTION_CHANGES = ("widens", "narrows", "reverses", "constant", "non_monotone")
 #: An interaction compares two levels of each factor, so two by two cells.
 _MIN_INTERACTION_CELLS = 4
+#: Whether an interaction's change is about the difference or the ratio.
+_INTERACTION_MEASURES = ("absolute", "relative")
 _CLAIM_STANCES = ("supports", "refutes", "neutral")
 #: Most claims one record may carry: those the verdict rests on, not a retelling.
 _MAX_CLAIMS = 12
@@ -1473,6 +1475,64 @@ def _checkable_result_claims(characterization: dict[str, Any]) -> dict[str, Any]
     return claims
 
 
+def _structure_error(
+    field: str, kind: str, claim: dict[str, Any], cells: list[dict[str, Any]],
+    discriminates: list[str],
+) -> dict[str, Any] | None:
+    """Refuse a claim whose observations do not have the shape its kind needs.
+
+    Every observation of this result carries the factor levels of its phase
+    (``setup``). Observations are grouped by metric and by the levels of the
+    factors the claim holds fixed, so a claim may span several of those
+    contexts, but each context has to show what the kind says:
+
+    - comparison: each context has at least two levels of its factor;
+    - trend: one level of every other unordered factor (one system), and each
+      context at least two levels of its factor -- a change of the difference
+      between systems is an interaction;
+    - interaction: some context has at least two levels of ``by``, each with
+      at least two levels of the factor.
+
+    :return: The refusal, or ``None`` when the observations fit.
+    """
+    factor, by = claim["factor"], claim.get("by")
+    held = [name for name in discriminates if name not in (factor, by)]
+    if kind == "trend":
+        mixed = [name for name in held if name in tools._CATEGORICAL_FACTORS
+                 and len({cell["setup"].get(name) for cell in cells}) > 1]
+        if mixed:
+            return {"kind": "claim_structure", "error": (
+                f"{field} is a trend of {factor} but its observations span several "
+                f"levels of {', '.join(mixed)}; a trend is about one of them, so file one "
+                "trend per level, or an interaction when the claim is about how their "
+                f"difference changes along {factor}")}
+    contexts: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for cell in cells:
+        key = (cell["metric"], *(cell["setup"].get(name) for name in held))
+        contexts.setdefault(key, []).append(cell)
+    if kind in ("comparison", "trend"):
+        lone = sorted(
+            cell["id"] for members in contexts.values()
+            if len({member["setup"].get(factor) for member in members}) < 2
+            for cell in members)
+        if lone:
+            return {"kind": "claim_structure", "error": (
+                f"{field} is a {kind} of {factor}, but {', '.join(lone)} has no "
+                f"observation of the same metric at another level of {factor} with "
+                f"{', '.join(held) or 'nothing else'} held fixed")}
+        return None
+    for members in contexts.values():
+        levels: dict[Any, set[Any]] = {}
+        for member in members:
+            levels.setdefault(member["setup"].get(by), set()).add(member["setup"].get(factor))
+        if sum(len(values) >= 2 for values in levels.values()) >= 2:
+            return None
+    return {"kind": "claim_structure", "error": (
+        f"{field} is an interaction of {factor} by {by}: it needs observations of one "
+        f"metric at two levels of {factor} for each of at least two levels of {by}, "
+        f"with {', '.join(held) or 'nothing else'} held fixed")}
+
+
 def _number_assessor_claims(characterization: Any) -> None:
     """Give every claim of the assessor an id a recorded claim can refer to.
 
@@ -1594,6 +1654,8 @@ class _InterpretationGate:
         self.observations: list[dict[str, Any]] | None = None
         #: The claims of the last record whose claims passed, as filed.
         self.claims: list[dict[str, Any]] | None = None
+        #: Specification, resource cells and concurrency per phase, read once.
+        self._setup_inputs: tuple[Any, Any, dict[str, float]] | None = None
         self._specification = specification
         #: The handbook as the prompts name it, which refusals repeat.
         self._method_named = method_path
@@ -2044,23 +2106,65 @@ class _InterpretationGate:
             except OSError as error:
                 return {"kind": "invalid_observations",
                         "error": f"{field}.source cannot be read: {error}"}
-            refusal, row = observations.verify(text, heading, metric, condition, float(value))
+            refusal, match = observations.verify(
+                text, heading, metric, condition, float(value))
             if refusal is not None:
                 return {**refusal, "error": f"{field}: {refusal['error']}"}
             folder = next(directory for directory in (self.result_directory, *self.lineage)
                           if page.is_relative_to(directory))
-            kept.append({
+            entry = {
                 "id": identifier,
                 "experiment": folder.name,
-                "metric": metric,
+                "metric": match["metric"],
                 "condition": dict(condition),
-                "row": row,
+                "row": match["row"],
                 "value": value,
-                "unit": observations.unit_of(metric),
+                "unit": match["unit"],
                 "source": f"{page.relative_to(folder).as_posix()}#{heading}",
-            })
+            }
+            # The factor levels of the cell's phase, read off this experiment's
+            # specification as the assessor reads them; a lineage experiment
+            # has its own specification, so its cells carry none.
+            if folder == self.result_directory and match["phase"] and (
+                    setup := self._phase_setup(match["phase"])) is not None:
+                entry["setup"] = setup
+            kept.append(entry)
         self.observations = kept
         return None
+
+    def _phase_setup(self, phase: str) -> dict[str, Any] | None:
+        """Return the levels of the varied factors one phase of this result ran with.
+
+        System, CPU, memory and storage class come from the configuration and
+        the archived specification, concurrency from the per-phase table, as
+        the assessor decodes them; only the factors in ``discriminates``.
+
+        :param phase: A phase of this result, ``<configuration>-<run>-<client>``.
+        :return: Factor to level, or ``None`` when the phase does not decode.
+        """
+        if self._setup_inputs is None:
+            try:
+                experiment = yaml.safe_load(self._specification) if self._specification else None
+            except yaml.YAMLError:
+                experiment = None
+            cells = tools._resource_dimensions(experiment) if isinstance(experiment, dict) else None
+            try:
+                text = self.benchmarking.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            self._setup_inputs = (experiment, cells, observations.phase_concurrency(text))
+        experiment, cells, concurrency = self._setup_inputs
+        discriminates = self._discriminates()
+        if not isinstance(experiment, dict) or not cells or not discriminates:
+            return None
+        dimensions = tools._configuration_dimensions(phase.rsplit("-", 2)[0], experiment, cells)
+        if dimensions is None:
+            return None
+        if phase in concurrency:
+            dimensions["concurrency"] = concurrency[phase]
+        if any(factor not in dimensions for factor in discriminates):
+            return None
+        return {factor: dimensions[factor] for factor in discriminates}
 
     def _assessor_claims(self) -> dict[str, dict[str, Any]]:
         """Return the assessor's claims by id, as the model was given them."""
@@ -2190,8 +2294,15 @@ class _InterpretationGate:
                                    f"difference between the levels of {kept_claim['factor']} "
                                    f"moves along {by}, one of "
                                    + ", ".join(_INTERACTION_CHANGES))
+                measure = claim.get("measure")
+                if not _is_one_of(measure, set(_INTERACTION_MEASURES)):
+                    return refused(f"{field} is an interaction and needs measure: whether "
+                                   "change is about the absolute difference or the ratio "
+                                   "between the levels, absolute or relative; the two can "
+                                   "move in opposite directions")
                 kept_claim["by"] = by
                 kept_claim["change"] = change
+                kept_claim["measure"] = measure
             if kind == "comparison":
                 ranking = claim.get("ranking")
                 if not isinstance(ranking, list) or len(ranking) < 2 or any(
@@ -2208,6 +2319,13 @@ class _InterpretationGate:
             for item in derived:
                 if item in assessed and (error := self._link_error(
                         field, kind, kept_claim, item, assessed[item])):
+                    return error
+            filed = {entry["id"]: entry for entry in self.observations or []}
+            cells = [filed.get(item) for item in derived if item in observed]
+            if kind in _FACTOR_KINDS and cells and discriminates and all(
+                    cell is not None and "setup" in cell for cell in cells):
+                if (error := _structure_error(field, kind, kept_claim, cells,
+                                              discriminates)) is not None:
                     return error
             kept_claim["metrics"] = sorted({entry["metric"] for entry in [*sources, *links]
                                             if isinstance(entry.get("metric"), str)})

@@ -147,7 +147,16 @@ used the kinds loosely (a comparison over cores, a value resting on six
 observations) and had no kind for the interaction its hypothesis was about, so
 the kinds follow the assessor's split of factors into unordered and ordered,
 a value is one observation, and interaction is a kind of its own.
-Interpretations line up on `(kind, factor, by, metrics)`, and their stance, ranking and shape show
+A second test run showed three gaps, now closed. An interaction says whether
+it means the difference or the ratio (`measure`): two copies read "PgDuckDB's
+lead narrows" (ratio) and "widens" (difference) off the same cells, both
+right. Every observation of this result carries the factor levels of its phase
+(`setup`), decoded as the assessor decodes them, and a claim whose
+observations do not have the shape its kind needs is refused, e.g. a trend
+over cores resting on both systems, which is an interaction. A table with one
+column per connection (the latency table) holds one metric, its heading; the
+connection becomes part of the row, so the quoted column no longer poses as a
+metric. Interpretations line up on `(kind, factor, by, metrics)`, and their stance, ranking and shape show
 where they differ. `answer.md` lists each experiment's claims with the checked
 values they rest on.
 
