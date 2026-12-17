@@ -18,6 +18,7 @@ from unittest import mock
 import yaml
 
 from agent import lifecycle as lifecycle_module
+from agent.harness import study
 from agent.lifecycle import (
     AgentLifecycle,
     CohortServer,
@@ -105,6 +106,7 @@ class _Lifecycle(AgentLifecycle):
         self.runs = runs
         self.invocations: list[tuple[str, Path | None]] = []
         self.cleaned_codes: list[str] = []
+        self.cleanup_reasons: list[str] = []
 
     def _invoke_agent(self, phase, task=None, source=None):
         self.invocations.append((phase, source))
@@ -117,9 +119,10 @@ class _Lifecycle(AgentLifecycle):
             destination.write((staged / "trajectory.jsonl").read_text(encoding="utf-8"))
         return source
 
-    def _cleanup_failed_benchmark(self, code: str) -> None:
+    def _cleanup_failed_benchmark(self, code: str, reason: str = "failed") -> None:
         """Record deterministic cleanup without calling a real cluster."""
         self.cleaned_codes.append(code)
+        self.cleanup_reasons.append(reason)
 
 
 def _trajectory(directory: Path, phase: str, **outcome) -> Path:
@@ -1156,6 +1159,35 @@ probe_activity() {{
         self.assertEqual(
             json.loads(status_file.read_text(encoding="utf-8"))["state"], "failed")
 
+    def test_a_benchmark_stopped_after_it_started_is_recorded_as_stopped(self) -> None:
+        """A run that created its result folder and then ended has been stopped."""
+        investigation = _trajectory(
+            self.trajectories / "1", "design", code="101", summary="submitted")
+        study.save(investigation, {"study_id": "1", "status": "running", "experiments": [
+            {"code": "101", "role": "initial", "follow_up_of": None}]})
+        (self.results / "101").mkdir(parents=True)
+        status_file = self.status / "101.json"
+        status_file.write_text(json.dumps({
+            "code": "101", "state": "running", "pid": 4242,
+            "results": str(self.results / "101")}), encoding="utf-8")
+        lifecycle = _Lifecycle(
+            self.config, ["agent"], self.server, runs=[], sleep=lambda _: None,
+            refused_pods=lambda _code: [])
+        lifecycle._set_investigation(investigation)
+
+        with (
+            mock.patch("agent.lifecycle._pid_alive", return_value=False),
+            self.assertRaisesRegex(LifecycleError, "exited before producing"),
+        ):
+            lifecycle._wait_for_report("101")
+
+        self.assertEqual(
+            json.loads(status_file.read_text(encoding="utf-8"))["state"], "stopped")
+        self.assertEqual(lifecycle.cleanup_reasons, ["stopped"])
+        entry = study.load(investigation)["experiments"][0]
+        self.assertEqual(entry["standing"], "stopped")
+        self.assertIn("no report", entry["failure"])
+
     def test_a_benchmark_whose_process_may_still_run_keeps_its_state(self) -> None:
         """While bexhoma may still run, the harness must count the cluster as busy."""
         status_file = self.status / "101.json"
@@ -1203,6 +1235,19 @@ probe_activity() {{
             cwd=self.root,
             check=False,
         )
+
+    def test_cleanup_says_how_the_benchmark_ended(self) -> None:
+        """A stopped run is announced as stopped, not as failed."""
+        lifecycle = AgentLifecycle(self.config, ["agent"], self.server)
+
+        with (
+            mock.patch("agent.lifecycle.subprocess.run",
+                       return_value=mock.Mock(returncode=0)),
+            mock.patch.object(lifecycle, "_say") as say,
+        ):
+            lifecycle._cleanup_failed_benchmark("101", "stopped")
+
+        say.assert_called_once_with("benchmark 101 stopped; removing its cluster resources")
 
     def test_incomplete_final_phase_is_an_error_and_cleans_up(self) -> None:
         """Once its repetitions are spent, an interpretation that never completes

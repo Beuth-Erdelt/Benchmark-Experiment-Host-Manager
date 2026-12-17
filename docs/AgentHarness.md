@@ -248,9 +248,14 @@ bexhoma agent lifecycle --interpret <id1> --replicas 10
 `--execute` submits the validated design of each investigation's latest phase:
 its design, or the follow-up an interpretation authored. The design is validated
 again against the current catalog and `environment.yml` first, and an
-investigation whose latest phase already submitted, or validated nothing, is
-refused before anything starts. The benchmark's `bexhoma.log` and the archived
-specification and contracts go into that phase folder. Without
+investigation whose latest phase validated nothing, or whose design already ran
+or may still run, is refused before anything starts. The benchmark's
+`bexhoma.log` and the archived specification and contracts go into
+`phases/<n>-<phase>/<code>/`. A design whose earlier submissions all ended
+without a report (`stopped` or `failed` in `status/<code>.json`) is submitted
+again. `study.yml` keeps both experiments: the earlier one gets its standing
+`stopped` and `superseded_by: <code>`, the new one `supersedes: <code>`, and
+`answer.md` lists both. Without
 `--no-interpret`, the lifecycle then continues like `--resume`: it interprets
 the result and runs follow-ups within `--followups`. With `--no-interpret`, it
 stops once the report exists, and the model server is never started. Several
@@ -436,19 +441,21 @@ harness lets the model do with them.
     study.yml                          model, status, experiments with role, parent, standing
     task.txt                           the question
     trajectory.jsonl                   every prompt, reply, tool call, budget and outcome
-    phases/<n>-<phase>/                submitted specification, validation inputs, bexhoma.log
+    phases/<n>-<phase>/                validated-experiment.yml
+    phases/<n>-<phase>/<code>/         one submission: specification, validation inputs, bexhoma.log
     phases/<n>-interpret/lineage.yml   deployment differences to the follow_up_of chain
     reports/<n>-<phase>.md             each phase's account
     reports/<n>-<phase>-reasoning.md   the model's reasoning, verbatim
     reports/<n>-<phase>-answer.md      the answer.md that phase wrote, kept when execute removes it
     answer.md                          the study's experiments, then the final answer
   inbox/                               drafts
-  status/<code>.json                   running | finished | failed, for resume
+  status/<code>.json                   running | finished | stopped | failed, for resume
 <resultfolder>/<code>/agent_summary.yml
 ```
 
-A benchmark the lifecycle gave up on stays `running`, since its process may
-still use the cluster.
+A benchmark whose process ended without a report is `stopped` once it had
+created its result folder, else `failed`. A benchmark the lifecycle gave up on
+stays `running`, since its process may still use the cluster.
 
 Each start and stop of a model server the lifecycle owns adds a
 `model_server` event to `trajectory.jsonl`: the node and GPU it ran on (from

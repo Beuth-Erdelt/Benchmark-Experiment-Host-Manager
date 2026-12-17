@@ -1029,7 +1029,7 @@ class AgentLifecycle:
                         # bexhoma's process, and while it may still run the
                         # harness must count this benchmark as occupying the
                         # cluster.
-                        self._cleanup_failed_benchmark(code)
+                        self._cleanup_failed_benchmark(code, "given up as unschedulable")
                         raise LifecycleError(
                             f"benchmark {code} was unschedulable for "
                             f"{self.config.unschedulable_timeout_seconds / 60:.0f} "
@@ -1040,13 +1040,18 @@ class AgentLifecycle:
                     refused_since = None
             if status_file.is_file():
                 status = json.loads(status_file.read_text(encoding="utf-8"))
-                if status.get("state") == "failed":
-                    self._cleanup_failed_benchmark(code)
-                    raise LifecycleError(f"benchmark {code} is marked failed")
+                if status.get("state") in ("failed", "stopped"):
+                    self._record_stopped_in_study(code, status["state"])
+                    self._cleanup_failed_benchmark(code, status["state"])
+                    raise LifecycleError(f"benchmark {code} is marked {status['state']}")
                 pid = status.get("pid")
                 if isinstance(pid, int) and pid > 0 and not _pid_alive(pid):
-                    _record_benchmark_state(status_file, "failed")
-                    self._cleanup_failed_benchmark(code)
+                    # Like the harness: a run that had created its result folder
+                    # was stopped; one that had not failed to start.
+                    state = "stopped" if report.parent.parent.is_dir() else "failed"
+                    _record_benchmark_state(status_file, state)
+                    self._record_stopped_in_study(code, state)
+                    self._cleanup_failed_benchmark(code, state)
                     raise LifecycleError(
                         f"benchmark {code} process {pid} exited before producing {report}"
                     )
@@ -1056,9 +1061,28 @@ class AgentLifecycle:
         _record_benchmark_state(status_file, "finished")
         return report
 
-    def _cleanup_failed_benchmark(self, code: str) -> None:
-        """Remove live Kubernetes objects for one definitively failed run."""
-        self._say(f"benchmark {code} failed; removing its cluster resources")
+    def _record_stopped_in_study(self, code: str, state: str) -> None:
+        """Note in the study that one of its benchmarks ended without a report.
+
+        :param code: The experiment code.
+        :param state: ``stopped`` or ``failed``, as the status file says.
+        """
+        if self._investigation is None:
+            return
+        record = study.load(self._investigation)
+        if record is None:
+            return
+        study.set_standing(record, code, *study.unreported_standing(state))
+        study.save(self._investigation, record)
+
+    def _cleanup_failed_benchmark(self, code: str, reason: str = "failed") -> None:
+        """Remove live Kubernetes objects of a run that will not finish.
+
+        :param code: The experiment code.
+        :param reason: How it ended, as the console says it: ``stopped``,
+            ``failed`` or ``given up as unschedulable``.
+        """
+        self._say(f"benchmark {code} {reason}; removing its cluster resources")
         result = subprocess.run(
             [sys.executable, "-c", _MANAGER_ENTRY, "stop", "-e", code],
             cwd=self.config.root,
@@ -1079,13 +1103,14 @@ def _record_benchmark_state(status_file: Path, state: str) -> None:
     when it lists results, which a sequential investigation never does, so
     without this the file keeps saying ``running`` after the benchmark ended.
     Only states the harness would derive itself are written -- a report means
-    finished, an exited process without one means failed -- so the file and
-    the harness's check against two runs sharing the cluster never disagree.
+    finished, an exited process without one means stopped, or failed when it
+    had not created its result folder -- so the file and the harness's check
+    against two runs sharing the cluster never disagree.
 
     :param status_file: The benchmark's status file; nothing is written when
         the harness recorded none.
     :type status_file: Path
-    :param state: ``finished`` or ``failed``.
+    :param state: ``finished``, ``stopped`` or ``failed``.
     :type state: str
     """
     if not status_file.is_file():
@@ -1533,7 +1558,7 @@ def _step_jobs(
         for identifier in _identifiers(args.execute):
             investigation = execute_module.resolve_investigation(
                 config.trajectories, identifier)
-            execute_module.latest_validated_phase(investigation)
+            execute_module.latest_validated_phase(investigation, config.status)
             interpret = not args.no_interpret
 
             def run(lifecycle: AgentLifecycle, investigation=investigation,

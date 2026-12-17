@@ -32,9 +32,9 @@ import yaml
 from agent.harness import validation
 
 __all__ = [
-    "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment", "create",
-    "derive_standing", "finish", "load", "render_answer", "reopen", "save",
-    "set_standing", "study_id", "summary_file",
+    "STANDINGS", "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment",
+    "create", "derive_standing", "finish", "load", "render_answer", "reopen", "save",
+    "set_standing", "study_id", "summary_file", "supersede", "unreported_standing",
 ]
 
 STUDY_FILE = "study.yml"
@@ -54,6 +54,10 @@ STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed",
             "followup_failed", "no_closing_answer", "designed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
+#: How an experiment of the study stands: ``sound``, ``qualified`` and
+#: ``failed`` as :func:`derive_standing` derives them; ``stopped`` when its
+#: benchmark started but its process ended without a report.
+STANDINGS = ("sound", "qualified", "failed", "stopped")
 
 #: Written by the agent harness beside a result's report after interpreting it.
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
@@ -184,9 +188,12 @@ def set_standing(
 
     :param record: The study record.
     :param code: A code listed in the record.
-    :param standing: ``sound``, ``qualified`` or ``failed``.
-    :param failure: Why it failed; only with ``failed``.
+    :param standing: One of :data:`STANDINGS`.
+    :param failure: Why it failed or stopped.
+    :raises ValueError: For an unknown standing.
     """
+    if standing not in STANDINGS:
+        raise ValueError(f"unknown standing {standing!r}")
     entry = _experiment(record, code)
     if entry is None:
         return
@@ -195,6 +202,36 @@ def set_standing(
         entry["failure"] = failure
     else:
         entry.pop("failure", None)
+
+
+def unreported_standing(state: str | None) -> tuple[str, str]:
+    """Return the standing of an experiment whose benchmark ended without a report.
+
+    :param state: Its status-file state: ``stopped`` when its process ended
+        after it had created its result folder, ``failed`` when before.
+    :return: The standing and why.
+    :rtype: tuple[str, str]
+    """
+    if state == "stopped":
+        return "stopped", ("no report: its bexhoma process ended before the "
+                           "benchmark finished")
+    return "failed", "no report: bexhoma ended before it created the result folder"
+
+
+def supersede(record: dict[str, Any], earlier: str, later: str) -> None:
+    """Record that a phase was executed again: ``later`` replaces ``earlier``.
+
+    Both stay in the study; the earlier one keeps its own standing.
+
+    :param record: The study record.
+    :param earlier: The code of the earlier submission of the phase.
+    :param later: The code of the submission that replaces it.
+    """
+    old, new = _experiment(record, earlier), _experiment(record, later)
+    if old is None or new is None or earlier == later:
+        return
+    old["superseded_by"] = later
+    new["supersedes"] = earlier
 
 
 def finish(
@@ -309,9 +346,18 @@ def _experiment_section(
     if entry.get("failure"):
         standing += f" ({entry['failure']})"
     lines.append(_bullet("Standing", standing))
+    if entry.get("supersedes"):
+        lines.append(_bullet("Supersedes", f"{entry['supersedes']}, an earlier "
+                             "submission of the same phase"))
+    if entry.get("superseded_by"):
+        lines.append(_bullet("Superseded by", f"{entry['superseded_by']}, which "
+                             "executed the same phase again"))
     result_directory = results_root / str(code) if results_root else None
     summary = _summary(summary_file(directory, results_root, str(code)))
-    if summary is None:
+    if summary is None and entry.get("standing") == "stopped":
+        lines.append("- Stopped before it finished: there is no report, so it "
+                     "was not interpreted.")
+    elif summary is None:
         lines.append("- No `agent_summary.yml`: this experiment was not interpreted.")
     else:
         verdict = summary["verdict"]
@@ -334,7 +380,11 @@ def _experiment_section(
         if summary.get("measurement_restriction"):
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
     if result_directory is not None:
-        lines.append(_bullet("Report", (result_directory / "report" / "index.md").as_posix()))
+        report = result_directory / "report" / "index.md"
+        if entry.get("standing") == "stopped" and not report.is_file():
+            lines.append(_bullet("Result folder", f"{result_directory.as_posix()} (no report)"))
+        else:
+            lines.append(_bullet("Report", report.as_posix()))
         table = validation.describe_tuning_differences(
             str(result_directory / "experiment.yml"), str(result_directory / "contract_catalog.yml"))
         if table is not None:
