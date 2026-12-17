@@ -863,9 +863,11 @@ same directory:
   with its reason `refused`, `design_failed` or `budget_exhausted`, `failed`
   with a `failure` text when an interpretation ended without a record,
   `followup_failed` when an interpretation recorded its verdict and chose a
-  follow-up but no follow-up specification validated, or `designed` when a dry
-  run validated a design that `--execute` has not run yet; interpreting again
-  reopens a `failed` or `followup_failed` study), and each
+  follow-up but no follow-up specification validated, `no_closing_answer` when
+  an interpretation recorded its verdict but the model wrote no closing answer
+  (the phase stays incomplete), or `designed` when a dry run validated a design
+  that `--execute` has not run yet; interpreting again reopens a `failed`,
+  `followup_failed` or `no_closing_answer` study), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
   from the result folder);
