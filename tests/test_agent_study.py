@@ -333,7 +333,7 @@ class RecordInterpretationTest(unittest.TestCase):
 
     def test_a_rerun_after_a_failed_interpretation_resumes_the_study(self) -> None:
         for status, failure in (("failed", "interpretation of 101: no record"),
-                                ("followup_failed", None)):
+                                ("followup_failed", None), ("no_closing_answer", None)):
             with self.subTest(status):
                 record = study.create(self.directory, "m")
                 study.add_experiment(record, "101", "initial", None, 10)
@@ -385,6 +385,53 @@ class RecordInterpretationTest(unittest.TestCase):
         answer = (investigation / "answer.md").read_text(encoding="utf-8")
         self.assertIn("## Follow-up not validated", answer)
         self.assertIn("A follow-up was selected but was not submitted", answer)
+
+    def test_a_verdict_without_a_closing_answer_closes_the_study(self) -> None:
+        """The phase stays incomplete (exit code 1), but nothing is left to run;
+        four dry-run copies on 2026-12-17 were left "running" this way."""
+        investigation = self.root / "investigations" / "20261214T084801587206"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        outcome = {
+            "summary": "", "turns": 14, "code": None, "validated_path": None,
+            "phase_complete": False, "closing_answer_missing": True,
+            "hypothesis_verdict": {"status": "supported", "conclusion": "faster"},
+            "followup_decision": {"action": "finish", "rationale": "answered"},
+        }
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", "",
+                "--dry-run"]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", return_value=outcome),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(agent_main(), 1)
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "no_closing_answer")
+        self.assertEqual(saved["answer"], "answer.md")
+        answer = (investigation / "answer.md").read_text(encoding="utf-8")
+        self.assertIn("## No closing answer", answer)
+        self.assertIn("Verdict: supported", answer)
+
+    def test_a_submitted_followup_without_a_closing_answer_keeps_the_study_running(self) -> None:
+        """The follow-up is running, and its interpretation continues the study."""
+        outcome = {"closing_answer_missing": True, "phase_complete": False,
+                   "hypothesis_verdict": {"status": "refuted"}}
+        self.assertTrue(agent_module._closing_answer_missing(outcome))
+        self.assertFalse(agent_module._closing_answer_missing({**outcome, "code": "102"}))
+        self.assertFalse(agent_module._closing_answer_missing(
+            {**outcome, "closing_answer_missing": False}))
 
     def test_a_validated_followup_the_cluster_refused_keeps_the_study_running(self) -> None:
         """Submitting it again can still succeed, so the lifecycle retries it."""

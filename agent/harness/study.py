@@ -46,10 +46,12 @@ ROLES = ("initial", "follow_up", "repeat")
 #: ended before any experiment ran, failed when an interpretation ended without
 #: any record, so the study can neither answer nor follow up, followup_failed
 #: when an interpretation recorded its verdict and chose a follow-up but never
-#: validated one, or designed when a dry run validated a design and submitted
-#: nothing. Executing a design, or rerunning an interpretation, reopens it.
+#: validated one, no_closing_answer when an interpretation recorded its verdict
+#: but the model wrote no closing answer, or designed when a dry run validated a
+#: design and submitted nothing. Executing a design, or rerunning an
+#: interpretation, reopens it.
 STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed",
-            "followup_failed", "designed")
+            "followup_failed", "no_closing_answer", "designed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
 
@@ -408,6 +410,17 @@ def render_answer(
             "verdict below stands on the experiments above; the question the "
             "follow-up was meant to settle stays open. Interpreting the last "
             "result again reopens the study.",
+        ]
+    if record.get("status") == "no_closing_answer":
+        lines += [
+            "",
+            "## No closing answer",
+            "",
+            "The interpretation recorded its verdict, but the model wrote no closing "
+            "answer: it spent its last turn thinking and returned no text. The "
+            "interpretation is incomplete. The verdict stands in the experiment's "
+            "`agent_summary.yml`, summarised above; it has no account in the "
+            "model's own words. Interpreting the last result again reopens the study.",
         ]
     lines += ["", "## Answer", "", model_answer.strip()]
     return "\n".join(lines) + "\n"

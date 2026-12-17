@@ -2635,6 +2635,7 @@ def run_interpret(
                     followup_decision=decision or None,
                     agent_summary_path=str(agent_summary_path),
                     ancestor_summaries_loaded=len(ancestor_summaries),
+                    closing_answer_missing=not interpretation,
                     phase_complete=phase_complete,
                     files_read=[result["path"] for result in reads],
                     bytes_read=sum(result["bytes"] for result in reads),
@@ -3276,9 +3277,9 @@ def _record_interpretation(
     :param outcome: What :func:`run_interpret` returned.
     """
     code = result_directory.name
-    # A rerun of an interpretation that failed, or whose follow-up never
-    # validated, resumes the study.
-    if record.get("status") in ("failed", "followup_failed"):
+    # A rerun of an interpretation that failed, whose follow-up never
+    # validated, or that ended without a closing answer, resumes the study.
+    if record.get("status") in ("failed", "followup_failed", "no_closing_answer"):
         record["status"] = "running"
         for key in ("failure", "finished"):
             record.pop(key, None)
@@ -3322,6 +3323,25 @@ def _followup_not_validated(outcome: dict[str, Any]) -> bool:
     )
 
 
+def _closing_answer_missing(outcome: dict[str, Any]) -> bool:
+    """Return whether an interpretation recorded its verdict but wrote no closing answer.
+
+    The model spent its last turn thinking and returned no text, so the phase
+    is incomplete. Without a submitted follow-up nothing is left to run, so the
+    study ends rather than staying "running". A submitted follow-up is still
+    running, and its interpretation continues the study.
+
+    :param outcome: What :func:`run_interpret` returned.
+    :rtype: bool
+    """
+    return (
+        bool(outcome.get("closing_answer_missing"))
+        and not outcome.get("phase_complete")
+        and bool(outcome.get("hypothesis_verdict"))
+        and not outcome.get("code")
+    )
+
+
 def _study_answer(
     record: dict[str, Any] | None, run_directory: Path, results: Path, phase: str,
     final: bool, outcome: dict[str, Any],
@@ -3349,6 +3369,12 @@ def _study_answer(
         # not stay "running". The phase still counts as incomplete, so a
         # lifecycle repeats it, and that rerun reopens the study.
         study.finish(record, "followup_failed", answer="answer.md")
+        study.save(run_directory, record)
+        final = True
+    elif phase == "interpret" and _closing_answer_missing(outcome):
+        # The same for a verdict without a closing answer: the phase stays
+        # incomplete, the study ends, and a rerun reopens it.
+        study.finish(record, "no_closing_answer", answer="answer.md")
         study.save(run_directory, record)
         final = True
     # A design that ended without an experiment has an answer too: its reason.
