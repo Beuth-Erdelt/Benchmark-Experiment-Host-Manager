@@ -44,9 +44,12 @@ STUDY_VERSION = 1
 ROLES = ("initial", "follow_up", "repeat")
 #: How a study stands: still running, answered, answered on an incomplete record,
 #: ended before any experiment ran, failed when an interpretation ended without
-#: any record, so the study can neither answer nor follow up, or designed when a
-#: dry run validated a design and submitted nothing; executing it reopens it.
-STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed", "designed")
+#: any record, so the study can neither answer nor follow up, followup_failed
+#: when an interpretation recorded its verdict and chose a follow-up but never
+#: validated one, or designed when a dry run validated a design and submitted
+#: nothing. Executing a design, or rerunning an interpretation, reopens it.
+STATUSES = ("running", "answered", "incomplete", "no_experiment", "failed",
+            "followup_failed", "designed")
 #: Why a study ended without an experiment.
 NO_EXPERIMENT_REASONS = ("refused", "design_failed", "budget_exhausted")
 
@@ -395,6 +398,17 @@ def render_answer(
     ]
     for index, entry in enumerate(experiments, 1):
         lines += [""] + _experiment_section(index, entry, results_root, directory)
+    if record.get("status") == "followup_failed":
+        lines += [
+            "",
+            "## Follow-up not validated",
+            "",
+            "The interpretation recorded its verdict and chose a follow-up, but no "
+            "follow-up specification passed validation, so none can run. The "
+            "verdict below stands on the experiments above; the question the "
+            "follow-up was meant to settle stays open. Interpreting the last "
+            "result again reopens the study.",
+        ]
     lines += ["", "## Answer", "", model_answer.strip()]
     return "\n".join(lines) + "\n"
 

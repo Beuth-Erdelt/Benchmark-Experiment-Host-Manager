@@ -599,7 +599,13 @@ def _converse(
                 result = {"kind": "tool_not_offered",
                           "error": f"tool {call.name!r} is not offered in this phase"}
             else:
-                result = (tool_handler or workspace.call)(call.name, call.arguments)
+                # A phase's own handler runs harness checks around the workspace
+                # tools; a path they refuse must reach the model as a refusal,
+                # as Workspace.call returns it, not end the phase.
+                try:
+                    result = (tool_handler or workspace.call)(call.name, call.arguments)
+                except tools.ToolError as error:
+                    result = {"kind": error.kind, "error": str(error)}
                 if call.name == limited_tool:
                     remaining -= 1
                 if done_when is not None and done_when(call.name, result):
@@ -3270,8 +3276,9 @@ def _record_interpretation(
     :param outcome: What :func:`run_interpret` returned.
     """
     code = result_directory.name
-    # A rerun of an interpretation that failed resumes the study.
-    if record.get("status") == "failed":
+    # A rerun of an interpretation that failed, or whose follow-up never
+    # validated, resumes the study.
+    if record.get("status") in ("failed", "followup_failed"):
         record["status"] = "running"
         for key in ("failure", "finished"):
             record.pop(key, None)
@@ -3292,6 +3299,27 @@ def _record_interpretation(
             "repeat" if decision.get("independent_repeat") is True else "follow_up",
             code, _scaling_factor(outcome.get("submitted_spec")))
     study.save(run_directory, record)
+
+
+def _followup_not_validated(outcome: dict[str, Any]) -> bool:
+    """Return whether an interpretation chose a follow-up that never validated.
+
+    The verdict was recorded, but no follow-up specification passed validation,
+    so there is neither a submitted experiment nor a design to execute later. A
+    validated follow-up that the cluster refused is not this case: submitting
+    it again can still succeed.
+
+    :param outcome: What :func:`run_interpret` returned.
+    :rtype: bool
+    """
+    decision = outcome.get("followup_decision") or {}
+    return (
+        decision.get("action") == "followup"
+        and not outcome.get("phase_complete")
+        and bool(outcome.get("hypothesis_verdict"))
+        and not outcome.get("validated_path")
+        and not outcome.get("code")
+    )
 
 
 def _study_answer(
@@ -3316,6 +3344,13 @@ def _study_answer(
         study.finish(record, "incomplete" if outcome.get("incomplete_record") else "answered",
                      answer="answer.md")
         study.save(run_directory, record)
+    elif phase == "interpret" and _followup_not_validated(outcome):
+        # The verdict is recorded and nothing is left to run, so the study does
+        # not stay "running". The phase still counts as incomplete, so a
+        # lifecycle repeats it, and that rerun reopens the study.
+        study.finish(record, "followup_failed", answer="answer.md")
+        study.save(run_directory, record)
+        final = True
     # A design that ended without an experiment has an answer too: its reason.
     final = final or record.get("status") == "no_experiment"
     if record.get("status") == "running":

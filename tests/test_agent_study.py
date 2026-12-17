@@ -332,16 +332,67 @@ class RecordInterpretationTest(unittest.TestCase):
                 ])
 
     def test_a_rerun_after_a_failed_interpretation_resumes_the_study(self) -> None:
-        record = study.create(self.directory, "m")
+        for status, failure in (("failed", "interpretation of 101: no record"),
+                                ("followup_failed", None)):
+            with self.subTest(status):
+                record = study.create(self.directory, "m")
+                study.add_experiment(record, "101", "initial", None, 10)
+                study.finish(record, status, failure=failure)
+                agent_module._record_interpretation(
+                    record, self.directory, self.result, _CPU_SWEEP,
+                    {"code": "102", "submitted_spec": str(self.spec),
+                     "followup_decision": {}})
+                saved = study.load(self.directory)
+                self.assertEqual(saved["status"], "running")
+                self.assertNotIn("failure", saved)
+                self.assertNotIn("finished", saved)
+
+    def test_a_followup_that_never_validated_closes_the_study(self) -> None:
+        """The verdict is recorded and nothing is left to run; nine dry-run
+        copies on 2026-12-17 were left "running" without an answer.md."""
+        investigation = self.root / "investigations" / "20261214T084801587205"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
         study.add_experiment(record, "101", "initial", None, 10)
-        study.finish(record, "failed", failure="interpretation of 101: no record")
-        agent_module._record_interpretation(
-            record, self.directory, self.result, _CPU_SWEEP,
-            {"code": "102", "submitted_spec": str(self.spec), "followup_decision": {}})
-        saved = study.load(self.directory)
-        self.assertEqual(saved["status"], "running")
-        self.assertNotIn("failure", saved)
-        self.assertNotIn("finished", saved)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        outcome = {
+            "summary": "pg_duckdb is faster.\n\nA follow-up was selected but was not "
+                       "submitted: sweep more cores.",
+            "turns": 40, "code": None, "validated_path": None, "phase_complete": False,
+            "hypothesis_verdict": {"status": "refuted", "conclusion": "faster"},
+            "followup_decision": {"action": "followup", "rationale": "sweep more cores"},
+        }
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", "",
+                "--dry-run"]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", return_value=outcome),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            agent_main()
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "followup_failed")
+        self.assertEqual(saved["answer"], "answer.md")
+        answer = (investigation / "answer.md").read_text(encoding="utf-8")
+        self.assertIn("## Follow-up not validated", answer)
+        self.assertIn("A follow-up was selected but was not submitted", answer)
+
+    def test_a_validated_followup_the_cluster_refused_keeps_the_study_running(self) -> None:
+        """Submitting it again can still succeed, so the lifecycle retries it."""
+        self.assertFalse(agent_module._followup_not_validated({
+            "phase_complete": False, "validated_path": "inbox/next.yml", "code": None,
+            "hypothesis_verdict": {"status": "refuted"},
+            "followup_decision": {"action": "followup"},
+        }))
 
     def test_an_interpretation_without_a_record_fails_the_study(self) -> None:
         """Without a record there is no answer and no follow-up; "running" would

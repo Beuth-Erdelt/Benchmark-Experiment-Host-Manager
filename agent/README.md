@@ -861,9 +861,11 @@ same directory:
 - `study.yml`: the study record, written only by the harness: the design
   model, the status (`running`, `answered`, `incomplete`, `no_experiment`
   with its reason `refused`, `design_failed` or `budget_exhausted`, `failed`
-  with a `failure` text when an interpretation ended without a record, or
-  `designed` when a dry run validated a design that `--execute` has not run
-  yet), and each
+  with a `failure` text when an interpretation ended without a record,
+  `followup_failed` when an interpretation recorded its verdict and chose a
+  follow-up but no follow-up specification validated, or `designed` when a dry
+  run validated a design that `--execute` has not run yet; interpreting again
+  reopens a `failed` or `followup_failed` study), and each
   experiment the study ran with its role (`initial`, `follow_up`, `repeat`),
   parent, scale factor and standing (`sound`, `qualified` or `failed`, derived
   from the result folder);

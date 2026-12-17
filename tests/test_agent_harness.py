@@ -6877,6 +6877,49 @@ class StreamedReplyTest(unittest.TestCase):
         self.assertFalse(ChatModel("m", "http://localhost:1/v1", stream=False)._stream)
 
 
+class HandlerRefusalTest(unittest.TestCase):
+    """A path a phase's own handler refuses reaches the model as a refusal."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.run = Path(self.directory.name)
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def test_a_tool_error_in_a_handler_does_not_end_the_phase(self) -> None:
+        """On 2026-12-17 a follow-up author validated a contract file; its
+        methodology check raised outside_write_scope and the phase crashed."""
+        model = _Model([
+            _tool_reply(ToolCall("bad", "validate", {"path": "contracts/draft.yml"})),
+            _tool_reply(ToolCall("good", "validate", {"path": "inbox/followup.yml"})),
+            _text_reply("Validated."),
+        ])
+
+        def handler(name, arguments):
+            if not arguments["path"].startswith("inbox/"):
+                raise tools_module.ToolError(
+                    f"path {arguments['path']!r} is outside the write scope",
+                    "outside_write_scope")
+            return {"valid": True}
+
+        summary, _, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, mock.Mock(),
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "validate", "parameters": {}}}],
+            max_turns=5, tool_handler=handler, limited_tool="validate", limit=3,
+            done_when=lambda name, result: result.get("valid") is True)
+
+        self.assertEqual(summary, "Validated.")
+        self.assertEqual([result for _, _, result in events], [
+            {"kind": "outside_write_scope",
+             "error": "path 'contracts/draft.yml' is outside the write scope"},
+            {"valid": True},
+        ])
+        refusal = json.loads(model.messages[1][-1]["content"])
+        self.assertEqual(refusal["kind"], "outside_write_scope")
+
+
 class RepetitionNudgeTest(unittest.TestCase):
     """A turn cut off for repeating itself is nudged with its own notice."""
 
