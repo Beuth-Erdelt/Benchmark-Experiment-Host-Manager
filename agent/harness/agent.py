@@ -56,7 +56,24 @@ _DEFAULT_BASE_URL = "http://localhost:8000/v1"
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
 _AGENT_SUMMARY_VERSION = "1.2.0"
 #: Kinds of claim a record may make, and how each relates to the hypothesis.
-_CLAIM_KINDS = ("value", "comparison", "trend", "check")
+_CLAIM_KINDS = ("value", "comparison", "trend", "interaction", "check")
+#: Factors whose levels have no order are ranked; ordered ones are swept. The
+#: same split the assessor makes, so a claim and an assessor claim compare.
+_ORDERED_FACTORS = tuple(sorted(tools._DISCRIMINATING_FACTORS - set(tools._CATEGORICAL_FACTORS)))
+_FACTOR_KINDS = {
+    "comparison": tools._CATEGORICAL_FACTORS,
+    "trend": _ORDERED_FACTORS,
+    "interaction": tuple(sorted(tools._DISCRIMINATING_FACTORS)),
+}
+_KIND_HINTS = {
+    "comparison": "; an ordered factor is swept, which is a trend",
+    "trend": "; levels without an order are ranked, which is a comparison",
+    "interaction": "",
+}
+#: How the difference between the levels of one factor moves along another.
+_INTERACTION_CHANGES = ("widens", "narrows", "reverses", "constant", "non_monotone")
+#: An interaction compares two levels of each factor, so two by two cells.
+_MIN_INTERACTION_CELLS = 4
 _CLAIM_STANCES = ("supports", "refutes", "neutral")
 #: Most claims one record may carry: those the verdict rests on, not a retelling.
 _MAX_CLAIMS = 12
@@ -2130,22 +2147,51 @@ class _InterpretationGate:
             if kind != "check" and not derived:
                 return refused(f"{field} is a {kind} claim and must name what it "
                                "rests on in derived_from")
-            if kind == "value" and (not sources or links):
-                return refused(f"{field} is a value claim: it rests on observations only")
+            if kind == "value" and (len(sources) != 1 or links):
+                return refused(f"{field} is a value claim: it rests on exactly one "
+                               "observation; several quantities make a comparison, "
+                               "trend or interaction")
+            if kind == "interaction" and (len(sources) < _MIN_INTERACTION_CELLS or links):
+                return refused(f"{field} is an interaction: it rests on observations only, "
+                               f"at least {_MIN_INTERACTION_CELLS} (two levels of each "
+                               "factor)")
+            if kind in ("comparison", "trend") and not links and len(sources) < 2:
+                return refused(f"{field} is a {kind}: it rests on an assessor claim or "
+                               "on at least two observations")
             asked = questions[question]
             kept_claim: dict[str, Any] = {
                 "id": identifier,
                 "question": str(asked.get("question", "")) if isinstance(asked, dict) else "",
                 "kind": kind, "stance": stance, "statement": statement.strip(),
             }
-            if kind in ("comparison", "trend"):
+            if kind in _FACTOR_KINDS:
+                allowed = [factor for factor in _FACTOR_KINDS[kind]
+                           if discriminates is None or factor in discriminates]
                 factor = claim.get("factor")
-                if not isinstance(factor, str) or not factor.strip() or (
-                        discriminates is not None and factor not in discriminates):
+                if not _is_one_of(factor, set(allowed)):
                     return refused(
-                        f"{field} is a {kind} claim and needs the factor it is about"
-                        + (f", one of {', '.join(discriminates)}" if discriminates else ""))
+                        f"{field} is a {kind} claim and needs the factor it is about, "
+                        f"one of {', '.join(allowed) or 'none this experiment varies'}"
+                        + _KIND_HINTS[kind])
                 kept_claim["factor"] = factor
+            if kind == "interaction":
+                allowed = [factor for factor in _ORDERED_FACTORS
+                           if factor != kept_claim["factor"]
+                           and (discriminates is None or factor in discriminates)]
+                by = claim.get("by")
+                if not _is_one_of(by, set(allowed)):
+                    return refused(
+                        f"{field} is an interaction and needs by: the ordered factor "
+                        f"along which the difference changes, one of "
+                        f"{', '.join(allowed) or 'none this experiment varies'}")
+                change = claim.get("change")
+                if not _is_one_of(change, set(_INTERACTION_CHANGES)):
+                    return refused(f"{field} is an interaction and needs change: how the "
+                                   f"difference between the levels of {kept_claim['factor']} "
+                                   f"moves along {by}, one of "
+                                   + ", ".join(_INTERACTION_CHANGES))
+                kept_claim["by"] = by
+                kept_claim["change"] = change
             if kind == "comparison":
                 ranking = claim.get("ranking")
                 if not isinstance(ranking, list) or len(ranking) < 2 or any(

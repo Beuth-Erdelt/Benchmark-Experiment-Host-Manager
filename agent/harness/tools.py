@@ -3084,9 +3084,11 @@ _RECORD_INTERPRETATION = {
                     "type": "array",
                     "description": (
                         "The claims your verdict rests on, each a short statement "
-                        "about one question: kind value (one quantity), comparison "
-                        "(levels of a factor ranked), trend (a factor swept) or "
-                        "check (a validity finding); stance toward the hypothesis; "
+                        "about one question: kind value (one observation), comparison "
+                        "(levels of system or storage_class ranked), trend (concurrency, "
+                        "cpu or memory swept), interaction (how the difference between "
+                        "the levels of one factor changes along another) or check (a "
+                        "validity finding); stance toward the hypothesis; "
                         "derived_from the observation ids (o1, ...) and assessor "
                         "claim ids (a1, ...) it rests on. A claim resting on an "
                         "assessor claim keeps its ranking or shape; to disagree, "
@@ -3103,7 +3105,8 @@ _RECORD_INTERPRETATION = {
                             },
                             "kind": {
                                 "type": "string",
-                                "enum": ["value", "comparison", "trend", "check"],
+                                "enum": ["value", "comparison", "trend", "interaction",
+                                         "check"],
                             },
                             "stance": {
                                 "type": "string",
@@ -3113,8 +3116,20 @@ _RECORD_INTERPRETATION = {
                             "derived_from": {"type": "array", "items": {"type": "string"}},
                             "factor": {
                                 "type": "string",
-                                "description": "comparison and trend: the factor, "
-                                               "one of discriminates",
+                                "description": "comparison, trend and interaction: the "
+                                               "factor, one of discriminates",
+                            },
+                            "by": {
+                                "type": "string",
+                                "description": "interaction: the ordered factor along "
+                                               "which the difference changes",
+                            },
+                            "change": {
+                                "type": "string",
+                                "enum": ["widens", "narrows", "reverses", "constant",
+                                         "non_monotone"],
+                                "description": "interaction: how the difference "
+                                               "between the factor's levels moves along by",
                             },
                             "ranking": {
                                 "type": "array", "items": {"type": "string"},

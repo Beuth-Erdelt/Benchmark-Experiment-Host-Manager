@@ -430,8 +430,12 @@ harness lets the model do with them.
   value the report does not show; it adds the experiment code, the unit from
   the column name and the matched `row` (its `phase` where the table has one),
   the same however the condition picked it.
-- Claims are what the verdict rests on: kind `value`, `comparison` (levels
-  ranked), `trend` (a sweep's shape) or `check`, a stance toward the hypothesis,
+- Claims are what the verdict rests on: kind `value` (one observation),
+  `comparison` (system or storage_class ranked), `trend` (concurrency, cpu or
+  memory swept, with its shape), `interaction` (how the difference between the
+  levels of `factor` changes along the ordered factor `by`: widens, narrows,
+  reverses, constant or non_monotone; at least four observations) or `check`,
+  a stance toward the hypothesis,
   and `derived_from`, the observations (`o1`, ...) and claims of the
   comparison assessment (`a1`, ..., numbered by the harness) it rests on. A
   claim resting on an assessor claim keeps its ranking or shape; disagreement

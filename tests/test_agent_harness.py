@@ -119,10 +119,24 @@ overall_status:
 | phase | Throughput (requests/second) |
 |---|---|
 | postgresql-1-1-1 | 1458.35 |
+| postgresql-1-1-2 | 1372.72 |
+| pgduckdb-1-1-1 | 2100.50 |
+| pgduckdb-1-1-2 | 2300.25 |
 
 [Benchmarking](benchmarking.md)
 [Execution](execution.md)
 """
+
+#: Four cells of the fixture report, two systems at two concurrencies, beside
+#: the one every scripted record quotes.
+_CELLS = [
+    {"id": f"o{number}", "metric": "Throughput (requests/second)",
+     "condition": {"phase": phase}, "value": value,
+     "source": f"{_REPORT_PATH}#Overview"}
+    for number, (phase, value) in enumerate((
+        ("postgresql-1-1-1", 1458.35), ("postgresql-1-1-2", 1372.72),
+        ("pgduckdb-1-1-1", 2100.5), ("pgduckdb-1-1-2", 2300.25)), start=1)
+]
 
 #: The claim every scripted record makes, resting on its one observation.
 _CLAIM = {
@@ -5061,13 +5075,17 @@ class RefusalKindTest(unittest.TestCase):
         """Every claim names what it rests on, and the verdict has a claim behind it (#1109)."""
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)
         gate._specification = _SPEC
-        record = _record_arguments([self._QUESTION])
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
 
         def with_claim(**change):
             return {**record, "claims": [{**_CLAIM, **change}]}
 
         comparison = {"kind": "comparison", "factor": "system",
-                      "ranking": ["PgDuckDB", "PostgreSQL"]}
+                      "ranking": ["PgDuckDB", "PostgreSQL"], "derived_from": ["o1", "o3"]}
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout",
+                 "derived_from": ["o1", "o2"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "derived_from": ["o1", "o2", "o3", "o4"]}
         cases = [
             ("not a list", {**record, "claims": {}}, "invalid_claims"),
             ("empty for an inconclusive verdict", {**record, "claims": []}, "invalid_claims"),
@@ -5079,13 +5097,33 @@ class RefusalKindTest(unittest.TestCase):
             ("no statement", with_claim(statement=" "), "invalid_claims"),
             ("unknown reference", with_claim(derived_from=["o9"]), "unknown_reference"),
             ("value resting on nothing", with_claim(derived_from=[]), "invalid_claims"),
+            ("value resting on two observations", with_claim(derived_from=["o1", "o2"]),
+             "invalid_claims"),
+            ("comparison on one observation", with_claim(**{**comparison,
+                                                            "derived_from": ["o1"]}),
+             "invalid_claims"),
+            ("comparison of an ordered factor", with_claim(**{**comparison,
+                                                             "factor": "concurrency"}),
+             "invalid_claims"),
+            ("trend of an unordered factor", with_claim(**{**trend, "factor": "system"}),
+             "invalid_claims"),
+            ("interaction on three observations", with_claim(**{
+                **interaction, "derived_from": ["o1", "o2", "o3"]}), "invalid_claims"),
+            ("interaction by its own factor", with_claim(**{**interaction,
+                                                           "factor": "concurrency"}),
+             "invalid_claims"),
+            ("interaction by an unordered factor", with_claim(**{**interaction,
+                                                                "by": "system"}),
+             "invalid_claims"),
+            ("interaction without change", with_claim(**{**interaction, "change": "grows"}),
+             "invalid_claims"),
             ("comparison without factor", with_claim(**{**comparison, "factor": ""}),
              "invalid_claims"),
             ("comparison of a factor not varied", with_claim(**{**comparison, "factor": "cpu"}),
              "invalid_claims"),
             ("comparison without ranking", with_claim(**{**comparison, "ranking": ["a"]}),
              "invalid_claims"),
-            ("trend without shape", with_claim(kind="trend", factor="concurrency"),
+            ("trend without shape", with_claim(**{**trend, "shape": None}),
              "invalid_claims"),
             ("supported verdict, no supporting claim", {
                 **with_claim(stance="neutral"),
@@ -5095,9 +5133,13 @@ class RefusalKindTest(unittest.TestCase):
         self._assert_kinds(gate._claims_error, cases)
         duplicate = {**record, "claims": [dict(_CLAIM), dict(_CLAIM)]}
         self.assertEqual(gate._claims_error(duplicate)["kind"], "invalid_claims")
-        # A check may rest on nothing; a comparison may rest on observations.
+        # A check may rest on nothing; the others may rest on observations.
         self.assertIsNone(gate._claims_error(with_claim(kind="check", derived_from=[])))
         self.assertIsNone(gate._claims_error(with_claim(**comparison)))
+        self.assertIsNone(gate._claims_error(with_claim(**trend)))
+        self.assertIsNone(gate._claims_error(with_claim(**interaction)))
+        self.assertEqual({key: gate.claims[0][key] for key in ("factor", "by", "change")},
+                         {"factor": "system", "by": "concurrency", "change": "widens"})
         # Filed with the question's text and the metric of what it rests on.
         self.assertIsNone(gate._claims_error(record))
         self.assertEqual(gate.claims, [{
@@ -5108,7 +5150,8 @@ class RefusalKindTest(unittest.TestCase):
 
     def test_a_claim_resting_on_an_assessor_claim_keeps_its_finding(self) -> None:
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)
-        gate._specification = _SPEC
+        gate._specification = _SPEC.replace("discriminates: [system, concurrency]",
+                                            "discriminates: [system, concurrency, cpu]")
         gate.result_claims = {
             "ordered_sweeps": [{
                 "id": "a1", "factor": "concurrency", "context": {"system": "PostgreSQL"},
@@ -5118,7 +5161,7 @@ class RefusalKindTest(unittest.TestCase):
                 "id": "a2", "factor": "system", "context": {"concurrency": 4.0},
                 "metric": "Geo Times [s]", "ranking": ["PgDuckDB", "PostgreSQL"]}],
         }
-        record = _record_arguments([self._QUESTION])
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
         trend = {"kind": "trend", "factor": "concurrency", "shape": "rises_throughout",
                  "derived_from": ["a1"]}
         comparison = {"kind": "comparison", "factor": "system",
@@ -5139,7 +5182,7 @@ class RefusalKindTest(unittest.TestCase):
             "another shape": {**trend, "shape": "saturates_at_level"},
             "another ranking": {**comparison, "ranking": ["PostgreSQL", "PgDuckDB"]},
             "another kind": {**trend, "derived_from": ["a2"]},
-            "another factor": {**trend, "factor": "system"},
+            "another factor": {**trend, "factor": "cpu"},
         }
         for name, claim in contradictions.items():
             with self.subTest(name):
@@ -5148,7 +5191,7 @@ class RefusalKindTest(unittest.TestCase):
                 self.assertIn("disputes", refusal["error"])
         # The same finding resting on observations alone is the model's own.
         self.assertIsNone(check(**{**comparison, "ranking": ["PostgreSQL", "PgDuckDB"],
-                                   "derived_from": ["o1"]}))
+                                   "derived_from": ["o1", "o3"]}))
 
     def test_claims_are_left_out_with_the_observations_they_rest_on(self) -> None:
         gate = self._evidence_gate(self.workspace, _REPORT_PATH)

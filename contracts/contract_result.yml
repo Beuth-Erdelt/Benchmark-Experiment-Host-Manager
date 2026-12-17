@@ -300,16 +300,18 @@ agent_summary_contract:
       fields:
         id: {type: str, semantics: "c1, c2, ...; unique within the summary"}
         question: {type: str, semantics: "the explicit question of the request the claim answers, as the interpretation split it"}
-        kind: {type: enum, values: [value, comparison, trend, check], semantics: "value: one quantity, resting on observations only; comparison: levels of a factor ranked; trend: a factor swept; check: a validity finding"}
+        kind: {type: enum, values: [value, comparison, trend, interaction, check], semantics: "value: one quantity, resting on exactly one observation; comparison: the levels of an unordered factor (system, storage_class) ranked; trend: an ordered factor (concurrency, cpu, memory) swept; interaction: how the difference between the levels of one factor changes along an ordered second factor, resting on at least four observations; check: a validity finding, the only kind that may rest on nothing. A comparison or trend rests on an assessor claim or on at least two observations"}
         stance: {type: enum, values: [supports, refutes, neutral], semantics: "toward the hypothesis"}
         statement: {type: str}
-        factor: {type: str, present_when: "kind is comparison or trend", semantics: "one of experiment.yml's discriminates"}
+        factor: {type: str, present_when: "kind is comparison, trend or interaction", semantics: "one of experiment.yml's discriminates: unordered for a comparison, ordered for a trend"}
+        by: {type: str, present_when: "kind is interaction", semantics: "the ordered factor of discriminates along which the difference changes; not factor itself"}
+        change: {type: enum, values: [widens, narrows, reverses, constant, non_monotone], present_when: "kind is interaction", semantics: "how the difference between the levels of factor moves along by; reverses = their order flips"}
         ranking: {type: "list[str]", present_when: "kind is comparison", semantics: "the levels, best first"}
         shape: {type: str, present_when: "kind is trend", semantics: "the shape of the sweep, in the assessor's words (rises_throughout, falls_throughout, saturates_at_level, reverses_beyond_level, flat, non_monotone)"}
         metrics: {type: "list[str]", semantics: "the metrics of what the claim rests on, read off by the harness"}
         derived_from: {type: "list[str]", semantics: "ids of the observations it rests on"}
         assessor: {type: "list[object]", present_when: "it rests on claims of the assessment", semantics: "each such claim by content: factor, context, metric, and its shape or ranking"}
-      comparison_key: "(kind, factor, metrics): claims of several interpretations of the same result line up on it; stance, ranking and shape say where they differ"
+      comparison_key: "(kind, factor, by, metrics): claims of several interpretations of the same result line up on it; stance, ranking, shape and change say where they differ"
   lineage_use: "follow follow_up_of through sibling result directories and read only agent_summary.yml from each ancestor, oldest first; stop at a missing, malformed, mismatched, or cyclic record"
 
 answer_contract:

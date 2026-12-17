@@ -257,11 +257,15 @@ is `invalid`.
 State in `claims` what your verdict rests on, one short statement each, tied to
 the question it answers (`question`, an index into `questions`) and to the
 hypothesis (`stance`: `supports`, `refutes` or `neutral`). Its `kind` is
-`value` (one quantity, resting on observations), `comparison` (the levels of a
-factor ranked best first in `ranking`), `trend` (a factor swept, its `shape`
-in the assessor's words) or `check` (a validity finding). `derived_from` names
-the observations (`o1`, ...) and the assessor's claims (`a1`, ...) it rests
-on; only a check may rest on nothing. A claim resting on an assessor claim
+`value` (one observation), `comparison` (the levels of system or storage_class
+ranked best first in `ranking`), `trend` (concurrency, cpu or memory swept,
+its `shape` in the assessor's words), `interaction` (how the difference between
+the levels of `factor` changes along the ordered factor `by`: `widens`,
+`narrows`, `reverses`, `constant` or `non_monotone`, resting on at least four
+observations) or `check` (a validity finding). `derived_from` names the
+observations (`o1`, ...) and the assessor's claims (`a1`, ...) it rests on; only
+a check may rest on nothing. When the hypothesis has several parts, a claim
+takes its stance toward the part its question asks about. A claim resting on an assessor claim
 keeps that claim's ranking or shape: where you disagree, rest it on
 observations instead and say why in `disputes`. A `supported` verdict needs a
 claim that supports the hypothesis, a `refuted` one a claim that refutes it.

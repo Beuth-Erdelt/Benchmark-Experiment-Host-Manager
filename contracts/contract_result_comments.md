@@ -133,15 +133,21 @@ where the table has it, else the first column that tells the rows apart.
 `(experiment, source, row, metric)` is the key on which observations of
 several interpretations line up. Judgements built on them (claims) follow separately.
 
-Claims are the statements the verdict rests on: a value, a comparison (levels
-ranked), a trend (a sweep's shape) or a check, each with its stance toward the
-hypothesis and what it rests on (`derived_from`): observations, or claims of
+Claims are the statements the verdict rests on: a value (one observation), a
+comparison (the levels of an unordered factor ranked), a trend (an ordered
+factor's sweep and its shape), an interaction (how the difference between the
+levels of one factor changes along an ordered second one) or a check, each with
+its stance toward the hypothesis and what it rests on (`derived_from`): observations, or claims of
 the harness's comparison assessment, which the harness now numbers `a1`, `a2`,
 ... for the purpose. A claim resting on an assessor claim must keep its ranking
 or shape; a model that disagrees rests its claim on observations and files a
 dispute, so a disagreement is visible instead of a silent restatement. A
-`supported` or `refuted` verdict needs a claim of that stance. Interpretations
-line up on `(kind, factor, metrics)`, and their stance, ranking and shape show
+`supported` or `refuted` verdict needs a claim of that stance. A first test run
+used the kinds loosely (a comparison over cores, a value resting on six
+observations) and had no kind for the interaction its hypothesis was about, so
+the kinds follow the assessor's split of factors into unordered and ordered,
+a value is one observation, and interaction is a kind of its own.
+Interpretations line up on `(kind, factor, by, metrics)`, and their stance, ranking and shape show
 where they differ. `answer.md` lists each experiment's claims with the checked
 values they rest on.
 
