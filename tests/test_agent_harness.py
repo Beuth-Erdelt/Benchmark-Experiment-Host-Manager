@@ -114,9 +114,42 @@ overall_status:
 |---|---|
 | passed | Workflow as planned |
 
+### Overview
+
+| phase | Throughput (requests/second) |
+|---|---|
+| postgresql-1-1-1 | 1458.35 |
+| postgresql-1-1-2 | 1372.72 |
+| pgduckdb-1-1-1 | 2100.50 |
+| pgduckdb-1-1-2 | 2300.25 |
+
 [Benchmarking](benchmarking.md)
 [Execution](execution.md)
 """
+
+#: Four cells of the fixture report, two systems at two concurrencies, beside
+#: the one every scripted record quotes.
+_CELLS = [
+    {"id": f"o{number}", "metric": "Throughput (requests/second)",
+     "condition": {"phase": phase}, "value": value,
+     "source": f"{_REPORT_PATH}#Overview"}
+    for number, (phase, value) in enumerate((
+        ("postgresql-1-1-1", 1458.35), ("postgresql-1-1-2", 1372.72),
+        ("pgduckdb-1-1-1", 2100.5), ("pgduckdb-1-1-2", 2300.25)), start=1)
+]
+
+#: The claim every scripted record makes, resting on its one observation.
+_CLAIM = {
+    "id": "c1", "question": 0, "kind": "value", "stance": "supports",
+    "statement": "postgresql-1 serves 1458 requests per second", "derived_from": ["o1"],
+}
+
+#: The observation every scripted record quotes: one cell of the fixture report.
+_OBSERVATION = {
+    "id": "o1", "metric": "Throughput (requests/second)",
+    "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+    "source": f"{_REPORT_PATH}#Overview",
+}
 
 
 class _Process:
@@ -262,8 +295,14 @@ def _record_arguments(
     result_claims: dict[str, Any] | None = None,
     follow_up: dict[str, Any] | None = None,
     hypothesis_verdict: dict[str, Any] | None = None,
+    observations: list[dict[str, Any]] | None = None,
+    claims: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Build one complete interpretation record for scripted model tests."""
+    """Build one complete interpretation record for scripted model tests.
+
+    Its one claim rests on the one observation and takes the verdict's side, so
+    a record with any verdict but invalid passes the claims check.
+    """
     normalized = [
         {
             **question,
@@ -272,12 +311,14 @@ def _record_arguments(
         }
         for question in questions
     ]
+    verdict = hypothesis_verdict or {
+        "status": "inconclusive",
+        "conclusion": "The current experiment does not settle the hypothesis.",
+        "evidence_paths": [_REPORT_PATH],
+    }
+    stance = "refutes" if verdict.get("status") == "refuted" else "supports"
     return {
-        "hypothesis_verdict": hypothesis_verdict or {
-            "status": "inconclusive",
-            "conclusion": "The current experiment does not settle the hypothesis.",
-            "evidence_paths": [_REPORT_PATH],
-        },
+        "hypothesis_verdict": verdict,
         "validity": {
             "failed_checks": failed_checks,
             "scope": scope,
@@ -294,6 +335,8 @@ def _record_arguments(
             "ordered_sweeps": [], "categorical_comparisons": [],
         },
         "questions": normalized,
+        "observations": [dict(_OBSERVATION)] if observations is None else observations,
+        "claims": [{**_CLAIM, "stance": stance}] if claims is None else claims,
         "follow_up": follow_up or {
             "action": "finish",
             "rationale": "the current result is sufficient",
@@ -2829,7 +2872,7 @@ resources:
 
         summary_path = self.root / "results" / "old" / "agent_summary.yml"
         summary = yaml.safe_load(summary_path.read_text())
-        self.assertEqual(summary["agent_summary_version"], "1.1.0")
+        self.assertEqual(summary["agent_summary_version"], "1.2.0")
         self.assertEqual(summary["experiment_code"], "old")
         self.assertIsNone(summary["follow_up_of"])
         # Interpreted outside a study; the design block comes from the spec.
@@ -2847,6 +2890,17 @@ resources:
         self.assertEqual(
             summary["verdict"]["evidence_paths"], ["report/index.md"],
         )
+        # The quoted value, as the harness checked it, with experiment and unit.
+        self.assertEqual(summary["observations"], [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
+        self.assertEqual(outcome["observations"], summary["observations"])
+        self.assertEqual([claim["id"] for claim in summary["claims"]], ["c1"])
+        self.assertEqual(summary["claims"][0]["derived_from"], ["o1"])
+        self.assertEqual(outcome["claims"], summary["claims"])
         self.assertEqual(summary["model"]["model"], "fake")
         self.assertFalse(summary["model"]["pinned"])
         self.assertEqual(summary["harness_version"], revision.HARNESS_VERSION)
@@ -4491,6 +4545,8 @@ resources:
             report.as_posix().replace("/", "\\"),
             "D:\\data\\benchmarks\\old\\report\\index.md",
             "/data/benchmarks/old/report/index.md",
+            # An observation's source form names the page it is on.
+            "report/index.md#Tests", "report/index.md### Tests",
         ]
         for form in forms:
             with self.subTest(form):
@@ -4917,6 +4973,48 @@ resources:
                     and "error" in event.get("result", {})]
         self.assertEqual(len(rejected), 1)
 
+class ResourceQuantityTest(unittest.TestCase):
+
+    def test_decimal_memory_suffixes_decode(self) -> None:
+        """A specification with memory: 64G left every factor unsupported."""
+        quantity = tools_module._numeric_quantity
+        self.assertEqual(quantity("64Gi", "memory"), 64)
+        self.assertAlmostEqual(quantity("64G", "memory"), 64e9 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("512M", "memory"), 512e6 / 1024 ** 3)
+        self.assertAlmostEqual(quantity("1T", "memory"), 1e12 / 1024 ** 3)
+        self.assertEqual(quantity("500m", "cpu"), 0.5)
+        self.assertIsNone(quantity("4G", "cpu"))
+        cells = tools_module._resource_dimensions({"resources": {
+            "cpu": [{"limit": "4"}, {"limit": "16"}], "memory": {"limit": "64G"}}})
+        self.assertEqual([cell["cpu"] for cell in cells], [4.0, 16.0])
+
+
+class AssessorClaimIdTest(unittest.TestCase):
+
+    def test_assessor_claims_are_numbered_in_the_order_listed(self) -> None:
+        characterization = {
+            "ordered_sweeps": [{"factor": "cpu"}, {"factor": "concurrency"}],
+            "categorical_comparisons": [{"factor": "system"}],
+            "unsupported_factors": [],
+        }
+        agent_module._number_assessor_claims(characterization)
+        self.assertEqual(
+            [claim["id"] for key in ("ordered_sweeps", "categorical_comparisons")
+             for claim in characterization[key]], ["a1", "a2", "a3"])
+        # Their checkable projection keeps the id a claim refers to.
+        projected = agent_module._checkable_result_claims({
+            **characterization,
+            "ordered_sweeps": [{**claim, "context": {}, "metric": "m", "shape": "flat",
+                                "turning_level": None}
+                               for claim in characterization["ordered_sweeps"]],
+            "categorical_comparisons": [{**claim, "context": {}, "metric": "m",
+                                         "ranking": ["a", "b"]}
+                                        for claim in characterization["categorical_comparisons"]],
+        })
+        self.assertEqual(projected["categorical_comparisons"][0]["id"], "a3")
+        agent_module._number_assessor_claims(None)
+
+
 class RefusalKindTest(unittest.TestCase):
     """Every refusal names its kind, whichever gate refuses.
 
@@ -4947,6 +5045,272 @@ class RefusalKindTest(unittest.TestCase):
              "invalid_follow_up"),
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_observations(self) -> None:
+        """Every quoted value is a report cell the harness found (#1109)."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        record = _record_arguments([])
+
+        def with_observation(**change):
+            return {**record, "observations": [{**_OBSERVATION, **change}]}
+
+        cases = [
+            ("not a list", {**record, "observations": {}}, "invalid_observations"),
+            ("empty for an inconclusive verdict", {**record, "observations": []},
+             "invalid_observations"),
+            ("no id", with_observation(id=""), "invalid_observations"),
+            ("value as text", with_observation(value="1458.35"), "invalid_observations"),
+            ("nested condition", with_observation(condition={"phase": ["a"]}),
+             "invalid_observations"),
+            ("source without heading", with_observation(source=_REPORT_PATH),
+             "invalid_observations"),
+            ("unread page", with_observation(source="report/execution.md#Overview"),
+             "unread_evidence"),
+            ("wrong value", with_observation(value=1500), "value_mismatch"),
+            ("unknown column", with_observation(metric="Throughput"), "unknown_metric"),
+            ("no row", with_observation(condition={"phase": "mysql-1-1-1"}), "no_row"),
+        ]
+        self._assert_kinds(gate._observations_error, cases)
+        duplicate = {**record, "observations": [dict(_OBSERVATION), dict(_OBSERVATION)]}
+        self.assertEqual(gate._observations_error(duplicate)["kind"], "invalid_observations")
+        # An invalid verdict may rest on no value at all.
+        invalid = {**record, "observations": [],
+                   "hypothesis_verdict": {**record["hypothesis_verdict"], "status": "invalid"}}
+        self.assertIsNone(gate._observations_error(invalid))
+        # A passing record is kept in the form the summary files it.
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations, [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"},
+            "row": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
+
+    _QUESTION = {"question": "Is it fast?", "status": "settled", "conclusion": "yes",
+                 "evidence": "the overview", "missing": ""}
+
+    def test_claims(self) -> None:
+        """Every claim names what it rests on, and the verdict has a claim behind it (#1109)."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+
+        def with_claim(**change):
+            return {**record, "claims": [{**_CLAIM, **change}]}
+
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["PgDuckDB", "PostgreSQL"], "derived_from": ["o1", "o3"]}
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout",
+                 "derived_from": ["o1", "o2"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
+        cases = [
+            ("not a list", {**record, "claims": {}}, "invalid_claims"),
+            ("empty for an inconclusive verdict", {**record, "claims": []}, "invalid_claims"),
+            ("no id", with_claim(id=""), "invalid_claims"),
+            ("question out of range", with_claim(question=1), "invalid_claims"),
+            ("question as text", with_claim(question="0"), "invalid_claims"),
+            ("unknown kind", with_claim(kind="ranking"), "invalid_claims"),
+            ("unknown stance", with_claim(stance="agrees"), "invalid_claims"),
+            ("no statement", with_claim(statement=" "), "invalid_claims"),
+            ("unknown reference", with_claim(derived_from=["o9"]), "unknown_reference"),
+            ("value resting on nothing", with_claim(derived_from=[]), "invalid_claims"),
+            ("value resting on two observations", with_claim(derived_from=["o1", "o2"]),
+             "invalid_claims"),
+            ("comparison on one observation", with_claim(**{**comparison,
+                                                            "derived_from": ["o1"]}),
+             "invalid_claims"),
+            ("comparison of an ordered factor", with_claim(**{**comparison,
+                                                             "factor": "concurrency"}),
+             "invalid_claims"),
+            ("trend of an unordered factor", with_claim(**{**trend, "factor": "system"}),
+             "invalid_claims"),
+            ("interaction on three observations", with_claim(**{
+                **interaction, "derived_from": ["o1", "o2", "o3"]}), "invalid_claims"),
+            ("interaction by its own factor", with_claim(**{**interaction,
+                                                           "factor": "concurrency"}),
+             "invalid_claims"),
+            ("interaction by an unordered factor", with_claim(**{**interaction,
+                                                                "by": "system"}),
+             "invalid_claims"),
+            ("interaction without change", with_claim(**{**interaction, "change": "grows"}),
+             "invalid_claims"),
+            ("interaction without measure", with_claim(**{**interaction, "measure": None}),
+             "invalid_claims"),
+            ("comparison without factor", with_claim(**{**comparison, "factor": ""}),
+             "invalid_claims"),
+            ("comparison of a factor not varied", with_claim(**{**comparison, "factor": "cpu"}),
+             "invalid_claims"),
+            ("comparison without ranking", with_claim(**{**comparison, "ranking": ["a"]}),
+             "invalid_claims"),
+            ("trend without shape", with_claim(**{**trend, "shape": None}),
+             "invalid_claims"),
+            ("supported verdict, no supporting claim", {
+                **with_claim(stance="neutral"),
+                "hypothesis_verdict": {**record["hypothesis_verdict"], "status": "supported"}},
+             "verdict_without_claim"),
+        ]
+        self._assert_kinds(gate._claims_error, cases)
+        duplicate = {**record, "claims": [dict(_CLAIM), dict(_CLAIM)]}
+        self.assertEqual(gate._claims_error(duplicate)["kind"], "invalid_claims")
+        # A check may rest on nothing; the others may rest on observations.
+        self.assertIsNone(gate._claims_error(with_claim(kind="check", derived_from=[])))
+        self.assertIsNone(gate._claims_error(with_claim(**comparison)))
+        # Levels are filed as experiment.yml names them, however they were spelled.
+        self.assertIsNone(gate._claims_error(with_claim(**{
+            **comparison, "ranking": ["pg_duckdb", "postgresql"]})))
+        self.assertEqual(gate.claims[0]["ranking"], ["PgDuckDB", "PostgreSQL"])
+        for ranking in (["MySQL", "PostgreSQL"], ["PgDuckDB", "pgduckdb"]):
+            with self.subTest(ranking=ranking):
+                self.assertEqual(gate._claims_error(with_claim(**{
+                    **comparison, "ranking": ranking}))["kind"], "invalid_claims")
+        self.assertIsNone(gate._claims_error(with_claim(**trend)))
+        self.assertIsNone(gate._claims_error(with_claim(**interaction)))
+        self.assertEqual(
+            {key: gate.claims[0][key] for key in ("factor", "by", "change", "measure")},
+            {"factor": "system", "by": "concurrency", "change": "widens",
+             "measure": "absolute"})
+        # Filed with the question's text and the metric of what it rests on.
+        self.assertIsNone(gate._claims_error(record))
+        self.assertEqual(gate.claims, [{
+            "id": "c1", "question": "Is it fast?", "kind": "value", "stance": "supports",
+            "statement": _CLAIM["statement"], "metrics": ["Throughput (requests/second)"],
+            "derived_from": ["o1"],
+        }])
+
+    def test_a_claim_resting_on_an_assessor_claim_keeps_its_finding(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC.replace("discriminates: [system, concurrency]",
+                                            "discriminates: [system, concurrency, cpu]")
+        gate.result_claims = {
+            "ordered_sweeps": [{
+                "id": "a1", "factor": "concurrency", "context": {"system": "PostgreSQL"},
+                "metric": "Throughput@Size", "shape": "rises_throughout",
+                "turning_level": None}],
+            "categorical_comparisons": [{
+                "id": "a2", "factor": "system", "context": {"concurrency": 4.0},
+                "metric": "Geo Times [s]", "ranking": ["PgDuckDB", "PostgreSQL"]}],
+        }
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "rises_throughout",
+                 "derived_from": ["a1"]}
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["pgduckdb", "postgresql"], "derived_from": ["a2", "o1"]}
+
+        def check(**claim):
+            return gate._claims_error({**record, "claims": [{**_CLAIM, **claim}]})
+
+        self.assertIsNone(check(**trend))
+        self.assertEqual(gate.claims[0]["assessor"], [{
+            "factor": "concurrency", "context": {"system": "PostgreSQL"},
+            "metric": "Throughput@Size", "shape": "rises_throughout"}])
+        self.assertEqual(gate.claims[0]["derived_from"], [])
+        self.assertIsNone(check(**comparison))
+        self.assertEqual(gate.claims[0]["metrics"],
+                         ["Geo Times [s]", "Throughput (requests/second)"])
+        contradictions = {
+            "another shape": {**trend, "shape": "saturates_at_level"},
+            "another ranking": {**comparison, "ranking": ["PostgreSQL", "PgDuckDB"]},
+            "another kind": {**trend, "derived_from": ["a2"]},
+            "another factor": {**trend, "factor": "cpu"},
+        }
+        for name, claim in contradictions.items():
+            with self.subTest(name):
+                refusal = check(**claim)
+                self.assertEqual(refusal["kind"], "contradicts_assessor")
+                self.assertIn("disputes", refusal["error"])
+        # The same finding resting on observations alone is the model's own.
+        self.assertIsNone(check(**{**comparison, "ranking": ["PostgreSQL", "PgDuckDB"],
+                                   "derived_from": ["o1", "o3"]}))
+
+    def test_a_claim_s_observations_have_the_shape_its_kind_needs(self) -> None:
+        """Each observation carries its phase's factor levels; claims are checked on them."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        record = _record_arguments([self._QUESTION], observations=_CELLS)
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual([cell["setup"] for cell in gate.observations], [
+            {"system": "PostgreSQL", "concurrency": 1.0},
+            {"system": "PostgreSQL", "concurrency": 2.0},
+            {"system": "PgDuckDB", "concurrency": 1.0},
+            {"system": "PgDuckDB", "concurrency": 2.0}])
+
+        def check(**claim):
+            return gate._claims_error({**record, "claims": [{**_CLAIM, **claim}]})
+
+        trend = {"kind": "trend", "factor": "concurrency", "shape": "falls_throughout"}
+        comparison = {"kind": "comparison", "factor": "system",
+                      "ranking": ["PgDuckDB", "PostgreSQL"]}
+        interaction = {"kind": "interaction", "factor": "system", "by": "concurrency",
+                       "change": "widens", "measure": "absolute",
+                       "derived_from": ["o1", "o2", "o3", "o4"]}
+        self.assertIsNone(check(**trend, derived_from=["o1", "o2"]))
+        self.assertIsNone(check(**comparison, derived_from=["o1", "o3", "o2", "o4"]))
+        self.assertIsNone(check(**interaction))
+        cases = {
+            "trend across systems": check(**trend, derived_from=["o1", "o2", "o3", "o4"]),
+            "trend at one level": check(**trend, derived_from=["o1", "o3"]),
+            "comparison of one system": check(**comparison, derived_from=["o1", "o2"]),
+            "comparison with a stray cell": check(**comparison,
+                                                  derived_from=["o1", "o3", "o2"]),
+        }
+        for name, refusal in cases.items():
+            with self.subTest(name):
+                self.assertEqual(refusal["kind"], "claim_structure")
+        self.assertIn("interaction", cases["trend across systems"]["error"])
+
+    def test_observations_may_pick_rows_by_factor_names(self) -> None:
+        """The factors the claims name pick the same cell as its phase."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        by_factor = {**_CELLS[3], "condition": {"system": "pg_duckdb", "concurrency": 2}}
+        record = _record_arguments([self._QUESTION], observations=[by_factor])
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations[0]["row"], {"phase": "pgduckdb-1-1-2"})
+        self.assertEqual(gate.observations[0]["condition"],
+                         {"system": "pg_duckdb", "concurrency": 2})
+        unknown = {**_CELLS[3], "condition": {"cores": 2}}
+        refusal = gate._observations_error(
+            _record_arguments([self._QUESTION], observations=[unknown]))
+        self.assertEqual(refusal["kind"], "unknown_condition")
+        self.assertEqual(refusal["factors"], ["concurrency", "system"])
+
+    def test_an_interaction_needs_two_levels_of_each_factor(self) -> None:
+        def cell(identifier, system, concurrency, metric="m"):
+            return {"id": identifier, "metric": metric,
+                    "setup": {"system": system, "concurrency": concurrency}}
+
+        claim = {"factor": "system", "by": "concurrency"}
+        complete = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2), cell("o4", "B", 2)]
+        structure = agent_module._structure_error
+        discriminates = ["system", "concurrency"]
+        self.assertIsNone(structure("c", "interaction", claim, complete, discriminates))
+        one_level = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 1),
+                     cell("o4", "B", 1)]
+        two_metrics = [cell("o1", "A", 1), cell("o2", "B", 1), cell("o3", "A", 2, "n"),
+                       cell("o4", "B", 2, "n")]
+        for name, cells in (("one level of by", one_level), ("two metrics", two_metrics)):
+            with self.subTest(name):
+                self.assertEqual(
+                    structure("c", "interaction", claim, cells, discriminates)["kind"],
+                    "claim_structure")
+
+    def test_claims_are_left_out_with_the_observations_they_rest_on(self) -> None:
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        record = _record_arguments(
+            [self._QUESTION], observations=[{**_OBSERVATION, "value": 1500}])
+        errors = gate._section_errors(record)
+        self.assertEqual(errors["observations"]["kind"], "value_mismatch")
+        self.assertEqual(errors["claims"]["kind"], "invalid_claims")
 
     def test_follow_up_workload_scopes(self) -> None:
         """Only subset names queries, and full must widen something."""
@@ -7208,6 +7572,10 @@ class LineageTest(unittest.TestCase):
             "question": "Does throughput rise?", "status": "settled",
             "validity": "supported", "conclusion": "yes", "evidence": "the reports",
             "missing": "", "evidence_paths": ["report/index.md"]}]
+        arguments["observations"] = [
+            {**_OBSERVATION, "source": "report/index.md#Overview"},
+            {**_OBSERVATION, "id": "o2", "source": "../101/report/index.md#Overview"},
+        ]
         model = _Model([
             _tool_reply(
                 ToolCall("report", "read_file", {"path": self._report("102")}),
@@ -7235,6 +7603,11 @@ class LineageTest(unittest.TestCase):
             (self.results / "102" / "agent_summary.yml").read_text(encoding="utf-8"))
         self.assertEqual(summary["verdict"]["evidence_paths"],
                          ["report/index.md", "../101/report/index.md"])
+        # Each observation names the experiment its page belongs to, and the
+        # page relative to that experiment's folder.
+        self.assertEqual(
+            [(entry["experiment"], entry["source"]) for entry in summary["observations"]],
+            [("102", "report/index.md#Overview"), ("101", "report/index.md#Overview")])
         meta = [json.loads(line) for line in
                 (self.run / "trajectory.jsonl").read_text().splitlines()]
         self.assertEqual(

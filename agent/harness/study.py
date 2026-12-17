@@ -13,6 +13,7 @@ can hold only one of their verdicts.
 Nothing here reaches the model.
 
     python -m agent.harness.study list [--model TEXT] [--status STATUS]
+    python -m agent.harness.study compare ID [ID ...] [--experiment CODE] [--csv DIR]
 
 Authors: Leonhard Liu
 Copyright (C) 2026 Patrick K. Erdelt
@@ -333,6 +334,49 @@ def _bullet(label: str, value: Any) -> str:
     return f"- {label}: {value}"
 
 
+def _cell(value: Any) -> str:
+    """Return a value as one Markdown table cell."""
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def _rests_on(claim: dict[str, Any], observations: dict[str, dict[str, Any]]) -> str:
+    """Name what a claim rests on: each observation with its value and row."""
+    parts = []
+    for identifier in claim.get("derived_from") or []:
+        observation = observations.get(identifier)
+        if observation is None:
+            parts.append(identifier)
+            continue
+        unit = f" {observation['unit']}" if observation.get("unit") else ""
+        row = ", ".join(str(value) for value in (observation.get("row") or {}).values())
+        parts.append(f"{identifier}: {observation.get('metric')} = "
+                     f"{observation.get('value')}{unit}" + (f" ({row})" if row else ""))
+    for link in claim.get("assessor") or []:
+        finding = link.get("shape") or " > ".join(str(level) for level in link.get("ranking") or [])
+        parts.append(f"assessor: {link.get('factor')}, {link.get('metric')}: {finding}")
+    return "; ".join(parts)
+
+
+def _claims_table(summary: dict[str, Any]) -> list[str]:
+    """Render a summary's claims, each with the checked values it rests on.
+
+    :param summary: An ``agent_summary.yml``; one before version 1.2.0 has no
+        claims and renders nothing.
+    :return: Markdown lines, empty when there are no claims.
+    """
+    claims = summary.get("claims") or []
+    if not claims:
+        return []
+    observations = {entry.get("id"): entry for entry in summary.get("observations") or []}
+    lines = ["", "Claims (each value checked against the report by the harness):", "",
+             "| claim | kind | stance | statement | rests on |", "|---|---|---|---|---|"]
+    for claim in claims:
+        lines.append("| " + " | ".join(_cell(value) for value in (
+            claim.get("id"), claim.get("kind"), claim.get("stance"),
+            claim.get("statement"), _rests_on(claim, observations))) + " |")
+    return lines
+
+
 def _experiment_section(
     index: int, entry: dict[str, Any], results_root: Path | None,
     directory: Path | None = None,
@@ -379,6 +423,7 @@ def _experiment_section(
                 summary["incomplete_record"].get("omitted", {}))))
         if summary.get("measurement_restriction"):
             lines.append(_bullet("Measurement restriction", summary["measurement_restriction"]))
+        lines += _claims_table(summary)
     if result_directory is not None:
         report = result_directory / "report" / "index.md"
         if entry.get("standing") == "stopped" and not report.is_file():
@@ -506,8 +551,30 @@ def _default_trajectories() -> Path | None:
     return results / "agent" if results else None
 
 
+def _compare(args: argparse.Namespace) -> int:
+    """Print the comparison of the named studies, and write it as CSV when asked."""
+    from agent.harness import compare
+
+    trajectories = args.trajectories or _default_trajectories()
+    directories = []
+    for name in args.studies:
+        path = Path(name)
+        if not path.is_dir() and trajectories is not None:
+            path = trajectories / name
+        if not path.is_dir():
+            print(f"error: no study {name}", file=sys.stderr)
+            return 2
+        directories.append(path)
+    interpretations = compare.load(directories, args.experiment)
+    print(compare.render(interpretations), end="")
+    if args.csv is not None:
+        for path in compare.write_csv(interpretations, args.csv):
+            print(f"wrote {path}", file=sys.stderr)
+    return 0 if interpretations else 1
+
+
 def main(argv: list[str] | None = None) -> int:
-    """List studies, one line each.
+    """List studies, one line each, or compare the interpretations of several.
 
     :return: Process exit code.
     :rtype: int
@@ -520,7 +587,20 @@ def main(argv: list[str] | None = None) -> int:
                               "(default: <result folder>/agent from cluster.config)")
     listing.add_argument("--model", default=None, help="only studies whose model contains this")
     listing.add_argument("--status", choices=STATUSES, default=None)
+    comparing = commands.add_parser(
+        "compare", help="compare the verdicts, observations and claims of several studies")
+    comparing.add_argument("studies", nargs="+",
+                           help="study IDs (directories under --trajectories) or paths")
+    comparing.add_argument("--trajectories", type=Path, default=None,
+                           help="folder holding the study directories "
+                                "(default: <result folder>/agent from cluster.config)")
+    comparing.add_argument("--experiment", default=None,
+                           help="only this experiment code (default: every one interpreted)")
+    comparing.add_argument("--csv", type=Path, default=None, metavar="DIR",
+                           help="also write verdicts.csv, observations.csv and claims.csv here")
     args = parser.parse_args(argv)
+    if args.command == "compare":
+        return _compare(args)
     trajectories = args.trajectories or _default_trajectories()
     if trajectories is None or not trajectories.is_dir():
         print("error: no trajectories folder; pass --trajectories", file=sys.stderr)

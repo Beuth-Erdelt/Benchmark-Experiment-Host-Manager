@@ -99,6 +99,21 @@ bexhoma agent study list [--trajectories DIR] [--model TEXT] [--status STATUS]
 One line per study under `<resultfolder>/agent/`: ID, model, scale factors,
 status, number of experiments, and whether a baseline exists.
 
+```sh
+bexhoma agent study compare ID [ID ...] [--trajectories DIR] [--experiment CODE] [--csv DIR]
+```
+
+Compares the interpretations of several studies, e.g. other models or the
+copies of `lifecycle --interpret --replicas N`, from each study's own
+`summaries/<code>.yml` (never the summary beside the result, which is whichever
+interpretation wrote last). Per experiment it prints the verdicts, the
+observations lined up on `(source, row, metric)` with the value each study
+quoted, and the claims lined up on `(kind, factor, by, metrics)` with each
+study's stance and finding (ranking, shape, or change and measure); a last
+column says whether the studies that have an entry agree. `--csv` also writes
+`verdicts.csv`, `observations.csv` (with each cell's factor levels) and
+`claims.csv`, one row per entry, for analysis elsewhere.
+
 ### `agent.harness.validate`
 
 ```sh
@@ -422,7 +437,32 @@ harness lets the model do with them.
 - It writes `agent_summary.yml` into the result folder: code, parent,
   hypothesis, verdict, technical validity, unresolved question, any
   qualification, the study, the design (workload, scale factor, systems,
-  levels per factor), and the harness version.
+  levels per factor), the observations, and the harness version.
+- Observations are the report values the verdict quotes, one table cell each:
+  `source` (`<file>#<heading>`), `metric` (column) and `condition` (columns
+  that pick one row; a table with a `phase` column also takes the factors the
+  claims name, such as `cpu` and `system`, and the Phase Factors columns). The harness looks each one up and refuses a record whose
+  value the report does not show; it adds the experiment code, the unit from
+  the column name, the matched `row` (its `phase` where the table has one),
+  the same however the condition picked it, and the phase's factor levels
+  (`setup`). In a table with one column per connection the metric is the
+  table's heading and the connection part of the row, and a quote may name
+  the cell that way (`condition.connection`). A claim whose
+  observations do not fit its kind is refused, e.g. a trend resting on two
+  systems.
+- Claims are what the verdict rests on: kind `value` (one observation),
+  `comparison` (system or storage_class ranked), `trend` (concurrency, cpu or
+  memory swept, with its shape), `interaction` (how the difference between the
+  levels of `factor` changes along the ordered factor `by`: widens, narrows,
+  reverses, constant or non_monotone, of the `absolute` difference or the
+  `relative` one; at least four observations) or `check`, a stance toward the
+  hypothesis,
+  and `derived_from`, the observations (`o1`, ...) and claims of the
+  comparison assessment (`a1`, ..., numbered by the harness) it rests on. A
+  claim resting on an assessor claim keeps its ranking or shape; disagreement
+  rests on observations and goes into `disputes`. A `supported` or `refuted`
+  verdict needs a claim of that stance. `answer.md` lists each experiment's
+  claims with the checked values behind them. They are empty only for an `invalid` verdict.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.

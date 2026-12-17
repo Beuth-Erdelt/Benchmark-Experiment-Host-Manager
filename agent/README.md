@@ -898,7 +898,11 @@ same directory:
 
 `bexhoma agent study list [--model TEXT] [--status STATUS]` prints one line per
 study: ID, model, scale factors, status, number of experiments, and whether a
-baseline exists.
+baseline exists. `bexhoma agent study compare ID [ID ...] [--experiment CODE]
+[--csv DIR]` puts the interpretations of several studies of the same results
+side by side: verdicts, the observations each quoted (lined up on the cell),
+and the claims each made (lined up on kind, factor and metrics), and says where
+they agree; `--csv` writes the same as long tables.
 
 ### Which model answered
 
@@ -974,7 +978,10 @@ when it ran without a handbook). The interpretation reads the current handbook;
 the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
-validity, and unresolved next question. Its evidence paths are relative to that
+validity, unresolved next question, and the observations: every report value
+the verdict quotes, as one table cell the harness looked up and checked, and
+the claims the verdict rests on, each with the observations or assessor claims
+behind it. Its evidence paths are relative to that
 result folder, a file of an earlier experiment of the chain as
 `../<code>/<path>`, so the lineage remains portable to another machine. An
 interpretation the harness accepted incomplete, after repeated refusals of its

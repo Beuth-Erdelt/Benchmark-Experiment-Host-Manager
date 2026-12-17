@@ -21,6 +21,7 @@ import argparse
 import functools
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -34,7 +35,7 @@ from collections.abc import Callable, Sequence
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, revision, study, tools, validation
+from agent.harness import model_client, observations, prompts, revision, study, tools, validation
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -53,7 +54,31 @@ _DEFAULT_METHOD = "agent/handbook/handbook.md"
 _TRAJECTORY_SUBDIR = "agent"
 _DEFAULT_BASE_URL = "http://localhost:8000/v1"
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
-_AGENT_SUMMARY_VERSION = "1.1.0"
+_AGENT_SUMMARY_VERSION = "1.2.0"
+#: Kinds of claim a record may make, and how each relates to the hypothesis.
+_CLAIM_KINDS = ("value", "comparison", "trend", "interaction", "check")
+#: Factors whose levels have no order are ranked; ordered ones are swept. The
+#: same split the assessor makes, so a claim and an assessor claim compare.
+_ORDERED_FACTORS = tuple(sorted(tools._DISCRIMINATING_FACTORS - set(tools._CATEGORICAL_FACTORS)))
+_FACTOR_KINDS = {
+    "comparison": tools._CATEGORICAL_FACTORS,
+    "trend": _ORDERED_FACTORS,
+    "interaction": tuple(sorted(tools._DISCRIMINATING_FACTORS)),
+}
+_KIND_HINTS = {
+    "comparison": "; an ordered factor is swept, which is a trend",
+    "trend": "; levels without an order are ranked, which is a comparison",
+    "interaction": "",
+}
+#: How the difference between the levels of one factor moves along another.
+_INTERACTION_CHANGES = ("widens", "narrows", "reverses", "constant", "non_monotone")
+#: An interaction compares two levels of each factor, so two by two cells.
+_MIN_INTERACTION_CELLS = 4
+#: Whether an interaction's change is about the difference or the ratio.
+_INTERACTION_MEASURES = ("absolute", "relative")
+_CLAIM_STANCES = ("supports", "refutes", "neutral")
+#: Most claims one record may carry: those the verdict rests on, not a retelling.
+_MAX_CLAIMS = 12
 #: Factors whose levels the summary's design block can name; the same ones the
 #: assessor reads off a specification.
 _DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
@@ -685,7 +710,10 @@ def _evidence_candidates(
     count as separators and a drive letter as a root, so a Windows path reads
     the same on Linux; anchoring on the code finds the file even after the
     result folder was moved to another location. A file of a lineage member is
-    found the same way, anchored on that member's code.
+    found the same way, anchored on that member's code. A ``#heading`` after
+    the file, the form an observation's source takes, names the file: models
+    citing ``report/benchmarking.md#Per Phase`` as evidence were refused as
+    unread until their turns ran out.
 
     :param value: The evidence path as the model wrote it.
     :param result_directory: The result folder being interpreted.
@@ -694,7 +722,7 @@ def _evidence_candidates(
     :return: Resolved, distinct candidate files.
     :rtype: list[Path]
     """
-    text = value.strip()
+    text = value.partition("#")[0].strip() or value.strip()
     parts = PurePosixPath(text.replace("\\", "/")).parts
     absolute = bool(parts) and (
         parts[0].startswith("/") or re.fullmatch(r"[A-Za-z]:", parts[0]) is not None
@@ -760,6 +788,8 @@ def _write_agent_summary(
     study_id: str | None = None,
     study_directory: Path | None = None,
     beside_result: bool = True,
+    observations: Sequence[dict[str, Any]] = (),
+    claims: Sequence[dict[str, Any]] = (),
 ) -> tuple[Path, dict[str, Any]]:
     """Persist one compact, portable interpretation beside its result.
 
@@ -785,6 +815,9 @@ def _write_agent_summary(
     :param study_directory: The study directory, for its own copy; ``None``
         outside a study.
     :param beside_result: Whether the summary is also written beside the result.
+    :param observations: The report values the verdict quotes, as the harness
+        checked them.
+    :param claims: The claims the verdict rests on, as the harness checked them.
     :return: Written path (beside the result, else the study's copy) and summary object.
     :rtype: tuple[Path, dict[str, Any]]
     """
@@ -821,6 +854,8 @@ def _write_agent_summary(
         "unresolved_question": follow_up["unresolved_question"],
         "study": study_id,
         "design": _design_block(experiment) if experiment else None,
+        "observations": [dict(entry) for entry in observations],
+        "claims": [dict(entry) for entry in claims],
     }
     # A later follow-up reads this file as settled history, so a record the
     # harness accepted incomplete has to say so here and not only in the trajectory.
@@ -1416,6 +1451,7 @@ def _checkable_result_claims(characterization: dict[str, Any]) -> dict[str, Any]
 
     ordered = [
         scoped(result, {
+            "id": result.get("id"),
             "factor": result["factor"],
             "context": result["context"],
             "metric": result["metric"],
@@ -1426,6 +1462,7 @@ def _checkable_result_claims(characterization: dict[str, Any]) -> dict[str, Any]
     ]
     categorical = [
         scoped(result, {
+            "id": result.get("id"),
             "factor": result["factor"],
             "context": result["context"],
             "metric": result["metric"],
@@ -1439,6 +1476,94 @@ def _checkable_result_claims(characterization: dict[str, Any]) -> dict[str, Any]
     if characterization.get("withheld_claims"):
         claims["withheld_claims"] = characterization["withheld_claims"]
     return claims
+
+
+def _level_key(level: Any) -> str:
+    """Return a level name without case and punctuation, to match spellings of it."""
+    return re.sub(r"[^0-9a-z]", "", str(level).casefold())
+
+
+def _claim_refusal(error: str, kind: str = "invalid_claims", **extra: Any) -> dict[str, Any]:
+    """Return a refusal of the claims section."""
+    return {"kind": kind, "error": error, **extra}
+
+
+def _structure_error(
+    field: str, kind: str, claim: dict[str, Any], cells: list[dict[str, Any]],
+    discriminates: list[str],
+) -> dict[str, Any] | None:
+    """Refuse a claim whose observations do not have the shape its kind needs.
+
+    Every observation of this result carries the factor levels of its phase
+    (``setup``). Observations are grouped by metric and by the levels of the
+    factors the claim holds fixed, so a claim may span several of those
+    contexts, but each context has to show what the kind says:
+
+    - comparison: each context has at least two levels of its factor;
+    - trend: one level of every other unordered factor (one system), and each
+      context at least two levels of its factor -- a change of the difference
+      between systems is an interaction;
+    - interaction: some context has at least two levels of ``by``, each with
+      at least two levels of the factor.
+
+    :return: The refusal, or ``None`` when the observations fit.
+    """
+    factor, by = claim["factor"], claim.get("by")
+    held = [name for name in discriminates if name not in (factor, by)]
+    if kind == "trend":
+        mixed = [name for name in held if name in tools._CATEGORICAL_FACTORS
+                 and len({cell["setup"].get(name) for cell in cells}) > 1]
+        if mixed:
+            return {"kind": "claim_structure", "error": (
+                f"{field} is a trend of {factor} but its observations span several "
+                f"levels of {', '.join(mixed)}; a trend is about one of them, so file one "
+                "trend per level, or an interaction when the claim is about how their "
+                f"difference changes along {factor}")}
+    contexts: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for cell in cells:
+        key = (cell["metric"], *(cell["setup"].get(name) for name in held))
+        contexts.setdefault(key, []).append(cell)
+    if kind in ("comparison", "trend"):
+        lone = sorted(
+            cell["id"] for members in contexts.values()
+            if len({member["setup"].get(factor) for member in members}) < 2
+            for cell in members)
+        if lone:
+            return {"kind": "claim_structure", "error": (
+                f"{field} is a {kind} of {factor}, but {', '.join(lone)} has no "
+                f"observation of the same metric at another level of {factor} with "
+                f"{', '.join(held) or 'nothing else'} held fixed")}
+        return None
+    for members in contexts.values():
+        levels: dict[Any, set[Any]] = {}
+        for member in members:
+            levels.setdefault(member["setup"].get(by), set()).add(member["setup"].get(factor))
+        if sum(len(values) >= 2 for values in levels.values()) >= 2:
+            return None
+    return {"kind": "claim_structure", "error": (
+        f"{field} is an interaction of {factor} by {by}: it needs observations of one "
+        f"metric at two levels of {factor} for each of at least two levels of {by}, "
+        f"with {', '.join(held) or 'nothing else'} held fixed")}
+
+
+def _number_assessor_claims(characterization: Any) -> None:
+    """Give every claim of the assessor an id a recorded claim can refer to.
+
+    ``a1``, ``a2``, ... in the order the assessment lists them, ordered sweeps
+    first; the assessment is deterministic, so a second run gives the same ids.
+
+    :param characterization: The assessment's ``result_characterization``,
+        changed in place; anything else is left alone.
+    """
+    if not isinstance(characterization, dict):
+        return
+    number = 0
+    for key in ("ordered_sweeps", "categorical_comparisons"):
+        numbered = []
+        for claim in characterization.get(key) or []:
+            number += 1
+            numbered.append({"id": f"a{number}", **claim})
+        characterization[key] = numbered
 
 
 def _withheld_rate_notice(assessment: dict[str, Any] | None) -> str:
@@ -1537,6 +1662,13 @@ class _InterpretationGate:
         self.accepted_after_failed_repairs: dict[str, Any] | None = None
         self.result_claims: dict[str, Any] | None = None
         self.validity_scope: dict[str, Any] | None = None
+        #: The observations of the last record whose observations passed, in
+        #: the form the summary files them; ``None`` until one has.
+        self.observations: list[dict[str, Any]] | None = None
+        #: The claims of the last record whose claims passed, as filed.
+        self.claims: list[dict[str, Any]] | None = None
+        #: Specification, resource cells and concurrency per phase, read once.
+        self._setup_inputs: tuple[Any, Any, dict[str, float]] | None = None
         self._specification = specification
         #: The handbook as the prompts name it, which refusals repeat.
         self._method_named = method_path
@@ -1652,6 +1784,7 @@ class _InterpretationGate:
             arguments["path"], self._specification
         )
         if "error" not in result:
+            _number_assessor_claims(result.get("result_characterization"))
             self.comparison_quality = result
             self.result_claims = _checkable_result_claims(
                 result.get("result_characterization", {})
@@ -1922,6 +2055,390 @@ class _InterpretationGate:
                         "error": "a partial or unresolved question must name missing evidence"}
         return None
 
+    def _observations_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Check every quoted value against the report cell it names.
+
+        On success the observations are kept in the form the summary files
+        them: the experiment the page belongs to, the page relative to that
+        experiment's folder, and the unit the column name carries.
+        """
+        self.observations = None
+        entries = arguments.get("observations")
+        if not isinstance(entries, list):
+            return {"kind": "invalid_observations",
+                    "error": "observations must be a list of {id, metric, condition, value, source}"}
+        verdict = arguments.get("hypothesis_verdict") or {}
+        if not entries and verdict.get("status") != "invalid":
+            return {"kind": "invalid_observations",
+                    "error": "observations may be empty only when the verdict is invalid; "
+                             "quote at least one report value the verdict rests on"}
+        if len(entries) > observations.MAX_OBSERVATIONS:
+            return {"kind": "invalid_observations",
+                    "error": f"at most {observations.MAX_OBSERVATIONS} observations; "
+                             "keep those the verdict and questions rest on"}
+        kept: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for index, entry in enumerate(entries):
+            field = f"observations[{index}]"
+            if not isinstance(entry, dict):
+                return {"kind": "invalid_observations", "error": f"{field} must be an object"}
+            identifier, metric = entry.get("id"), entry.get("metric")
+            condition, value = entry.get("condition", {}), entry.get("value")
+            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.id must be a non-empty id used once, e.g. o{index + 1}"}
+            seen.add(identifier)
+            if not isinstance(metric, str) or not metric.strip():
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.metric must name a column of the table"}
+            if not isinstance(condition, dict) or any(
+                    isinstance(item, (dict, list)) or item is None
+                    for item in condition.values()):
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.condition must map column names to single values"}
+            if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                    or not math.isfinite(value):
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.value must be a number"}
+            source = entry.get("source")
+            parts = observations.split_source(source) if isinstance(source, str) else None
+            if parts is None:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.source must be <file>#<heading>, "
+                                 "e.g. report/benchmarking.md#Per Phase"}
+            path, heading = parts
+            page = self._cited(path)
+            if page is None:
+                return self._unread_error(f"{field} cites an unread page", [path])
+            if not self._in_results(page):
+                return {"kind": "evidence_outside_result",
+                        "error": f"{field}.source must be a page of this result "
+                                 "or of its lineage"}
+            try:
+                text = page.read_text(encoding="utf-8")
+            except OSError as error:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.source cannot be read: {error}"}
+            folder = next(directory for directory in (self.result_directory, *self.lineage)
+                          if page.is_relative_to(directory))
+            # A row may be picked by the factors the claims name (cpu, system):
+            # their levels are this experiment's, so a lineage page has none.
+            refusal, match = observations.verify(
+                text, heading, metric, condition, float(value),
+                self._phase_setup if folder == self.result_directory else None)
+            if refusal is not None:
+                return {**refusal, "error": f"{field}: {refusal['error']}"}
+            entry = {
+                "id": identifier,
+                "experiment": folder.name,
+                "metric": match["metric"],
+                "condition": dict(condition),
+                "row": match["row"],
+                "value": value,
+                "unit": match["unit"],
+                "source": f"{page.relative_to(folder).as_posix()}#{heading}",
+            }
+            # The factor levels of the cell's phase, read off this experiment's
+            # specification as the assessor reads them; a lineage experiment
+            # has its own specification, so its cells carry none.
+            if folder == self.result_directory and match["phase"] and (
+                    setup := self._phase_setup(match["phase"])) is not None:
+                entry["setup"] = setup
+            kept.append(entry)
+        self.observations = kept
+        return None
+
+    def _phase_setup(self, phase: str) -> dict[str, Any] | None:
+        """Return the levels of the varied factors one phase of this result ran with.
+
+        System, CPU, memory and storage class come from the configuration and
+        the archived specification, concurrency from the per-phase table, as
+        the assessor decodes them; only the factors in ``discriminates``.
+
+        :param phase: A phase of this result, ``<configuration>-<run>-<client>``.
+        :return: Factor to level, or ``None`` when the phase does not decode.
+        """
+        if self._setup_inputs is None:
+            try:
+                experiment = yaml.safe_load(self._specification) if self._specification else None
+            except yaml.YAMLError:
+                experiment = None
+            cells = tools._resource_dimensions(experiment) if isinstance(experiment, dict) else None
+            try:
+                text = self.benchmarking.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            self._setup_inputs = (experiment, cells, observations.phase_concurrency(text))
+        experiment, cells, concurrency = self._setup_inputs
+        discriminates = self._discriminates()
+        if not isinstance(experiment, dict) or not cells or not discriminates:
+            return None
+        dimensions = tools._configuration_dimensions(phase.rsplit("-", 2)[0], experiment, cells)
+        if dimensions is None:
+            return None
+        if phase in concurrency:
+            dimensions["concurrency"] = concurrency[phase]
+        if any(factor not in dimensions for factor in discriminates):
+            return None
+        return {factor: dimensions[factor] for factor in discriminates}
+
+    def _factor_levels(self, factor: str) -> dict[str, str]:
+        """Return an unordered factor's levels by their spelling-free key.
+
+        Systems as experiment.yml names them, storage classes as its resources
+        resolve them, so ``pg_duckdb`` and ``PgDuckDB`` rank the same level.
+
+        :return: Key to level name; empty when the specification names none.
+        """
+        try:
+            experiment = yaml.safe_load(self._specification) if self._specification else None
+        except yaml.YAMLError:
+            return {}
+        if not isinstance(experiment, dict):
+            return {}
+        if factor == "system":
+            names = [str(system.get("name")) for system in experiment.get("systems") or []
+                     if isinstance(system, dict) and system.get("name")]
+        elif factor == "storage_class":
+            names = [str(cell["storage_class"])
+                     for cell in tools._resource_dimensions(experiment) or []]
+        else:
+            names = []
+        return {_level_key(name): name for name in names}
+
+    def _assessor_claims(self) -> dict[str, dict[str, Any]]:
+        """Return the assessor's claims by id, as the model was given them."""
+        claims = self.result_claims or {}
+        return {
+            claim["id"]: claim
+            for key in ("ordered_sweeps", "categorical_comparisons")
+            for claim in claims.get(key) or [] if claim.get("id")
+        }
+
+    def _discriminates(self) -> list[str] | None:
+        """Return the factors the archived experiment varies, or ``None`` when unknown."""
+        try:
+            experiment = yaml.safe_load(self._specification) if self._specification else None
+        except yaml.YAMLError:
+            return None
+        factors = experiment.get("discriminates") if isinstance(experiment, dict) else None
+        return [str(factor) for factor in factors] if isinstance(factors, list) else None
+
+    def _claims_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Check the claims the verdict rests on, and what each rests on in turn.
+
+        On success the claims are kept as the summary files them: the question
+        by its text, the metrics read off what they rest on, and an assessor
+        claim by its content, since its id means nothing outside this run.
+        """
+        self.claims = None
+        entries = arguments.get("claims")
+        verdict = arguments.get("hypothesis_verdict") or {}
+
+        if not isinstance(entries, list):
+            return _claim_refusal("claims must be a list of {id, question, kind, stance, "
+                                  "statement, derived_from}")
+        if not entries and verdict.get("status") != "invalid":
+            return _claim_refusal("claims may be empty only when the verdict is invalid; "
+                                  "state at least one claim the verdict rests on")
+        if len(entries) > _MAX_CLAIMS:
+            return _claim_refusal(f"at most {_MAX_CLAIMS} claims; keep those the verdict rests on")
+        questions = arguments.get("questions")
+        questions = questions if isinstance(questions, list) else []
+        observed = {
+            entry["id"]: entry for entry in arguments.get("observations") or []
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+        }
+        assessed = self._assessor_claims()
+        discriminates = self._discriminates()
+        kept: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for index, claim in enumerate(entries):
+            field = f"claims[{index}]"
+            if not isinstance(claim, dict):
+                return _claim_refusal(f"{field} must be an object")
+            identifier = claim.get("id")
+            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
+                return _claim_refusal(f"{field}.id must be a non-empty id used once, e.g. c{index + 1}")
+            seen.add(identifier)
+            question = claim.get("question")
+            if isinstance(question, bool) or not isinstance(question, int) \
+                    or not 0 <= question < len(questions):
+                return _claim_refusal(f"{field}.question must be the index of a question in "
+                                      f"questions, 0 to {len(questions) - 1}")
+            kind, stance = claim.get("kind"), claim.get("stance")
+            if not _is_one_of(kind, set(_CLAIM_KINDS)):
+                return _claim_refusal(f"{field}.kind must be one word: {', '.join(_CLAIM_KINDS)}")
+            if not _is_one_of(stance, set(_CLAIM_STANCES)):
+                return _claim_refusal(f"{field}.stance must be one word: {', '.join(_CLAIM_STANCES)}")
+            statement = claim.get("statement")
+            if not isinstance(statement, str) or not statement.strip():
+                return _claim_refusal(f"{field}.statement must be a non-empty sentence")
+            derived = claim.get("derived_from", [])
+            if not isinstance(derived, list) or any(not isinstance(item, str) for item in derived):
+                return _claim_refusal(f"{field}.derived_from must be a list of ids")
+            if (error := self._claim_reference_error(
+                    field, kind, derived, observed, assessed)) is not None:
+                return error
+            sources = [observed[item] for item in derived if item in observed]
+            links = [assessed[item] for item in derived if item in assessed]
+            asked = questions[question]
+            kept_claim: dict[str, Any] = {
+                "id": identifier,
+                "question": str(asked.get("question", "")) if isinstance(asked, dict) else "",
+                "kind": kind, "stance": stance, "statement": statement.strip(),
+            }
+            if (error := self._claim_fields_error(
+                    field, kind, claim, kept_claim, discriminates)) is not None:
+                return error
+            for item in derived:
+                if item in assessed and (error := self._link_error(
+                        field, kind, kept_claim, item, assessed[item])):
+                    return error
+            filed = {entry["id"]: entry for entry in self.observations or []}
+            cells = [filed.get(item) for item in derived if item in observed]
+            if kind in _FACTOR_KINDS and cells and discriminates and all(
+                    cell is not None and "setup" in cell for cell in cells):
+                if (error := _structure_error(field, kind, kept_claim, cells,
+                                              discriminates)) is not None:
+                    return error
+            kept_claim["metrics"] = sorted({entry["metric"] for entry in [*sources, *links]
+                                            if isinstance(entry.get("metric"), str)})
+            kept_claim["derived_from"] = [item for item in derived if item in observed]
+            if links:
+                kept_claim["assessor"] = [
+                    {key: value for key, value in link.items()
+                     if key in ("factor", "context", "metric", "shape", "ranking")}
+                    for link in links
+                ]
+            kept.append(kept_claim)
+        stances = {claim["stance"] for claim in kept}
+        needed = {"supported": "supports", "refuted": "refutes"}.get(verdict.get("status"))
+        if needed and needed not in stances:
+            return _claim_refusal(f"the verdict is {verdict['status']}, so at least one claim "
+                                  f"must have stance {needed}", "verdict_without_claim")
+        self.claims = kept
+        return None
+
+    @staticmethod
+    def _claim_reference_error(field: str, kind: str, derived: list[str],
+                               observed: dict[str, Any],
+                               assessed: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse a claim whose references do not resolve or do not fit its kind."""
+        unknown = [item for item in derived if item not in observed and item not in assessed]
+        if unknown:
+            return _claim_refusal(
+                f"{field}.derived_from names ids that are neither an observation "
+                f"nor an assessor claim: {', '.join(unknown)}", "unknown_reference",
+                observations=sorted(observed), assessor_claims=sorted(assessed))
+        sources = [item for item in derived if item in observed]
+        links = [item for item in derived if item in assessed]
+        if kind != "check" and not derived:
+            return _claim_refusal(f"{field} is a {kind} claim and must name what it "
+                                  "rests on in derived_from")
+        if kind == "value" and (len(sources) != 1 or links):
+            return _claim_refusal(f"{field} is a value claim: it rests on exactly one "
+                                  "observation; several quantities make a comparison, "
+                                  "trend or interaction")
+        if kind == "interaction" and (len(sources) < _MIN_INTERACTION_CELLS or links):
+            return _claim_refusal(f"{field} is an interaction: it rests on observations only, "
+                                  f"at least {_MIN_INTERACTION_CELLS} (two levels of each "
+                                  "factor)")
+        if kind in ("comparison", "trend") and not links and len(sources) < 2:
+            return _claim_refusal(f"{field} is a {kind}: it rests on an assessor claim or "
+                                  "on at least two observations")
+        return None
+
+    def _claim_fields_error(self, field: str, kind: str, claim: dict[str, Any],
+                            kept_claim: dict[str, Any],
+                            discriminates: list[str] | None) -> dict[str, Any] | None:
+        """Check the fields a claim's kind asks for and file them in ``kept_claim``.
+
+        A comparison's ranking is filed by the experiment's own level names.
+        """
+        if kind in _FACTOR_KINDS:
+            allowed = [factor for factor in _FACTOR_KINDS[kind]
+                       if discriminates is None or factor in discriminates]
+            factor = claim.get("factor")
+            if not _is_one_of(factor, set(allowed)):
+                return _claim_refusal(
+                    f"{field} is a {kind} claim and needs the factor it is about, "
+                    f"one of {', '.join(allowed) or 'none this experiment varies'}"
+                    + _KIND_HINTS[kind])
+            kept_claim["factor"] = factor
+        if kind == "interaction":
+            allowed = [factor for factor in _ORDERED_FACTORS
+                       if factor != kept_claim["factor"]
+                       and (discriminates is None or factor in discriminates)]
+            by = claim.get("by")
+            if not _is_one_of(by, set(allowed)):
+                return _claim_refusal(
+                    f"{field} is an interaction and needs by: the ordered factor "
+                    f"along which the difference changes, one of "
+                    f"{', '.join(allowed) or 'none this experiment varies'}")
+            change = claim.get("change")
+            if not _is_one_of(change, set(_INTERACTION_CHANGES)):
+                return _claim_refusal(f"{field} is an interaction and needs change: how the "
+                                      f"difference between the levels of {kept_claim['factor']} "
+                                      f"moves along {by}, one of "
+                                      + ", ".join(_INTERACTION_CHANGES))
+            measure = claim.get("measure")
+            if not _is_one_of(measure, set(_INTERACTION_MEASURES)):
+                return _claim_refusal(f"{field} is an interaction and needs measure: whether "
+                                      "change is about the absolute difference or the ratio "
+                                      "between the levels, absolute or relative; the two can "
+                                      "move in opposite directions")
+            kept_claim["by"] = by
+            kept_claim["change"] = change
+            kept_claim["measure"] = measure
+        if kind == "comparison":
+            ranking = claim.get("ranking")
+            if not isinstance(ranking, list) or len(ranking) < 2 or any(
+                    not isinstance(level, str) or not level.strip() for level in ranking):
+                return _claim_refusal(f"{field} is a comparison and needs ranking: the "
+                                      "levels it compares, best first")
+            levels = self._factor_levels(kept_claim["factor"])
+            if levels:
+                named = [levels.get(_level_key(level)) for level in ranking]
+                if None in named or len(set(named)) != len(named):
+                    return _claim_refusal(
+                        f"{field}.ranking must name distinct levels of "
+                        f"{kept_claim['factor']}, one of {', '.join(levels.values())}")
+                ranking = named
+            kept_claim["ranking"] = ranking
+        if kind == "trend":
+            shape = claim.get("shape")
+            if not _is_one_of(shape, tools._SHAPE_VALUES):
+                return _claim_refusal(f"{field} is a trend and needs shape, one of "
+                                      + ", ".join(sorted(tools._SHAPE_VALUES)))
+            kept_claim["shape"] = shape
+        return None
+
+    @staticmethod
+    def _link_error(field: str, kind: str, claim: dict[str, Any], identifier: str,
+                    assessed: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse a claim that rests on an assessor claim but says otherwise."""
+        expected = "trend" if "shape" in assessed else "comparison"
+        hint = (f"agree with {identifier}, or derive the claim from observations and "
+                f"say in disputes why {identifier} is wrong")
+        if kind != expected:
+            return {"kind": "contradicts_assessor",
+                    "error": f"{field} is a {kind} claim but {identifier} is a {expected}; {hint}"}
+        if claim.get("factor") != assessed.get("factor"):
+            return {"kind": "contradicts_assessor",
+                    "error": f"{field} is about {claim.get('factor')} but {identifier} "
+                             f"about {assessed.get('factor')}; {hint}"}
+        if kind == "trend" and claim["shape"] != assessed.get("shape"):
+            return {"kind": "contradicts_assessor",
+                    "error": f"{field} gives shape {claim['shape']} where {identifier} "
+                             f"found {assessed.get('shape')}; {hint}"}
+        if kind == "comparison" and [_level_key(level) for level in claim["ranking"]] != [
+                _level_key(level) for level in assessed.get("ranking") or []]:
+            return {"kind": "contradicts_assessor",
+                    "error": f"{field} ranks {claim['ranking']} where {identifier} "
+                             f"ranked {assessed.get('ranking')}; {hint}"}
+        return None
+
     @staticmethod
     def _follow_up_error(arguments: dict[str, Any]) -> dict[str, Any] | None:
         """Check the finish-or-follow-up decision for internal consistency."""
@@ -2035,14 +2552,22 @@ class _InterpretationGate:
             "disputes": self._disputes_error,
             "validity": self._validity_error,
             "questions": self._questions_error,
+            "observations": self._observations_error,
+            "claims": self._claims_error,
             "follow_up": lambda arguments: (
                 self._follow_up_error(arguments) or self._follow_up_scope_error(arguments)
             ),
         }
-        return {
+        errors = {
             field: error for field, check in checks.items()
             if (error := check(arguments)) is not None
         }
+        # Claims rest on the observations; with those left out, they would
+        # point at nothing.
+        if "observations" in errors and "claims" not in errors:
+            errors["claims"] = {"kind": "invalid_claims",
+                                "error": "claims rest on observations that did not pass"}
+        return errors
 
     def _validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Check one structured interpretation record, refusing what is unusable."""
@@ -2179,7 +2704,7 @@ def _interpret_evidence(
 ) -> tuple[
     str, dict[str, Any], list[dict[str, Any]], dict[str, Any],
     dict[str, Any], dict[str, Any], dict[str, Any], list[Any], int,
-    dict[str, Any] | None,
+    dict[str, Any] | None, list[dict[str, Any]], list[dict[str, Any]],
 ]:
     """Read the finished result folder and record how far it answers the question.
 
@@ -2194,11 +2719,13 @@ def _interpret_evidence(
     :param lineage_facts: The harness's deployment comparison, when there is a lineage.
     :return: Report, scientific verdict, question assessments, validity
         assessment, comparison quality, checkable result claims, follow-up plan,
-        events, turns used, and -- when the record was accepted incomplete --
-        the refusal count and the parts left out, otherwise ``None``.
+        events, turns used, -- when the record was accepted incomplete --
+        the refusal count and the parts left out, otherwise ``None``, the
+        observations the harness checked against the report, and the claims
+        resting on them.
     :rtype: tuple[str, dict[str, Any], list[dict[str, Any]], dict[str, Any],
         dict[str, Any], dict[str, Any], dict[str, Any], list, int,
-        dict[str, Any] | None]
+        dict[str, Any] | None, list[dict[str, Any]], list[dict[str, Any]]]
     """
     hypothesis_verdict: dict[str, Any] = {}
     question_assessments: list[dict[str, Any]] = []
@@ -2206,6 +2733,8 @@ def _interpret_evidence(
     comparison_quality: dict[str, Any] = {}
     result_claims: dict[str, Any] = {}
     follow_up: dict[str, Any] = {}
+    checked_observations: list[dict[str, Any]] = []
+    checked_claims: list[dict[str, Any]] = []
     workspace.restrict_to_result(
         report_path, result_contract_path,
         lineage_reports=[str(directory / "report" / "index.md") for directory in lineage],
@@ -2231,6 +2760,11 @@ def _interpret_evidence(
                 question_assessments[:] = arguments["questions"]
             if "validity" not in omitted:
                 validity_assessment.update(arguments["validity"])
+            # Filed as the harness checked them, with experiment and unit
+            # resolved; an omitted section leaves none.
+            checked_observations[:] = (
+                [] if "observations" in omitted else gate.observations or [])
+            checked_claims[:] = [] if "claims" in omitted else gate.claims or []
             # The claims and the quality summary come from the assessor, not from
             # the model: they are what the harness measured, and asking for them
             # back only ever tested transcription.
@@ -2280,7 +2814,7 @@ def _interpret_evidence(
     return (
         interpretation, hypothesis_verdict, question_assessments, validity_assessment,
         comparison_quality, result_claims, follow_up, events, turns,
-        gate.accepted_after_failed_repairs,
+        gate.accepted_after_failed_repairs, checked_observations, checked_claims,
     )
 
 
@@ -2553,6 +3087,8 @@ def run_interpret(
         all_events,
         total_turns,
         record_incomplete,
+        checked_observations,
+        checked_claims,
     ) = _interpret_evidence(
         messages, workspace, model, trajectory, report_path, result_contract_path,
         method_path, specification, lineage=lineage, lineage_facts=lineage_facts,
@@ -2574,7 +3110,8 @@ def run_interpret(
         report_path=report_path, specification=specification,
         hypothesis_verdict=hypothesis_verdict, validity=validity_assessment,
         follow_up=decision, root=workspace.root, incomplete=record_incomplete,
-        restriction=rate_notice,
+        restriction=rate_notice, observations=checked_observations,
+        claims=checked_claims,
         provenance=model_client.model_provenance(model.model, model.base_url),
         lineage=lineage, study_id=study_id, study_directory=study_directory,
         beside_result=summary_beside_result,
@@ -2627,6 +3164,8 @@ def run_interpret(
                     submitted_spec=submissions[-1].get("spec") if submissions else None,
                     followups_remaining=max(0, followups - len(submissions)),
                     question_assessments=question_assessments,
+                    observations=checked_observations,
+                    claims=checked_claims,
                     hypothesis_verdict=hypothesis_verdict,
                     validity_assessment=validity_assessment,
                     comparison_quality=comparison_quality,

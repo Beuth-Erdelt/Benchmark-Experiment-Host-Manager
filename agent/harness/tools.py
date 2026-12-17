@@ -1859,6 +1859,11 @@ def _numeric_quantity(value: Any, factor: str) -> float | None:
     if match is None:
         return None
     number = float(match.group(1))
+    # Kubernetes' decimal suffixes are case-sensitive (M is mega, m milli), so
+    # they are matched before the binary ones are compared ignoring case.
+    decimal = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(match.group(2))
+    if factor == "memory" and decimal is not None:
+        return number * decimal / (1024 ** 3)
     suffix = match.group(2).casefold()
     if factor == "cpu":
         return number / 1000 if suffix == "m" else number if not suffix else None
@@ -3049,6 +3054,113 @@ _RECORD_INTERPRETATION = {
                     },
                     "minItems": 1,
                 },
+                "observations": {
+                    "type": "array",
+                    "description": (
+                        "The report values your verdict and questions rest on, one "
+                        "cell each, as the report shows it: source is <file>#<heading> "
+                        "of the table, metric its column, condition the columns and "
+                        "values that pick exactly one row. A table with a phase column "
+                        "also takes the factors the claims name and the Phase Factors "
+                        "columns of its page, so pick rows by the factor varied, e.g. "
+                        "{system: PgDuckDB, cpu: 4, concurrency: 2}. The harness "
+                        "checks every value against the report. Empty only when the "
+                        "verdict is invalid; at most 24."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "o1, o2, ..."},
+                            "metric": {"type": "string"},
+                            "condition": {
+                                "type": "object",
+                                "description": "column or factor name to one value",
+                            },
+                            "value": {"type": "number"},
+                            "source": {
+                                "type": "string",
+                                "description": "e.g. report/benchmarking.md#Per Phase",
+                            },
+                        },
+                        "required": ["id", "metric", "condition", "value", "source"],
+                    },
+                    "maxItems": 24,
+                },
+                "claims": {
+                    "type": "array",
+                    "description": (
+                        "The claims your verdict rests on, each a short statement "
+                        "about one question: kind value (one observation), comparison "
+                        "(levels of system or storage_class ranked), trend (concurrency, "
+                        "cpu or memory swept), interaction (how the difference between "
+                        "the levels of one factor changes along another) or check (a "
+                        "validity finding); stance toward the hypothesis; "
+                        "derived_from the observation ids (o1, ...) and assessor "
+                        "claim ids (a1, ...) it rests on. A claim resting on an "
+                        "assessor claim keeps its ranking or shape; to disagree, "
+                        "rest it on observations and file a dispute. Empty only "
+                        "when the verdict is invalid; at most 12."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "c1, c2, ..."},
+                            "question": {
+                                "type": "integer", "minimum": 0,
+                                "description": "index into questions",
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["value", "comparison", "trend", "interaction",
+                                         "check"],
+                            },
+                            "stance": {
+                                "type": "string",
+                                "enum": ["supports", "refutes", "neutral"],
+                            },
+                            "statement": {"type": "string"},
+                            "derived_from": {"type": "array", "items": {"type": "string"}},
+                            "factor": {
+                                "type": "string",
+                                "description": "comparison, trend and interaction: the "
+                                               "factor, one of discriminates",
+                            },
+                            "by": {
+                                "type": "string",
+                                "description": "interaction: the ordered factor along "
+                                               "which the difference changes",
+                            },
+                            "change": {
+                                "type": "string",
+                                "enum": ["widens", "narrows", "reverses", "constant",
+                                         "non_monotone"],
+                                "description": "interaction: how the difference "
+                                               "between the factor's levels moves along by",
+                            },
+                            "measure": {
+                                "type": "string",
+                                "enum": ["absolute", "relative"],
+                                "description": "interaction: whether change is about "
+                                               "the difference (absolute) or the ratio "
+                                               "(relative) between the levels",
+                            },
+                            "ranking": {
+                                "type": "array", "items": {"type": "string"},
+                                "description": "comparison: the levels, best first",
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": sorted(_SHAPE_VALUES),
+                                "description": "trend: the shape of the sweep",
+                            },
+                        },
+                        "required": [
+                            "id", "question", "kind", "stance", "statement",
+                            "derived_from",
+                        ],
+                    },
+                    "maxItems": 12,
+                },
                 "validity": {
                     "type": "object",
                     "properties": {
@@ -3120,7 +3232,8 @@ _RECORD_INTERPRETATION = {
                 },
             },
             "required": [
-                "hypothesis_verdict", "validity", "questions", "follow_up",
+                "hypothesis_verdict", "validity", "questions", "observations",
+                "claims", "follow_up",
             ],
         },
     },

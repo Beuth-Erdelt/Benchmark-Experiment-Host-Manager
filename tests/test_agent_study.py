@@ -143,6 +143,39 @@ class StudyTest(unittest.TestCase):
         self.assertIn("No `agent_summary.yml`", answer[second:])
         self.assertTrue(answer.endswith("## Answer\n\nMODEL ANSWER\n"))
 
+    def test_the_answer_lists_each_claim_with_the_values_it_rests_on(self) -> None:
+        """Claims render as a table; a summary before 1.2.0 renders none (#1109)."""
+        observation = {
+            "id": "o1", "experiment": "101", "metric": "Geo Times [s]",
+            "condition": {"host_limits_cpu": "4"}, "row": {"phase": "pgduckdb-1-1-4"},
+            "value": 27.16, "unit": "s", "source": "report/benchmarking.md#Per Phase",
+        }
+        claims = [
+            {"id": "c1", "question": "q", "kind": "value", "stance": "supports",
+             "statement": "PgDuckDB | fast", "metrics": ["Geo Times [s]"],
+             "derived_from": ["o1"]},
+            {"id": "c2", "question": "q", "kind": "trend", "stance": "neutral",
+             "statement": "scales", "factor": "cpu", "shape": "rises_throughout",
+             "metrics": ["Throughput@Size"], "derived_from": [],
+             "assessor": [{"factor": "cpu", "context": {}, "metric": "Throughput@Size",
+                           "shape": "rises_throughout"}]},
+        ]
+        self._result("101", _summary("101", version="1.2.0", observations=[observation],
+                                     claims=claims))
+        self._result("102", _summary("102"))
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.add_experiment(record, "102", "follow_up", "101", 10)
+
+        answer = study.render_answer(self.directory, record, self.results, "A")
+
+        self.assertIn("| claim | kind | stance | statement | rests on |", answer)
+        self.assertIn("| c1 | value | supports | PgDuckDB \\| fast | "
+                      "o1: Geo Times [s] = 27.16 s (pgduckdb-1-1-4) |", answer)
+        self.assertIn("| c2 | trend | neutral | scales | "
+                      "assessor: cpu, Throughput@Size: rises_throughout |", answer)
+        self.assertEqual(answer.count("| claim | kind |"), 1)
+
     def test_the_answer_lists_each_experiment_s_differing_settings(self) -> None:
         directory = self._result("101", _summary("101"))
         (directory / "experiment.yml").write_text(
