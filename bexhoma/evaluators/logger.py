@@ -119,6 +119,40 @@ class LogEvaluator(EvaluatorBase):
                     self.num_missing_benchmarking_dfs += 1
                 else:
                     self.write_frame(df, self.path + "/" + filename + self.FRAME_SUFFIX)
+    def pods_without_results(self, jobname: str) -> list[str]:
+        """Benchmarker pods of a job whose log holds no result.
+
+        :meth:`end_benchmarking` writes a ``<log>.df.parquet`` side-car for
+        each log with a result; a log without one has none (cut, or the
+        benchmark failed in the pod). Only for benchmarks with
+        :attr:`RESULTS_PER_POD`.
+
+        :param jobname: Job name used to filter matching log files.
+        :return: The pod part of each log name without a result, sorted.
+        :rtype: list[str]
+        """
+        if not self.RESULTS_PER_POD or not os.path.isdir(self.path):
+            return []
+        prefix, suffix = "bexhoma-benchmarker-" + jobname, ".dbmsbenchmarker.log"
+        files = set(os.listdir(self.path))
+        return sorted(filename[len("bexhoma-benchmarker-"):-len(suffix)] for filename in files
+                      if filename.startswith(prefix) and filename.endswith(suffix)
+                      and filename + self.FRAME_SUFFIX not in files)
+
+    def live_checks(self, jobname: str) -> list[str]:
+        """Checks of a benchmarker job that just ended, for ``-ff``: each pod left a result.
+
+        The label is the one of :meth:`record_results_complete_test`, with the pods.
+
+        :param jobname: Name of the job.
+        :return: Labels of the failed checks.
+        :rtype: list[str]
+        """
+        missing = self.pods_without_results(jobname)
+        if missing:
+            return [f"Results of all benchmarker pods - missing: {', '.join(missing)}"]
+        return []
+
     def end_loading(self, jobname):
         """
         Parses all loader sensor log files for a job and caches results as Parquet files.
@@ -710,9 +744,6 @@ class LogEvaluator(EvaluatorBase):
         :param workflow_planned: Planned workflow dict from workload config.
         """
         if experiment.benchmarking_is_active():
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
 
 

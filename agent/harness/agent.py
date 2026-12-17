@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+import traceback
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -33,7 +34,7 @@ from collections.abc import Callable, Sequence
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, revision, study, tools
+from agent.harness import model_client, prompts, revision, study, tools, validation
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -58,6 +59,10 @@ _AGENT_SUMMARY_VERSION = "1.1.0"
 _DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
 #: Summary fields that say who wrote a verdict; a later prompt never sees them.
 _SUMMARY_PROVENANCE = frozenset({"model", "harness_version"})
+#: Where a follow-up's queries come from (``follow_up.workload_scope``): the
+#: parent's list unchanged, a narrower ``target_queries`` list, or every query
+#: of the benchmark. Only ``full`` may widen what the parent ran.
+WORKLOAD_SCOPES = ("parent", "subset", "full")
 #: Numbered variants tried when an investigation's timestamp name is taken.
 _INVESTIGATION_NAME_LIMIT = 99
 
@@ -76,6 +81,10 @@ _TURNS_PER_ATTEMPT = 6
 _INTERPRET_TURNS = 24
 #: Extra turns beyond the budget, for the closing answer.
 _CLOSING_TURNS = 2
+#: Extra turns, at most, for reading what a refused interpretation record
+#: names as missing: the report, its validity checks and the contract, the
+#: required handbook chapters, then the record again. One read each.
+_PREREQUISITE_TURNS = 3 + len(prompts.INTERPRET_METHOD_SECTIONS) + 1
 
 #: Told to the agent when a budgeted tool runs out, so its last turn is a report
 #: rather than more attempts it cannot make.
@@ -108,15 +117,47 @@ _EXHAUSTED_DRY_RUN_PASS_NOTICE = (
 #: read as the model's closing answer and end the phase with nothing done.
 _STALLED_TURN_NOTICE = (
     "Your previous turn produced only internal reasoning -- no tool call and no "
-    "answer. Stop deliberating and act now: make a single tool call, or write "
-    "your closing answer, on this turn. If a design decision is still open, pick "
-    "the reasonable default and move on rather than weighing it further."
+    "answer -- and none of it was kept. Stop deliberating and act now: make a "
+    "single tool call, or write your closing answer, on this turn. If a decision "
+    "is still open, pick the reasonable default and move on rather than weighing "
+    "it further."
+)
+
+#: Given instead when the turn was cut off because its reasoning began
+#: repeating itself; see ``model_client.REPETITION_FINISH_REASON``.
+_REPEATING_TURN_NOTICE = (
+    "Your previous turn was cut off because its reasoning began repeating the "
+    "same passage word for word, and none of it was kept. Do not deliberate "
+    "again: act now on what you had already concluded, with a single tool call "
+    "or your closing answer, on this turn. If a decision is still open, pick the "
+    "reasonable default and move on."
 )
 
 #: Consecutive reasoning-only turns tolerated before the phase is left to end.
 #: One nudge is usually enough; a model that ignores several in a row is stuck,
 #: and each of its turns is expensive, so the loop stops paying for them.
 _MAX_CONSECUTIVE_STALLS = 3
+
+
+def _reply(model: model_client.ChatModel, messages: list[dict[str, Any]],
+           tools: list[dict[str, Any]] | None, quiet: bool) -> model_client.Reply:
+    """Ask the model for its next turn, without reasoning after a stalled one.
+
+    A reasoning model at temperature 0 that deliberated itself into the token
+    ceiling tends to repeat that deliberation word for word when asked again,
+    nudge or not. The turn after a stall therefore asks the chat template to
+    skip reasoning, so the model has to act on what it already concluded.
+
+    :param model: The chat model.
+    :param messages: The conversation so far.
+    :param tools: Tool schemas offered this turn, or ``None``.
+    :param quiet: Whether the previous turn stalled.
+    :return: The model's turn.
+    :rtype: model_client.Reply
+    """
+    if quiet:
+        return model.reply(messages, tools, thinking=False)
+    return model.reply(messages, tools)
 
 #: Turns a baseline answer may take. One is the norm; the slack lets a reasoning
 #: model that spent its first turn thinking be nudged into actually answering.
@@ -128,6 +169,25 @@ _BASELINE_STALLED_NOTICE = (
     "Your previous turn produced only internal reasoning and no answer. Stop "
     "deliberating and write your short, direct answer now."
 )
+_BASELINE_REPEATING_NOTICE = (
+    "Your previous turn was cut off because its reasoning began repeating the "
+    "same passage word for word. Do not deliberate again: write your short, "
+    "direct answer now."
+)
+
+
+def _stall_notice(reply: model_client.Reply, repeating: str, stalled: str) -> tuple[str, str]:
+    """Pick the nudge for a turn that produced only reasoning.
+
+    :param reply: The stalled turn.
+    :param repeating: Notice for a turn cut off because it repeated itself.
+    :param stalled: Notice for any other reasoning-only turn.
+    :return: The notice, and the progress line's account of the stall.
+    :rtype: tuple[str, str]
+    """
+    if reply.finish_reason == model_client.REPETITION_FINISH_REASON:
+        return repeating, "reasoning began repeating itself; cut it off"
+    return stalled, "turn produced only reasoning"
 
 def _timestamp() -> str:
     """Return the current UTC time in ISO 8601 form.
@@ -373,6 +433,7 @@ def _converse(
     ended_on_pass: Callable[[list[tuple[str, dict[str, Any], dict[str, Any]]]], bool] | None = None,
     repair_tool: str | None = None,
     repair_turns: int = 0,
+    prerequisite_turns: int = 0,
 ) -> tuple[str, int, list[tuple[str, dict[str, Any], dict[str, Any]]]]:
     """Drive the model until it stops calling tools, the phase is done, or turns run out.
 
@@ -403,11 +464,17 @@ def _converse(
         last turn earns one more turn to repair the record, up to
         ``repair_turns`` times.
     :param repair_turns: How many such extra turns the phase may grant.
+    :param prerequisite_turns: How many extra turns the phase may grant, in
+        all, for reading what a refused call to ``repair_tool`` names in its
+        ``missing`` list. A refusal for missing prerequisites needs one read per
+        item and then the record again, which a single repair turn cannot hold;
+        the phase is extended to that many turns after the refusal, at most.
     :return: The closing text, the turns used, and every tool call made.
     :rtype: tuple[str, int, list[tuple[str, dict, dict]]]
     """
     remaining = limit
     repairs_left = repair_turns
+    prerequisites_left = prerequisite_turns
     finished = False
     notified = False
     summary = ""
@@ -441,36 +508,50 @@ def _converse(
                               handover_pending=pending)
             notified = True
         _progress("waiting for the model", stage, turn)
-        reply = model.reply(
-            messages, None if (finished or (spent and not pending)) else tool_schemas)
+        quiet = stalls > 0
+        reply = _reply(
+            model, messages,
+            None if (finished or (spent and not pending)) else tool_schemas, quiet)
         stage_field = {"stage": stage} if stage else {}
+        quiet_field = {"thinking_disabled": True} if quiet else {}
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning,
                           tool_calls=[asdict(call) for call in reply.tool_calls],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, **stage_field)
+                          response_model=reply.response_model,
+                          **quiet_field, **stage_field)
         messages.append(reply.message)
 
         # A turn that produced only reasoning -- no tool call, no visible answer
         # -- is not the model's closing answer. It happens when a reasoning
         # model loops on its own deliberation until the server cuts the turn off
-        # for length, or until the model ends the turn itself still mid-thought.
+        # for length, until the model client cuts it off because the reasoning
+        # began repeating itself, or until the model ends the turn itself still
+        # mid-thought.
         # Reading that empty turn as the answer would end the phase with nothing
         # done, so instead the model is told what happened and given another
         # turn. A model that does this several times in a row is stuck and each
         # of its turns is costly, so after a few nudges the loop stops and lets
-        # the phase end.
+        # the phase end. A stall on the last turn would leave the nudge no turn
+        # to act on, so it brings one more; the cap on consecutive stalls bounds
+        # these as well.
+        cut_off = reply.finish_reason == model_client.REPETITION_FINISH_REASON
         stalled = (not reply.tool_calls and not reply.text.strip()
-                   and reply.reasoning.strip() and not finished)
-        if stalled and turn < max_turns and stalls < _MAX_CONSECUTIVE_STALLS:
+                   and (reply.reasoning.strip() or cut_off) and not finished)
+        if stalled and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
+            if turn == max_turns:
+                max_turns += 1
+                trajectory.record("stall_turn_granted", turn=turn, **stage_field)
             # A replayed assistant turn with neither content nor tool calls is
             # rejected by some servers; a reasoning-only turn has both missing,
             # so give it an empty string to keep the exchange valid.
             messages[-1].setdefault("content", "")
-            messages.append({"role": "user", "content": _STALLED_TURN_NOTICE})
-            _progress("turn produced only reasoning; asking it to act "
+            notice, account = _stall_notice(reply, _REPEATING_TURN_NOTICE,
+                                            _STALLED_TURN_NOTICE)
+            messages.append({"role": "user", "content": notice})
+            _progress(f"{account}; asking it to act "
                       f"(nudge {stalls} of {_MAX_CONSECUTIVE_STALLS})", stage, turn)
             trajectory.record("turn_stalled", turn=turn, consecutive=stalls,
                               finish_reason=reply.finish_reason,
@@ -531,6 +612,22 @@ def _converse(
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result, ensure_ascii=False)})
 
+        # A record refused for missing prerequisites names them; reading them
+        # takes a turn each before the record can come again. A refusal near the
+        # end of the phase gets those turns, from a bounded allowance.
+        missing = max((
+            len(call_result["missing"])
+            for name, _, call_result in events[len(events) - len(reply.tool_calls):]
+            if name == repair_tool and isinstance(call_result.get("missing"), list)
+        ), default=0)
+        if missing and not finished and prerequisites_left > 0:
+            granted = min(prerequisites_left, max(0, turn + missing + 1 - max_turns))
+            if granted:
+                max_turns += granted
+                prerequisites_left -= granted
+                trajectory.record("prerequisite_turns_granted", turn=turn,
+                                  granted=granted, remaining=prerequisites_left,
+                                  **stage_field)
         # A record accepted on the last turn left no turn for the closing answer,
         # and a phase without one counts as incomplete although its work is done.
         # It gets that one turn, with the tools withdrawn because it is finished.
@@ -655,8 +752,14 @@ def _write_agent_summary(
     provenance: dict[str, Any] | None = None,
     lineage: Sequence[Path] = (),
     study_id: str | None = None,
+    study_directory: Path | None = None,
+    beside_result: bool = True,
 ) -> tuple[Path, dict[str, Any]]:
     """Persist one compact, portable interpretation beside its result.
+
+    The study keeps its own copy too (:func:`study.summary_file` reads it
+    first). Copies of a study that interpret one result side by side write only
+    that copy, so none of them overwrites the summary beside the result.
 
     :param report_path: Entry point of the interpreted result folder.
     :param specification: Exact experiment specification, when one exists.
@@ -673,7 +776,10 @@ def _write_agent_summary(
     :param lineage: Result folders of the experiments this one follows up,
         whose files the verdict may also cite.
     :param study_id: The study that interpreted it, ``None`` outside a study.
-    :return: Written path and summary object.
+    :param study_directory: The study directory, for its own copy; ``None``
+        outside a study.
+    :param beside_result: Whether the summary is also written beside the result.
+    :return: Written path (beside the result, else the study's copy) and summary object.
     :rtype: tuple[Path, dict[str, Any]]
     """
     report = Path(report_path)
@@ -724,14 +830,19 @@ def _write_agent_summary(
     if provenance:
         summary["model"] = provenance
     summary["harness_version"] = revision.HARNESS_VERSION
-    target = result_directory / _AGENT_SUMMARY_NAME
-    temporary = result_directory / f".{_AGENT_SUMMARY_NAME}.tmp"
-    temporary.write_text(
-        yaml.safe_dump(summary, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-    )
-    temporary.replace(target)
-    return target, summary
+    text = yaml.safe_dump(summary, sort_keys=False, allow_unicode=True)
+    targets = []
+    if beside_result or study_directory is None:
+        targets.append(result_directory / _AGENT_SUMMARY_NAME)
+    if study_directory is not None:
+        targets.append(study_directory / study.SUMMARIES_DIRECTORY
+                       / f"{result_directory.name}.yml")
+    for target in targets:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(target)
+    return targets[0], summary
 
 
 def _level(value: float | str) -> float | int | str:
@@ -807,12 +918,14 @@ def _incomplete_record_notice(incomplete: dict[str, Any]) -> str:
 
 
 def _load_ancestor_summaries(
-    result_directory: Path, follow_up_of: Any,
+    result_directory: Path, follow_up_of: Any, study_directory: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Load compact ancestor records by following parent experiment codes.
 
     :param result_directory: Directory of the result being interpreted.
     :param follow_up_of: Its parent experiment code, if any.
+    :param study_directory: The study, whose own copies of the summaries win
+        over the ones beside the results; ``None`` outside a study.
     :return: Valid summaries ordered from the oldest ancestor to the newest.
     :rtype: list[dict[str, Any]]
     """
@@ -824,7 +937,7 @@ def _load_ancestor_summaries(
         if experiment_code in seen:
             break
         seen.add(experiment_code)
-        source = result_root / experiment_code / _AGENT_SUMMARY_NAME
+        source = study.summary_file(study_directory, result_root, experiment_code)
         try:
             summary = yaml.safe_load(source.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError):
@@ -1048,12 +1161,15 @@ def run_baseline(
     while turn < _BASELINE_MAX_TURNS:
         turn += 1
         _progress("waiting for the model", "baseline", turn)
-        reply = model.reply(messages, None)
+        quiet = stalls > 0
+        reply = _reply(model, messages, None, quiet)
         trajectory.record("assistant", turn=turn, text=reply.text,
                           reasoning=reply.reasoning, tool_calls=[],
                           usage=reply.usage, finish_reason=reply.finish_reason,
                           generation_budget=reply.generation_budget,
-                          response_model=reply.response_model, stage="baseline")
+                          response_model=reply.response_model,
+                          **({"thinking_disabled": True} if quiet else {}),
+                          stage="baseline")
         messages.append(reply.message)
         if reply.text.strip():
             answer = reply.text
@@ -1061,11 +1177,14 @@ def run_baseline(
         # An empty turn that is only hidden reasoning is not the answer; nudge
         # the model to write one, the way the tool-calling loop does, but a few
         # times at most because each stalled turn costs a full generation.
-        if reply.reasoning.strip() and stalls < _MAX_CONSECUTIVE_STALLS:
+        cut_off = reply.finish_reason == model_client.REPETITION_FINISH_REASON
+        if (reply.reasoning.strip() or cut_off) and stalls < _MAX_CONSECUTIVE_STALLS:
             stalls += 1
             messages[-1].setdefault("content", "")
-            messages.append({"role": "user", "content": _BASELINE_STALLED_NOTICE})
-            _progress("turn produced only reasoning; asking it to answer "
+            notice, account = _stall_notice(reply, _BASELINE_REPEATING_NOTICE,
+                                            _BASELINE_STALLED_NOTICE)
+            messages.append({"role": "user", "content": notice})
+            _progress(f"{account}; asking it to answer "
                       f"(nudge {stalls} of {_MAX_CONSECUTIVE_STALLS})", "baseline", turn)
             trajectory.record("turn_stalled", turn=turn, consecutive=stalls,
                               finish_reason=reply.finish_reason,
@@ -1413,6 +1532,8 @@ class _InterpretationGate:
         self.result_claims: dict[str, Any] | None = None
         self.validity_scope: dict[str, Any] | None = None
         self._specification = specification
+        #: The handbook as the prompts name it, which refusals repeat.
+        self._method_named = method_path
         self.method = self._resolve(method_path) if method_path else None
         self.required_method_sections = _present_method_sections(self.method)
         self._method_sections_read: set[str] = set()
@@ -1429,7 +1550,9 @@ class _InterpretationGate:
         result = self._workspace.call("read_file", arguments)
         if "text" not in result:
             return result
-        source = self._resolve(arguments["path"])
+        # A read served from another path than the one asked for (the
+        # handbook by its file name) counts as a read of the file served.
+        source = self._resolve(result.get("read_as") or arguments["path"])
         self._read_paths.add(source)
         if source == self.method and result.get("section"):
             self._method_sections_read.add(str(result["section"]).strip())
@@ -1548,6 +1671,58 @@ class _InterpretationGate:
             return {**_QUALITY_NOT_APPLICABLE, "reason": result["error"]}
         return result
 
+    def _prerequisites_error(self) -> dict[str, Any] | None:
+        """Refuse a record before its prerequisites, naming all that are missing.
+
+        The reads of the report, its validity checks and the contract, the
+        required handbook chapters, and the comparison-quality assessment are
+        each a precondition. Naming only the first one missing cost a refused
+        record and a turn per precondition; the list names them all, one read
+        each, and the conversation grants turns for them (``missing``).
+
+        :return: The refusal, or ``None`` when every prerequisite is met. Its
+            kind is that of the one kind of prerequisite missing, or
+            ``prerequisites_missing`` when several are.
+        :rtype: dict[str, Any] | None
+        """
+        groups: list[tuple[str, str, list[str]]] = []
+        missing_reads = []
+        if self.report not in self._read_paths:
+            missing_reads.append(str(self.report))
+        if self.result_contract not in self._read_paths:
+            missing_reads.append(str(self.result_contract))
+        if not self._validity_read:
+            missing_reads.append(f"{self.report} — whole file or Tests section")
+        if missing_reads:
+            groups.append(("inputs_unread",
+                           "read the report, validity checks, and result contract",
+                           missing_reads))
+        unread_chapters = [
+            section for section in self.required_method_sections
+            if section not in self._method_sections_read
+        ]
+        if unread_chapters:
+            groups.append(("handbook_unread", "read the required handbook chapters",
+                           [f"{self._method_named} — {section}"
+                            for section in unread_chapters]))
+        # The assessment still has to have been run -- the verdict is meant to be
+        # formed against it -- but the model is no longer asked to retype what it
+        # said. The harness holds those values and files them with the record.
+        # The harness runs it before the first turn, so it is missing only when
+        # that run failed.
+        if self.benchmarking.is_file() and self.comparison_quality is None:
+            groups.append(("quality_not_assessed",
+                           "run assess_comparison_quality on benchmarking.md",
+                           [str(self.benchmarking)]))
+        if not groups:
+            return None
+        return {
+            "kind": groups[0][0] if len(groups) == 1 else "prerequisites_missing",
+            "error": "before recording a verdict, "
+                     + "; ".join(step for _, step, _ in groups),
+            "missing": [item for _, _, items in groups for item in items],
+        }
+
     def _evidence_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
         """Refuse a record whose verdict does not cite read evidence from this result.
 
@@ -1574,40 +1749,11 @@ class _InterpretationGate:
                     "whole record as one object in a single call"
                 )
             }
-        missing_reads = []
-        if self.report not in self._read_paths:
-            missing_reads.append(str(self.report))
-        if self.result_contract not in self._read_paths:
-            missing_reads.append(str(self.result_contract))
-        if not self._validity_read:
-            missing_reads.append(f"{self.report} — whole file or Tests section")
-        if missing_reads:
-            return {"kind": "inputs_unread",
-                    "error": "read the report, validity checks, and result contract first",
-                    "missing": missing_reads}
-        unread_chapters = [
-            section for section in self.required_method_sections
-            if section not in self._method_sections_read
-        ]
-        if unread_chapters:
-            return {
-                "kind": "handbook_unread",
-                "error": "read the required handbook chapters before recording a verdict",
-                "missing": [f"{self.method} — {section}" for section in unread_chapters],
-            }
+        if (refusal := self._prerequisites_error()) is not None:
+            return refusal
         if self.failed_checks is None:
             return {"kind": "report_status_missing",
                     "error": "report frontmatter has no valid overall_status.failed count"}
-
-        # The assessment still has to have been run -- the verdict is meant to be
-        # formed against it -- but the model is no longer asked to retype what it
-        # said. The harness holds those values and files them with the record.
-        if self.benchmarking.is_file() and self.comparison_quality is None:
-            return {
-                "kind": "quality_not_assessed",
-                "error": "run assess_comparison_quality on benchmarking.md first",
-                "missing": [str(self.benchmarking)],
-            }
 
         hypothesis_verdict = arguments.get("hypothesis_verdict")
         verdict_statuses = {"supported", "refuted", "inconclusive", "invalid"}
@@ -1792,21 +1938,25 @@ class _InterpretationGate:
         ):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.target_queries must be a list of query numbers"}
-        if not isinstance(follow_up.get("full_workload_required"), bool):
+        scope = follow_up.get("workload_scope")
+        if not _is_one_of(scope, set(WORKLOAD_SCOPES)):
             return {"kind": "invalid_follow_up",
-                    "error": "follow_up.full_workload_required must be true or false"}
+                    "error": "follow_up.workload_scope must be parent, subset or full"}
         if not isinstance(follow_up.get("cost_rationale"), str):
             return {"kind": "invalid_follow_up", "error": "follow_up.cost_rationale must be text"}
         independent_repeat = follow_up.get("independent_repeat", False)
         if not isinstance(independent_repeat, bool):
             return {"kind": "invalid_follow_up",
                     "error": "follow_up.independent_repeat must be true or false"}
-        if independent_repeat and (action != "followup" or target_queries):
+        if independent_repeat and (
+            action != "followup" or target_queries or scope != "parent"
+        ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "an independent repeat reruns its parent unchanged, so it needs "
-                    "action=followup and an empty target_queries list"
+                    "action=followup, workload_scope=parent and an empty "
+                    "target_queries list"
                 )
             }
         if action == "followup" and (
@@ -1821,26 +1971,48 @@ class _InterpretationGate:
                     "and cost rationale"
                 )
             }
-        if action == "followup" and target_queries and follow_up["full_workload_required"]:
+        if action == "followup" and (scope == "subset") != bool(target_queries):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
-                    "a focused target_queries list and full_workload_required=true "
-                    "are mutually exclusive"
+                    "workload_scope=subset needs a non-empty target_queries list, "
+                    "and only subset may name target_queries"
                 )
             }
         if action == "finish" and (
             follow_up.get("unresolved_question")
             or follow_up.get("experiment_goal")
             or target_queries
-            or follow_up["full_workload_required"]
+            or scope != "parent"
         ):
             return {
                 "kind": "invalid_follow_up",
                 "error": (
                     "finish must leave unresolved_question, experiment_goal, and "
-                    "target_queries empty, with full_workload_required=false"
+                    "target_queries empty, with workload_scope=parent"
                 )
+            }
+        return None
+
+    def _follow_up_scope_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse widening a workload that already runs every query.
+
+        :param arguments: The record the model offered, already internally consistent.
+        :return: The refusal, or ``None`` when the scope changes what runs.
+        """
+        if arguments["follow_up"]["workload_scope"] != "full" or not self._specification:
+            return None
+        try:
+            parent = yaml.safe_load(self._specification)
+        except yaml.YAMLError:
+            return None
+        if isinstance(parent, dict) and validation.active_queries(parent) is None:
+            return {
+                "kind": "invalid_follow_up",
+                "error": (
+                    "this experiment already runs every query of its benchmark, so "
+                    "workload_scope=full changes nothing; use parent"
+                ),
             }
         return None
 
@@ -1857,7 +2029,9 @@ class _InterpretationGate:
             "disputes": self._disputes_error,
             "validity": self._validity_error,
             "questions": self._questions_error,
-            "follow_up": self._follow_up_error,
+            "follow_up": lambda arguments: (
+                self._follow_up_error(arguments) or self._follow_up_scope_error(arguments)
+            ),
         }
         return {
             field: error for field, check in checks.items()
@@ -1875,6 +2049,9 @@ class _InterpretationGate:
     #: Consecutive refusals of one record before the harness stops refusing. A
     #: model that cannot satisfy a structural rule after this many tries is not
     #: going to, and a phase that dies here throws away a finished benchmark.
+    #: A refusal for a missing prerequisite read or assessment does not use up
+    #: a try: it is never waived, and the model fixes it by reading, not by
+    #: repairing the record.
     MAX_REPAIR_ROUNDS = 4
 
     def validate_record(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1893,6 +2070,8 @@ class _InterpretationGate:
         result = self._validate_record(arguments)
         if result.get("recorded"):
             self._failed_repairs = 0
+            return result
+        if arguments and self._prerequisites_error() is not None:
             return result
         self._failed_repairs += 1
         if (
@@ -1939,6 +2118,45 @@ class _InterpretationGate:
 
 class InterpretationIncomplete(RuntimeError):
     """Raised when an interpretation phase ends without its structured record."""
+
+
+def _assess_before_first_turn(
+    gate: _InterpretationGate, workspace: tools.Workspace,
+    messages: list[dict[str, Any]], trajectory: Trajectory,
+) -> None:
+    """Run the comparison-quality assessment and hand its result to the model.
+
+    The assessment is deterministic and every record needs it. Left to the
+    model, it was called late or not at all: the record was refused for it, and
+    without its per-query timings the model paged through the benchmarking
+    page instead. Its result joins the opening message; the tool stays offered.
+
+    :param gate: The interpretation's gate, which keeps the result.
+    :param workspace: The read scope; the report index's links join it, as
+        they would once the model read the index.
+    :param messages: The opening conversation; its last message is extended.
+    :param trajectory: Where the run is recorded, as a tool call of turn 0.
+    """
+    if not gate.benchmarking.is_file():
+        return
+    arguments = {"path": str(gate.benchmarking)}
+    try:
+        workspace.admit_links(str(gate.report))
+        result = gate.assess_comparison_quality(arguments)
+    except tools.ToolError:
+        # A page the report does not link stays the model's to reach, or not.
+        return
+    trajectory.record("tool_call", turn=0, tool="assess_comparison_quality",
+                      args=arguments, result=_loggable("assess_comparison_quality", result),
+                      stage="evidence_interpretation", by_harness=True)
+    note = (
+        f"\n\nThe harness has run assess_comparison_quality on {gate.benchmarking} "
+        "for you. Its result:\n\n" + json.dumps(result, ensure_ascii=False)
+    )
+    if messages and messages[-1].get("role") == "user":
+        messages[-1] = {**messages[-1], "content": str(messages[-1]["content"]) + note}
+    else:
+        messages.append({"role": "user", "content": note.strip()})
 
 
 def _interpret_evidence(
@@ -2030,7 +2248,7 @@ def _interpret_evidence(
                     "unresolved_question": proposed.get("unresolved_question") or "",
                     "experiment_goal": "",
                     "target_queries": [],
-                    "full_workload_required": False,
+                    "workload_scope": "parent",
                     "cost_rationale": "",
                 })
             else:
@@ -2038,6 +2256,7 @@ def _interpret_evidence(
         return result
 
     trajectory.record("stage", name="evidence_interpretation", context_reset=True)
+    _assess_before_first_turn(gate, workspace, messages, trajectory)
     interpretation, turns, events = _converse(
         messages, model, workspace, trajectory, tools.INTERPRET_TOOLS,
         max_turns=_INTERPRET_TURNS + _CLOSING_TURNS,
@@ -2048,7 +2267,8 @@ def _interpret_evidence(
         # The gate accepts a record incomplete after this many refusals, so as
         # many repair turns always reach an accepted record when the verdict holds.
         repair_tool="record_interpretation",
-        repair_turns=_InterpretationGate.MAX_REPAIR_ROUNDS)
+        repair_turns=_InterpretationGate.MAX_REPAIR_ROUNDS,
+        prerequisite_turns=_PREREQUISITE_TURNS)
     if gate.comparison_quality:
         comparison_quality["details"] = gate.comparison_quality
     return (
@@ -2056,6 +2276,57 @@ def _interpret_evidence(
         comparison_quality, result_claims, follow_up, events, turns,
         gate.accepted_after_failed_repairs,
     )
+
+
+def _query_list_text(queries: frozenset[int] | None) -> str:
+    """Name a query set for a refusal: its numbers, or all of the benchmark's."""
+    return str(sorted(queries)) if queries is not None else "every query (none listed)"
+
+
+def _workload_scope_error(
+    decision: dict[str, Any], parent: Any, followup: dict[str, Any],
+) -> tuple[str, str] | None:
+    """Check a follow-up's query list against the workload scope it was approved with.
+
+    A decision recorded before ``workload_scope`` existed counts as ``subset``
+    when it names ``target_queries`` and as ``parent`` otherwise, so an old
+    ``full_workload_required=true`` can no longer widen a workload.
+
+    :param decision: The approved follow-up decision.
+    :param parent: The parsed parent specification, or ``None`` when unavailable.
+    :param followup: The parsed follow-up specification.
+    :return: ``(message, kind)`` of the refusal, or ``None`` when the list fits.
+    """
+    target = decision.get("target_queries") or []
+    scope = decision.get("workload_scope") or ("subset" if target else "parent")
+    actual = validation.active_queries(followup)
+    if scope == "subset":
+        expected = frozenset(target)
+        if actual != expected:
+            return (
+                "the approved follow-up narrows the workload to target_queries, so it "
+                f"requires workload.params.active_queries={sorted(expected)}, got "
+                f"{_query_list_text(actual)}",
+                "wrong_target_queries",
+            )
+    elif scope == "full":
+        if actual is not None:
+            return (
+                "the approved follow-up widens the workload to every query of the "
+                "benchmark, so omit workload.params.active_queries; got "
+                f"{_query_list_text(actual)}",
+                "workload_not_full",
+            )
+    elif isinstance(parent, dict):
+        expected = validation.active_queries(parent)
+        if actual != expected:
+            return (
+                "the approved follow-up keeps its parent's queries "
+                f"{_query_list_text(expected)}, got {_query_list_text(actual)}; only "
+                "a decision with workload_scope=full widens the workload",
+                "workload_changed",
+            )
+    return None
 
 
 def _author_followup(
@@ -2161,24 +2432,10 @@ def _author_followup(
                         "change at least one controlled treatment",
                         arguments["path"], "repeats_parent",
                     )
-            if decision.get("target_queries"):
-                try:
-                    active_queries = experiment["workload"]["params"]["active_queries"]
-                except (KeyError, TypeError):
-                    active_queries = None
-            else:
-                active_queries = None
-            if decision.get("target_queries"):
-                expected = sorted(set(decision["target_queries"]))
-                actual = (
-                    sorted(set(active_queries)) if isinstance(active_queries, list) else None
-                )
-                if actual != expected:
-                    return methodology_error(
-                        "the approved cost-aware follow-up requires "
-                        f"workload.params.active_queries={expected}, got {active_queries!r}",
-                        arguments["path"], "wrong_target_queries",
-                    )
+            if (error := _workload_scope_error(
+                    decision, parent_experiment, experiment)) is not None:
+                message, kind = error
+                return methodology_error(message, arguments["path"], kind)
         return workspace.call(name, arguments)
 
     trajectory.record("stage", name="followup_authoring", context_reset=True)
@@ -2221,6 +2478,8 @@ def run_interpret(
     attempts: int = _DEFAULT_ATTEMPTS,
     dry_run: bool = False,
     study_id: str | None = None,
+    study_directory: Path | None = None,
+    summary_beside_result: bool = True,
 ) -> dict[str, Any]:
     """Read a finished result folder and say what it means.
 
@@ -2234,6 +2493,10 @@ def run_interpret(
     :param followups: Follow-up experiments still available.
     :param study_id: The study this interpretation belongs to, recorded in the
         summary; ``None`` outside a study.
+    :param study_directory: The study directory, which keeps its own copy of
+        the summary; ``None`` outside a study.
+    :param summary_beside_result: Whether the summary is also written beside
+        the result; off for copies of a study interpreting one result.
     :return: Interpretation summary, evidence reads, and any follow-up submission.
     :rtype: dict[str, Any]
     """
@@ -2307,12 +2570,13 @@ def run_interpret(
         follow_up=decision, root=workspace.root, incomplete=record_incomplete,
         restriction=rate_notice,
         provenance=model_client.model_provenance(model.model, model.base_url),
-        lineage=lineage, study_id=study_id,
+        lineage=lineage, study_id=study_id, study_directory=study_directory,
+        beside_result=summary_beside_result,
     )
     trajectory.record("artifact", phase="interpret",
                       agent_summary=str(agent_summary_path))
     ancestor_summaries = _load_ancestor_summaries(
-        result_directory, agent_summary.get("follow_up_of")
+        result_directory, agent_summary.get("follow_up_of"), study_directory
     )
 
     if decision.get("action") == "followup" and followups > 0:
@@ -2520,7 +2784,12 @@ def _build_parser() -> argparse.ArgumentParser:
                              "cluster.config")
     parser.add_argument("-a", "--attempts", type=int, default=_DEFAULT_ATTEMPTS)
     parser.add_argument("-f", "--followups", type=int, default=_DEFAULT_FOLLOWUPS)
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument(
+        "--temperature", type=float, default=None,
+        help="sampling temperature sent with every request; by default none "
+             "is sent and the model server's own default applies, which the "
+             "manifests in agent/k8s set to the model card's recommendation "
+             "(DEFAULT_TEMPERATURE); 0 decodes greedily")
     parser.add_argument(
         "--enable-thinking", action="store_true",
         default=_env_flag("AGENT_ENABLE_THINKING"),
@@ -2548,6 +2817,11 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="file this phase writes its investigation directory "
                              "into, so a wrapper running several agents side by "
                              "side learns which directory is its own")
+    parser.add_argument(
+        "--summary-beside-result", action=argparse.BooleanOptionalAction, default=True,
+        help="interpret: also write agent_summary.yml beside the result, not only "
+             "into the study's summaries/ folder; the lifecycle turns it off for "
+             "copies of a study that interpret one result side by side")
     return parser
 
 
@@ -2704,19 +2978,27 @@ def _write_reports(
     summary: str,
     final: bool,
     model_line: str | None = None,
-    render_answer: Callable[[str], str] | None = None,
+    render_answer: Callable[[str, str], str] | None = None,
+    catalog_path: Path | None = None,
 ) -> tuple[Path, Path | None]:
     """Preserve a phase account and expose a completed interpretation as the answer.
 
     :param model_line: The model of the phase (:func:`model_client.provenance_line`),
         appended to both reports so that each names the weights behind it.
-    :param render_answer: Builds ``answer.md`` around the phase account, for a
-        study (:func:`study.render_answer`); the phase report stays the plain account.
+    :param render_answer: Builds ``answer.md`` around the phase account and the
+        whole phase report, for a study (:func:`study.render_answer`); the phase
+        report stays the plain account.
+    :param catalog_path: The catalog the phase ran with, for the settings table
+        when the phase directory holds no staged copy.
     """
     reports = run_directory / "reports"
     reports.mkdir(parents=True, exist_ok=True)
+    account = summary
+    if tuning := _tuning_section(run_directory / "phases" / f"{phase_number:02d}-{phase}", catalog_path):
+        summary = f"{summary}\n\n{tuning}"
     if model_line:
         summary = f"{summary}\n\n---\n\n_{model_line}_"
+        account = f"{account}\n\n---\n\n_{model_line}_"
     phase_report = reports / f"{phase_number:02d}-{phase}.md"
     phase_report.write_text(summary + "\n", encoding="utf-8")
     reasoning_trace = _write_reasoning_trace(
@@ -2725,8 +3007,13 @@ def _write_reports(
     final_report: Path | None = None
     if final:
         final_report = run_directory / "answer.md"
-        answer = render_answer(summary) if render_answer else summary + "\n"
+        # A study lists every experiment's settings itself (study.render_answer).
+        answer = render_answer(account, summary) if render_answer else summary + "\n"
         final_report.write_text(answer, encoding="utf-8")
+        # answer.md is the study's current answer, and executing a design or a
+        # follow-up removes it; the phase keeps its own copy.
+        (reports / f"{phase_number:02d}-{phase}-answer.md").write_text(
+            answer, encoding="utf-8")
     trajectory.record(
         "artifact", phase=phase, phase_number=phase_number,
         phase_report=str(phase_report),
@@ -2734,6 +3021,40 @@ def _write_reports(
         final_report=str(final_report) if final_report else None,
     )
     return phase_report, final_report
+
+
+def _tuning_section(phase_directory: Path, catalog_path: Path | None) -> str | None:
+    """Disclose what differs between the systems of the specification this phase validated.
+
+    Written by the harness from ``validated-experiment.yml``, so the disclosure
+    that comparable tuning effort asks for (handbook M2.4) does not depend on
+    the model's account.
+
+    :param phase_directory: The phase's directory under ``phases/``.
+    :param catalog_path: Fallback catalog when the phase staged none.
+    :return: A Markdown section, or ``None`` when the phase validated no
+        specification comparing several systems.
+    :rtype: str | None
+    """
+    specification = phase_directory / tools._VALIDATED_SPEC
+    catalog = phase_directory / tools._STAGED_CATALOG
+    if not catalog.is_file():
+        catalog = catalog_path
+    if not specification.is_file() or catalog is None:
+        return None
+    table = validation.describe_tuning_differences(str(specification), str(catalog))
+    if table is None:
+        return None
+    return "\n".join([
+        "## Settings that differ between systems",
+        "",
+        "_Listed by the harness from the specification validated in this phase: "
+        "each value with its source (override, derive, profile, catalog default, "
+        "or the template's own value); a resource sweep shows one value per "
+        "configuration._",
+        "",
+        *table,
+    ])
 
 
 def _report_unreachable(
@@ -2931,6 +3252,8 @@ def _record_design(
                              _scaling_factor(outcome.get("submitted_spec")))
     elif reason := _no_experiment_reason(outcome, attempts, dry_run):
         study.finish(record, "no_experiment", reason, answer="answer.md")
+    elif dry_run and outcome.get("validated_path"):
+        study.finish(record, "designed", answer="answer.md")
     study.save(run_directory, record)
 
 
@@ -2947,6 +3270,11 @@ def _record_interpretation(
     :param outcome: What :func:`run_interpret` returned.
     """
     code = result_directory.name
+    # A rerun of an interpretation that failed resumes the study.
+    if record.get("status") == "failed":
+        record["status"] = "running"
+        for key in ("failure", "finished"):
+            record.pop(key, None)
     try:
         experiment = yaml.safe_load(specification) if specification else None
     except yaml.YAMLError:
@@ -2955,7 +3283,8 @@ def _record_interpretation(
     # A study started before study records existed lists none of its experiments.
     study.add_experiment(record, code, "follow_up" if parent else "initial",
                          str(parent) if parent else None, _scaling_factor(specification))
-    study.set_standing(record, code, *study.derive_standing(result_directory))
+    study.set_standing(record, code, *study.derive_standing(
+        result_directory, study.summary_file(run_directory, result_directory.parent, code)))
     if outcome.get("code"):
         decision = outcome.get("followup_decision") or {}
         study.add_experiment(
@@ -2968,7 +3297,7 @@ def _record_interpretation(
 def _study_answer(
     record: dict[str, Any] | None, run_directory: Path, results: Path, phase: str,
     final: bool, outcome: dict[str, Any],
-) -> tuple[bool, Callable[[str], str] | None]:
+) -> tuple[bool, Callable[[str, str], str] | None]:
     """Close the study when its answer is final, and say how to render that answer.
 
     :param record: The study record, or ``None`` outside a study.
@@ -2979,7 +3308,7 @@ def _study_answer(
     :param outcome: What the phase returned.
     :return: Whether an ``answer.md`` is written, and the function that builds
         it around the phase account, or ``None`` for the plain account.
-    :rtype: tuple[bool, Callable[[str], str] | None]
+    :rtype: tuple[bool, Callable[[str, str], str] | None]
     """
     if record is None:
         return final, None
@@ -3052,9 +3381,59 @@ def _print_phase_result(phase: str, run_directory: Path, trajectory: Trajectory,
     return 0
 
 
+#: Name of the file a crashed phase leaves its traceback in, in its phase directory.
+CRASH_TRACEBACK = "traceback.txt"
+
+
+def _record_crash(crash: dict[str, Any], error: BaseException) -> None:
+    """Keep a crashed phase's traceback in its investigation directory, and fail its study.
+
+    The traceback otherwise goes only to the console, and a cohort prints a
+    replica's last refusal, which was the agent's own and not the cause. The
+    study would stay ``running`` with nothing left to run it, so a study still
+    running is closed as ``failed``; one the phase already closed keeps its status.
+
+    :param crash: ``trajectory``, ``phase``, ``run_directory`` and
+        ``directory`` (the phase directory) of the running phase.
+    :param error: The exception that ended it.
+    """
+    path = crash["directory"] / CRASH_TRACEBACK
+    reason = f"crashed: {type(error).__name__}: {error}"
+    try:
+        path.write_text("".join(traceback.format_exception(error)), encoding="utf-8")
+        crash["trajectory"].record(
+            "phase_error", phase=crash["phase"], traceback=str(path), reason=reason)
+        record = study.load(crash["run_directory"])
+        if record is not None and record.get("status") == "running":
+            study.finish(record, "failed", failure=f"{crash['phase']} {reason}")
+            study.save(crash["run_directory"], record)
+    except OSError:
+        # The original error is the one to report; never mask it with this one.
+        pass
+
+
 def main() -> int:
     """Run one phase from the command line.
 
+    An exception the phase does not handle is recorded in the investigation
+    directory and raised again, so the exit code and the console stay as they were.
+
+    :return: Process exit code; zero when the phase produced what it should.
+    :rtype: int
+    """
+    crash: dict[str, Any] = {}
+    try:
+        return _main(crash)
+    except Exception as error:
+        if crash:
+            _record_crash(crash, error)
+        raise
+
+
+def _main(crash: dict[str, Any]) -> int:
+    """Run one phase; :func:`main` without the crash record.
+
+    :param crash: Filled with the phase's trajectory and directory once they exist.
     :return: Process exit code; zero when the phase produced what it should.
     :rtype: int
     """
@@ -3084,6 +3463,8 @@ def main() -> int:
     phase_directory.mkdir(parents=True, exist_ok=True)
     _record_run_directory(args.run_record, run_directory)
     trajectory = Trajectory(run_directory)
+    crash.update(trajectory=trajectory, phase=args.phase, run_directory=run_directory,
+                 directory=phase_directory)
     model = model_client.ChatModel(model=args.model, base_url=args.base_url,
                                    api_key=args.api_key, temperature=args.temperature,
                                    max_tokens=args.max_tokens,
@@ -3185,6 +3566,8 @@ def main() -> int:
                 task=task, report_path=str(report), specification=specification,
                 workspace=workspace, model=model, trajectory=trajectory,
                 study_id=study.study_id(run_directory) if record is not None else None,
+                study_directory=run_directory if record is not None else None,
+                summary_beside_result=args.summary_beside_result,
                 result_contract_path=(
                     str(result_contract) if result_contract.is_file()
                     else _DEFAULT_RESULT_CONTRACT
@@ -3203,6 +3586,12 @@ def main() -> int:
             return _report_context_exhausted(error, args.max_tokens, trajectory)
         except InterpretationIncomplete as error:
             print(f"error: {error}", file=sys.stderr)
+            # Without a record there is neither an answer nor a follow-up, so the
+            # study would otherwise stay "running" with nothing left to run.
+            if record is not None:
+                study.finish(record, "failed", failure=(
+                    f"interpretation of {result_directory.name}: {error}"))
+                study.save(run_directory, record)
             return 1
         if record is not None:
             _record_interpretation(record, run_directory, result_directory,
@@ -3214,7 +3603,7 @@ def main() -> int:
         run_directory, trajectory, phase_number, args.phase, summary_text, final,
         model_client.provenance_line(
             model_client.model_provenance(model.model, model.base_url)),
-        render_answer=render,
+        render_answer=render, catalog_path=root / args.catalog,
     )
 
     return _print_phase_result(args.phase, run_directory, trajectory, phase_report, outcome, complete)

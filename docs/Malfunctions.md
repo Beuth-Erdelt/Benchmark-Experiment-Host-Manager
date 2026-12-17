@@ -35,6 +35,32 @@ Some things are expected and only reported, never a failed test:
 
 Failed operations of YCSB are an exception: they fail the test `Execution Phase: contains no FAILED column`.
 
+### Stopping at the first failed test
+
+By default (`-ff`, `--fail-fast`), the tests that can be judged while an experiment runs are checked as soon as they apply, and the first failure stops the whole experiment.
+With `-nff` (`--no-fail-fast`), the experiment runs its whole plan and judges it at the end, e.g. when SUT restarts under load are what a study looks at.
+The checks while running:
+
+| When | Checks |
+|---|---|
+| A configuration has loaded (once per repetition) | `Loading completed without failures`, `Init scripts without errors`, `Loader pods without errors` |
+| A benchmarker job has ended | `Benchmarker pods without errors`, `Results of all benchmarker pods` (benchmarks with a result per pod: YCSB, Benchbase, HammerDB, hardware), `No SUT container restarts`, `SUT pods not replaced` (since loading) |
+| A repetition has ended | `No SUT container restarts`, `SUT pods not replaced` |
+| Every pass of the main loop | every test that failed while the experiment ran, e.g. a job in Kubernetes' terminal Failed condition, a round that did not start, a pod log that could not be stored, a failed cluster call |
+
+Pods of the SUT's own Jobs (e.g. the init job of a cluster) are not checked while running; the summary checks them.
+Warnings and skipped tests never stop an experiment.
+
+When a check fails, bexhoma
+
+1. records the failed test `Stopped early after <when> of <configuration> (-ff): <failed tests>`,
+2. ends benchmarker jobs that have finished but were not processed yet, as usual,
+3. stores the logs and descriptions of all loading and benchmarker pods (of running ones as far as they got) and, for each SUT whose loading has started, its logs, previous logs, descriptions and restart counts,
+4. removes every component of the experiment; with `-ks` the SUTs are kept for inspection and only the loading and benchmarker jobs are removed,
+5. shows the summary of what has run, and exits with code 1.
+
+In that summary, `Workflow as planned` is skipped, since the plan was cut short on purpose; `bexhoma summary -e <code>` shows the same later.
+
 ## Data generation
 
 | Malfunction | How it can happen | Consequence | How it is handled |
@@ -115,6 +141,7 @@ Failed operations of YCSB are an exception: they fail the test `Execution Phase:
 | A job takes the times of another job | Job `...-1` would match the logs of `...-10` to `...-19` by name prefix | The phase of job `...-1` spans the pods of other jobs | The times are read only from logs named `<job>-<5 characters>.<container>.log` |
 | The cluster cannot be reached | The API server is only reachable over a VPN that drops, or restarts | Without care, the experiment would crash although its pods keep running | kubectl calls are repeated for up to 5 minutes, then fail as before; calls of the Kubernetes Python client are retried for about 5 minutes and then asked again (`Cluster unreachable through the Kubernetes API, retries spent`) until the cluster answers, so a longer outage only delays the run. A connection the API server resets while it sends an answer is asked again as well (`Cluster connection broken while reading the answer of GET`), for requests that may be repeated (GET, PUT, DELETE, ...); a POST or PATCH is not, since it may have been applied |
 | The experiment hits its time limit | `--experiment-timeout` ends a run that takes too long | Parts of the plan did not run | Failed test `Experiment ended by --experiment-timeout ...` |
+| The experiment is stopped early | `-ff` stops it at the first failed test, see [Stopping at the first failed test](#stopping-at-the-first-failed-test) | Parts of the plan did not run | Failed test `Stopped early after ... (-ff): ...`; `Workflow as planned` is skipped |
 | Host information is incomplete | A probe in the SUT pod finds no value, e.g. a missing tool in the image | Results lack the hardware they ran on | Warning `Host information incomplete (...)`. RAM, CPU, cores and node must have a value. For kernel, disk, data disk, volume, hugepages and CPU list a failed probe is named (`disk (probe failed)`); an empty value is fine there, e.g. no volume with ephemeral storage. A failed probe is stored as unknown, not as 0 |
 | A result folder has no summary | Its workload type belongs to no benchmark | Nothing is evaluated | Failed test `No summary: workload type ... belongs to no benchmark` |
 | An experiment ends before its first result | Loading failed before any benchmark ran | Nothing to evaluate | A short summary with the tests that explain why: scripts, loader pods, the reason the experiment ended |

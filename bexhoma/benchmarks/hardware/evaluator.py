@@ -538,10 +538,7 @@ class HardwareEvaluator(LogEvaluator):
         :param workflow_planned: Planned workflow dict from workload config.
         """
         if experiment.benchmarking_is_active():
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
             hardware_type = getattr(experiment.args, 'hardware_type', 'fio')
             df_fio = self._rows_of_hardware_type(df_reduced, 'fio', hardware_type)
             has_iops_columns = ('hardware_fio_read_iops' in df_fio.columns

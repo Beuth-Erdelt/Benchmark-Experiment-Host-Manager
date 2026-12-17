@@ -629,10 +629,7 @@ class HammerdbEvaluator(LogEvaluator):
                 experiment, df_reduced,
                 computed=keyandthink,
                 reason="needs key-and-think time (-xkey)")
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)
             self._test_runs_complete(experiment)
 
     #: Share of rampup + duration (per VU test) a pod must have run.

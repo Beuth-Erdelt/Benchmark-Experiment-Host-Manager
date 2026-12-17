@@ -282,8 +282,9 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                    [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                    [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-                   [-et EXPERIMENT_TIMEOUT] [-lt LOADING_TIMEOUT]
-                   [-nc NUM_CONFIG] [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
+                   [-et EXPERIMENT_TIMEOUT] [-ff] [-lt LOADING_TIMEOUT]
+                   [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
+                   [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                    [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
                    [-xddl DDL_PARAMETERS] [-nlp NUM_LOADING_PODS]
                    [-nlt NUM_LOADING_THREADS] [-nbp NUM_BENCHMARKING_PODS]
@@ -297,7 +298,7 @@ usage: hammerdb.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                    [-rnb [REQUEST_NODE_BENCHMARKING]]
                    [-rnp [REQUEST_NODE_POOLING]] [-rnw [REQUEST_NODE_WORKER]]
                    [-mtn MULTI_TENANT_NUM] [-mtb MULTI_TENANT_BY] [-mtv] [-rp]
-                   [--set SETS]
+                   [-ex EXPORT] [--set SETS]
                    [-dbms [{PostgreSQL,OrioleDB,MySQL,MariaDB,Citus,SQLServer,OracleDB} ...]]
                    [-xdt] [-xqr NUM_RUN] [-xrt NUM_RAMPUP_TIME]
                    [-xsd SCALING_DURATION] [-xlat] [-xkey]
@@ -368,10 +369,21 @@ options:
                         minutes; when exceeded, the experiment is stopped and
                         all its components are removed from the cluster
                         (default: no limit)
+  -ff, --fail-fast      stop the experiment and remove all its components at
+                        the first failed test: after loading, after each
+                        benchmark round and at the end of each repetition
+                        (default: on)
+  -nff, --no-fail-fast  run the whole plan despite failed tests and judge it
+                        at the end (turns -ff off)
   -lt LOADING_TIMEOUT, --loading-timeout LOADING_TIMEOUT
                         maximum loading duration per configuration in minutes;
                         captures diagnostics and removes the experiment when
                         exceeded (default: no limit)
+  -lit LOADING_IDLE_TIMEOUT, --loading-idle-timeout LOADING_IDLE_TIMEOUT
+                        minutes the SUT and loading pods of a configuration
+                        may stay idle (almost no CPU) before its loading is
+                        aborted; needs -m or -mc, 0 turns the check off
+                        (default: 15)
   -nc NUM_CONFIG, --num-config NUM_CONFIG
                         number of experiment repetitions per configuration
   -ne NUM_QUERY_EXECUTORS, --num-query-executors NUM_QUERY_EXECUTORS
@@ -462,7 +474,14 @@ options:
   -mtv, --multi-tenant-volume
                         allocate a separate persistent volume per tenant
   -rp, --report         also write a tiered Markdown summary report
-                        (report/index.md + detail files) to the result folder
+                        (report/index.md + detail files) to the result folder;
+                        short form of -ex report
+  -ex EXPORT, --export EXPORT
+                        also write the summary in these formats, comma-
+                        separated (report: Markdown report for agents,
+                        rocrate: RO-Crate metadata of the folder); they
+                        describe the result folder after its per-connection
+                        files are cleaned up
   --set SETS            override a deployment parameter, e.g.
                         deployment[bexhoma-deployment-
                         postgres].container[dbms].max_worker_processes=128;

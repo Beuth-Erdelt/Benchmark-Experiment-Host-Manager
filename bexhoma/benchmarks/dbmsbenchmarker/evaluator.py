@@ -836,7 +836,4 @@ class DbmsBenchmarkerEvaluator(LogEvaluator):
                     passed_explain,
                     "EXPLAIN captured for every active query" if passed_explain else "EXPLAIN missing for some active queries"
                 )
-            experiment._record_test(
-                experiment.test_workflow(workflow_actual, workflow_planned),
-                "Workflow as planned"
-            )
+            experiment._record_workflow_test(workflow_actual, workflow_planned)

@@ -40,7 +40,7 @@ was extracted from, and open questions.
 ## `derive:` expression language
 
 Deliberately minimal: arithmetic over exactly `{memory_limit, cpu_limit,
-storage_class, scaling_factor}` — no functions, no conditionals. A
+storage_class, scaling_factor, clients}` — no functions, no conditionals. A
 profile's `knobs:` are literal values an expert chose; `derive:` is only
 for the handful of quantities that should scale with an experiment's own
 resource limits. Richer than plain arithmetic and the catalog stops being
@@ -57,6 +57,214 @@ per-experiment *selection* choice made via `loading.post_load` /
 `systems[].post_load` in `experiment.yml`. PgDuckDB's `physical_design` is
 fully capable of all three, and an experiment can still choose not to apply
 them there.
+
+## `fail_fast` — stop at the first failed test (2026-12-15, 1.17.0)
+
+`experiment_schema.fields.fail_fast` (bool, `default: true`) maps to
+`-ff/--fail-fast` (#1091), which is the default of the entry scripts;
+`-nff/--no-fail-fast` turns it off. Both translators emit `-nff` only
+when it is false; `validate_experiment()` refuses anything but a bool. It is in both
+the catalog and the draft.
+
+Design points:
+
+- **On by default.** Mostly a failure only wastes time: a load that
+  failed, a benchmarker pod that failed or a SUT pod that was replaced
+  makes the rest of the plan unusable; `-ff` keeps the logs, removes the
+  experiment and leaves the failed test `Stopped early ...` in the
+  result, where `Workflow as planned` is skipped.
+- **Off when the failure is the question.** A study may be about exactly
+  what `-ff` stops at: a SUT restarted by an OOM kill under concurrency
+  is a finding of the result contract (restart reasons,
+  `failure_causality`), not only a broken run. `fail_fast: false` keeps
+  the rounds that show it.
+- **Terse on purpose.** The draft is close to the catalog size ceiling;
+  the field carries one `semantics:` and one `when:`, the details live
+  in `docs/Malfunctions.md`.
+
+## Derived `analytical-ssd` moved into the catalog (2026-12-16, 1.17.0)
+
+The `max_cpu_limit` derive input, the derived `analytical-ssd` profiles of
+PostgreSQL and PgDuckDB and PgDuckDB's one-engine `memory_budget` (the three
+sections below) moved from `contract_catalog_draft.yml` into
+`contract_catalog.yml`. A cohort of 9 agent designs (cohort
+20261216T161922115603, pg_duckdb vs PostgreSQL, TPC-H SF 10, 64Gi, cpu 8 to
+64) resolved them as the formulas say: `work_mem` 156Mi to 281Mi,
+`duckdb.max_memory` 5.5Gi at 8 streams and 2.75Gi at 16, workers and
+`duckdb.threads` following each cpu level. Only DDL parameters and
+`observe:` stay in the draft.
+
+The same cohort set `duckdb_force_execution` in 3 of 9 designs, so its
+`when:` now says it must be true whenever the question is about pg_duckdb's
+engine, and names the spelling (`duckdb_force_execution`, not the GUC
+`duckdb.force_execution`, which one design wrote and then lost while fixing
+the error).
+
+## PgDuckDB's budget charges one engine, not both (2026-12-16, 1.17.0)
+
+A cohort of 10 agent designs (cohort 20261216T153116970696, pg_duckdb vs
+PostgreSQL, TPC-H SF 10, 64Gi, 16/32 or 32/64 cores, up to 8 streams) got
+`duckdb.max_memory` of 563MB to 1.2GB per connection: about 35 MB per DuckDB
+thread for Q18, which most likely spills, so the comparison would have
+been biased against DuckDB. The cause was the budget: it charged
+PostgreSQL's parallel workers (`W * H * work_mem * 2`) on top of the
+costlier engine per connection, and the derive reserved one share per
+worker for them. With `duckdb_force_execution` a query runs in DuckDB
+and starts no PostgreSQL workers.
+
+The budget now charges the costlier engine as a whole:
+`shared_buffers + max((W + S) * H * work_mem * 2, S * duckdb.max_memory)`,
+and `duckdb.max_memory = 0.6875 * memory_limit / clients`. Both engines get
+the same pool past shared_buffers: PostgreSQL splits it across clients and
+workers, DuckDB across clients (5.5Gi per connection at 64Gi and 8 streams).
+It still does not depend on cpu, so a cpu sweep changes cores, not memory per
+query. At a smaller cpu level PostgreSQL leaves part of the pool unused while
+DuckDB does not; that difference comes from how each engine uses memory, it
+is not a sizing choice.
+
+Not covered: the bound is exact only when every query runs in one engine. A
+query DuckDB cannot plan falls back to PostgreSQL silently, and a mix of
+fallbacks with all workers busy beside DuckDB instances can go over it
+(`out_of_scope`). Still open: `duckdb.threads = cpu_limit` is per
+connection, so S streams start S * cpu_limit DuckDB threads, while
+PostgreSQL's workers are capped by `max_parallel_workers` across all
+connections. That is a cpu asymmetry, and deriving threads from `clients`
+would leave cores idle at one stream.
+
+## `max_cpu_limit`: a cpu sweep changes cores, not memory (2026-12-16, 1.17.0)
+
+A cohort of 10 agent designs (cohort 20261216T134124001745, pg_duckdb vs
+PostgreSQL, cpu as a factor) showed the trade-off of the derived profile
+below: dividing memory by `clients + cpu_limit` cut `duckdb.max_memory` from
+3.7 GiB at 8 cores to 662 MB at 64, so the measured effect of cores included
+less memory per query. With the slim catalog's fixed workers every agent
+declared the parity warning "the mechanism under test" instead.
+
+`max_cpu_limit` is a new derive input: the largest `resources.cpu` limit of
+the sweep, the same in every cell (`cpu_limit` without a sweep). The memory
+knobs divide by it, so they are sized once for the largest cpu level:
+`work_mem = 0.6875 * memory_limit / (4 * (clients + max_cpu_limit))`,
+`duckdb.max_memory = 0.6875 * memory_limit / (clients + max_cpu_limit)`.
+The worker knobs and `duckdb.threads` still follow `cpu_limit`. Both
+`memory_budget` formulas reach the limit at the largest level and stay below
+it at the others; the smaller levels leave memory unused, alike in both
+systems. Without a cpu sweep nothing changes.
+
+## `analytical-ssd` scales alike in both systems (2026-12-15, 1.17.0)
+
+Parked in `contract_catalog_draft.yml` until 2026-12-16 (see above). Until
+then `contract_catalog.yml` kept the earlier values of `analytical-ssd` (fixed
+parallel workers 2/4/6, `work_mem = 0.015625 * memory_limit`,
+`duckdb.max_memory = 0.25 * memory_limit`); only the `clients` derive input
+was part of the catalog contract. A first study (20261215T153400574046) showed
+that the derived knobs tie the per-operation memory to the core count, so a
+cpu sweep with this profile changes cores and memory together.
+
+Two agent studies (pg_duckdb vs PostgreSQL, cpu as a factor, #1090) showed
+the profile was not symmetric: `duckdb.threads` followed `cpu_limit` while
+PostgreSQL's parallel-worker knobs were literals (2/4/6), and
+`duckdb.max_memory` gave every connection a quarter of the memory limit while
+`work_mem` was 1/64 of it per plan node and process. The added cores reached
+DuckDB only, and PgDuckDB's `memory_budget` exceeded the limit from 4 clients.
+
+The profile now derives both:
+
+- CPU: a query may use every core in either engine.
+  `max_parallel_workers_per_gather = cpu_limit - 1` (the leader works too),
+  `max_parallel_workers = cpu_limit`, `max_worker_processes = cpu_limit + 2`
+  (6 at 4 cores, as before), `duckdb.threads = cpu_limit`.
+- Memory: what `shared_buffers` (0.3125) leaves is split into equal shares,
+  one per client and one per PostgreSQL parallel worker:
+  `duckdb.max_memory = 0.6875 * memory_limit / (clients + cpu_limit)`,
+  `work_mem` a quarter of a share (2 plan nodes at 2x, TPC-H's
+  `plan_memory_nodes`). Both `memory_budget` formulas then reach the limit
+  exactly, for any core and client count. PgDuckDB keeps PostgreSQL's worker
+  pool, so its share is reserved there too; giving DuckDB the whole remainder
+  per client would exceed the limit whenever engines mix within a run.
+
+`clients` is a new derive input, the largest `workload.rounds` entry (1 when
+absent), so the knobs are fixed across the rounds of one experiment and sized
+for the busiest one.
+
+No specification that validated before is refused, but `analytical-ssd`
+resolves to different values than in the slim catalog, so
+results are not comparable with runs resolved by an earlier catalog. At
+64 GiB: `work_mem` 1 GiB before, 1.4 GiB at 4 cores and 4 clients, 469 MB at
+16 cores and 8 clients; `duckdb.max_memory` 16 GiB before, 5.5 and 1.8 GiB.
+
+The resource-scaling warning now compares how many of each system's bounding
+knobs follow the limit (all, some, none), so an override fixing one of them is
+warned about too.
+
+## `memory_budget` as a formula, checked for every system (2026-12-15, 1.17.0)
+
+`memory_budget` was prose marked "not checked", so a design could estimate
+one system's worst case and not the other's. It now has machine-readable
+fields:
+
+- `worst_case:` a formula over the system's knob names, `S` (largest
+  `workload.rounds` entry) and `H` (the workload's
+  `resource_profile.plan_memory_nodes`: tpch 2, ycsb 1);
+- `terms:` named sub-formulas evaluated first, in order (`W`, the parallel
+  workers).
+
+Formulas allow `+ - * /`, `min()` and `max()`; a dotted knob name such as
+`duckdb.max_memory` is one name. `extends:` does not merge `memory_budget`, so
+PgDuckDB states its own.
+
+PgDuckDB's worst case charges each connection the costlier engine:
+`shared_buffers + W * H * work_mem * 2 + S * max(H * work_mem * 2,
+duckdb.max_memory)`. pg_duckdb chooses the engine per query, even with
+`duckdb_force_execution` (a query DuckDB cannot plan falls back silently), so
+concurrent connections can run in different engines. The PostgreSQL
+parallel-worker pool is counted once, since only PostgreSQL-executed queries
+use it. The previous prose ("PostgreSQL's budget plus `S * duckdb.max_memory`")
+counted both engines for every connection at once.
+
+The agent's validator evaluates every system's budget in every configuration,
+with the knob values that configuration resolves to (profile, derive,
+override, else the catalog default), and reports all of them in
+`estimate.memory_worst_case`. When any exceeds its configuration's memory
+limit, a `memory_budget` warning lists every system's figure, so a remedy is
+weighed against all of them. It is a warning, not an error: the figure is an
+upper bound. TPC-H's H is 2, the low end of its ~2-4 nodes: with H = 4 the
+analytical-ssd profile exceeds any memory limit from 2 clients on, so the
+warning would fire on every concurrent design. With H = 2, PostgreSQL on 64 GiB
+is estimated at 68 GiB for 8 clients (ran without OOM) and 100 GiB for 16
+(OOMKilled).
+
+New fields; the `memory_budget` prose changed.
+No specification that validated before is refused.
+
+## Knob `bounds:` and the resource-scaling warning (2026-12-15, 1.17.0)
+
+A knob may now carry `bounds: cpu` or `bounds: memory`, naming the resource
+whose use it limits (`catalog_concepts.knob_bounds`). Tagged so far:
+PostgreSQL's `max_worker_processes`, `max_parallel_workers` and
+`max_parallel_workers_per_gather` (cpu), `shared_buffers` and `work_mem`
+(memory); PgDuckDB's `duckdb.threads` (cpu) and `duckdb.max_memory` (memory).
+PgDuckDB inherits the PostgreSQL tags through `extends:`.
+
+The agent's validator reads the tags when cpu or memory varies between
+configurations and at least two systems are compared. A system whose
+bounding knobs include one whose `derive:` uses the resource's limit
+follows the resource; when some systems follow it and others do not, the
+verdict carries a `resource_scaling_parity` warning that lists every
+bounding knob of every system and where its value comes from (override,
+derive, profile, template default). The specification stays valid. Comparable
+tuning effort (handbook M2.4) covers how settings respond to a resource that
+is a factor: settings that follow the limit in one system only give the added
+resource to that system's settings, and the measured effect includes the
+difference.
+
+`analytical-ssd` is such a case for cpu: `duckdb.threads` derives from
+`cpu_limit`, PostgreSQL's parallel-worker knobs are literals. Whether the
+profile should derive them as well is open (issue #1090); until then every cpu
+sweep comparing the two systems with this profile is warned about.
+
+Minor bump (1.16.0 -> 1.17.0), one for the release, covering every 1.17.0
+section above: new optional fields. No specification that validated before
+is refused.
 
 ## DDL parameters and `observe:` parked in a draft (2026-12-10, 1.16.0)
 

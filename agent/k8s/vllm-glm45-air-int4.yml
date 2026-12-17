@@ -131,6 +131,15 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # neither model card recommends one, so this is Z.ai's API default
+            # (1.0 for all models), which vLLM also applied before, as the
+            # checkpoint's generation_config.json sets none.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "1.0"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -286,6 +295,7 @@ spec:
                 --kv-cache-dtype fp8 \
                 --gpu-memory-utilization 0.92 \
                 --reasoning-parser glm45 \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --enable-auto-tool-choice \
                 --tool-call-parser glm45 \
                 --trust-remote-code \

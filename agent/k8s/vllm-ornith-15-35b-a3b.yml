@@ -75,7 +75,7 @@ metadata:
   name: bexhoma-agent-model
   annotations:
     # The switch replaces older immutable Job specifications before apply.
-    bexhoma.local/model-server-generation: idle-watchdog-v4-ornith-15-35b-a3b
+    bexhoma.local/model-server-generation: idle-watchdog-v5-ornith-15-35b-a3b
   labels: {app: bexhoma, component: agent, role: model-server}
 spec:
   # Long enough to read why the server stopped (kubectl logs
@@ -109,6 +109,13 @@ spec:
               value: "1200"
             - name: IDLE_POLL_SECONDS
               value: "60"
+            # Temperature for requests that send none, which is every agent
+            # request unless --temperature is given;
+            # the model card recommends 0.6.
+            # Handed to vLLM as --override-generation-config below; the
+            # lifecycle records it as default_temperature.
+            - name: DEFAULT_TEMPERATURE
+              value: "0.6"
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -246,11 +253,12 @@ spec:
               # Images and videos are switched off for this text-only use, which
               # skips the multimodal memory profiling.
               #
-              # The checkpoint supports 256K tokens; 131072 matches the other agent
-              # models, so no model sees a longer history than another. A requested
-              # 65536 output ceiling then leaves room for the catalog, handbook and
-              # tool history. Only every fourth layer is full attention, with two
-              # KV heads, so a full-length sequence costs under 3 GiB of KV cache.
+              # The checkpoint supports 262144 tokens. 202752 matches Qwen3.8 and
+              # GLM-4.7-Flash, whose own ceiling it is, so these three models see
+              # equally long histories; no rope scaling is involved. With a
+              # requested 65536 output ceiling the read budget is about 288k
+              # characters. Only every fourth layer is full attention, with two
+              # KV heads, so a full-length sequence costs about 4 GiB of KV cache.
               #
               # Started in the background rather than exec'd, because the shell
               # stays alive as the idle watchdog below. That is what makes the pod
@@ -263,17 +271,19 @@ spec:
               # INFO (already the level set above), which is how to confirm the
               # temperature model_client.py sends is the one actually used -- the
               # model's generation_config.json only supplies temperature/top_k/top_p
-              # for requests that omit them. The harness sends only a temperature,
-              # so top_p 0.95 and top_k 20, the card's recommended values, come
-              # from that file.
+              # for requests that omit them. The harness sends at most a
+              # temperature, so top_p 0.95 and top_k 20, the card's recommended
+              # values, come from that file; the temperature comes from
+              # DEFAULT_TEMPERATURE through --override-generation-config.
               vllm serve "$LOCAL_DIR" \
                 --served-model-name "$SERVED_MODEL_NAME" \
                 --tensor-parallel-size 1 \
-                --max-model-len 131072 \
+                --max-model-len 202752 \
                 --gpu-memory-utilization 0.90 \
                 --enable-auto-tool-choice \
                 --tool-call-parser qwen3_xml \
                 --reasoning-parser qwen3 \
+                --override-generation-config "{\"temperature\": $DEFAULT_TEMPERATURE}" \
                 --limit-mm-per-prompt '{"image": 0, "video": 0}' \
                 --generation-config auto \
                 --enable-log-requests \

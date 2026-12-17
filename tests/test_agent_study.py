@@ -91,6 +91,18 @@ class StudyTest(unittest.TestCase):
         study.finish(record, "no_experiment", "refused", answer="answer.md")
         self.assertEqual(record["no_experiment_reason"], "refused")
 
+    def test_a_failure_goes_with_and_only_with_failed(self) -> None:
+        record = study.create(self.directory, "m")
+        with self.assertRaises(ValueError):
+            study.finish(record, "failed")
+        with self.assertRaises(ValueError):
+            study.finish(record, "answered", failure="no record")
+        study.finish(record, "failed", failure="no record")
+        self.assertEqual((record["status"], record["failure"]), ("failed", "no record"))
+        # A rerun that answers drops the earlier failure.
+        study.finish(record, "answered", answer="answer.md")
+        self.assertNotIn("failure", record)
+
     def test_every_derived_standing(self) -> None:
         cases = {
             "no report": (self._result("1", _summary("1"), report=False), ("failed", "no report")),
@@ -131,12 +143,51 @@ class StudyTest(unittest.TestCase):
         self.assertIn("No `agent_summary.yml`", answer[second:])
         self.assertTrue(answer.endswith("## Answer\n\nMODEL ANSWER\n"))
 
+    def test_the_answer_lists_each_experiment_s_differing_settings(self) -> None:
+        directory = self._result("101", _summary("101"))
+        (directory / "experiment.yml").write_text(
+            "workload: {name: tpch, params: {scaling_factor: 1}, rounds: [1]}\n"
+            "systems:\n"
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 64MB}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+            "resources: {cpu: {request: 4, limit: 4}, memory: {request: 8Gi, limit: 8Gi}}\n")
+        (directory / "contract_catalog.yml").write_bytes(
+            Path("contracts/contract_catalog.yml").read_bytes())
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 1)
+
+        answer = study.render_answer(self.directory, record, self.results, "MODEL ANSWER\n")
+
+        self.assertIn("Settings that differ between systems", answer)
+        self.assertIn("| `work_mem` | 64MB (override) |", answer)
+
     def test_a_study_without_an_experiment_gives_its_reason(self) -> None:
         record = study.create(self.directory, "m")
         study.finish(record, "no_experiment", "refused", answer="answer.md")
         answer = study.render_answer(self.directory, record, self.results, "I will not.")
         self.assertIn("The study ended without an experiment: refused.", answer)
         self.assertTrue(answer.endswith("## Design account\n\nI will not.\n"))
+
+    def test_a_designed_study_says_that_nothing_ran(self) -> None:
+        record = study.create(self.directory, "m")
+        study.finish(record, "designed", answer="answer.md")
+
+        answer = study.render_answer(
+            self.directory, record, self.results, "The design.",
+            "The design.\n\n## Settings that differ between systems\n")
+
+        self.assertIn("## Dry run: nothing ran", answer)
+        self.assertIn(f"--execute {record['study_id']}", answer)
+        self.assertNotIn("without an experiment", answer)
+        # No experiment lists its settings, so the phase report's table stays.
+        self.assertIn("## Settings that differ between systems", answer)
+
+    def test_executing_a_designed_study_reopens_it(self) -> None:
+        record = study.create(self.directory, "m")
+        study.finish(record, "designed", answer="answer.md")
+        study.reopen(record)
+        self.assertEqual(record["status"], "running")
+        self.assertNotIn("answer", record)
 
     def test_list_prints_one_line_per_study(self) -> None:
         record = study.create(self.directory, "qwen@1")
@@ -208,6 +259,45 @@ class DesignOutcomeTest(unittest.TestCase):
             answer = (investigation / "answer.md").read_text()
             self.assertIn("ended without an experiment: refused", answer)
             self.assertIn("I will not design this.", answer)
+            self.assertEqual(
+                (investigation / "reports" / "01-design-answer.md").read_text(), answer)
+
+    def test_a_dry_run_design_closes_the_study_as_designed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "contracts").mkdir()
+            (root / "contracts" / "contract_catalog.yml").write_text("catalog\n")
+            results = root / "results"
+            results.mkdir()
+
+            def design_phase(**kwargs):
+                return {"summary": "Validated the design.", "code": None,
+                        "validated_path": "inbox/a.yml", "attempts_used": 1,
+                        "turns": 3, "phase_complete": True}
+
+            argv = ["agent", "--model", "fake", "--root", str(root),
+                    "--trajectories", "investigations", "--results", str(results),
+                    "--environment", "", "--method", "", "--task", "question",
+                    "--dry-run"]
+            with (
+                mock.patch("sys.argv", argv),
+                mock.patch("agent.harness.agent.model_client.ChatModel"),
+                mock.patch("agent.harness.agent.run_design", side_effect=design_phase),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                agent_main()
+
+            investigation = next(path for path in (root / "investigations").iterdir()
+                                 if (path / study.STUDY_FILE).is_file())
+            record = study.load(investigation)
+            self.assertEqual(record["status"], "designed")
+            self.assertEqual(record["experiments"], [])
+            answer = (investigation / "answer.md").read_text()
+            self.assertIn("## Dry run: nothing ran", answer)
+            self.assertIn("Validated the design.", answer)
+            self.assertEqual(
+                (investigation / "reports" / "01-design-answer.md").read_text(), answer)
 
 
 class RecordInterpretationTest(unittest.TestCase):
@@ -241,6 +331,47 @@ class RecordInterpretationTest(unittest.TestCase):
                     {"code": "102", "role": role, "follow_up_of": "101", "scaling_factor": 30},
                 ])
 
+    def test_a_rerun_after_a_failed_interpretation_resumes_the_study(self) -> None:
+        record = study.create(self.directory, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.finish(record, "failed", failure="interpretation of 101: no record")
+        agent_module._record_interpretation(
+            record, self.directory, self.result, _CPU_SWEEP,
+            {"code": "102", "submitted_spec": str(self.spec), "followup_decision": {}})
+        saved = study.load(self.directory)
+        self.assertEqual(saved["status"], "running")
+        self.assertNotIn("failure", saved)
+        self.assertNotIn("finished", saved)
+
+    def test_an_interpretation_without_a_record_fails_the_study(self) -> None:
+        """Without a record there is no answer and no follow-up; "running" would
+        claim the study still has something to run."""
+        investigation = self.root / "investigations" / "20261214T084801587204"
+        investigation.mkdir(parents=True)
+        (investigation / "trajectory.jsonl").write_text("")
+        record = study.create(investigation, "m")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.save(investigation, record)
+        report = self.result / "report" / "index.md"
+        argv = ["agent", "--model", "fake", "--root", str(self.root),
+                "--results", str(self.root / "results"), "--phase", "interpret",
+                "--run", str(investigation), "--environment", "", "--method", ""]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("agent.harness.agent.model_client.ChatModel"),
+            mock.patch("agent.harness.agent._interpret_inputs",
+                       return_value=("question", _CPU_SWEEP, report, 2)),
+            mock.patch("agent.harness.agent.run_interpret", side_effect=(
+                agent_module.InterpretationIncomplete("ended without a record"))),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(agent_main(), 1)
+
+        saved = study.load(investigation)
+        self.assertEqual(saved["status"], "failed")
+        self.assertEqual(saved["failure"], "interpretation of 101: ended without a record")
+
 
 class DesignBlockTest(unittest.TestCase):
     def test_a_resource_and_a_concurrency_sweep(self) -> None:
@@ -273,6 +404,79 @@ class AncestorVersionTest(unittest.TestCase):
             loaded = agent_module._load_ancestor_summaries(results / "4", "3")
 
         self.assertEqual([summary["experiment_code"] for summary in loaded], ["2", "3"])
+
+
+class StudySummaryCopyTest(unittest.TestCase):
+    """Copies of a study interpret one result; each reads its own verdict."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.results = self.root / "results"
+        self.study = self.root / "agent" / "20261216T003027624843-2"
+        self.study.mkdir(parents=True)
+        (self.results / "101" / "report").mkdir(parents=True)
+        (self.results / "101" / "report" / "index.md").write_text("report\n")
+
+    def _write(self, beside_result: bool, study_directory: Path | None) -> Path:
+        path, _ = agent_module._write_agent_summary(
+            report_path=str(self.results / "101" / "report" / "index.md"),
+            specification=None,
+            hypothesis_verdict={"status": "supported", "conclusion": "faster",
+                                "evidence_paths": []},
+            validity={"failed_checks": 0, "scope": ""},
+            follow_up={"unresolved_question": ""},
+            root=self.root, study_directory=study_directory,
+            beside_result=beside_result)
+        return path
+
+    def test_a_copy_writes_only_its_own_summary(self) -> None:
+        path = self._write(beside_result=False, study_directory=self.study)
+
+        self.assertEqual(path, self.study / "summaries" / "101.yml")
+        self.assertTrue(path.is_file())
+        self.assertFalse((self.results / "101" / "agent_summary.yml").exists())
+
+    def test_a_study_writes_both_and_reads_its_own_first(self) -> None:
+        path = self._write(beside_result=True, study_directory=self.study)
+
+        self.assertEqual(path, self.results / "101" / "agent_summary.yml")
+        own = self.study / "summaries" / "101.yml"
+        self.assertTrue(own.is_file())
+        self.assertEqual(study.summary_file(self.study, self.results, "101"), own)
+        # Another study's verdict beside the result does not change this one's.
+        (self.results / "101" / "agent_summary.yml").write_text(
+            yaml.safe_dump(_summary("101", failed=2)))
+        self.assertEqual(study.derive_standing(self.results / "101", own),
+                         ("sound", None))
+
+    def test_without_its_own_copy_the_summary_beside_the_result_is_read(self) -> None:
+        self.assertEqual(study.summary_file(self.study, self.results, "101"),
+                         self.results / "101" / "agent_summary.yml")
+        self.assertIsNone(study.summary_file(None, None, "101"))
+
+    def test_ancestors_come_from_the_study_copy_first(self) -> None:
+        (self.results / "100").mkdir()
+        (self.results / "100" / "agent_summary.yml").write_text(
+            yaml.safe_dump(_summary("100", failed=3)))
+        (self.study / "summaries").mkdir()
+        (self.study / "summaries" / "100.yml").write_text(yaml.safe_dump(_summary("100")))
+
+        loaded = agent_module._load_ancestor_summaries(self.results / "101", "100",
+                                                       self.study)
+
+        self.assertEqual(loaded[0]["technical_validity"]["failed_checks"], 0)
+
+    def test_reopen_drops_what_closed_the_study(self) -> None:
+        record = study.create(self.study, "model")
+        study.finish(record, "answered", answer="answer.md")
+
+        study.reopen(record)
+
+        self.assertEqual(record["status"], "running")
+        self.assertNotIn("answer", record)
+        self.assertNotIn("finished", record)
 
 
 if __name__ == "__main__":

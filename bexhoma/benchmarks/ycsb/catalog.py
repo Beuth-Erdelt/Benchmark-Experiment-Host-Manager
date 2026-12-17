@@ -24,10 +24,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from bexhoma import spec
 from bexhoma.cli_args import format_metric_overrides
 from bexhoma.spec_argv import (
-    _env_set_arg, append_ddl_flags, append_resource_flags, resolve_resource_cells, resource_sweep)
+    append_ddl_flags, append_resource_flags, knob_set_arg, resolve_resource_cells, resource_sweep)
 from bexhoma.spec import SpecError
 
 __all__ = ["build_ycsb_argv"]
@@ -153,6 +152,9 @@ def build_ycsb_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list
     # the next experiment: stop it in every mode but start (catalog_concepts.sut_isolation)
     if argv[0] != "start":
         argv.extend(["-ks", "no"])
+    # fail fast is the default of the entry scripts: only turning it off needs a flag
+    if not experiment.get("fail_fast", True):
+        argv.append("-nff")
 
     if observe.get("monitoring_sut"):
         argv.append("-m")
@@ -172,13 +174,9 @@ def build_ycsb_argv(catalog: dict[str, Any], experiment: dict[str, Any]) -> list
     for system_spec, resolved, configuration_name in resolved_cells:
         scope = f"@{configuration_name}" if configuration_name else ""
         for knob in resolved.knobs.values():
-            if knob.arg_style in spec.ARG_STYLES_VIA_SET:
-                argv.extend([
-                    "--set",
-                    f"deployment[{resolved.deployment}]{scope}.container[dbms].{knob.name}={knob.value}",
-                ])
-            elif knob.arg_style == spec.ARG_STYLE_ENV_VAR:
-                argv.extend(["--set", _env_set_arg(resolved, scope, knob)])
+            set_arg = knob_set_arg(resolved, scope, knob)
+            if set_arg is not None:
+                argv.extend(["--set", set_arg])
             else:
                 raise SpecError(
                     f"system '{resolved.name}' knob '{knob.name}' has arg_style "

@@ -63,6 +63,8 @@ class Simulation:
         self.foreign_pods: list = []
         #: job name -> (configuration name, passes left until it succeeds)
         self.jobs: dict = {}
+        #: pod name -> restarts of its containers (fail-fast scenarios)
+        self.restarts: dict = {}
         self.experiment = None
 
     def record(self, name: str, *args, **kwargs) -> None:
@@ -214,7 +216,7 @@ class FakeApi:
 
     def get_pod_restart_counts(self, pod):
         self.sim.record('cluster.api.get_pod_restart_counts', pod)
-        return {'dbms': 0}
+        return {'dbms': self.sim.restarts.get(pod, 0)}
 
     def get_pod_uid(self, pod):
         self.sim.record('cluster.api.get_pod_uid', pod)
@@ -266,7 +268,8 @@ class FakeConfig:
                  monitoring=True, loading_active=True, delay=None, repetitions=1, max_sut_dbms=None,
                  pending_passes=1, unhealthy_passes=0, unhealthy_worker_passes=0, load_passes=2, job_passes=2,
                  load_fails=False, from_pvc=False, removal_passes=1, unhealthy_after_load=0,
-                 index_fails=False, monitoring_lost_after=None) -> None:
+                 index_fails=False, monitoring_lost_after=None, restart_after_round=None,
+                 loading_failed=None) -> None:
         self.sim = sim
         self.configuration = name
         self.docker = docker
@@ -308,6 +311,11 @@ class FakeConfig:
         #: monitoring disappears once, when round ``monitoring_lost_after`` has been submitted
         self.sim_monitoring_lost_after = monitoring_lost_after
         self.sim_left = 0
+        #: the SUT container restarts when the job of this round ends (fail-fast scenarios)
+        self.sim_restart_after_round = restart_after_round
+        #: reason of a load that finishes but counts as failed (fail-fast scenarios)
+        self.sim_loading_failed = loading_failed
+        self.loading_failed = []
         self.status = Recorder(sim, f"{name}.status",
                                sut_running=lambda: self.sim_sut in ('running', 'terminating'),
                                sut_pending=lambda: self.sim_sut == 'pending',
@@ -371,6 +379,8 @@ class FakeConfig:
             self.tenant_ready_to_index = True
             return
         self.loading_finished = True
+        if self.sim_loading_failed:
+            self.loading_failed = [self.sim_loading_failed]
         self.sim_unhealthy = self.sim_unhealthy_after_load
         self.sim_unhealthy_workers = self.sim_unhealthy_after_load
 
@@ -412,7 +422,7 @@ class FakeConfig:
 
 def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, cluster_max_sut=None,
                     tenant_per='', mode='run', timeout=None, start_fails=(), cluster_monitoring=True,
-                    abort_at_wait=None, skip_rounds=0) -> ExperimentBase:
+                    abort_at_wait=None, skip_rounds=0, fail_fast=False) -> ExperimentBase:
     """An experiment whose helpers that talk to the cluster in depth are stubs."""
     e = ExperimentBase.__new__(ExperimentBase)
     e.results = ResultStore(e)
@@ -431,6 +441,10 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
     e.args = types.SimpleNamespace(mode=mode)
     e.max_parallel_steps = 1
     e.max_parallel_fetches = 1
+    e.fail_fast = fail_fast
+    e.keep_sut = False
+    e.benchmarks = []
+    e.evaluator = types.SimpleNamespace(live_checks=lambda job: [])
     e.results.result_filename_local = lambda name: os.path.join(folder, name)
 
     def start_sut(config):
@@ -462,6 +476,8 @@ def make_experiment(sim: Simulation, folder: str, configs: list, max_sut=None, c
         for job in ended:
             del sim.jobs[job]
             e.main_loop._ended_jobs().add(job)
+            if config.sim_restart_after_round is not None and job.endswith(f"-{config.sim_restart_after_round}"):
+                sim.restarts[f"{config.configuration}-sut"] = 1
         return bool(jobs), len(ended) < len(jobs), ended
 
     e.main_loop._start_sut_or_abort = start_sut
@@ -556,6 +572,20 @@ SCENARIOS = {
         lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), monitoring_lost_after=2)], {}, {}),
     'long-jobs': (
         lambda sim: [cfg(sim, 'pg-1', rounds=(3,), job_passes=4, monitoring=False)], {}, {'intervals': 10}),
+    # #1091: -ff checks after loading, after jobs ended and at the end of a repetition; nothing fails
+    'fail-fast-clean': (
+        lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), repetitions=2)], {'fail_fast': True}, {}),
+    # the SUT restarts in round 1: stopped after it, round 2 is never submitted
+    'fail-fast-restart-after-round-1': (
+        lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), restart_after_round=1)], {'fail_fast': True}, {}),
+    # a load that finished but failed (e.g. a SUT restart during loading) stops all configurations;
+    # pg-2 has not started loading: its SUT has no logs to store yet
+    'fail-fast-loading-failed': (
+        lambda sim: [cfg(sim, 'pg-1', loading_failed='SUT restarted 1 time during loading'),
+                     cfg(sim, 'pg-2', pending_passes=3)], {'fail_fast': True}, {}),
+    # without -ff the same restart only fails the summary test: all rounds run
+    'restart-after-round-1-without-fail-fast': (
+        lambda sim: [cfg(sim, 'pg-1', rounds=(1, 2), restart_after_round=1)], {}, {}),
 }
 
 

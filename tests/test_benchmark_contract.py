@@ -27,6 +27,8 @@ See LICENSE for details.
 """
 import ast
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -214,6 +216,28 @@ class BenchmarkContractTest(unittest.TestCase):
     def test_benchmark_is_abstract(self) -> None:
         with self.assertRaises(TypeError):
             Benchmark(name='nothing')
+
+    def test_first_lookups_from_several_threads_all_see_the_registry(self) -> None:
+        # A fresh interpreter, since this one has loaded the registry already:
+        # the agent's cohort validates several designs at once, and a lookup
+        # made while another thread was still importing the folders found none.
+        script = (
+            "import threading\n"
+            "from bexhoma.benchmarks import registry\n"
+            "barrier = threading.Barrier(8)\n"
+            "found = []\n"
+            "def look():\n"
+            "    barrier.wait()\n"
+            "    found.append(registry.descriptor_of('tpch') is not None)\n"
+            "threads = [threading.Thread(target=look) for _ in range(8)]\n"
+            "[thread.start() for thread in threads]\n"
+            "[thread.join() for thread in threads]\n"
+            "print(found.count(True), len(found))\n"
+        )
+        result = subprocess.run([sys.executable, '-c', script], cwd=_REPO,
+                                capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split(), ['8', '8'])
 
 
 class DependencyDirectionTest(unittest.TestCase):

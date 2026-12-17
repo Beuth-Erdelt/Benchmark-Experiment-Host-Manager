@@ -457,6 +457,8 @@ class Workspace:
         candidate = self._resolve_path(path)
         if candidate in self._reachable_result_files:
             return candidate
+        if (handbook := self._handbook_named(candidate)) is not None:
+            return handbook
         if self._result_only:
             raise ToolError(
                 f"path {path!r} is not reachable from the selected report"
@@ -474,6 +476,41 @@ class Workspace:
             + self._handbook_hint(candidate),
             "outside_read_scope",
         )
+
+    def _handbook_named(self, candidate: Path) -> Path | None:
+        """Return the handbook or its appendix when a read names it by file name.
+
+        Interpretations asked for ``handbook.md``, which resolves beside the
+        report, and spent a turn on the refusal before asking again by the
+        exact path. The handbook is readable in every phase that has one, so a
+        read whose file name is the handbook's is served from the handbook.
+
+        :param candidate: The resolved path of the read.
+        :return: The handbook or its appendix, or ``None`` when the read names
+            neither, or names a file that exists at that path.
+        :rtype: Path | None
+        """
+        if candidate.is_file():
+            return None
+        for readable in (self.method_path, self.method_appendix_path):
+            if readable and candidate.name == Path(readable).name:
+                return Path(readable)
+        return None
+
+    def model_path(self, source: Path) -> str:
+        """Return the path the prompts name a readable file by.
+
+        :param source: A resolved path :meth:`_resolve_readable` returned.
+        :return: The handbook's or its appendix's path as the prompts name it,
+            else ``source`` itself.
+        :rtype: str
+        """
+        if self._method_named and self.method_path and source == Path(self.method_path):
+            return self._method_named
+        if (self._method_named and self.method_appendix_path
+                and source == Path(self.method_appendix_path)):
+            return str(Path(self._method_named).with_name(source.name))
+        return str(source)
 
     def _handbook_hint(self, candidate: Path) -> str:
         """Name the handbook's readable path when a refused read was aiming at it.
@@ -527,7 +564,11 @@ class Workspace:
         """
         source = self._resolve_readable(path)
         text = source.read_text(encoding="utf-8")
-        payload = {"path": path, "bytes": len(text.encode("utf-8"))}
+        payload: dict[str, Any] = {"path": path, "bytes": len(text.encode("utf-8"))}
+        if source != self._resolve_path(path):
+            # Served by file name (see _handbook_named): say which file it was,
+            # so the model and the harness's checks use the real path.
+            payload["read_as"] = self.model_path(source)
         suffix = source.suffix.lower()
         authoritative = (
             str(source) in self._readable_files
@@ -548,7 +589,7 @@ class Workspace:
                 "path": path,
             }
         if section is None and suffix == ".md" and len(text) > _READ_CHARACTER_LIMIT:
-            headings = [match.group(0) for match in _MARKDOWN_HEADING.finditer(text)]
+            headings = [match.group(0).strip() for match in _MARKDOWN_HEADING.finditer(text)]
             return {
                 "kind": "file_too_large",
                 "error": "this Markdown file is too large for a whole-file read; request a section",
@@ -573,7 +614,7 @@ class Workspace:
         if section is not None:
             selected = _markdown_section(text, section)
             if selected is None:
-                headings = [match.group(0) for match in _MARKDOWN_HEADING.finditer(text)]
+                headings = [match.group(0).strip() for match in _MARKDOWN_HEADING.finditer(text)]
                 return {
                     "kind": "no_such_section",
                     "error": f"no Markdown section named {section!r} in {path}",
@@ -581,7 +622,12 @@ class Workspace:
                     "more_sections": max(0, len(headings) - 40),
                 }
             text = selected
-            payload["section"] = section
+            # The heading as the file writes it, which may differ from the
+            # request in level or case (see _markdown_section).
+            heading = selected.split("\n", 1)[0].strip()
+            payload["section"] = heading
+            if heading != section.strip():
+                payload["requested_section"] = section
             limit = _SECTION_CHARACTER_LIMIT
             if offset > len(text):
                 return {
@@ -656,6 +702,17 @@ class Workspace:
         )
         self._discover_result_links(source)
         return payload
+
+    def admit_links(self, path: str) -> None:
+        """Authorize the result files a reachable Markdown page links to.
+
+        The harness uses this to act on the report index before the model has
+        read it; the page itself is not served and counts as unread.
+
+        :param path: A page inside the read scope.
+        :raises ToolError: When the page is not inside the read scope.
+        """
+        self._discover_result_links(self._resolve_readable(path))
 
     def _discover_result_links(self, source: Path) -> None:
         """Authorize local result files linked from one read Markdown page.
@@ -1147,17 +1204,27 @@ def _sha256(path: Path) -> str:
 
 
 def _markdown_section(text: str, requested: str) -> str | None:
-    """Return one exact Markdown section, including its heading."""
+    """Return one Markdown section, including its heading.
+
+    The title must match, ignoring case. The level must match too when the
+    request gives one, unless no heading of that level has the title: then the
+    one heading of any level that has it is taken. Requests such as
+    ``## Workload`` for a page's ``### Workload`` were refused, at one turn
+    each, although the refusal listed the right heading.
+    """
     query = requested.strip()
     query_match = re.fullmatch(r"(#{1,6})[ \t]+(.+)", query)
     wanted_level = len(query_match.group(1)) if query_match else None
     wanted_title = (query_match.group(2) if query_match else query).strip().casefold()
     headings = list(_MARKDOWN_HEADING.finditer(text))
-    matches = [
+    titled = [
         (index, heading) for index, heading in enumerate(headings)
         if heading.group(2).strip().casefold() == wanted_title
-        and (wanted_level is None or len(heading.group(1)) == wanted_level)
     ]
+    matches = [
+        (index, heading) for index, heading in titled
+        if wanted_level is None or len(heading.group(1)) == wanted_level
+    ] or titled
     if len(matches) != 1:
         return None
     index, heading = matches[0]
@@ -2927,14 +2994,23 @@ _RECORD_INTERPRETATION = {
                             "type": "array",
                             "items": {"type": "integer", "minimum": 1},
                         },
-                        "full_workload_required": {"type": "boolean"},
+                        "workload_scope": {
+                            "type": "string",
+                            "enum": ["parent", "subset", "full"],
+                            "description": (
+                                "Which queries the follow-up runs: parent keeps "
+                                "this experiment's query list, subset narrows it "
+                                "to target_queries, full widens it to every query "
+                                "of the benchmark."
+                            ),
+                        },
                         "cost_rationale": {"type": "string"},
                         "independent_repeat": {"type": "boolean"},
                     },
                     "required": [
                         "action", "rationale", "unresolved_question",
                         "experiment_goal", "target_queries",
-                        "full_workload_required", "cost_rationale",
+                        "workload_scope", "cost_rationale",
                     ],
                 },
             },

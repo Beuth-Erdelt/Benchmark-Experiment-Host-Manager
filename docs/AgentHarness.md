@@ -44,11 +44,12 @@ the baseline on.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--task TEXT` / `--resume DIR` | required, one of | new question, or continue a submitted investigation |
+| `--task TEXT` / `--resume DIR` / `--execute IDS` / `--interpret IDS` | required, one of | new question; continue a submitted investigation; submit the validated designs of existing investigations; interpret their latest results (see [Running one step](#running-one-step)) |
+| `--no-interpret` | off | with `--execute`: stop once the report exists |
 | `--followups N` | 1 | follow-up experiments allowed in the whole investigation |
 | `--attempts N` | 3 | validation calls per design or follow-up |
 | `--max-tokens N` | 16384 | tokens per reply, thinking included |
-| `--temperature T` | 0.0 | sampling temperature |
+| `--temperature T` | none sent | sampling temperature for every request; without it the model server's default applies, which each manifest in `agent/k8s` sets to the model card's value; `0` decodes greedily |
 | `--catalog PATH` | `contracts/contract_catalog.yml` | input contract |
 | `--environment PATH` | `environment.yml` | cluster snapshot; `""` skips placement checks (dry runs only) |
 | `--dry-run` | off | design and validate, never submit |
@@ -59,7 +60,7 @@ the baseline on.
 | `--poll-seconds S` | 30 | how often a running benchmark is checked |
 | `--benchmark-timeout-seconds S` | 0 = wait forever | give a benchmark up after S; failed benchmarks are cleaned up by experiment code |
 | `--unschedulable-timeout-seconds S` | 0 = wait forever | give a benchmark up once its pods were unschedulable for S |
-| `--replicas N` | 1 | run N investigations of the task in step on one model server; needs `--allow-parallel-runs`, not with `--resume` |
+| `--replicas N` | 1 | run N investigations of the task in step on one model server, needs `--allow-parallel-runs`; with `--interpret`, interpret each result N times, each in a copy of its investigation; not with `--resume` or `--execute` |
 | `--root`, `--trajectories`, `--status`, `--inbox` | repository, `<results>/agent/…` | working locations |
 
 ### `agent.harness.agent` (one phase)
@@ -76,6 +77,7 @@ Takes the same model, endpoint, catalog, environment, method, location,
 | `--report PATH` | interpret exactly this `report/index.md`, without trajectory or status |
 | `--extra-body JSON` | request-body additions |
 | `--run-record FILE` | write the investigation directory here; used by the lifecycle |
+| `--no-summary-beside-result` | interpret: write `agent_summary.yml` only into the investigation's `summaries/`, not beside the result; used by the lifecycle for copies |
 
 ```sh
 bexhoma agent design    --task "<question>" --followups 1
@@ -104,8 +106,11 @@ bexhoma agent validate experiment.yml --environment environment.yml [--catalog P
 ```
 
 Prints the verdict the design agent receives: `valid`, `{stage, message}`
-errors, `environment_checked`, and an estimate of runs and declared-timeout
-budget. Exit code 0 when valid. `--environment` is required; `""` skips the
+errors, `environment_checked`, an estimate of runs, declared-timeout budget
+and each system's worst-case memory, and, when several systems are compared,
+`tuning_differences`: every setting whose value differs between them, with
+its source (override, derive formula, profile, catalog default or template).
+Exit code 0 when valid. `--environment` is required; `""` skips the
 placement checks and says so in the verdict. Needs no model and no `agent`
 extra.
 
@@ -138,6 +143,7 @@ manifest for your cluster.
 | `vllm-gemma4-31b.yml` | Gemma 4 31B | H200 | 0 |
 | `vllm-nex-n25-mini.yml` | Nex-N2.5-mini | H200, B200 | 0.7 |
 | `vllm-ornith-15-35b-a3b.yml` | Ornith-1.5-35B-A3B | H200, B200 | 0.6 |
+| `vllm-glm47-flash-30b.yml` | GLM-4.7-Flash | H200, B200 | 0.7 |
 
 `agent/model_server.sh` (`.ps1` on Windows) reads:
 
@@ -218,6 +224,56 @@ submits it. Each replica's phases write to
 `<trajectories>/cohorts/<timestamp>/replica-<i>.log`; the console shows the
 lifecycle messages, labelled by replica.
 
+### Running one step
+
+Design, benchmark and interpretation can also run one at a time, on
+investigations that already exist. An investigation is named by its folder
+name under `<trajectories>`, a unique prefix of it, or its path; several are
+separated by commas and run in step on one model server, like replicas.
+
+```sh
+# 1. design only: each design is validated, nothing is submitted
+bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
+
+# compare the designs
+python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+
+# 2. run the benchmarks of some of them, without interpreting
+bexhoma agent lifecycle --execute <id1>,<id2> --allow-parallel-runs --no-interpret
+
+# 3. interpret one result ten times
+bexhoma agent lifecycle --interpret <id1> --replicas 10
+```
+
+`--execute` submits the validated design of each investigation's latest phase:
+its design, or the follow-up an interpretation authored. The design is validated
+again against the current catalog and `environment.yml` first, and an
+investigation whose latest phase already submitted, or validated nothing, is
+refused before anything starts. The benchmark's `bexhoma.log` and the archived
+specification and contracts go into that phase folder. Without
+`--no-interpret`, the lifecycle then continues like `--resume`: it interprets
+the result and runs follow-ups within `--followups`. With `--no-interpret`, it
+stops once the report exists, and the model server is never started. Several
+investigations need `--allow-parallel-runs`.
+
+`--interpret` interprets the latest result of each investigation once and
+stops. The phase runs as a dry run: a follow-up it decides on is authored and
+validated, not submitted, so `--execute` runs it. With `--replicas N`, each
+investigation is first copied to `<id>-1` … `<id>-N` (the next free numbers),
+and every copy interprets the result on its own. A copy is a study of its own:
+its `study.yml` names it and records `copy_of`. The copies share one result
+folder, so they keep their `agent_summary.yml` only in their own `summaries/`
+folder, and the summary beside the result stays the one of the original
+investigation. Every study reads its own `summaries/<code>.yml` first, for its
+answer and for the ancestors of a follow-up.
+
+The investigation does not store the options it was started with, so pass
+`--execute` and `--interpret` the model options again: `--model` and
+`--model-server-manifest` for the model that designed it, and `--max-tokens`
+and `--enable-thinking` as before. Otherwise the defaults from `.env` apply.
+`--followups` decides whether an interpretation may author a follow-up, and
+`--attempts` how often that follow-up is validated.
+
 ## Internals
 
 ### Phases and budgets
@@ -225,12 +281,17 @@ lifecycle messages, labelled by replica.
 | Phase | Context | Turn budget | Tools |
 |---|---|---|---|
 | design | fresh | 6 × attempts + 2 | `read_file`, `write_file`, `validate`, `submit` |
-| interpret | fresh | 24 + 2, plus up to 4 repair turns | `read_file`, `assess_comparison_quality`, `record_interpretation` |
+| interpret | fresh | 24 + 2, plus up to 4 repair turns and up to 9 prerequisite turns | `read_file`, `assess_comparison_quality`, `record_interpretation` |
 | follow-up authoring | fresh | 6 × attempts + 2 | as design |
 | baseline | fresh | 4 | none |
 
-- A reply with only reasoning (no tool call, no answer) is nudged; three in a
-  row end the phase.
+- A reply with only reasoning (no tool call, no answer) is nudged, and the
+  next turn is sent with the chat template's reasoning switched off
+  (`enable_thinking: false`) so the model acts instead of deliberating again.
+  A stall on the last turn adds one turn for that retry. Three stalls in a row
+  end the phase.
+- An interpretation that ends without a structured record sets the study
+  status to `failed`; rerunning that interpretation resumes the study.
 - File text per context is capped at 60% of (context window − `--max-tokens`),
   at about 3.5 characters per token, or 110,000 characters when the server does
   not publish its window. Rereading unchanged text is free.
@@ -297,7 +358,9 @@ harness lets the model do with them.
 - At least one execution-relevant field must change (everything except title,
   hypothesis, discriminates, follow_up_of). An approved independent repeat
   must change none of them.
-- When the decision names `target_queries`, `active_queries` must equal them.
+- The decision's `workload_scope` fixes `active_queries`: `parent` keeps the
+  parent's list (or its absence), `subset` must equal `target_queries`, and
+  `full` omits it. Only `full` widens what the parent ran.
 
 **Interpretation**
 
@@ -307,6 +370,13 @@ harness lets the model do with them.
 - Before a verdict can be recorded, the context must have read the report index
   and its Tests, the result contract, and the handbook chapters `Navigation`,
   `M2`, `M3`, `M5`, `M7`, and must have run `assess_comparison_quality`.
+  - The harness runs `assess_comparison_quality` on the result's
+    `benchmarking.md` before the first turn and hands the result to the model.
+  - A record refused for missing prerequisites names all of them at once. When
+    that refusal leaves too few turns for the reads plus the record, the phase
+    is extended by one turn per missing item, within the prerequisite turns.
+  - The handbook is also served when only its file name is given, and a
+    section is found whatever the level or case of the heading asked for.
 - The assessor, not the model, computes the claims: sweeps over concurrency,
   CPU and memory, rankings of systems and storage classes, query coverage, suspect repetitions,
   validity scope. They are filed with the record; the model can only dispute
@@ -332,9 +402,12 @@ harness lets the model do with them.
   its code; a validity scope when checks failed, naming every
   incomplete phase when complete-phase claims are used; one assessment per
   explicit question ("settled" needs supported evidence and nothing missing);
-  a consistent finish-or-follow-up decision.
+  a consistent finish-or-follow-up decision (`workload_scope` is `parent`,
+  `subset` with `target_queries`, or `full`; `full` only when this experiment
+  ran a query subset).
 - A refused record gets the reason back. After 4 refusals it is accepted
-  incomplete: failing parts are dropped and no follow-up starts. A refusal on
+  incomplete: failing parts are dropped and no follow-up starts. A refusal for a
+  missing prerequisite read or assessment does not count toward the 4. A refusal on
   the last turn earns a repair turn.
 
 **Answer**
@@ -346,7 +419,14 @@ harness lets the model do with them.
   qualification, the study, the design (workload, scale factor, systems,
   levels per factor), and the harness version.
 - When the study ends, `answer.md` lists the study's experiments from their
-  summaries, then the model's answer unchanged.
+  summaries, each with a table of the settings that differ between its
+  systems, then the model's answer unchanged.
+- A dry run's design closes the study as `designed`. Its `answer.md` opens by
+  saying that nothing ran and how to execute the design. `--execute` reopens
+  the study and removes `answer.md`; every phase keeps the answer it wrote as
+  `reports/<n>-<phase>-answer.md`.
+- A phase report whose phase validated a specification comparing several
+  systems ends with the same table, written by the harness.
 
 ### What a run writes
 
@@ -360,6 +440,7 @@ harness lets the model do with them.
     phases/<n>-interpret/lineage.yml   deployment differences to the follow_up_of chain
     reports/<n>-<phase>.md             each phase's account
     reports/<n>-<phase>-reasoning.md   the model's reasoning, verbatim
+    reports/<n>-<phase>-answer.md      the answer.md that phase wrote, kept when execute removes it
     answer.md                          the study's experiments, then the final answer
   inbox/                               drafts
   status/<code>.json                   running | finished | failed, for resume

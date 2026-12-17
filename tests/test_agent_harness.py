@@ -40,6 +40,7 @@ from agent.harness.model_client import (
     ToolCall,
 )
 from agent.harness import model_client as model_client_module
+from agent.harness import study as study_module
 from agent.harness import tools as tools_module
 from agent.harness import validate as validate_cli
 from agent.harness import validation
@@ -136,9 +137,11 @@ class _Model:
         self.extra_body: dict[str, Any] = {}
         self.tool_sets: list[set[str]] = []
         self.messages: list[list[dict[str, Any]]] = []
+        self.thinking: list[bool | None] = []
 
-    def reply(self, _messages, tools=None):
+    def reply(self, _messages, tools=None, thinking=None):
         self.messages.append(list(_messages))
+        self.thinking.append(thinking)
         self.tool_sets.append({tool["function"]["name"] for tool in (tools or [])})
         return self.replies.pop(0)
 
@@ -297,7 +300,7 @@ def _record_arguments(
             "unresolved_question": "",
             "experiment_goal": "",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "No additional cluster time is needed.",
         },
     }
@@ -413,8 +416,11 @@ class WorkspaceTest(unittest.TestCase):
             workspace.peek_text("agent/handbook/handbook_source_map.md")
 
     @unittest.skipIf(sys.platform == "win32", "the message shows native path separators")
-    def test_a_refused_read_aimed_at_the_handbook_names_its_path(self) -> None:
-        """Models guessed mount points for turns on end when the refusal said only 'no'."""
+    def test_a_read_aimed_at_the_handbook_is_served_from_it(self) -> None:
+        """Models guessed mount points for turns on end when the refusal said
+        only 'no'. A guess whose file name is the handbook's is served from the
+        handbook; a file of that name that exists elsewhere is refused with a
+        hint to the handbook's path."""
         method = self.root / "agent" / "handbook" / "handbook.md"
         method.parent.mkdir(parents=True, exist_ok=True)
         method.write_text("# Method contract\n")
@@ -426,26 +432,30 @@ class WorkspaceTest(unittest.TestCase):
             results_root=str(self.root / "results"), run_directory=self.run,
         )
 
+        def served_as(path: str) -> str:
+            return workspace.call("read_file", {"path": path})["read_as"]
+
         def refusal(path: str) -> str:
             return workspace.call("read_file", {"path": path})["error"]
 
         # Design phase: the read scope is the contracts, the inbox and the handbook.
-        self.assertIn("readable as 'agent/handbook/handbook.md'",
-                      refusal("/agent/handbook/handbook.md"))
-        self.assertIn("readable as 'agent/handbook/handbook_appendix.md'",
-                      refusal("handbook_appendix.md"))
+        self.assertEqual(served_as("/agent/handbook/handbook.md"), "agent/handbook/handbook.md")
+        self.assertEqual(served_as("handbook_appendix.md"),
+                         "agent/handbook/handbook_appendix.md")
         self.assertNotIn("handbook", refusal("/etc/hostname"))
 
         workspace.restrict_to_result(_REPORT_PATH, _RESULT_CONTRACT_PATH)
 
         for guess in ("/agent/handbook/handbook.md", "handbook.md",
                       "../handbook/handbook.md", "/state/results/1/agent/handbook/handbook.md"):
-            message = refusal(guess)
-            self.assertEqual(workspace.call("read_file", {"path": guess})["kind"],
-                             "not_reachable")
-            self.assertIn("readable as 'agent/handbook/handbook.md'", message)
+            self.assertEqual(served_as(guess), "agent/handbook/handbook.md")
+        # A real file of the handbook's name is not the handbook.
+        elsewhere = self.root / "results" / "old" / "report" / "handbook.md"
+        elsewhere.write_text("# Not the handbook\n")
+        self.assertEqual(
+            workspace.call("read_file", {"path": str(elsewhere)})["kind"], "not_reachable")
+        self.assertIn("readable as 'agent/handbook/handbook.md'", refusal(str(elsewhere)))
         self.assertNotIn("handbook", refusal("results/old/report/secret.md"))
-        self.assertIn("text", workspace.read_file("agent/handbook/handbook.md"))
 
     def test_a_claim_no_measurement_could_refute_is_rejected(self) -> None:
         """M1.1: adequacy language means every possible run confirms the hypothesis."""
@@ -564,6 +574,39 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("cephcsi, shared", message)
         self.assertNotIn("ceph,", message)
         self.assertIn("Omit the field", message)
+
+    def test_a_profile_storage_refusal_names_what_this_cluster_offers(self) -> None:
+        """analytical-ssd allows ssd or node-local; a cluster without ssd offers node-local.
+
+        Two copies of the pg_duckdb cohort were refused nvme by the profile,
+        and one then wrote ssd, which the cluster does not have.
+        """
+        (self.root / "environment.yml").write_text(
+            _ENVIRONMENT + "storage_classes:\n- {name: nvme, usable: true}\n")
+        self.workspace.write_file(
+            self.path, _SPEC.replace("  storage: {size: 10Gi}",
+                                     "  storage: {size: 10Gi}\n  storage_class: nvme"))
+
+        verdict = self.workspace.validate(self.path)
+
+        self.assertFalse(verdict["valid"])
+        message = verdict["errors"][0]["message"]
+        self.assertIn("requires storage_class in ['ssd', None]", message)
+        self.assertIn("PostgreSQL, PgDuckDB with profile 'analytical-ssd' can take only "
+                      "no resources.storage_class at all (node-local storage).", message)
+        self.assertNotIn("storage_class: ssd", message)
+
+    def test_a_yaml_error_quotes_the_line_and_how_to_quote_a_colon(self) -> None:
+        """A model handed only line and column repaired a different line three times."""
+        self.workspace.write_file(
+            self.path, "title: A vs B: which is faster\n" + _SPEC)
+
+        verdict = self.workspace.validate(self.path)
+
+        self.assertEqual(verdict["errors"][0]["kind"], "unreadable_input")
+        message = verdict["errors"][0]["message"]
+        self.assertIn("the line: title: A vs B: which is faster", message)
+        self.assertIn("must be quoted", message)
 
     def test_a_listed_but_unusable_storage_class_is_refused(self) -> None:
         """The cluster may list a class bexhoma cannot provision on."""
@@ -1595,6 +1638,29 @@ resources:
             "storage_classes:\n- {name: cephcsi, usable: true}\n- {name: shared, usable: true}\n"
             "- {name: cephxfs, usable: false}\n")
 
+    def test_sweep_lists_of_unequal_length_are_refused_not_crashed(self) -> None:
+        """Four cpu levels beside two storage classes pair with nothing: refuse them.
+
+        Copy 4 of the pg_duckdb cohort wrote this, and the verdict's own
+        configuration listing raised, which ended the design phase.
+        """
+        self._storage_environment()
+        self.workspace.write_file(
+            self.path,
+            self._storage_swept("[cephcsi, null]")
+            .replace("  cpu: {request: 4, limit: 4}",
+                     "  cpu: [{request: 2, limit: 2}, {request: 4, limit: 4},"
+                     " {request: 8, limit: 8}, {request: 16, limit: 16}]")
+            .replace("[system, concurrency, storage_class]",
+                     "[system, concurrency, cpu, storage_class]"),
+        )
+
+        result = self.workspace.validate(self.path)
+
+        self.assertFalse(result["valid"])
+        self.assertIn("must share one length", result["errors"][0]["message"])
+        self.assertEqual(result["estimate"]["configurations"], [])
+
     def test_a_storage_sweep_resolves_one_configuration_per_backend(self) -> None:
         """A storage list is a resource sweep like cpu and memory."""
         self._storage_environment()
@@ -1611,7 +1677,8 @@ resources:
         )
         # 2 systems x 3 backends x 2 rounds x 3 repetitions
         self.assertEqual(result["estimate"]["runs"], 36)
-        self.assertNotIn("warnings", result)
+        self.assertNotIn("storage_placement",
+                         [warning["kind"] for warning in result.get("warnings", [])])
 
     def test_a_storage_sweep_must_be_declared(self) -> None:
         self.workspace.write_file(
@@ -1670,6 +1737,151 @@ resources:
 
         self.assertTrue(result["valid"], result["errors"])
         self.assertEqual(result["warnings"][0]["kind"], "storage_placement")
+
+    def _resource_swept(self, resource: str, systems: str | None = None) -> str:
+        """Build a spec sweeping ``cpu`` or ``memory`` over two levels."""
+        cells = {
+            "cpu": ("cpu: {request: 4, limit: 4}",
+                    "cpu:\n    - {request: 4, limit: 4}\n    - {request: 8, limit: 8}"),
+            "memory": ("memory: {request: 8Gi, limit: 8Gi}",
+                       "memory:\n    - {request: 8Gi, limit: 8Gi}\n    - {request: 16Gi, limit: 16Gi}"),
+        }
+        text = (_SPEC.replace(*cells[resource])
+                .replace("[system, concurrency]", f"[system, concurrency, {resource}]"))
+        if systems is not None:
+            text = text.replace("  - {name: PostgreSQL, profile: analytical-ssd}\n"
+                                "  - {name: PgDuckDB, profile: analytical-ssd}\n", systems)
+        return text
+
+    def _scaling_warnings(self, spec_text: str) -> list[dict[str, str]]:
+        """Validate a spec and return its resource-scaling warnings."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return [warning for warning in result.get("warnings", [])
+                if warning["kind"] == "resource_scaling_parity"]
+
+    def test_a_cpu_sweep_reaching_one_system_s_knobs_only_is_warned_about(self) -> None:
+        """duckdb.threads follows cpu_limit, PostgreSQL without a profile keeps its defaults."""
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertEqual(len(warnings), 1)
+        message = warnings[0]["message"]
+        self.assertIn("cpu varies across configurations (4, 8)", message)
+        self.assertIn("duckdb.threads follow cpu_limit", message)
+        self.assertIn("PostgreSQL: max_worker_processes 16", message)
+        self.assertIn("M2.4", message)
+
+    def _use_draft_catalog(self) -> None:
+        """Validate against the draft catalog, which derives analytical-ssd from cores and clients."""
+        shutil.copyfile(Path("contracts") / "contract_catalog_draft.yml",
+                        self.root / "contracts" / "contract_catalog.yml")
+
+    def test_a_cpu_sweep_of_the_shared_profile_is_not_warned_about(self) -> None:
+        """analytical-ssd derives every system's cpu-bounding knobs from cpu_limit."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("cpu")), [])
+
+    def test_an_override_is_named_as_the_source_of_a_fixed_knob(self) -> None:
+        warnings = self._scaling_warnings(self._resource_swept(
+            "cpu",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {max_parallel_workers: 2}}\n"
+            "  - {name: PgDuckDB, profile: analytical-ssd}\n"))
+
+        self.assertIn("max_parallel_workers 2 (override)", warnings[0]["message"])
+
+    def test_a_memory_sweep_derived_in_every_system_is_not_warned_about(self) -> None:
+        """shared_buffers and work_mem follow memory_limit in both systems."""
+        self.assertEqual(self._scaling_warnings(self._resource_swept("memory")), [])
+
+    def _budget_result(self, spec_text: str) -> dict[str, Any]:
+        """Validate a spec and return the verdict."""
+        self.workspace.write_file(self.path, spec_text)
+        result = self.workspace.validate(self.path)
+        self.assertTrue(result["valid"], result["errors"])
+        return result
+
+    def test_every_system_s_worst_case_memory_fills_the_limit(self) -> None:
+        """analytical-ssd splits the 5.5Gi past shared_buffers equally.
+
+        S = 2 clients, cpu 4, W = min(2 * 3, 4, 6) = 4: PostgreSQL's 6
+        shares are 5.5 / 6 GiB each, work_mem a quarter of one (H = 2 at 2x);
+        PgDuckDB charges the costlier engine, its DuckDB instances get
+        5.5 / 2 GiB each, so both reach the limit.
+        """
+        result = self._budget_result(_SPEC)
+
+        self.assertEqual(result["estimate"]["memory_worst_case"], [
+            "PostgreSQL cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+            "PgDuckDB cpu=4, memory=8Gi: 8 GiB of 8 GiB",
+        ])
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+
+    def test_a_budget_within_the_limit_is_not_warned_about(self) -> None:
+        """One client, cpu 4: work_mem 5.5 / 20 GiB, W = min(1 * 3, 4, 6) = 3,
+        PostgreSQL 2.5 + 4 * 2 * 0.275 * 2 = 6.9 GiB, PgDuckDB
+        2.5 + max(4.4, 1 * duckdb.max_memory 5.5) = 8 GiB."""
+        result = self._budget_result(
+            _SPEC.replace("rounds: [1, 2]", "rounds: [1]")
+            .replace("[system, concurrency]", "[system]"))
+
+        self.assertNotIn("memory_budget", [w["kind"] for w in result.get("warnings", [])])
+        self.assertEqual(len(result["estimate"]["memory_worst_case"]), 2)
+
+    def test_an_override_enters_the_budget(self) -> None:
+        """duckdb.max_memory 8GB: PgDuckDB 2.5 + max((4 + 2) * 2 * 0.229 * 2, 2 * 8) = 18.5 GiB."""
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PgDuckDB, profile: analytical-ssd}",
+            "  - {name: PgDuckDB, profile: analytical-ssd, override: {duckdb.max_memory: 8GB}}"))
+
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi: 18.5 GiB of 8 GiB",
+                      result["estimate"]["memory_worst_case"])
+        warning = next(w for w in result["warnings"] if w["kind"] == "memory_budget")
+        self.assertIn("PgDuckDB cpu=4, memory=8Gi", warning["message"])
+        self.assertIn("M2.4", warning["message"])
+
+    def test_a_budget_formula_allows_only_arithmetic_min_and_max(self) -> None:
+        names = {"a": 2.0, "duckdb.max_memory": 3.0}
+        self.assertEqual(validation._evaluate_budget("max(a, duckdb.max_memory) * 2", names), 6.0)
+        self.assertEqual(validation._evaluate_budget("min(a, 5) - a / 2", names), 1.0)
+        for formula in ("__import__('os')", "a ** 2", "b + 1", "abs(a)"):
+            with self.assertRaises(ValueError, msg=formula):
+                validation._evaluate_budget(formula, names)
+
+    def test_the_verdict_lists_settings_that_differ_with_their_source(self) -> None:
+        result = self._budget_result(_SPEC.replace(
+            "  - {name: PostgreSQL, profile: analytical-ssd}",
+            "  - {name: PostgreSQL, profile: analytical-ssd, override: {work_mem: 512MB}}"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["work_mem"]["PostgreSQL"], "512MB (override)")
+        self.assertTrue(rows["work_mem"]["PgDuckDB"].endswith(
+            "(derive: 0.6875 * memory_limit / (4 * (clients + max_cpu_limit)))"))
+        self.assertEqual(rows["duckdb.threads"], {
+            "setting": "duckdb.threads", "PostgreSQL": "—", "PgDuckDB": "4 (derive: cpu_limit)"})
+        # Equal in both systems, and fixed knobs are no setting.
+        self.assertNotIn("shared_buffers", rows)
+        self.assertNotIn("shared_preload_libraries", rows)
+
+    def test_a_sweep_shows_one_value_per_configuration(self) -> None:
+        result = self._budget_result(self._resource_swept("cpu"))
+
+        rows = {row["setting"]: row for row in result["tuning_differences"]}
+        self.assertEqual(rows["duckdb.threads"]["PgDuckDB"], "4 / 8 (derive: cpu_limit)")
+        self.assertEqual(rows["duckdb_force_execution"]["PgDuckDB"], "false (default)")
+
+    def test_a_single_system_lists_no_tuning_differences(self) -> None:
+        self.workspace.write_file(self.path, _YCSB_SPEC)
+        self.assertNotIn("tuning_differences", self.workspace.validate(self.path))
+
+    def test_a_fixed_resource_or_a_single_system_is_not_warned_about(self) -> None:
+        self.assertEqual(self._scaling_warnings(_SPEC), [])
+        single = self._resource_swept(
+            "cpu", "  - {name: PgDuckDB, profile: analytical-ssd}\n"
+        ).replace("[system, concurrency, cpu]", "[concurrency, cpu]")
+        self.assertEqual(self._scaling_warnings(single), [])
 
     def test_every_swept_storage_class_must_be_usable(self) -> None:
         self._storage_environment()
@@ -2491,7 +2703,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory and compare the concurrency slope",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete concurrency workload.",
         }
         model = _Model([
@@ -2623,7 +2835,7 @@ resources:
             "action": "followup", "rationale": "a memory sweep is feasible",
             "unresolved_question": "is memory bandwidth limiting throughput?",
             "experiment_goal": "vary memory while holding CPU fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the concurrency slope.",
         }
         model = _Model([
@@ -2674,7 +2886,7 @@ resources:
             "action": "followup", "rationale": "a CPU sweep is feasible",
             "unresolved_question": "mechanism?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The concurrency slope needs the full workload.",
         }
         model = _Model([
@@ -2716,7 +2928,7 @@ resources:
             "action": "followup", "rationale": "Q2 needs a controlled retry",
             "unresolved_question": "why did Q2 time out?",
             "experiment_goal": "retry only Q2 with a longer timeout",
-            "target_queries": [2], "full_workload_required": False,
+            "target_queries": [2], "workload_scope": "subset",
             "cost_rationale": "The other queries cannot resolve the Q2 timeout.",
         }
         focused_spec = _followup_spec(query=2)
@@ -2758,6 +2970,103 @@ resources:
         ]
         self.assertFalse(validate_results[0]["valid"])
         self.assertTrue(validate_results[1]["valid"])
+
+    def _validate_results_for_scope(
+        self, scope: str, first: str, second: str,
+    ) -> list[dict]:
+        """Author a follow-up under one workload scope, trying two drafts in turn."""
+        assessment = {
+            "question": "does the advantage depend on cores?", "status": "partial",
+            "conclusion": "two CPU levels only", "evidence": "latency at 4 and 8 cores",
+            "missing": "more CPU levels",
+        }
+        decision = {
+            "action": "followup", "rationale": "the CPU range is narrow",
+            "unresolved_question": "does the advantage depend on cores?",
+            "experiment_goal": "add CPU levels",
+            "target_queries": [], "workload_scope": scope,
+            "cost_rationale": "One more CPU level.",
+        }
+        model = _Model([
+            _evidence_record_reply(
+                "record", _record_arguments([assessment], follow_up=decision)
+            ),
+            _text_reply(_interpretation_text()),
+            _tool_reply(
+                ToolCall("catalog", "read_file", {"path": "contracts/contract_catalog.yml"}),
+                ToolCall("write-first", "write_file", {"path": self.path, "text": first}),
+                ToolCall("validate-first", "validate", {"path": self.path}),
+            ),
+            _tool_reply(
+                ToolCall("write-second", "write_file", {"path": self.path, "text": second}),
+                ToolCall("validate-second", "validate", {"path": self.path}),
+            ),
+            _text_reply("The follow-up validates."),
+        ])
+        run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=1,
+            environment_path=None, attempts=2, dry_run=True,
+        )
+        return [
+            event["result"] for event in map(
+                json.loads, (self.run / "trajectory.jsonl").read_text().splitlines())
+            if event.get("tool") == "validate"
+        ]
+
+    def test_a_parent_scope_follow_up_keeps_its_parents_queries(self) -> None:
+        """A follow-up approved to keep its parent's query subset must not widen it.
+
+        Study 20261215T032157294933 recorded the old ``full_workload_required=true``
+        meaning the parent's three queries; the author read it as all 22.
+        """
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("parent", widened, _followup_spec())
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_changed")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_full_scope_follow_up_omits_its_query_list(self) -> None:
+        """Widening is explicit: the follow-up then runs every query of the benchmark."""
+        widened = _followup_spec().replace(", active_queries: [5]", "")
+        results = self._validate_results_for_scope("full", _followup_spec(), widened)
+        self.assertFalse(results[0]["valid"])
+        self.assertEqual(results[0]["errors"][0]["kind"], "workload_not_full")
+        self.assertTrue(results[1]["valid"])
+
+    def test_a_decision_without_a_workload_scope_never_widens(self) -> None:
+        """A decision recorded before workload_scope keeps its parent's queries."""
+        parent = yaml.safe_load(_SPEC)
+        widened = yaml.safe_load(_followup_spec().replace(", active_queries: [5]", ""))
+        legacy = {"target_queries": [], "full_workload_required": True}
+        self.assertEqual(
+            agent_module._workload_scope_error(legacy, parent, widened)[1],
+            "workload_changed",
+        )
+        self.assertIsNone(agent_module._workload_scope_error(
+            legacy, parent, yaml.safe_load(_followup_spec())))
+        focused = {"target_queries": [2]}
+        self.assertEqual(
+            agent_module._workload_scope_error(
+                focused, parent, yaml.safe_load(_followup_spec()))[1],
+            "wrong_target_queries",
+        )
+
+    def test_the_interpret_prompt_names_the_parents_queries(self) -> None:
+        """The model chooses a scope knowing what parent and full each mean here."""
+        def system(specification: str) -> str:
+            content = prompts.interpret_messages(
+                task="question", report_path=_REPORT_PATH,
+                result_contract_path=_RESULT_CONTRACT_PATH, specification=specification,
+            )[0]["content"]
+            return " ".join(content.split())
+
+        subset = system(_SPEC)
+        self.assertIn("`parent` keeps this experiment's queries ([5])", subset)
+        self.assertIn("more than the 1 this experiment ran", subset)
+        everything = system(_SPEC.replace(", active_queries: [5]", ""))
+        self.assertIn("so `full` is not available", everything)
 
     def test_validation_repair_keeps_the_full_previous_verdict_in_context(self) -> None:
         """A retry must see the complete structured rejection it is repairing."""
@@ -2810,7 +3119,7 @@ resources:
             "action": "followup", "rationale": "a CPU intervention is feasible",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU while holding the workload fixed",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The full workload is needed for its concurrency slope.",
         }
         wrong_lineage = _followup_spec(code="different")
@@ -2876,11 +3185,11 @@ resources:
             "rationale": "one experiment cannot show that its result repeats",
             "unresolved_question": "does the slowdown reproduce?",
             "experiment_goal": "rerun the parent unchanged as a new experiment",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "Only the complete original run is a repeat of it.",
             "independent_repeat": True,
         }
-        subset = {**decision, "target_queries": [5], "full_workload_required": False}
+        subset = {**decision, "target_queries": [5], "workload_scope": "subset"}
         repeated = _SPEC.replace(
             "discriminates: [system, concurrency]",
             'discriminates: [system, concurrency]\nfollow_up_of: "old"',
@@ -3225,6 +3534,39 @@ resources:
         self.assertEqual(stalled[0]["consecutive"], 1)
         self.assertEqual(stalled[0]["finish_reason"], "stop")
         self.assertEqual(stalled[0]["completion_tokens"], 4096)
+        # Only the turn right after the stall is asked to skip its reasoning.
+        self.assertEqual(model.thinking, [None, False, None, None])
+        assistant = [event for event in events if event["type"] == "assistant"]
+        self.assertEqual([event.get("thinking_disabled") for event in assistant],
+                         [None, True, None, None])
+
+    def test_a_stall_on_the_last_turn_still_gets_its_retry(self) -> None:
+        """A model that reasons into the token ceiling on the last turn is not
+        cut off by the turn ceiling before the nudge can take effect."""
+        model = _Model([
+            _reasoning_only_reply("length"),
+            _tool_reply(ToolCall("record", "record", {})),
+            _text_reply("Recorded."),
+        ])
+        handled = []
+
+        def handler(name, arguments):
+            handled.append(name)
+            return {"recorded": True}
+
+        summary, turns, events = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=1, tool_handler=handler, require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+
+        self.assertEqual(handled, ["record"])
+        self.assertEqual(summary, "Recorded.")
+        self.assertEqual(model.thinking, [None, False, None])
+        types = [json.loads(line)["type"]
+                 for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        self.assertIn("stall_turn_granted", types)
 
     def test_a_model_that_only_ever_reasons_is_not_nudged_forever(self) -> None:
         """Each stalled turn is costly; a model ignoring the nudges is let go."""
@@ -3661,7 +4003,7 @@ resources:
             "unresolved_question": "whether it holds at 64 clients",
             "experiment_goal": "extend the sweep",
             "target_queries": [],
-            "full_workload_required": False,
+            "workload_scope": "parent",
             "cost_rationale": "One more round.",
         })
         replies = [_evidence_record_reply("first", broken)]
@@ -3767,7 +4109,7 @@ resources:
             "action": "followup", "rationale": "the catalog exposes a CPU sweep",
             "unresolved_question": "what causes degradation?",
             "experiment_goal": "vary CPU at fixed memory",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The mechanism requires the complete workload.",
         })
         # No follow-up authoring turns are scripted: starting one would run out
@@ -3845,7 +4187,7 @@ resources:
             "action": "followup", "rationale": "the peak should be located precisely",
             "unresolved_question": "where exactly does throughput peak?",
             "experiment_goal": "sweep clients more finely around two",
-            "target_queries": [], "full_workload_required": True,
+            "target_queries": [], "workload_scope": "parent",
             "cost_rationale": "The complete workload exposes the peak.",
         })
         model = _Model([
@@ -3906,6 +4248,38 @@ resources:
 
         self.assertEqual(outcome["incomplete_record"]["rounds"],
                          agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
+
+    def test_a_missing_prerequisite_does_not_use_up_a_repair_try(self) -> None:
+        """A record refused for a missing read is never waived; counting it left
+        copy 5 of the pg_duckdb study three tries to repair its questions."""
+        broken = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "a larger scale",
+        }])
+        model = _Model([
+            _tool_reply(ToolCall("too-early", "record_interpretation", broken)),
+            _evidence_record_reply("broken", broken),
+        ] + [
+            _tool_reply(ToolCall(f"again-{index}", "record_interpretation", broken))
+            for index in range(agent_module._InterpretationGate.MAX_REPAIR_ROUNDS - 1)
+        ] + [_text_reply(_interpretation_text())])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=self.workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None,
+        )
+
+        self.assertEqual(outcome["incomplete_record"]["rounds"],
+                         agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
+        kinds = [
+            event["result"].get("kind") for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ]
+        self.assertEqual(len(kinds), agent_module._InterpretationGate.MAX_REPAIR_ROUNDS)
+        self.assertEqual(kinds[0], "inputs_unread")
 
     def test_an_interpretation_that_never_records_fails_readably(self) -> None:
         """Running out of turns must report the phase, not break on a missing field."""
@@ -4102,6 +4476,13 @@ resources:
         self.assertEqual(refusal["unread"], ["report/x.md"])
         self.assertIn("report/index.md", refusal["read"])
 
+    def _run_events(self) -> list[dict[str, Any]]:
+        """Return the events this test's run recorded."""
+        return [
+            json.loads(line)
+            for line in (self.run / "trajectory.jsonl").read_text().splitlines()
+        ]
+
     def _handbook_workspace(self, headings: tuple[str, ...]) -> Workspace:
         """Build a workspace whose handbook carries exactly these chapters."""
         method = self.root / "agent" / "handbook" / "handbook.md"
@@ -4166,6 +4547,154 @@ resources:
         self.assertEqual(rejections[0]["kind"], "handbook_unread")
         self.assertEqual(len(rejections[0]["missing"]),
                          len(prompts.INTERPRET_METHOD_SECTIONS))
+
+    def test_missing_prerequisites_are_refused_at_once(self) -> None:
+        """Refusing reads, chapters and the assessment one after another spent
+        a turn per refusal; one refusal names everything still missing."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        arguments = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+            "evidence_paths": [_REPORT_PATH],
+        }])
+        model = _Model([
+            _tool_reply(ToolCall("too-early", "record_interpretation", arguments)),
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                *[ToolCall(section, "read_file", {
+                    "path": "agent/handbook/handbook.md", "section": section,
+                }) for section in prompts.INTERPRET_METHOD_SECTIONS],
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+            method_path="agent/handbook/handbook.md",
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        rejections = [
+            event["result"] for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ]
+        self.assertEqual(len(rejections), 1)
+        self.assertEqual(rejections[0]["kind"], "prerequisites_missing")
+        self.assertTrue(rejections[0]["error"].startswith("before recording a verdict"))
+        missing = rejections[0]["missing"]
+        self.assertGreater(len(missing), len(prompts.INTERPRET_METHOD_SECTIONS))
+        for section in prompts.INTERPRET_METHOD_SECTIONS:
+            self.assertTrue(any(section in str(item) for item in missing), section)
+
+    def test_the_handbook_is_served_by_its_file_name(self) -> None:
+        """Models shortened the handbook path to its file name; the read was
+        refused as unreachable and cost a turn without bringing a chapter."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        section = prompts.INTERPRET_METHOD_SECTIONS[0]
+
+        result = workspace.read_file("handbook.md", section=section)
+
+        self.assertEqual(result["section"], section)
+        self.assertIn("read_as", result)
+        self.assertTrue(str(result["read_as"]).endswith("handbook.md"))
+        self.assertNotEqual(result["read_as"], "handbook.md")
+
+    def test_a_chapter_read_by_its_file_name_counts_for_the_verdict(self) -> None:
+        """The gate counts what was served, not the path as the model wrote it."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        arguments = _record_arguments([{
+            "question": "is it faster?", "status": "settled", "conclusion": "yes",
+            "evidence": "the measured latency is lower", "missing": "",
+            "evidence_paths": [_REPORT_PATH],
+        }])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                *[ToolCall(section, "read_file", {
+                    "path": "handbook.md", "section": section,
+                }) for section in prompts.INTERPRET_METHOD_SECTIONS],
+                ToolCall("record", "record_interpretation", arguments),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="question", report_path=_REPORT_PATH, specification=_SPEC,
+            workspace=workspace, model=model, trajectory=Trajectory(self.run),
+            result_contract_path=_RESULT_CONTRACT_PATH, followups=0,
+            environment_path=None, attempts=1,
+            method_path="agent/handbook/handbook.md",
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        self.assertFalse([
+            event for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and "error" in event.get("result", {})
+        ])
+
+    def test_a_section_is_found_whatever_its_heading_level(self) -> None:
+        """A heading asked for at the wrong level or case was refused, and the
+        model re-read the page to find out why."""
+        workspace = self._handbook_workspace(prompts.INTERPRET_METHOD_SECTIONS)
+        section = prompts.INTERPRET_METHOD_SECTIONS[1]
+        asked = "### " + section.lstrip("#").strip().lower()
+
+        result = workspace.read_file("agent/handbook/handbook.md", section=asked)
+
+        self.assertEqual(result["section"], section)
+        self.assertEqual(result["requested_section"], asked)
+        self.assertNotIn("read_as", result)
+
+    def test_the_harness_assesses_comparison_quality_before_the_first_turn(self) -> None:
+        """The assessment is deterministic and every verdict needs it, so the
+        model receives its result instead of spending turns to request it."""
+        benchmarking = self.root / "results" / "old" / "report" / "benchmarking.md"
+        benchmarking.write_text(
+            _false_peak_report([(2000.0, 1000.0), (1000.0, 2000.0)]))
+        record = _record_arguments([{
+            "question": "where does throughput peak?", "status": "partial",
+            "conclusion": "it peaks at two clients", "evidence": "the summed rates",
+            "missing": "a wider client sweep",
+        }])
+        model = _Model([
+            _tool_reply(
+                ToolCall("report", "read_file", {"path": _REPORT_PATH}),
+                ToolCall("contract", "read_file", {"path": _RESULT_CONTRACT_PATH}),
+                ToolCall("record", "record_interpretation", record),
+            ),
+            _text_reply(_interpretation_text()),
+        ])
+
+        outcome = run_interpret(
+            task="where does throughput peak?", report_path=_REPORT_PATH,
+            specification=_FALSE_PEAK_SPEC, workspace=self.workspace, model=model,
+            trajectory=Trajectory(self.run), result_contract_path=_RESULT_CONTRACT_PATH,
+            followups=0, environment_path=None, attempts=1,
+        )
+
+        self.assertTrue(outcome["phase_complete"])
+        pre_run = [
+            event for event in self._run_events()
+            if event.get("tool") == "assess_comparison_quality"
+        ]
+        self.assertEqual(len(pre_run), 1)
+        self.assertEqual(pre_run[0]["turn"], 0)
+        self.assertTrue(pre_run[0]["by_harness"])
+        opening = "\n".join(str(message.get("content", "")) for message in model.messages[0])
+        self.assertIn("The harness has run assess_comparison_quality", opening)
+        self.assertFalse([
+            event for event in self._run_events()
+            if event.get("tool") == "record_interpretation"
+            and event.get("result", {}).get("kind") == "quality_not_assessed"
+        ])
 
     def test_a_chapter_the_handbook_no_longer_has_is_not_demanded(self) -> None:
         """Headings get rewritten between revisions; demanding a heading that no
@@ -4359,13 +4888,45 @@ class RefusalKindTest(unittest.TestCase):
             ("unknown action", {"follow_up": {**good, "action": "stop"}}, "invalid_follow_up"),
             ("no rationale", {"follow_up": {**good, "rationale": ""}}, "invalid_follow_up"),
             ("query names", {"follow_up": {**good, "target_queries": ["Q1"]}}, "invalid_follow_up"),
-            ("workload flag", {"follow_up": {**good, "full_workload_required": "no"}},
+            ("workload scope", {"follow_up": {**good, "workload_scope": "everything"}},
              "invalid_follow_up"),
             ("cost rationale", {"follow_up": {**good, "cost_rationale": 3}}, "invalid_follow_up"),
             ("repeat flag", {"follow_up": {**good, "independent_repeat": "yes"}},
              "invalid_follow_up"),
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_follow_up_workload_scopes(self) -> None:
+        """Only subset names queries, and full must widen something."""
+        followup = {
+            **_record_arguments([])["follow_up"], "action": "followup",
+            "unresolved_question": "more cores?", "experiment_goal": "add CPU levels",
+            "cost_rationale": "one more level",
+        }
+        check = agent_module._InterpretationGate._follow_up_error
+        cases = [
+            ("subset without queries", {"workload_scope": "subset", "target_queries": []}),
+            ("queries without subset", {"workload_scope": "parent", "target_queries": [2]}),
+            ("full with queries", {"workload_scope": "full", "target_queries": [2]}),
+            ("finish widening", {"action": "finish", "unresolved_question": "",
+                                 "experiment_goal": "", "workload_scope": "full"}),
+            ("repeat with a scope", {"workload_scope": "full", "independent_repeat": True}),
+        ]
+        for name, change in cases:
+            with self.subTest(name):
+                self.assertEqual(
+                    check({"follow_up": {**followup, **change}})["kind"], "invalid_follow_up")
+        for scope, queries in (("parent", []), ("subset", [2]), ("full", [])):
+            with self.subTest(scope):
+                self.assertIsNone(check({"follow_up": {
+                    **followup, "workload_scope": scope, "target_queries": queries}}))
+
+        full = {"follow_up": {**followup, "workload_scope": "full"}}
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        self.assertIsNone(gate._follow_up_scope_error(full))
+        gate._specification = _SPEC.replace(", active_queries: [5]", "")
+        self.assertEqual(gate._follow_up_scope_error(full)["kind"], "invalid_follow_up")
 
     def test_disputes(self) -> None:
         cases = [
@@ -4676,6 +5237,46 @@ class PhaseTest(unittest.TestCase):
         for text in ('["crusoe"]', "provider=crusoe"):
             with self.assertRaises(ValueError):
                 agent_module._parse_extra_body(text)
+
+    def test_a_crashed_phase_keeps_its_traceback_in_the_investigation(self) -> None:
+        """A cohort replica crashed in validate and left only its console behind."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "contracts").mkdir()
+            (root / "contracts" / "contract_catalog.yml").write_text("version: 1\n")
+            (root / "results").mkdir()
+            argv = [
+                "agent", "--model", "Qwen/Qwen3.8-27B-FP8",
+                "--root", str(root), "--trajectories", "investigations",
+                "--results", str(root / "results"), "--environment", "", "--method", "",
+                "--task", "question",
+            ]
+            with (
+                mock.patch("sys.argv", argv),
+                mock.patch("agent.harness.agent.model_client.ChatModel") as model_class,
+                mock.patch("agent.harness.agent.run_design",
+                           side_effect=IndexError("list index out of range")),
+            ):
+                model_class.return_value.model = "Qwen/Qwen3.8-27B-FP8"
+                # Raised again, so the exit code and the console stay as they were.
+                with self.assertRaises(IndexError):
+                    agent_main()
+
+            investigation = _only_investigation(root / "investigations")
+            saved = investigation / "phases" / "01-design" / agent_module.CRASH_TRACEBACK
+            self.assertIn("IndexError: list index out of range", saved.read_text(encoding="utf-8"))
+            self.assertIn("Traceback", saved.read_text(encoding="utf-8"))
+            last = json.loads(
+                (investigation / "trajectory.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+            self.assertEqual(last["type"], "phase_error")
+            self.assertEqual(last["reason"], "crashed: IndexError: list index out of range")
+            self.assertEqual(Path(last["traceback"]), saved)
+            # Nothing is left to run it, so the study does not stay "running".
+            record = study_module.load(investigation)
+            self.assertEqual(record["status"], "failed")
+            self.assertEqual(record["failure"],
+                             "design crashed: IndexError: list index out of range")
+            self.assertIn("finished", record)
 
     def test_completed_design_keeps_its_timestamp_directory(self) -> None:
         """The investigation keeps its timestamp name; model and scale stay in the trajectory."""
@@ -5070,6 +5671,22 @@ class PhaseTest(unittest.TestCase):
             self.assertEqual(final_report.read_text(), "one result\n")
             self.assertEqual(final_answer, investigation / "answer.md")
             self.assertEqual(final_answer.read_text(), "one result\n")
+
+    def test_a_phase_report_discloses_the_validated_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            investigation = Path(directory)
+            phase = investigation / "phases" / "01-design"
+            phase.mkdir(parents=True)
+            (phase / "validated-experiment.yml").write_text(_SPEC, encoding="utf-8")
+
+            report, _ = _write_reports(
+                investigation, Trajectory(investigation), 1, "design", "design account",
+                False, "Model: m", catalog_path=Path("contracts/contract_catalog.yml"))
+
+            text = report.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("design account\n\n## Settings that differ between systems"))
+            self.assertIn("| `duckdb.threads` | — | 4 (derive: cpu_limit) |", text)
+            self.assertTrue(text.endswith("---\n\n_Model: m_\n"))
 
     def test_reasoning_trace_renders_this_phases_turns_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -5631,6 +6248,26 @@ class ChatModelTest(unittest.TestCase):
         request = model._client.chat.completions.create.call_args.kwargs
         self.assertNotIn("extra_body", request)
 
+    def test_no_temperature_is_sent_unless_one_was_given(self) -> None:
+        """Without one, the server's default applies; zero is greedy, not unset."""
+        model = self._model()
+        model.temperature = None
+        model.reply([{"role": "user", "content": "question"}])
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertNotIn("temperature", request)
+
+        for given in (0.0, 0.6):
+            model.temperature = given
+            model.reply([{"role": "user", "content": "question"}])
+            request = model._client.chat.completions.create.call_args.kwargs
+            self.assertEqual(request["temperature"], given)
+
+    def test_the_temperature_flag_defaults_to_none(self) -> None:
+        """No --temperature leaves the choice to the model server."""
+        parser = agent_module._build_parser()
+        self.assertIsNone(parser.parse_args([]).temperature)
+        self.assertEqual(parser.parse_args(["--temperature", "0"]).temperature, 0.0)
+
     def test_the_turn_reports_its_finish_reason_and_generation_budget(self) -> None:
         """Both are needed to tell a truncated turn from a completed one."""
         model = self._model(max_tokens=256)
@@ -5910,6 +6547,22 @@ class ChatModelTest(unittest.TestCase):
         })
         self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
 
+    def test_thinking_false_turns_reasoning_off_for_that_request_only(self) -> None:
+        """The retry after a stalled turn; the configured switch is not changed."""
+        model = self._model()
+        model.extra_body = {"provider": {"quantizations": ["bf16"]}}
+        model.enable_thinking = True
+
+        model.reply([{"role": "user", "content": "question"}], thinking=False)
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertEqual(request["extra_body"], {
+            "provider": {"quantizations": ["bf16"]},
+            "chat_template_kwargs": {"enable_thinking": False},
+        })
+        self.assertTrue(model.enable_thinking)
+        self.assertEqual(model.extra_body, {"provider": {"quantizations": ["bf16"]}})
+
     def test_a_named_window_with_no_room_left_is_reported_not_crashed(self) -> None:
         """The refusal must surface as the recorded stop reason, not an uncaught 400."""
         model = self._model(max_tokens=32768)
@@ -6067,6 +6720,214 @@ _LINEAGE_CONNECTIONS = """\
 * host_node: {node}
 * dockerimage: postgres:18.6
 """
+
+
+class _Stream:
+    """A streamed reply: yields its chunks and records how far it was read."""
+
+    def __init__(self, chunks: list[Any], failure: Exception | None = None) -> None:
+        self.chunks = chunks
+        self.failure = failure
+        self.read = 0
+        self.closed = False
+
+    def __iter__(self):
+        for chunk in self.chunks:
+            if self.closed:
+                return
+            self.read += 1
+            yield chunk
+        if self.failure is not None:
+            raise self.failure
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _chunk(reasoning: str | None = None, content: str | None = None,
+           tool_call: dict[str, Any] | None = None, finish_reason: str | None = None,
+           usage: dict[str, int] | None = None, reasoning_field: str = "reasoning") -> Any:
+    """Build one chunk of a streamed chat completion as vLLM sends it."""
+    from openai.types.chat import ChatCompletionChunk
+    delta: dict[str, Any] = {}
+    if reasoning is not None:
+        delta[reasoning_field] = reasoning
+    if content is not None:
+        delta["content"] = content
+    if tool_call is not None:
+        delta["tool_calls"] = [tool_call]
+    choices = [] if usage is not None else [
+        {"index": 0, "delta": delta, "finish_reason": finish_reason}]
+    return ChatCompletionChunk.model_validate({
+        "id": "chatcmpl-1", "object": "chat.completion.chunk", "created": 1,
+        "model": "served", "choices": choices, "usage": usage,
+    })
+
+
+class StreamedReplyTest(unittest.TestCase):
+    """A streamed turn is assembled like a plain one, and cut off when it loops."""
+
+    @staticmethod
+    def _model(*streams: _Stream) -> ChatModel:
+        model = ChatModelTest._model(max_tokens=65536)
+        model._stream = True
+        model._client.chat.completions.create.side_effect = list(streams)
+        return model
+
+    def test_a_streamed_tool_call_is_assembled_from_its_fragments(self) -> None:
+        stream = _Stream([
+            _chunk(reasoning="Read the catalog "),
+            _chunk(reasoning="first."),
+            _chunk(tool_call={"index": 0, "id": "call-1", "type": "function",
+                              "function": {"name": "read_file", "arguments": '{"pa'}}),
+            _chunk(tool_call={"index": 0, "function": {"arguments": 'th": "a.yml"}'}}),
+            _chunk(finish_reason="tool_calls"),
+            _chunk(usage={"prompt_tokens": 10, "completion_tokens": 7,
+                          "total_tokens": 17}),
+        ])
+        model = self._model(stream)
+
+        reply = model.reply([{"role": "user", "content": "question"}])
+
+        request = model._client.chat.completions.create.call_args.kwargs
+        self.assertTrue(request["stream"])
+        self.assertEqual(request["stream_options"], {"include_usage": True})
+        self.assertEqual(reply.reasoning, "Read the catalog first.")
+        self.assertEqual(reply.text, "")
+        self.assertEqual([(call.id, call.name, call.arguments) for call in reply.tool_calls],
+                         [("call-1", "read_file", {"path": "a.yml"})])
+        self.assertEqual(reply.finish_reason, "tool_calls")
+        self.assertEqual(reply.usage["completion_tokens"], 7)
+        self.assertEqual(reply.response_model, "served")
+        # Reasoning is logged but never replayed.
+        self.assertNotIn("reasoning", reply.message)
+        self.assertEqual(reply.message["tool_calls"][0]["function"]["arguments"],
+                         '{"path": "a.yml"}')
+
+    def test_the_legacy_reasoning_field_and_plain_text_are_kept(self) -> None:
+        stream = _Stream([
+            _chunk(reasoning="Short.", reasoning_field="reasoning_content"),
+            _chunk(content="The answer."),
+            _chunk(finish_reason="stop"),
+        ])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.reasoning, "Short.")
+        self.assertEqual(reply.text, "The answer.")
+        self.assertEqual(reply.finish_reason, "stop")
+
+    def test_reasoning_that_repeats_itself_is_cut_off_early(self) -> None:
+        """Four paragraphs repeated verbatim, as GLM-4.7-Flash did 280 times."""
+        cycle = "".join(
+            f"Paragraph {n}: I will set up the experiment with two systems, several "
+            f"CPU levels and several concurrency levels, ensuring a thorough "
+            f"investigation of the performance characteristics of each one.\n\n"
+            for n in range(4))
+        text = "Let me design the experiment.\n\n" + cycle * 280
+        pieces = [text[i:i + 40] for i in range(0, len(text), 40)]
+        stream = _Stream([_chunk(reasoning=piece) for piece in pieces]
+                         + [_chunk(finish_reason="length")])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, model_client_module.REPETITION_FINISH_REASON)
+        self.assertTrue(stream.closed)
+        self.assertLess(stream.read, len(pieces) / 20)
+        self.assertTrue(text.startswith(reply.reasoning))
+        self.assertEqual(reply.text, "")
+        self.assertEqual(reply.tool_calls, [])
+        self.assertEqual(reply.usage, {})
+
+    def test_visible_text_that_repeats_itself_is_dropped(self) -> None:
+        """A looping answer is not a closing answer: no text survives the cut."""
+        line = "The design varies system, CPU and concurrency in a full factorial. "
+        pieces = [line] * 200
+        stream = _Stream([_chunk(content=piece) for piece in pieces])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, model_client_module.REPETITION_FINISH_REASON)
+        self.assertEqual(reply.text, "")
+        self.assertLess(stream.read, 100)
+
+    def test_long_reasoning_that_moves_on_is_not_cut_off(self) -> None:
+        text = " ".join(f"step {n} weighs option {n * 7 % 13} against {n * 3}."
+                        for n in range(3000))
+        pieces = [text[i:i + 50] for i in range(0, len(text), 50)]
+        stream = _Stream([_chunk(reasoning=piece) for piece in pieces]
+                         + [_chunk(finish_reason="length")])
+        reply = self._model(stream).reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.finish_reason, "length")
+        self.assertEqual(reply.reasoning, text)
+        self.assertFalse(stream.closed)
+
+    def test_a_stream_that_breaks_off_is_retried(self) -> None:
+        broken = _Stream([_chunk(reasoning="Half a")],
+                         failure=httpx.RemoteProtocolError("peer closed connection"))
+        whole = _Stream([_chunk(content="Done."), _chunk(finish_reason="stop")])
+        model = self._model(broken, whole)
+
+        reply = model.reply([{"role": "user", "content": "question"}])
+
+        self.assertEqual(reply.text, "Done.")
+        self.assertEqual(reply.reasoning, "")
+        model._sleep.assert_called_once()
+
+    def test_a_model_built_by_its_constructor_streams(self) -> None:
+        self.assertTrue(ChatModel("m", "http://localhost:1/v1")._stream)
+        self.assertFalse(ChatModel("m", "http://localhost:1/v1", stream=False)._stream)
+
+
+class RepetitionNudgeTest(unittest.TestCase):
+    """A turn cut off for repeating itself is nudged with its own notice."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.run = Path(self.directory.name)
+        self.workspace = mock.Mock()
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def _converse(self, first: Reply) -> tuple[_Model, list[dict[str, Any]]]:
+        model = _Model([first, _tool_reply(ToolCall("record", "record", {})),
+                        _text_reply("Recorded.")])
+        summary, _, _ = agent_module._converse(
+            [{"role": "user", "content": "question"}], model, self.workspace,
+            Trajectory(self.run),
+            [{"type": "function", "function": {"name": "record", "parameters": {}}}],
+            max_turns=5, tool_handler=lambda name, arguments: {"recorded": True},
+            require_done=True,
+            done_when=lambda name, result: result.get("recorded") is True)
+        self.assertEqual(summary, "Recorded.")
+        events = [json.loads(line)
+                  for line in (self.run / "trajectory.jsonl").read_text().splitlines()]
+        return model, events
+
+    def test_the_nudge_names_the_repetition_and_thinking_is_switched_off(self) -> None:
+        cut = Reply("", "the same paragraph again", [], {"role": "assistant"}, {},
+                    finish_reason=model_client_module.REPETITION_FINISH_REASON)
+        model, events = self._converse(cut)
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._REPEATING_TURN_NOTICE)
+        self.assertEqual(model.thinking, [None, False, None])
+        stalled = [event for event in events if event["type"] == "turn_stalled"]
+        self.assertEqual(stalled[0]["finish_reason"],
+                         model_client_module.REPETITION_FINISH_REASON)
+
+    def test_a_cut_off_turn_without_reasoning_is_not_taken_as_the_answer(self) -> None:
+        cut = Reply("", "", [], {"role": "assistant"}, {},
+                    finish_reason=model_client_module.REPETITION_FINISH_REASON)
+        model, _ = self._converse(cut)
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._REPEATING_TURN_NOTICE)
+
+    def test_any_other_stall_keeps_the_general_notice(self) -> None:
+        model, _ = self._converse(_reasoning_only_reply("length"))
+
+        self.assertEqual(model.messages[1][-1]["content"],
+                         agent_module._STALLED_TURN_NOTICE)
 
 
 class LineageTest(unittest.TestCase):

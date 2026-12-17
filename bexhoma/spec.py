@@ -50,6 +50,7 @@ __all__ = [
     "normalize_memory_knob",
     "parse_cpu_quantity",
     "resolve_system_definition",
+    "resolve_profile",
     "resolve_system",
     "DEFAULT_ARG_STYLE",
     "ARG_STYLE_MYSQL_FLAG",
@@ -74,10 +75,10 @@ __all__ = [
 #: Bump whenever experiment_schema/catalog_concepts/workloads/systems shape
 #: changes -- must equal contracts/contract_catalog.yml's catalog_contract_version
 #: (see tests/test_naming_conformance.py).
-CATALOG_CONTRACT_VERSION = "1.16.0"
+CATALOG_CONTRACT_VERSION = "1.17.0"
 
 #: Names a ``derive:`` expression is allowed to reference.
-DERIVE_INPUTS = ("memory_limit", "cpu_limit", "storage_class", "scaling_factor")
+DERIVE_INPUTS = ("memory_limit", "cpu_limit", "max_cpu_limit", "storage_class", "scaling_factor", "clients")
 
 #: Kubernetes-style memory quantity unit suffixes, longest first so "Ki" is
 #: tried before the decimal "K" would otherwise wrongly match its prefix.
@@ -117,6 +118,7 @@ ARG_STYLE_ENV_VAR = "env-var"
 ARG_STYLES_VIA_SET = (DEFAULT_ARG_STYLE, ARG_STYLE_MYSQL_FLAG)
 _KNOB_TYPE_MEMORY = "memory"
 _KNOB_TYPE_INT = "int"
+_KNOB_TYPE_FLOAT = "float"
 
 
 class SpecError(Exception):
@@ -133,11 +135,33 @@ class ResolvedKnob:
     :ivar value: Final resolved value.
     :ivar arg_style: How this knob is applied — e.g. ``"pg-guc"`` or ``"env-var"``.
     :ivar env_var: Environment variable name, only set when ``arg_style == "env-var"``.
+    :ivar type: The knob's catalog ``type:`` (``int``, ``memory``, ``enum``, ``bool``, ...).
     """
     name: str
     value: Any
     arg_style: str
     env_var: Optional[str] = None
+    type: Optional[str] = None
+
+
+def render_knob_value(knob: ResolvedKnob) -> str:
+    """Return the text a knob value is written as into the SUT's manifest.
+
+    YAML reads ``on``/``off`` and ``true``/``false`` as booleans, in the catalog
+    and in an experiment.yml alike. ``str()`` would write ``False``, which a
+    DBMS may accept but a template's own shell test (``= "true"``) does not.
+    A boolean of a ``type: enum`` knob is written ``on``/``off``, the spelling
+    such enums use; any other boolean ``true``/``false``.
+
+    :param knob: Resolved knob.
+    :return: The value as written by ``--set``.
+    :rtype: str
+    """
+    if isinstance(knob.value, bool):
+        if knob.type == "enum":
+            return "on" if knob.value else "off"
+        return "true" if knob.value else "false"
+    return str(knob.value)
 
 
 @dataclass
@@ -352,6 +376,39 @@ def normalize_memory_knob(
     )
 
 
+def check_numeric_knob(knob_name: str, value: Any, knob_type: str) -> None:
+    """Reject a ``type: int`` or ``type: float`` knob value that is no number.
+
+    A value from a profile's ``knobs:`` or ``systems[].override`` is applied
+    as written: only a profile's ``derive:`` formulas are evaluated. A formula
+    such as ``"cpu_limit - 1"`` written as a value would reach the DBMS
+    as-is and stop it from starting, so it fails validation here. A string
+    that reads as the number (``"16"``) is accepted.
+
+    :param knob_name: Knob name, for the error message.
+    :param value: The value from a profile's ``knobs:`` or ``systems[].override``.
+    :param knob_type: The knob's catalog ``type:``, ``int`` or ``float``.
+    :raises SpecError: When the value is not a number of that type.
+    """
+    if isinstance(value, bool):
+        valid = False
+    elif knob_type == _KNOB_TYPE_INT:
+        valid = isinstance(value, int) or (
+            isinstance(value, str) and value.strip().lstrip("+-").isdigit())
+    else:
+        try:
+            float(value)
+            valid = isinstance(value, (int, float, str))
+        except (TypeError, ValueError):
+            valid = False
+    if not valid:
+        raise SpecError(
+            f"{knob_type} knob '{knob_name}'={value!r} is not a number: knob values "
+            f"are applied as written, formulas are evaluated only in a profile's "
+            f"derive: -- give a number, or a profile whose derive sets this knob"
+        )
+
+
 def parse_cpu_quantity(value: Any) -> float:
     """Parse a Kubernetes-style CPU quantity into whole cores.
 
@@ -430,6 +487,19 @@ def _resolve_profile(catalog: dict[str, Any], definition: dict[str, Any], profil
     return merged
 
 
+def resolve_profile(catalog: dict[str, Any], system_name: str, profile_name: str) -> dict[str, Any]:
+    """Resolve a system's named profile, ``extends:`` and ``ref:`` followed.
+
+    :param catalog: Parsed catalog.
+    :param system_name: System the profile is requested on.
+    :param profile_name: Profile name.
+    :return: Profile dict with ``knobs``/``derive``/``requires`` keys.
+    :rtype: dict[str, Any]
+    :raises SpecError: When the system or the profile does not exist.
+    """
+    return _resolve_profile(catalog, resolve_system_definition(catalog, system_name), profile_name)
+
+
 def resolve_system(
     catalog: dict[str, Any],
     system_spec: dict[str, Any],
@@ -449,7 +519,9 @@ def resolve_system(
     :param system_spec: One entry of experiment.yml's ``systems:`` list
         (``name``, optional ``profile``, optional ``override``).
     :param resources: Experiment resource limits — ``memory_limit``,
-        ``cpu_limit``, ``storage_class``, ``scaling_factor``.
+        ``cpu_limit``, ``max_cpu_limit`` (the largest cpu limit of the sweep,
+        ``cpu_limit`` when absent), ``storage_class``, ``scaling_factor``, and
+        ``clients`` (the largest ``workload.rounds`` entry, 1 when absent).
     :param memory_formatter: Formats a byte count for a ``type: memory``
         knob — derived, or given as a Kubernetes quantity such as ``40Gi`` —
         into the value the target system actually expects (e.g. a
@@ -491,8 +563,11 @@ def resolve_system(
         derive_inputs = {
             "memory_limit": parse_memory_quantity(resources["memory_limit"]),
             "cpu_limit": float(resources.get("cpu_limit", 0)),
+            # The sweep's largest cpu limit; a single cell is its own largest.
+            "max_cpu_limit": float(resources.get("max_cpu_limit") or resources.get("cpu_limit", 0)),
             "storage_class": resources.get("storage_class"),
             "scaling_factor": float(resources.get("scaling_factor", 0)),
+            "clients": float(resources.get("clients") or 1),
         }
         for knob_name, expression in profile.get("derive", {}).items():
             raw_value = evaluate_derive_expression(expression, derive_inputs)
@@ -514,11 +589,14 @@ def resolve_system(
             value = normalize_memory_knob(
                 knob_name, value, definition.get("memory_units", []), memory_formatter
             )
+        elif knob_meta.get("type") in (_KNOB_TYPE_INT, _KNOB_TYPE_FLOAT):
+            check_numeric_knob(knob_name, value, knob_meta["type"])
         resolved.knobs[knob_name] = ResolvedKnob(
             name=knob_name,
             value=value,
             arg_style=knob_meta.get("arg_style", definition.get("arg_style", DEFAULT_ARG_STYLE)),
             env_var=knob_meta.get("env_var"),
+            type=knob_meta.get("type"),
         )
     return resolved
 
@@ -647,6 +725,27 @@ def validate_ddl(catalog: dict[str, Any], experiment: dict[str, Any]) -> None:
                 "class with one experiment per value")
 
 
+def _validate_run_fields(experiment: dict[str, Any]) -> None:
+    """Validate the optional top-level fields of how the experiment runs (step of :func:`validate_experiment`).
+
+    ``follow_up_of`` is a string, ``max_sut``/``max_sut_experiment`` are
+    non-negative integers (0 = no limit), ``fail_fast`` is a bool.
+
+    :param experiment: Parsed experiment spec.
+    :raises SpecError: On a field of the wrong type.
+    """
+    follow_up_of = experiment.get("follow_up_of")
+    if follow_up_of is not None and not isinstance(follow_up_of, str):
+        raise SpecError("'follow_up_of' must be a string (a prior run's experiment_code)")
+    for cap_field in ("max_sut", "max_sut_experiment"):
+        cap = experiment.get(cap_field)
+        if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
+            raise SpecError(f"'{cap_field}' must be a non-negative integer (0 = no limit)")
+    fail_fast = experiment.get("fail_fast")
+    if fail_fast is not None and not isinstance(fail_fast, bool):
+        raise SpecError("'fail_fast' must be true or false")
+
+
 def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> None:
     """Validate an experiment spec against the catalog before translation.
 
@@ -656,7 +755,8 @@ def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> 
     before anything else is resolved); the optional ``follow_up_of``, if
     present, is a string; the optional ``max_sut``/``max_sut_experiment``
     concurrent-SUT caps, if present, are non-negative integers (0 = no
-    limit); ``observe.metrics`` is a non-empty list of keys exactly when
+    limit); the optional ``fail_fast``, if present, is a bool;
+    ``observe.metrics`` is a non-empty list of keys exactly when
     hardware monitoring is switched on; the workload exists; every named
     system is in the workload's ``supports:`` list; and, for each system's
     *effective* post_load (its own ``systems[].post_load`` override — a
@@ -676,14 +776,7 @@ def validate_experiment(catalog: dict[str, Any], experiment: dict[str, Any]) -> 
             raise SpecError(f"experiment.yml is missing required header field '{field_name}'")
     if not isinstance(experiment["discriminates"], list):
         raise SpecError("'discriminates' must be a list of factor names")
-    follow_up_of = experiment.get("follow_up_of")
-    if follow_up_of is not None and not isinstance(follow_up_of, str):
-        raise SpecError("'follow_up_of' must be a string (a prior run's experiment_code)")
-
-    for cap_field in ("max_sut", "max_sut_experiment"):
-        cap = experiment.get(cap_field)
-        if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
-            raise SpecError(f"'{cap_field}' must be a non-negative integer (0 = no limit)")
+    _validate_run_fields(experiment)
 
     resources = experiment.get("resources") or {}
     storage_class_cells(resources)

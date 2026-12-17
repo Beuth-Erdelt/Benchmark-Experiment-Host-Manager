@@ -9,7 +9,7 @@ benchmark is its own business; what every builder emits the same way is here:
 * the resource sweep (:func:`resource_sweep`, :func:`resolve_resource_cells`,
   :func:`append_resource_flags`),
 * the DDL parameters (:func:`append_ddl_flags`),
-* one ``--set`` argument (:func:`_env_set_arg`) and one flag (:func:`_append_flag`).
+* one ``--set`` argument (:func:`knob_set_arg`) and one flag (:func:`_append_flag`).
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -30,6 +30,7 @@ __all__ = [
     "resolve_resource_cells",
     "append_resource_flags",
     "append_ddl_flags",
+    "knob_set_arg",
 ]
 
 #: Divisor to format a byte count as whole megabytes for a PostgreSQL memory GUC.
@@ -49,7 +50,31 @@ def _env_set_arg(resolved: Any, scope: str, knob: Any) -> str:
     if not knob.env_var:
         raise SpecError(
             f"system '{resolved.name}' knob '{knob.name}' has arg_style 'env-var' but no env_var")
-    return f"deployment[{resolved.deployment}]{scope}.container[dbms].env.{knob.env_var}={knob.value}"
+    return (f"deployment[{resolved.deployment}]{scope}.container[dbms].env."
+            f"{knob.env_var}={spec.render_knob_value(knob)}")
+
+
+def knob_set_arg(resolved: Any, scope: str, knob: Any) -> Optional[str]:
+    """Return the ``--set`` value that writes one knob into the dbms container.
+
+    Server options (:data:`~bexhoma.spec.ARG_STYLES_VIA_SET`) become
+    ``container[dbms].KNOB=VALUE``, the manifest patcher picks ``-c`` pairs or
+    ``--key=value`` from the template; env-var knobs become
+    ``container[dbms].env.VAR=VALUE``.
+
+    :param resolved: Resolved system (provides ``name`` and ``deployment``).
+    :param scope: ``"@CONFIG"`` or ``""``.
+    :param knob: Resolved knob.
+    :return: The ``--set`` value, or ``None`` for an arg style without one.
+    :rtype: str | None
+    :raises SpecError: When an env-var knob declares no ``env_var``.
+    """
+    if knob.arg_style in spec.ARG_STYLES_VIA_SET:
+        return (f"deployment[{resolved.deployment}]{scope}.container[dbms]."
+                f"{knob.name}={spec.render_knob_value(knob)}")
+    if knob.arg_style == spec.ARG_STYLE_ENV_VAR:
+        return _env_set_arg(resolved, scope, knob)
+    return None
 
 
 def format_postgres_memory(num_bytes: int) -> str:
@@ -163,14 +188,21 @@ def resolve_resource_cells(
     """
     cpu_cells, memory_cells, storage_class_cells, num_cells = resource_sweep(experiment.get("resources", {}))
     scaling_factor = experiment["workload"].get("params", {}).get("scaling_factor")
+    clients = max(experiment["workload"].get("rounds") or [1])
+    # One value for every cell, so a knob derived from it stays fixed across a cpu sweep.
+    cpu_limits = [spec.parse_cpu_quantity(cell["limit"]) for cell in cpu_cells
+                  if isinstance(cell, dict) and cell.get("limit") is not None]
+    max_cpu_limit = max(cpu_limits) if cpu_limits else None
     resolved_cells = []
     for system_spec in experiment.get("systems", []):
         for cell_index in range(num_cells):
             resolve_inputs = {
                 "memory_limit": _resource_cell(memory_cells, cell_index).get("limit"),
                 "cpu_limit": _resource_cell(cpu_cells, cell_index).get("limit"),
+                "max_cpu_limit": max_cpu_limit,
                 "storage_class": _resource_cell(storage_class_cells, cell_index),
                 "scaling_factor": scaling_factor,
+                "clients": clients,
             }
             resolved = spec.resolve_system(catalog, system_spec, resolve_inputs, memory_formatter=format_postgres_memory)
             configuration_name = f"{system_spec['name']}-{cell_index + 1}" if num_cells > 1 else ""

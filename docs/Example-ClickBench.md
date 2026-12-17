@@ -1893,7 +1893,7 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-xld {durable,relaxed,unsafe}] [-ar] [-cx CONTEXT]
                      [-e EXPERIMENT] [-m] [-ma] [-mc] [-mm MONITORING_METRICS]
                      [-ms MAX_SUT] [-mse MAX_SUT_EXPERIMENT]
-                     [-et EXPERIMENT_TIMEOUT] [-lt LOADING_TIMEOUT]
+                     [-et EXPERIMENT_TIMEOUT] [-ff] [-lt LOADING_TIMEOUT]
                      [-lit LOADING_IDLE_TIMEOUT] [-nc NUM_CONFIG]
                      [-ne NUM_QUERY_EXECUTORS] [-nw NUM_WORKER]
                      [-nwr NUM_WORKER_REPLICAS] [-nws NUM_WORKER_SHARDS]
@@ -1907,7 +1907,8 @@ usage: clickbench.py [-h] [-aws] [-db] [-sl] [-ss] [-ks {auto,yes,no}]
                      [-rnb [REQUEST_NODE_BENCHMARKING]]
                      [-rnp [REQUEST_NODE_POOLING]]
                      [-rnw [REQUEST_NODE_WORKER]] [-mtn MULTI_TENANT_NUM]
-                     [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [--set SETS]
+                     [-mtb MULTI_TENANT_BY] [-mtv] [-rp] [-ex EXPORT]
+                     [--set SETS]
                      [-dbms [{PostgreSQL,PgDuckDB,CedarDB,MariaDBCS,MonetDB,ClickHouse,StarRocks,StarRocksCluster} ...]]
                      [-xqv {fixed}] [-xrows ROWS] [-xbatch BATCH] [-xdt]
                      [-xqr NUM_RUN] [-xii] [-xis] [-xrd] [-xaq ACTIVE_QUERIES]
@@ -1980,6 +1981,12 @@ options:
                         minutes; when exceeded, the experiment is stopped and
                         all its components are removed from the cluster
                         (default: no limit)
+  -ff, --fail-fast      stop the experiment and remove all its components at
+                        the first failed test: after loading, after each
+                        benchmark round and at the end of each repetition
+                        (default: on)
+  -nff, --no-fail-fast  run the whole plan despite failed tests and judge it
+                        at the end (turns -ff off)
   -lt LOADING_TIMEOUT, --loading-timeout LOADING_TIMEOUT
                         maximum loading duration per configuration in minutes;
                         captures diagnostics and removes the experiment when
@@ -2073,7 +2080,14 @@ options:
   -mtv, --multi-tenant-volume
                         allocate a separate persistent volume per tenant
   -rp, --report         also write a tiered Markdown summary report
-                        (report/index.md + detail files) to the result folder
+                        (report/index.md + detail files) to the result folder;
+                        short form of -ex report
+  -ex EXPORT, --export EXPORT
+                        also write the summary in these formats, comma-
+                        separated (report: Markdown report for agents,
+                        rocrate: RO-Crate metadata of the folder); they
+                        describe the result folder after its per-connection
+                        files are cleaned up
   --set SETS            override a deployment parameter, e.g.
                         deployment[bexhoma-deployment-
                         postgres].container[dbms].max_worker_processes=128;

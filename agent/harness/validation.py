@@ -11,22 +11,27 @@ See LICENSE for details.
 """
 from __future__ import annotations
 
+import ast
 import itertools
 import math
+import operator
 import os
 import re
 from typing import Any, NamedTuple
 
 import yaml
 
-from bexhoma import spec
+from bexhoma import spec, spec_argv
 
 __all__ = [
     "PARSE_STAGE",
     "CATALOG_STAGE",
     "ENVIRONMENT_STAGE",
+    "active_queries",
     "count_runs",
+    "describe_tuning_differences",
     "resolved_configurations",
+    "tuning_differences",
     "validate_spec",
 ]
 
@@ -91,12 +96,44 @@ _DEFAULT_REPETITIONS = 1
 #: The resources fields that sweep: lists paired by position, one entry per
 #: configuration, a single value broadcast to all of them.
 _SWEPT_RESOURCES = ("cpu", "memory", "storage_class")
+#: Resources a knob's ``bounds:`` may name, each with the ``derive:`` input
+#: that carries its limit (``catalog_concepts.knob_bounds``).
+_BOUND_LIMIT_INPUTS = {"cpu": "cpu_limit", "memory": "memory_limit"}
+
+#: What a ``memory_budget`` formula may use besides numbers and names: the four
+#: arithmetic operators and the two functions an upper bound needs.
+_BUDGET_BINARY_OPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub,
+    ast.Mult: operator.mul, ast.Div: operator.truediv,
+}
+_BUDGET_FUNCTIONS = {"min": min, "max": max}
+#: Bytes per unit of the memory suffixes systems declare in ``memory_units``;
+#: binary, as PostgreSQL reads them.
+_SYSTEM_MEMORY_UNITS = {"B": 1, "kB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4}
 _GIBIBYTE_BYTES = 1024 ** 3
 
 #: The workload whose benchmarking phase splits a finite operation count across
 #: its pods and reports the sum of their rates as the phase rate.
 _SPLIT_WORK_WORKLOAD = "ycsb"
 _DEFAULT_BENCHMARKING_PODS = 1
+
+
+def active_queries(experiment: Any) -> frozenset[int] | None:
+    """Return the queries an experiment restricts its workload to.
+
+    :param experiment: A parsed specification.
+    :return: The set in ``workload.params.active_queries``, or ``None`` when the
+        experiment names none and so runs every query of its benchmark.
+    """
+    workload = experiment.get("workload") if isinstance(experiment, dict) else None
+    params = workload.get("params") if isinstance(workload, dict) else None
+    queries = params.get("active_queries") if isinstance(params, dict) else None
+    if not isinstance(queries, list):
+        return None
+    try:
+        return frozenset(queries)
+    except TypeError:  # an unhashable entry; the catalog check names it
+        return frozenset()
 
 
 def _error(kind: str, message: str, stage: str = CATALOG_STAGE) -> dict[str, str]:
@@ -515,7 +552,8 @@ def resolved_configurations(experiment: dict[str, Any]) -> list[dict[str, Any]]:
     :param experiment: A loaded experiment.yml.
     :return: One ``{"cpu": cell, "memory": cell}`` mapping per configuration,
         plus ``"storage_class"`` (a class name, ``None`` for ephemeral) when
-        the specification sets one.
+        the specification sets one; empty when two lists with several entries
+        differ in length, which Bexhoma refuses, so nothing would run.
     :rtype: list[dict[str, Any]]
     """
     resources = experiment.get("resources") or {}
@@ -530,6 +568,10 @@ def resolved_configurations(experiment: dict[str, Any]) -> list[dict[str, Any]]:
             else [storage_classes]
         )
     count = max(len(cells) for cells in swept.values())
+    # The verdict that reports this refusal resolves the configurations too, so
+    # raising here would turn a refused design into a crashed tool call.
+    if any(len(cells) not in (1, count) for cells in swept.values()):
+        return []
     return [
         {
             resource: cells[index] if len(cells) > 1 else cells[0]
@@ -1068,15 +1110,23 @@ def _check_component_placement(
     return None
 
 
-def _design_warnings(experiment: dict[str, Any]) -> list[dict[str, str]]:
+def _design_warnings(
+    experiment: dict[str, Any], catalog: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
     """Name design risks that leave a specification valid.
 
     :param experiment: A loaded experiment.yml.
     :type experiment: dict[str, Any]
+    :param catalog: Loaded ``contract_catalog.yml``; the warnings that read
+        knob metadata are skipped without it.
+    :type catalog: dict[str, Any] | None
     :return: Warnings in the shape of errors; empty when none apply.
     :rtype: list[dict[str, str]]
     """
     warnings = _storage_placement_warnings(experiment)
+    if isinstance(catalog, dict):
+        warnings += _resource_scaling_warnings(catalog, experiment)
+        warnings += _memory_budget_warnings(catalog, experiment)
     workload = experiment.get("workload")
     if not isinstance(workload, dict) or workload.get("name") != _SPLIT_WORK_WORKLOAD:
         return warnings
@@ -1102,6 +1152,284 @@ def _storage_placement_warnings(experiment: dict[str, Any]) -> list[dict[str, st
             "so the configurations may run on different nodes and differ in more "
             "than their storage backend. Pin the SUT to one node. This is a "
             "warning; the specification remains valid."
+        ),
+    }]
+
+
+def _bounding_knobs(
+    catalog: dict[str, Any], system_spec: dict[str, Any], resource: str,
+) -> tuple[list[str], list[str]]:
+    """Describe how one system sets the knobs that bound ``resource``.
+
+    A knob bounds a resource when its catalog entry says ``bounds: <resource>``
+    (``catalog_concepts.knob_bounds``). Its value comes, in order of
+    precedence, from the system's ``override:``, the profile's ``derive:`` or
+    ``knobs:``, or the shipped template's default.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param system_spec: One entry of the specification's ``systems:``.
+    :param resource: ``cpu`` or ``memory``.
+    :return: The knobs whose value follows the resource's limit, and a
+        description of every other bounding knob's value and its source.
+    :rtype: tuple[list[str], list[str]]
+    :raises spec.SpecError: When the system or its profile does not exist.
+    """
+    limit_input = _BOUND_LIMIT_INPUTS[resource]
+    definition = spec.resolve_system_definition(catalog, system_spec["name"])
+    profile_name = system_spec.get("profile")
+    profile = spec.resolve_profile(catalog, system_spec["name"], profile_name) if profile_name else {}
+    override = system_spec.get("override") or {}
+    following, others = [], []
+    for knob, meta in (definition.get("knobs") or {}).items():
+        if not isinstance(meta, dict) or meta.get("bounds") != resource:
+            continue
+        derived = (profile.get("derive") or {}).get(knob)
+        if knob in override:
+            others.append(f"{knob} {override[knob]} (override)")
+        elif derived is not None and re.search(rf"\b{limit_input}\b", str(derived)):
+            following.append(knob)
+        elif derived is not None:
+            others.append(f"{knob} = {derived} (derive)")
+        elif knob in (profile.get("knobs") or {}):
+            others.append(f"{knob} {profile['knobs'][knob]} (profile)")
+        else:
+            others.append(f"{knob} {meta.get('default', 'unset')} (template default)")
+    return following, others
+
+
+def _resource_scaling_warnings(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Warn when a varied resource reaches the knobs of some systems only.
+
+    Comparable tuning effort (handbook M2.4) covers how each system's settings
+    respond to a resource that is a factor: a knob that follows the resource's
+    limit in one system while the corresponding knobs of another stay fixed
+    gives the added resource to one side's settings only, so the measured
+    effect of that resource includes the difference in tuning.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One warning per varied resource the systems treat differently.
+    :rtype: list[dict[str, str]]
+    """
+    systems = [entry for entry in experiment.get("systems") or []
+               if isinstance(entry, dict) and entry.get("name")]
+    if len(systems) < 2:
+        return []
+    configurations = resolved_configurations(experiment)
+    warnings = []
+    for resource, limit_input in _BOUND_LIMIT_INPUTS.items():
+        levels = list(dict.fromkeys(_cell_label(cell.get(resource)) for cell in configurations))
+        if len(levels) < 2:
+            continue
+        try:
+            treatments = [_bounding_knobs(catalog, entry, resource) for entry in systems]
+        except (spec.SpecError, KeyError, TypeError):
+            return warnings
+        # all, some or none of a system's bounding knobs follow the limit
+        if len({(bool(following), bool(others)) for following, others in treatments}) < 2:
+            continue
+        described = []
+        for entry, (following, others) in zip(systems, treatments):
+            verb = "follows" if len(following) == 1 else "follow"
+            parts = [f"{', '.join(following)} {verb} {limit_input}"] if following else []
+            parts += [", ".join(others)] if others else []
+            described.append(f"{entry['name']}: {'; '.join(parts) or 'no bounding knobs'}")
+        warnings.append({
+            "stage": METHODOLOGY_STAGE, "kind": "resource_scaling_parity",
+            "message": (
+                f"{resource} varies across configurations ({', '.join(levels)}), but the "
+                f"knobs that bound {resource} do not follow its limit alike in every system. "
+                f"{'. '.join(described)}. The added {resource} reaches the systems' settings "
+                "unequally, so a measured effect of it includes this difference "
+                "in tuning (handbook M2.4). An override: is one value for every level and "
+                "cannot follow the limit; use a profile whose derive: lets the bounding "
+                "knobs of every system follow it, or state the difference as part of what "
+                "is compared. This is a warning; the specification remains valid."
+            ),
+        })
+    return warnings
+
+
+def _budget_value(node: ast.AST, names: dict[str, float]) -> float:
+    """Evaluate one node of a whitelisted ``memory_budget`` formula.
+
+    A dotted knob name such as ``duckdb.max_memory`` parses as an attribute
+    access and is looked up whole.
+
+    :param node: AST node of the formula.
+    :param names: Values of the knobs and terms in scope.
+    :return: The node's value.
+    :rtype: float
+    :raises ValueError: On a construct outside the whitelist or an unknown name.
+    """
+    if isinstance(node, ast.BinOp) and type(node.op) in _BUDGET_BINARY_OPS:
+        return _BUDGET_BINARY_OPS[type(node.op)](
+            _budget_value(node.left, names), _budget_value(node.right, names))
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_budget_value(node.operand, names)
+    if (isinstance(node, ast.Constant) and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)):
+        return node.value
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        parts = []
+        while isinstance(node, ast.Attribute):
+            parts.append(node.attr)
+            node = node.value
+        if isinstance(node, ast.Name):
+            name = ".".join([node.id, *reversed(parts)])
+            if name not in names:
+                raise ValueError(f"no value for '{name}'")
+            return names[name]
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id in _BUDGET_FUNCTIONS and node.args and not node.keywords):
+        return _BUDGET_FUNCTIONS[node.func.id](*(_budget_value(arg, names) for arg in node.args))
+    raise ValueError(f"unsupported construct {ast.dump(node)}")
+
+
+def _evaluate_budget(formula: str, names: dict[str, float]) -> float:
+    """Evaluate a ``memory_budget`` formula over knob and term values."""
+    try:
+        tree = ast.parse(formula, mode="eval")
+    except SyntaxError as error:
+        raise ValueError(f"unparsable formula {formula!r}") from error
+    return _budget_value(tree.body, names)
+
+
+def _knob_number(value: Any, knob_type: str | None, memory_units: list[str]) -> float | None:
+    """Turn a knob value into a number: bytes for a memory knob, else the value.
+
+    :return: The number, or ``None`` when the value is not numeric.
+    :raises ValueError: When a memory value has no unit to convert it by.
+    """
+    if isinstance(value, bool):
+        return None
+    if knob_type != "memory":
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+    text = str(value).strip()
+    for unit in sorted(memory_units, key=len, reverse=True):
+        number = text[: -len(unit)]
+        if text.endswith(unit) and unit in _SYSTEM_MEMORY_UNITS and number.isdigit():
+            return float(number) * _SYSTEM_MEMORY_UNITS[unit]
+    if text.isdigit():
+        raise ValueError(f"memory value {value!r} has no unit")
+    try:
+        return float(spec.parse_memory_quantity(text))
+    except spec.SpecError as error:
+        raise ValueError(str(error)) from error
+
+
+def _memory_budgets(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Evaluate every system's catalog ``memory_budget`` in every configuration.
+
+    The formula sees the knob values each configuration resolves to -- profile,
+    ``derive:`` and ``override:`` applied, every other knob at its catalog
+    default -- plus ``S``, the largest ``workload.rounds`` entry, and ``H``,
+    the workload's ``resource_profile.plan_memory_nodes``. ``terms:`` are
+    evaluated first, in order, and may be used by later terms and the formula.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One entry per system and configuration, ``{"label", "worst_case",
+        "limit", "reason"}``; ``worst_case`` is ``None`` with a ``reason`` when
+        the budget cannot be evaluated. Empty when no system has a budget or the
+        specification does not resolve.
+    :rtype: list[dict[str, Any]]
+    """
+    workload = experiment.get("workload") or {}
+    rounds = [entry for entry in workload.get("rounds") or _DEFAULT_ROUNDS
+              if isinstance(entry, int) and not isinstance(entry, bool)]
+    profile = (catalog.get("workloads", {}).get(workload.get("name")) or {}).get("resource_profile") or {}
+    plan_nodes = profile.get("plan_memory_nodes")
+    try:
+        cells = spec_argv.resolve_resource_cells(catalog, experiment)
+        configurations = resolved_configurations(experiment)
+    except (spec.SpecError, KeyError, TypeError, ValueError, IndexError):
+        return []
+    budgets = []
+    for position, (system_spec, resolved, _) in enumerate(cells):
+        definition = spec.resolve_system_definition(catalog, system_spec["name"])
+        budget = definition.get("memory_budget") or {}
+        configuration = configurations[position % len(configurations)]
+        entry = {
+            "label": f"{system_spec['name']} {_describe_configuration(configuration)}",
+            "worst_case": None, "limit": None, "reason": None,
+        }
+        try:
+            entry["limit"] = spec.parse_memory_quantity((configuration.get("memory") or {}).get("limit"))
+        except (spec.SpecError, TypeError):
+            entry["limit"] = None
+        if not budget.get("worst_case"):
+            entry["reason"] = "the catalog gives this system no memory_budget.worst_case"
+        elif not rounds or plan_nodes is None:
+            entry["reason"] = "the workload has no resource_profile.plan_memory_nodes"
+        else:
+            try:
+                names = {"S": float(max(rounds)), "H": float(plan_nodes)}
+                units = definition.get("memory_units") or []
+                for knob, meta in (definition.get("knobs") or {}).items():
+                    meta = meta if isinstance(meta, dict) else {}
+                    value = resolved.knobs[knob].value if knob in resolved.knobs else meta.get("default")
+                    if (number := _knob_number(value, meta.get("type"), units)) is not None:
+                        names[knob] = number
+                for term, formula in (budget.get("terms") or {}).items():
+                    names[term] = _evaluate_budget(str(formula), names)
+                entry["worst_case"] = _evaluate_budget(str(budget["worst_case"]), names)
+            except (ValueError, ZeroDivisionError) as error:
+                entry["reason"] = f"memory_budget could not be evaluated: {error}"
+        budgets.append(entry)
+    if all(entry["reason"] == "the catalog gives this system no memory_budget.worst_case"
+           for entry in budgets):
+        return []
+    return budgets
+
+
+def _describe_budget(entry: dict[str, Any]) -> str:
+    """Render one evaluated budget as ``label: 100 GiB of 64 GiB``."""
+    if entry["worst_case"] is None:
+        return f"{entry['label']}: not estimated ({entry['reason']})"
+    text = f"{entry['label']}: {round(entry['worst_case'] / _GIBIBYTE_BYTES, 1):g} GiB"
+    if entry["limit"]:
+        text += f" of {round(entry['limit'] / _GIBIBYTE_BYTES, 1):g} GiB"
+    return text
+
+
+def _memory_budget_warnings(
+    catalog: dict[str, Any], experiment: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Warn when a system's worst-case memory exceeds its configuration's limit.
+
+    Every system's figure is listed, not only the one above the limit, so a
+    remedy is weighed against all of them: re-tuning one system to fit is
+    tuning effort (handbook M2.4).
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: One warning, or none when every estimate fits.
+    :rtype: list[dict[str, str]]
+    """
+    budgets = _memory_budgets(catalog, experiment)
+    if not any(entry["worst_case"] is not None and entry["limit"]
+               and entry["worst_case"] > entry["limit"] for entry in budgets):
+        return []
+    return [{
+        "stage": METHODOLOGY_STAGE, "kind": "memory_budget",
+        "message": (
+            "the catalog's worst-case memory estimate exceeds the memory limit, "
+            "and a peak above the limit OOMKills the SUT. "
+            f"{'; '.join(_describe_budget(entry) for entry in budgets)}. The "
+            "estimate is an upper bound, not a prediction: every sort or hash "
+            "node of every connection and worker at its cap at once. Lower the "
+            "largest round or the memory knobs, or raise the limit. Re-tuning one "
+            "system to fit is tuning effort (handbook M2.4): change only the "
+            "setting at fault and state it. This is a warning; the specification "
+            "remains valid."
         ),
     }]
 
@@ -1138,6 +1466,130 @@ def _split_work_warnings(
     }]
 
 
+def _knob_source(knob: str, profile: dict[str, Any], override: dict[str, Any],
+                 meta: dict[str, Any]) -> str:
+    """Name where a system's value of ``knob`` comes from.
+
+    In order of precedence: the system's ``override:``, the profile's
+    ``derive:`` (with its formula) or ``knobs:``, else the catalog's
+    ``default:``, else the shipped template's own value.
+    """
+    derived = (profile.get("derive") or {}).get(knob)
+    if knob in override:
+        return "override"
+    if derived is not None:
+        return f"derive: {derived}"
+    if knob in (profile.get("knobs") or {}):
+        return "profile"
+    return "default" if "default" in meta else "template"
+
+
+def _setting_text(value: Any) -> str:
+    """Render a knob value as the YAML a specification would write it in."""
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def _effective_settings(
+    catalog: dict[str, Any], system_spec: dict[str, Any], cells: list[Any],
+) -> dict[str, tuple[tuple[str, ...], str]]:
+    """Every settable knob of one system: its value per configuration, described.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param system_spec: One entry of the specification's ``systems:``.
+    :param cells: The system's resolved configurations, in order.
+    :return: ``{knob: (values per configuration, "value (source)")}``; a knob
+        marked ``fixed:`` is not a setting and is left out.
+    :rtype: dict[str, tuple[tuple[str, ...], str]]
+    """
+    definition = spec.resolve_system_definition(catalog, system_spec["name"])
+    profile_name = system_spec.get("profile")
+    profile = spec.resolve_profile(catalog, system_spec["name"], profile_name) if profile_name else {}
+    override = system_spec.get("override") or {}
+    settings = {}
+    for knob, meta in (definition.get("knobs") or {}).items():
+        meta = meta if isinstance(meta, dict) else {}
+        if meta.get("fixed"):
+            continue
+        values = tuple(
+            _setting_text(resolved.knobs[knob].value if knob in resolved.knobs
+                          else meta.get("default", "template value"))
+            for resolved in cells)
+        shown = " / ".join(values) if len(set(values)) > 1 else values[0]
+        settings[knob] = (values, f"{shown} ({_knob_source(knob, profile, override, meta)})")
+    return settings
+
+
+def tuning_differences(catalog: dict[str, Any], experiment: dict[str, Any]) -> list[dict[str, str]]:
+    """List the settings whose effective value differs between the compared systems.
+
+    The disclosure half of comparable tuning effort (handbook M2.4): one row
+    per knob that has a different value in some system, or that only some
+    systems have, with each value's source -- ``override``, ``derive: <formula>``,
+    ``profile``, ``default`` (the catalog's) or ``template`` (the shipped
+    template's own value). A resource sweep shows one value per configuration,
+    in order, separated by ``/``.
+
+    :param catalog: Loaded ``contract_catalog.yml``.
+    :param experiment: A loaded experiment.yml.
+    :return: ``{"setting": knob, <system>: text, ...}`` rows; ``"—"`` marks a
+        system without that knob. Empty when fewer than two systems are compared.
+    :rtype: list[dict[str, str]]
+    :raises spec.SpecError: When a system or its profile does not resolve.
+    """
+    systems = [entry for entry in experiment.get("systems") or []
+               if isinstance(entry, dict) and entry.get("name")]
+    if len(systems) < 2:
+        return []
+    names = [entry["name"] for entry in systems]
+    labels = [name if names.count(name) == 1 else f"{name} #{names[:index + 1].count(name)}"
+              for index, name in enumerate(names)]
+    cells = spec_argv.resolve_resource_cells(catalog, experiment)
+    settings = [
+        _effective_settings(catalog, entry, [resolved for owner, resolved, _ in cells if owner is entry])
+        for entry in systems
+    ]
+    knobs = list(dict.fromkeys(knob for system in settings for knob in system))
+    rows = []
+    for knob in knobs:
+        if len({system[knob][0] if knob in system else None for system in settings}) < 2:
+            continue
+        row = {"setting": knob}
+        row.update({label: system[knob][1] if knob in system else "—"
+                    for label, system in zip(labels, settings)})
+        rows.append(row)
+    return rows
+
+
+def describe_tuning_differences(experiment_path: str, catalog_path: str) -> list[str] | None:
+    """Render :func:`tuning_differences` of a stored specification as a Markdown table.
+
+    :param experiment_path: Path to an experiment.yml.
+    :param catalog_path: Path to the ``contract_catalog.yml`` it was validated against.
+    :return: The table's lines, a sentence when no setting differs, or ``None``
+        when the files are missing, fewer than two systems are compared, or the
+        specification does not resolve.
+    :rtype: list[str] | None
+    """
+    try:
+        experiment = spec.load_experiment(experiment_path)
+        catalog = spec.load_catalog(catalog_path)
+        if len([entry for entry in experiment.get("systems") or []
+                if isinstance(entry, dict) and entry.get("name")]) < 2:
+            return None
+        rows = tuning_differences(catalog, experiment)
+    except (OSError, yaml.YAMLError, spec.SpecError, KeyError, TypeError, ValueError):
+        return None
+    if not rows:
+        return ["No setting differs between the systems."]
+    columns = list(rows[0])
+    lines = ["| " + " | ".join(["Setting"] + columns[1:]) + " |",
+             "|" + "---|" * len(columns)]
+    for row in rows:
+        cells = [f"`{row['setting']}`"] + [row[column].replace("|", "\\|") for column in columns[1:]]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
 def _verdict(
     errors: list[dict[str, str]],
     environment_checked: bool,
@@ -1167,6 +1619,10 @@ def _verdict(
     }
     if isinstance(experiment, dict) and isinstance(catalog, dict):
         estimate.update(_timeout_budget(catalog, experiment))
+        # Every system's figure, whether or not one exceeds its limit, so no
+        # system is checked alone.
+        if budgets := _memory_budgets(catalog, experiment):
+            estimate["memory_worst_case"] = [_describe_budget(entry) for entry in budgets]
     verdict = {
         "valid": not errors,
         "errors": errors,
@@ -1176,7 +1632,16 @@ def _verdict(
         "environment_checked": environment_checked,
         "estimate": estimate,
     }
-    if warnings := (_design_warnings(experiment) if isinstance(experiment, dict) else []):
+    if isinstance(experiment, dict) and isinstance(catalog, dict):
+        # Disclosure of comparable tuning effort (handbook M2.4): what differs
+        # between the systems compared, and where each value comes from.
+        try:
+            if len([entry for entry in experiment.get("systems") or []
+                    if isinstance(entry, dict) and entry.get("name")]) > 1:
+                verdict["tuning_differences"] = tuning_differences(catalog, experiment)
+        except (spec.SpecError, KeyError, TypeError, ValueError):
+            pass
+    if warnings := (_design_warnings(experiment, catalog) if isinstance(experiment, dict) else []):
         verdict["warnings"] = warnings
     return verdict
 
@@ -1215,6 +1680,86 @@ def _check_storage_class(
     }
 
 
+def _parse_error_message(error: OSError | yaml.YAMLError) -> str:
+    """Describe an unreadable file, quoting the YAML line the parser stopped on.
+
+    The parser names only a line and a column; a model handed that alone
+    repaired a different line three times. A plain scalar that contains ``": "``
+    is the usual cause, so that error also says how to write one.
+
+    :param error: The error from loading the experiment or the catalog.
+    :return: The message for the verdict.
+    :rtype: str
+    """
+    message = str(error)
+    mark = getattr(error, "problem_mark", None)
+    if mark is None or not mark.name or not os.path.isfile(mark.name):
+        return message
+    try:
+        with open(mark.name, encoding="utf-8") as source:
+            lines = source.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return message
+    if 0 <= mark.line < len(lines):
+        message += f"\nthe line: {lines[mark.line]}"
+    if getattr(error, "problem", None) == "mapping values are not allowed here":
+        message += ("\nA value that contains ': ' must be quoted, for example "
+                    "title: \"A vs B: what differs\".")
+    return message
+
+
+def _storage_requirement_hint(
+    catalog: dict[str, Any], experiment: dict[str, Any], environment_path: str | None,
+) -> str | None:
+    """Say which of a profile's required storage classes this cluster offers.
+
+    The catalog names classes generically, and a cluster need not have a class
+    of that name: ``analytical-ssd`` allows ``ssd`` or node-local, and a cluster
+    whose SSD class is called ``nvme`` offers only node-local. The refusal
+    alone sent one model to ``ssd``, which the next check refused as unusable.
+
+    :param catalog: The parsed catalog.
+    :param experiment: The specification being validated.
+    :param environment_path: Path to ``environment.yml``, if any.
+    :return: One sentence per answer, naming the systems it holds for, or
+        ``None`` without an environment or without such a profile.
+    :rtype: str | None
+    """
+    if not environment_path or not os.path.isfile(environment_path):
+        return None
+    try:
+        usable = spec.usable_storage_classes(spec.load_environment(environment_path))
+    except (OSError, yaml.YAMLError, spec.SpecError):
+        return None
+    # Systems that get the same answer share one sentence.
+    hints: dict[str, list[str]] = {}
+    for entry in experiment.get("systems") or []:
+        if not isinstance(entry, dict) or not entry.get("name") or not entry.get("profile"):
+            continue
+        try:
+            definition = spec.resolve_system_definition(catalog, entry["name"])
+            profile = spec._resolve_profile(catalog, definition, entry["profile"])
+        except (spec.SpecError, KeyError, TypeError):
+            continue
+        required = (profile.get("requires") or {}).get("storage_class", ...)
+        if required is ...:
+            continue
+        allowed = required if isinstance(required, list) else [required]
+        named = [name for name in allowed if name is not None and name in usable]
+        options = [f"storage_class: {name}" for name in named]
+        if None in allowed:
+            options.append("no resources.storage_class at all (node-local storage)")
+        if options:
+            answer = "can take only " + " or ".join(options) + "."
+        else:
+            answer = (f"cannot run: none of its storage classes is usable "
+                      f"(usable: {', '.join(usable) or 'none'}); choose another profile.")
+        hints.setdefault(f"profile '{entry['profile']}' {answer}", []).append(entry["name"])
+    return " ".join(
+        f"On this cluster, {', '.join(systems)} with {answer}" for answer, systems in hints.items()
+    ) or None
+
+
 def validate_spec(
     experiment_path: str,
     catalog_path: str,
@@ -1239,7 +1784,7 @@ def validate_spec(
         catalog = spec.load_catalog(catalog_path)
     except (OSError, yaml.YAMLError) as error:
         return _verdict([{"stage": PARSE_STAGE, "kind": "unreadable_input",
-                          "message": str(error)}], False)
+                          "message": _parse_error_message(error)}], False)
 
     # The shape walk indexes into the catalog's own structure, so a catalog that
     # has been restructured raises rather than returning a verdict. Report that
@@ -1256,8 +1801,12 @@ def validate_spec(
     try:
         spec.build_argv(catalog, experiment)
     except (spec.SpecError, IndexError, KeyError, TypeError, ValueError) as error:
+        message = str(error)
+        if "requires storage_class" in message and (
+                hint := _storage_requirement_hint(catalog, experiment, environment_path)):
+            message += f". {hint}"
         return _verdict(
-            [{"stage": CATALOG_STAGE, "kind": "catalog_rejected", "message": str(error)}], False,
+            [{"stage": CATALOG_STAGE, "kind": "catalog_rejected", "message": message}], False,
             experiment, catalog,
         )
 
