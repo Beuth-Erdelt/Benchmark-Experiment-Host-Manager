@@ -173,6 +173,9 @@ _PER_PHASE = "#### Per Phase"
 _PER_PHASE_COMPLETE = "#### Per Phase (Complete Phases Only)"
 _QUERY_COMPLETION = "#### Query Completion per Phase"
 _LATENCY_COMPLETE = "### Latency of Timer Execution [ms] (Complete Phases Only)"
+_PHASE_FACTORS = "#### Phase Factors"
+#: Columns of Phase Factors that name a phase's place, not its setup.
+_PHASE_PLACE = ("configuration", "experiment_run", "client")
 #: Complete repetitions every level of a sweep, and every system of a ranking,
 #: needs before the assessor builds a claim from complete phases only. Policy,
 #: chosen conservative: one surviving repetition cannot show its level's
@@ -1659,8 +1662,14 @@ def _query_evidence(text: str) -> dict[str, Any]:
                 "min_ms": round(min(means), 2), "max_ms": round(max(means), 2),
                 "repetitions": len(means),
             }
+    # What a configuration was (its resources, its settings) comes with its
+    # numbers, so it is never decoded from the phase name.
+    setup = _context_factors(_phase_factors(text), phases)
     evidence["latency_by_context"] = [
-        {"configuration": configuration, "concurrency": concurrency, "queries": queries}
+        {"configuration": configuration, "concurrency": concurrency,
+         **({"factors": setup[(configuration, concurrency)]}
+            if setup.get((configuration, concurrency)) else {}),
+         "queries": queries}
         for (configuration, concurrency), queries in sorted(contexts.items())
     ]
     evidence["reason"] = (
@@ -1671,6 +1680,52 @@ def _query_evidence(text: str) -> dict[str, Any]:
     if complete_only:
         _scope_to_complete_phases(evidence, phases, matrix)
     return evidence
+
+
+def _phase_factors(text: str) -> dict[str, dict[str, str]]:
+    """Read each phase's setup from the report's Phase Factors table.
+
+    :param text: The report's ``benchmarking.md`` page.
+    :return: Phase to the factors set for it, without the columns that only
+        place it (configuration, repetition, round); empty for a report
+        without the table.
+    :rtype: dict[str, dict[str, str]]
+    """
+    table = _markdown_table(text, _PHASE_FACTORS)
+    if table is None or not table[0] or table[0][0] != "phase":
+        return {}
+    headers, rows = table
+    return {
+        _plain_markdown_cell(row[0]): {
+            header: cell for header, cell in zip(headers[1:], row[1:])
+            if header not in _PHASE_PLACE and cell
+        }
+        for row in rows
+    }
+
+
+def _context_factors(
+    factors: dict[str, dict[str, str]], phases: dict[str, tuple[str, int]],
+) -> dict[tuple[str, int], dict[str, str]]:
+    """Return the factors every phase of a configuration and concurrency shares.
+
+    :param factors: Output of :func:`_phase_factors`.
+    :param phases: Phase to ``(configuration, pods)``.
+    :return: ``(configuration, pods)`` to the factors with one value across its phases.
+    :rtype: dict[tuple[str, int], dict[str, str]]
+    """
+    grouped: dict[tuple[str, int], list[dict[str, str]]] = {}
+    for phase, context in phases.items():
+        if phase in factors:
+            grouped.setdefault(context, []).append(factors[phase])
+    shared = {}
+    for context, members in grouped.items():
+        # pods is the context's concurrency, already named beside it
+        shared[context] = {
+            column: value for column, value in members[0].items()
+            if column != "pods" and all(member.get(column) == value for member in members[1:])
+        }
+    return shared
 
 
 def _phase_pods(text: str, heading: str) -> dict[str, tuple[str, int]] | None:
