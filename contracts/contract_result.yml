@@ -309,7 +309,7 @@ agent_summary_contract:
         by: {type: str, present_when: "kind is interaction", semantics: "the ordered factor of discriminates along which the difference changes; not factor itself"}
         change: {type: enum, values: [widens, narrows, reverses, constant, non_monotone], present_when: "kind is interaction", semantics: "how the difference between the levels of factor moves along by; reverses = their order flips"}
         measure: {type: enum, values: [absolute, relative], present_when: "kind is interaction", semantics: "whether change is about the difference or the ratio between the levels; the two can move in opposite directions"}
-        ranking: {type: "list[str]", present_when: "kind is comparison", semantics: "the levels, best first"}
+        ranking: {type: "list[str]", present_when: "kind is comparison", semantics: "the levels, best first, named as experiment.yml names them (systems[].name, the resolved storage classes) however the interpretation spelled them"}
         shape: {type: str, present_when: "kind is trend", semantics: "the shape of the sweep, in the assessor's words (rises_throughout, falls_throughout, saturates_at_level, reverses_beyond_level, flat, non_monotone)"}
         metrics: {type: "list[str]", semantics: "the metrics of what the claim rests on, read off by the harness"}
         derived_from: {type: "list[str]", semantics: "ids of the observations it rests on"}

@@ -5155,6 +5155,14 @@ class RefusalKindTest(unittest.TestCase):
         # A check may rest on nothing; the others may rest on observations.
         self.assertIsNone(gate._claims_error(with_claim(kind="check", derived_from=[])))
         self.assertIsNone(gate._claims_error(with_claim(**comparison)))
+        # Levels are filed as experiment.yml names them, however they were spelled.
+        self.assertIsNone(gate._claims_error(with_claim(**{
+            **comparison, "ranking": ["pg_duckdb", "postgresql"]})))
+        self.assertEqual(gate.claims[0]["ranking"], ["PgDuckDB", "PostgreSQL"])
+        for ranking in (["MySQL", "PostgreSQL"], ["PgDuckDB", "pgduckdb"]):
+            with self.subTest(ranking=ranking):
+                self.assertEqual(gate._claims_error(with_claim(**{
+                    **comparison, "ranking": ranking}))["kind"], "invalid_claims")
         self.assertIsNone(gate._claims_error(with_claim(**trend)))
         self.assertIsNone(gate._claims_error(with_claim(**interaction)))
         self.assertEqual(

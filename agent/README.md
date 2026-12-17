@@ -898,7 +898,11 @@ same directory:
 
 `bexhoma agent study list [--model TEXT] [--status STATUS]` prints one line per
 study: ID, model, scale factors, status, number of experiments, and whether a
-baseline exists.
+baseline exists. `bexhoma agent study compare ID [ID ...] [--experiment CODE]
+[--csv DIR]` puts the interpretations of several studies of the same results
+side by side: verdicts, the observations each quoted (lined up on the cell),
+and the claims each made (lined up on kind, factor and metrics), and says where
+they agree; `--csv` writes the same as long tables.
 
 ### Which model answered
 

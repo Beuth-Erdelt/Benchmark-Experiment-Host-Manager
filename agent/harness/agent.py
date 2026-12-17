@@ -1475,6 +1475,11 @@ def _checkable_result_claims(characterization: dict[str, Any]) -> dict[str, Any]
     return claims
 
 
+def _level_key(level: Any) -> str:
+    """Return a level name without case and punctuation, to match spellings of it."""
+    return re.sub(r"[^0-9a-z]", "", str(level).casefold())
+
+
 def _structure_error(
     field: str, kind: str, claim: dict[str, Any], cells: list[dict[str, Any]],
     discriminates: list[str],
@@ -2166,6 +2171,30 @@ class _InterpretationGate:
             return None
         return {factor: dimensions[factor] for factor in discriminates}
 
+    def _factor_levels(self, factor: str) -> dict[str, str]:
+        """Return an unordered factor's levels by their spelling-free key.
+
+        Systems as experiment.yml names them, storage classes as its resources
+        resolve them, so ``pg_duckdb`` and ``PgDuckDB`` rank the same level.
+
+        :return: Key to level name; empty when the specification names none.
+        """
+        try:
+            experiment = yaml.safe_load(self._specification) if self._specification else None
+        except yaml.YAMLError:
+            return {}
+        if not isinstance(experiment, dict):
+            return {}
+        if factor == "system":
+            names = [str(system.get("name")) for system in experiment.get("systems") or []
+                     if isinstance(system, dict) and system.get("name")]
+        elif factor == "storage_class":
+            names = [str(cell["storage_class"])
+                     for cell in tools._resource_dimensions(experiment) or []]
+        else:
+            names = []
+        return {_level_key(name): name for name in names}
+
     def _assessor_claims(self) -> dict[str, dict[str, Any]]:
         """Return the assessor's claims by id, as the model was given them."""
         claims = self.result_claims or {}
@@ -2309,6 +2338,14 @@ class _InterpretationGate:
                         not isinstance(level, str) or not level.strip() for level in ranking):
                     return refused(f"{field} is a comparison and needs ranking: the "
                                    "levels it compares, best first")
+                levels = self._factor_levels(kept_claim["factor"])
+                if levels:
+                    named = [levels.get(_level_key(level)) for level in ranking]
+                    if None in named or len(set(named)) != len(named):
+                        return refused(
+                            f"{field}.ranking must name distinct levels of "
+                            f"{kept_claim['factor']}, one of {', '.join(levels.values())}")
+                    ranking = named
                 kept_claim["ranking"] = ranking
             if kind == "trend":
                 shape = claim.get("shape")
@@ -2363,8 +2400,8 @@ class _InterpretationGate:
             return {"kind": "contradicts_assessor",
                     "error": f"{field} gives shape {claim['shape']} where {identifier} "
                              f"found {assessed.get('shape')}; {hint}"}
-        if kind == "comparison" and [str(level).casefold() for level in claim["ranking"]] != [
-                str(level).casefold() for level in assessed.get("ranking") or []]:
+        if kind == "comparison" and [_level_key(level) for level in claim["ranking"]] != [
+                _level_key(level) for level in assessed.get("ranking") or []]:
             return {"kind": "contradicts_assessor",
                     "error": f"{field} ranks {claim['ranking']} where {identifier} "
                              f"ranked {assessed.get('ranking')}; {hint}"}

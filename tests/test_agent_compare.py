@@ -1,0 +1,128 @@
+"""Tests for :mod:`agent.harness.compare`: interpretations side by side (#1109).
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import yaml
+
+from agent.harness import compare, study
+
+
+def _observation(identifier, phase, value, condition=None, metric="Power@Size [~Q/h]"):
+    return {"id": identifier, "experiment": "101", "metric": metric,
+            "condition": condition or {"phase": phase}, "row": {"phase": phase},
+            "value": value, "unit": "~Q/h", "source": "report/benchmarking.md#Per Phase",
+            "setup": {"system": phase.split("-")[0], "cpu": 4.0}}
+
+
+def _claim(identifier, stance, ranking, metrics=("Power@Size [~Q/h]",)):
+    return {"id": identifier, "question": "q", "kind": "comparison", "stance": stance,
+            "statement": "s", "factor": "system", "ranking": list(ranking),
+            "metrics": list(metrics), "derived_from": ["o1", "o2"]}
+
+
+class CompareTest(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self._study("s1", "supported", [
+            _observation("o1", "pgduckdb-1-1-1", 4759.53),
+            _observation("o2", "postgresql-1-1-1", 2592.55),
+        ], [_claim("c1", "supports", ["PgDuckDB", "PostgreSQL"]),
+            {"id": "c2", "kind": "interaction", "stance": "supports", "factor": "system",
+             "by": "cpu", "change": "narrows", "measure": "relative",
+             "metrics": ["Power@Size [~Q/h]"], "derived_from": []}])
+        # Picks the same cell by other columns, and one cell s1 did not quote.
+        self._study("s2", "refuted", [
+            _observation("o1", "pgduckdb-1-1-1", 4759.53, {"host_limits_cpu": "4",
+                                                           "configuration": "PgDuckDB-1"}),
+            _observation("o2", "postgresql-1-1-2", 1585.96),
+        ], [_claim("c1", "refutes", ["PgDuckDB", "PostgreSQL"]),
+            {"id": "c2", "kind": "interaction", "stance": "supports", "factor": "system",
+             "by": "cpu", "change": "widens", "measure": "absolute",
+             "metrics": ["Power@Size [~Q/h]"], "derived_from": []}])
+        # Interpreted before 1.2.0: a verdict, nothing to line up.
+        self._study("s3", "supported", None, None, version="1.1.0")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _study(self, name, verdict, observations, claims, version="1.2.0"):
+        summary = {"agent_summary_version": version, "experiment_code": "101",
+                   "verdict": {"status": verdict, "conclusion": f"{name} says {verdict}"},
+                   "model": {"model": f"model-{name}"}}
+        if observations is not None:
+            summary.update(observations=observations, claims=claims)
+        folder = self.root / name / "summaries"
+        folder.mkdir(parents=True)
+        (folder / "101.yml").write_text(yaml.safe_dump(summary), encoding="utf-8")
+        # A summary beside the result is another interpretation's; never read.
+        (self.root / name / "summaries" / "notes.txt").write_text("x")
+
+    def _load(self):
+        return compare.load([self.root / name for name in ("s1", "s2", "s3")])
+
+    def test_the_same_cell_lines_up_however_it_was_picked(self) -> None:
+        text = compare.render(self._load())
+        self.assertIn("| report/benchmarking.md#Per Phase | phase=pgduckdb-1-1-1 | "
+                      "Power@Size [~Q/h] | ~Q/h | 4759.53 | 4759.53 |  | same, 2 of 3 |", text)
+        self.assertIn("phase=postgresql-1-1-2 | Power@Size [~Q/h] | ~Q/h |  | 1585.96 |  | "
+                      "only 1 of 3 |", text)
+
+    def test_claims_line_up_on_what_they_are_about(self) -> None:
+        text = compare.render(self._load())
+        # Same ranking, opposite stance: they differ.
+        self.assertIn("| comparison | system |  | Power@Size [~Q/h] | "
+                      "c1 supports: PgDuckDB > PostgreSQL | c1 refutes: PgDuckDB > PostgreSQL "
+                      "|  | differs, 2 of 3 |", text)
+        # The ratio narrows, the difference widens: both shown with their measure.
+        self.assertIn("| interaction | system | cpu | Power@Size [~Q/h] | "
+                      "c2 supports: narrows (relative) | c2 supports: widens (absolute) |  | "
+                      "differs, 2 of 3 |", text)
+        self.assertIn("Verdicts: differs (s1: supported, s2: refuted, s3: supported)", text)
+        self.assertIn("| s3 | model-s3 | 101 | supported | 0 | 0 |", text)
+
+    def test_one_experiment_or_none_at_all(self) -> None:
+        self.assertEqual(compare.load([self.root / "s1"], experiment="999"), [])
+        self.assertIn("No summaries found.", compare.render([]))
+
+    def test_csv_is_long_format(self) -> None:
+        written = compare.write_csv(self._load(), self.root / "csv")
+        self.assertEqual([path.name for path in written],
+                         ["verdicts.csv", "observations.csv", "claims.csv"])
+        with (self.root / "csv" / "observations.csv").open(encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0]["row"], "phase=pgduckdb-1-1-1")
+        self.assertEqual(rows[0]["setup_system"], "pgduckdb")
+        with (self.root / "csv" / "claims.csv").open(encoding="utf-8") as handle:
+            claims = list(csv.DictReader(handle))
+        self.assertEqual([(row["study"], row["finding"]) for row in claims], [
+            ("s1", "PgDuckDB > PostgreSQL"), ("s1", "narrows (relative)"),
+            ("s2", "PgDuckDB > PostgreSQL"), ("s2", "widens (absolute)")])
+
+    def test_the_command_takes_ids_under_the_trajectories_folder(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = study.main(["compare", "s1", "s2", "--trajectories", str(self.root),
+                               "--csv", str(self.root / "out")])
+        self.assertEqual(code, 0)
+        self.assertIn("# Comparison of 2 studies", output.getvalue())
+        self.assertTrue((self.root / "out" / "claims.csv").is_file())
+        self.assertEqual(study.main(["compare", "nope", "--trajectories", str(self.root)]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

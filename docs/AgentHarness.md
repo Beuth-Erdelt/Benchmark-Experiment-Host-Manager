@@ -99,6 +99,21 @@ bexhoma agent study list [--trajectories DIR] [--model TEXT] [--status STATUS]
 One line per study under `<resultfolder>/agent/`: ID, model, scale factors,
 status, number of experiments, and whether a baseline exists.
 
+```sh
+bexhoma agent study compare ID [ID ...] [--trajectories DIR] [--experiment CODE] [--csv DIR]
+```
+
+Compares the interpretations of several studies, e.g. other models or the
+copies of `lifecycle --interpret --replicas N`, from each study's own
+`summaries/<code>.yml` (never the summary beside the result, which is whichever
+interpretation wrote last). Per experiment it prints the verdicts, the
+observations lined up on `(source, row, metric)` with the value each study
+quoted, and the claims lined up on `(kind, factor, by, metrics)` with each
+study's stance and finding (ranking, shape, or change and measure); a last
+column says whether the studies that have an entry agree. `--csv` also writes
+`verdicts.csv`, `observations.csv` (with each cell's factor levels) and
+`claims.csv`, one row per entry, for analysis elsewhere.
+
 ### `agent.harness.validate`
 
 ```sh
