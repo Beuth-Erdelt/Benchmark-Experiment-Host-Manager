@@ -99,6 +99,9 @@ collect = YcsbCollector(path, codes)
 # Inspect what varies across the two experiments
 collectors.get_non_constant(collect.get_connections()).T
 
+# The same per phase: one row per phase, only the setup that differs
+collect.get_phase_factors()
+
 # Connection and metric metadata
 collect.get_metrics_metadata()
 collect.get_monitored_components()

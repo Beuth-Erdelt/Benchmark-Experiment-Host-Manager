@@ -77,6 +77,7 @@ Multi-tenancy adds a further dimension: a single service provider may map to sev
 | Method | Returns | Index |
 |---|---|---|
 | `get_connections()` | Connection metadata for all experiments | connection name |
+| `get_phase_factors()` | One row per phase with the setup that differs between phases | code-prefixed phase |
 | `get_metrics_metadata()` | Hardware metric definitions (title, type, active) | metric key |
 | `get_monitored_components(code)` | Components monitored in the workload config | component key |
 | `get_workload(code)` | Raw workload properties dict | — |
@@ -129,6 +130,7 @@ time-series methods below as well.
 |---|---|
 | `add_metadata(df)` | Joins connection metadata onto any monitoring DataFrame |
 | `collectors.get_non_constant(df)` | Drops constant columns — highlights parameters that vary |
+| `collectors.get_phase_factors(df)` | One row per phase of `get_connections()` with the setup that differs between phases |
 
 ---
 
@@ -241,6 +243,9 @@ Enriches a DataFrame with connection metadata by attempting four join strategies
 
 **`collectors.get_non_constant(df)`**  
 Standalone function. Drops all columns whose values are identical across every row — useful after `get_connections()` to surface the parameters that actually vary across experiment runs.
+
+**`collectors.get_phase_factors(df)`** / **`get_phase_factors()`**  
+One row per phase with the setup that differs between phases: CPU and memory (`host_requests_*`, `host_limits_*`), the number of benchmarker pods (`pods`), DBMS arguments (`arg_*`), SUT, loading and benchmarking parameters. It considers only setup columns, never measurements (`time_*`, `benchmark_*`) or per-pod identifiers, and treats `None`, NaN and empty strings as not set. A column with more than one value within a phase is left out, and so are generated names that contain the experiment code and tenant parameters of an experiment without tenants. The same table opens `benchmarking.md` in the report as Phase Factors.
 
 ---
 
@@ -415,6 +420,9 @@ collect = BenchbaseCollector(path, codes)
 # What varied across these two experiments?
 df_conn = collect.get_connections()
 collectors.get_non_constant(df_conn)
+
+# The same per phase: one row per phase, only the setup that differs
+collect.get_phase_factors()
 
 # Benchmarking throughput, one row per job (benchmark_run kept separate)
 collect.get_performance_aggregated_per_job()

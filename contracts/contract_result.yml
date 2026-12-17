@@ -7,7 +7,7 @@
 # not comments. Design rationale and provenance (not needed to read this
 # file): contracts/contract_result_comments.md
 
-result_contract_version: "1.19.0"  # == bexhoma.export.report.SCHEMA_VERSION
+result_contract_version: "1.20.0"  # == bexhoma.export.report.SCHEMA_VERSION
 
 entry_point:
   with_report: "report/index.md"
@@ -39,6 +39,11 @@ structure:
     client: {meaning: "1-based index of the benchmark phase/round within a run (-ne)", example: "3"}
     benchmark_run: {meaning: "1-based index of a parallel benchmark job within a round (query stream vs. refresh stream, etc.)", example: "1"}
     pod: {meaning: "1-based index of a driver pod within a job", example: "1"}
+  phase_factors:
+    where: "report/benchmarking.md #### Phase Factors"
+    since: "1.20.0"
+    semantics: "one row per phase: configuration, then only the setup columns that differ between phases, named as in connections.md (experiment_run, client, pods = benchmarker pods of the phase, host_requests_*/host_limits_* = SUT resources, arg_*/sut_parameters_* = DBMS settings, loading_parameters_*/benchmarking_parameters_*); measurements, per-pod identifiers and generated names never appear; a blank cell = not set for that phase; a column with several values within one phase (parallel benchmarks of a mixed workload) is left out"
+    reading_rule: "read a phase's resources, concurrency and settings off its row; do not derive them from the phase name"
   raw_filenames:
     pattern: "<app>-<component>-<configuration>-<code>[-<experiment_run>[-<client>[-<benchmark_run>]]][-<k8s_pod_hash>-<k8s_pod_suffix>]"
     example: "bexhoma-benchmarker-postgresql-1-1784910886-1-1-1-qp9nt.dbmsbenchmarker.log"
