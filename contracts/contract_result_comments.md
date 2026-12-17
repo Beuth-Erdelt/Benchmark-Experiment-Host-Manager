@@ -92,6 +92,23 @@ between releases.
 Minor bump: the answer shape and the optional summary fields change; the result
 folder gains only the two optional handbook files.
 
+## `structure.phase_factors`: what a phase was, on its row (2026-12-17, 1.20.0)
+
+A phase is named by position (`<configuration>-<experiment_run>-<client>`). What
+it was - its cores, its number of benchmarker pods, its DBMS settings - was
+spread over `connections.md`: the configuration's section held the resources,
+each connection's entry held `pods`. Interpreting three investigations 40 times
+each with four models showed that reading the phase name was where many wrong
+conclusions came from; one copy read `pgduckdb-1-2-4` (4 cores, repetition 2) as
+16 cores and invented a reversal.
+
+`benchmarking.md` now starts with Phase Factors: one row per phase with only the
+setup that differs between phases (issue #1105). It is built generically from
+the connection metadata (`bexhoma.collectors.base.get_phase_factors()`), so it
+covers every benchmark and every factor a run varies, not a fixed list.
+
+Minor bump: a new section; nothing is removed or renamed.
+
 ## See also
 
 - `docs/Agent.md` — the end-to-end agent loop this file is the

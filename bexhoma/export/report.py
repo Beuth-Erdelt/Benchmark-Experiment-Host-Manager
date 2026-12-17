@@ -87,7 +87,7 @@ __all__ = ["ReportExporter", "write_markdown_report"]
 #: Bump whenever the frontmatter fields, tiers, or file layout change --
 #: also tracks contracts/contract_result.yml, which documents this same
 #: output shape as data an agent can read without this module's source.
-SCHEMA_VERSION = "1.19.0"
+SCHEMA_VERSION = "1.20.0"
 
 #: Top-level .yml/.yaml files that are *inputs* the run was built from (the
 #: experiment.yml/.yaml actually run, plus provenance copies of the catalog
@@ -201,8 +201,7 @@ _FILE_KINDS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
 _NAMING_CONVENTIONS_MD = """### Naming Conventions
 
 Every identifier in this report is a positional concatenation. Decode any of
-them by counting dash-separated segments from the right - no lookup table is
-needed, just the position rule:
+them by counting dash-separated segments from the right:
 
 - `connection` = `<configuration>-<experiment_run>-<client>-<benchmark_run>-<pod>`
 - `job` = `<configuration>-<experiment_run>-<client>-<benchmark_run>` (drops the trailing pod segment)
@@ -218,6 +217,11 @@ needed, just the position rule:
 | job | Benchmark job identifier, lowercased | `postgresql-1-2-3-4` |
 | pod | 1-based index of a driver pod within a job | `5` |
 | connection | Driver-pod identifier, lowercased | `postgresql-1-2-3-4-5` |
+
+A name says where a phase sits, not what it was: its CPU and memory, its number
+of benchmarker pods and its DBMS settings are on its row of
+[benchmarking.md](benchmarking.md)'s Phase Factors table, which lists only what
+differs between phases.
 
 **Experiment code convention**: `code` (this experiment's result-folder name)
 is a Unix epoch timestamp in seconds, generated at experiment start. It is

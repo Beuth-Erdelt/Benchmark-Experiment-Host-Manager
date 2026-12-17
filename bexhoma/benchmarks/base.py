@@ -16,6 +16,7 @@ import pandas as pd
 
 from bexhoma.export.sections import (APPLICATION_METRICS_KEY, MONITORING_KEY_PREFIX, Section,
                                      render_stdout, text_section)
+from bexhoma.collectors.base import get_phase_factors
 from bexhoma.export.summary import BenchmarkPart, Summary
 
 __all__ = ["APPLICATION_METRICS_KEY", "Benchmark", "MONITORING_KEY_PREFIX", "Section", "Summary", "render_stdout",
@@ -324,9 +325,33 @@ class Benchmark(ABC):
             Section(heading="Per Phase", level=4, dataframe=df_phase, skip_if_empty=True, lines=notes(df_phase)),
         ]
 
+    @staticmethod
+    def _phase_factors_section(df_connections: pd.DataFrame) -> Section:
+        """
+        Build ``#### Phase Factors``: one row per phase with the setup that
+        differs between phases (:func:`bexhoma.collectors.base.get_phase_factors`).
+
+        A phase is named by position; its cores, its number of benchmarker pods
+        and its DBMS settings are otherwise spread over ``connections.md``.
+
+        :param df_connections: Output of ``evaluator.get_connections_of_experiment()``.
+        :return: The section; without connections, only its heading.
+        :rtype: Section
+        """
+        df_factors = get_phase_factors(df_connections)
+        lines = None
+        if not df_factors.empty:
+            lines = ["", "One row per phase, with only the setup that differs between phases; "
+                         "everything else is the same for all phases. Columns are named as in "
+                         "the connection parameters: `pods` is the number of benchmarker pods "
+                         "of the phase, `host_requests_*`/`host_limits_*` are the SUT's "
+                         "resources, `arg_*` its DBMS arguments."]
+        return Section(heading="Phase Factors", level=4, dataframe=df_factors, skip_if_empty=True,
+                       floatfmt=None, lines=lines)
+
     def _build_benchmarking_section(self, df_connections: pd.DataFrame, is_multitenant: bool) -> tuple[Section, pd.DataFrame]:
         """
-        Build the ``### Benchmarking`` section (Per Connection, Per Phase,
+        Build the ``### Benchmarking`` section (Phase Factors, Per Connection, Per Phase,
         completion sections, Reset).
 
         Not a hook — this block was never overridable, so it is built directly
@@ -346,7 +371,9 @@ class Benchmark(ABC):
         else:
             df_phase = self.evaluator.get_summary_benchmark_per_phase()
         df_aggregated_reduced = df_phase.copy()
-        children = self._results_sections(df_conn, df_phase) + self._build_completion_sections(is_multitenant)
+        children = ([self._phase_factors_section(df_connections)]
+                    + self._results_sections(df_conn, df_phase)
+                    + self._build_completion_sections(is_multitenant))
         reset_section = self._build_reset_section(df_connections)
         if reset_section is not None:
             children.append(reset_section)
