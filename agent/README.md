@@ -975,7 +975,9 @@ the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
 validity, unresolved next question, and the observations: every report value
-the verdict quotes, as one table cell the harness looked up and checked. Its evidence paths are relative to that
+the verdict quotes, as one table cell the harness looked up and checked, and
+the claims the verdict rests on, each with the observations or assessor claims
+behind it. Its evidence paths are relative to that
 result folder, a file of an earlier experiment of the chain as
 `../<code>/<path>`, so the lineage remains portable to another machine. An
 interpretation the harness accepted incomplete, after repeated refusals of its

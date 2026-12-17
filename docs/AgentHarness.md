@@ -429,7 +429,15 @@ harness lets the model do with them.
   Factors columns). The harness looks each one up and refuses a record whose
   value the report does not show; it adds the experiment code, the unit from
   the column name and the matched `row` (its `phase` where the table has one),
-  the same however the condition picked it. They are empty only for an `invalid` verdict.
+  the same however the condition picked it.
+- Claims are what the verdict rests on: kind `value`, `comparison` (levels
+  ranked), `trend` (a sweep's shape) or `check`, a stance toward the hypothesis,
+  and `derived_from`, the observations (`o1`, ...) and claims of the
+  comparison assessment (`a1`, ..., numbered by the harness) it rests on. A
+  claim resting on an assessor claim keeps its ranking or shape; disagreement
+  rests on observations and goes into `disputes`. A `supported` or `refuted`
+  verdict needs a claim of that stance. `answer.md` lists each experiment's
+  claims with the checked values behind them. They are empty only for an `invalid` verdict.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.

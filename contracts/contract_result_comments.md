@@ -109,7 +109,7 @@ covers every benchmark and every factor a run varies, not a fixed list.
 
 Minor bump: a new section; nothing is removed or renamed.
 
-## `agent_summary_contract.observations`: quoted values as checked cells (2026-12-17, 1.20.0, summary 1.2.0)
+## `agent_summary_contract.observations` and `.claims`: quoted values as checked cells, and what rests on them (2026-12-17, 1.20.0, summary 1.2.0)
 
 Several interpretations of one result folder (other models, other prompts,
 replicas of a study) could be compared by their verdicts, but not by the values
@@ -133,7 +133,19 @@ where the table has it, else the first column that tells the rows apart.
 `(experiment, source, row, metric)` is the key on which observations of
 several interpretations line up. Judgements built on them (claims) follow separately.
 
-The summary goes to 1.2.0: one optional field. The result folder is unchanged,
+Claims are the statements the verdict rests on: a value, a comparison (levels
+ranked), a trend (a sweep's shape) or a check, each with its stance toward the
+hypothesis and what it rests on (`derived_from`): observations, or claims of
+the harness's comparison assessment, which the harness now numbers `a1`, `a2`,
+... for the purpose. A claim resting on an assessor claim must keep its ranking
+or shape; a model that disagrees rests its claim on observations and files a
+dispute, so a disagreement is visible instead of a silent restatement. A
+`supported` or `refuted` verdict needs a claim of that stance. Interpretations
+line up on `(kind, factor, metrics)`, and their stance, ranking and shape show
+where they differ. `answer.md` lists each experiment's claims with the checked
+values they rest on.
+
+The summary goes to 1.2.0: two optional fields. The result folder is unchanged,
 so the result contract keeps its version.
 
 ## See also

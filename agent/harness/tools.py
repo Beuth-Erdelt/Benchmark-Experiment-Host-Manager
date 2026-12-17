@@ -3080,6 +3080,59 @@ _RECORD_INTERPRETATION = {
                     },
                     "maxItems": 24,
                 },
+                "claims": {
+                    "type": "array",
+                    "description": (
+                        "The claims your verdict rests on, each a short statement "
+                        "about one question: kind value (one quantity), comparison "
+                        "(levels of a factor ranked), trend (a factor swept) or "
+                        "check (a validity finding); stance toward the hypothesis; "
+                        "derived_from the observation ids (o1, ...) and assessor "
+                        "claim ids (a1, ...) it rests on. A claim resting on an "
+                        "assessor claim keeps its ranking or shape; to disagree, "
+                        "rest it on observations and file a dispute. Empty only "
+                        "when the verdict is invalid; at most 12."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "c1, c2, ..."},
+                            "question": {
+                                "type": "integer", "minimum": 0,
+                                "description": "index into questions",
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["value", "comparison", "trend", "check"],
+                            },
+                            "stance": {
+                                "type": "string",
+                                "enum": ["supports", "refutes", "neutral"],
+                            },
+                            "statement": {"type": "string"},
+                            "derived_from": {"type": "array", "items": {"type": "string"}},
+                            "factor": {
+                                "type": "string",
+                                "description": "comparison and trend: the factor, "
+                                               "one of discriminates",
+                            },
+                            "ranking": {
+                                "type": "array", "items": {"type": "string"},
+                                "description": "comparison: the levels, best first",
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": sorted(_SHAPE_VALUES),
+                                "description": "trend: the shape of the sweep",
+                            },
+                        },
+                        "required": [
+                            "id", "question", "kind", "stance", "statement",
+                            "derived_from",
+                        ],
+                    },
+                    "maxItems": 12,
+                },
                 "validity": {
                     "type": "object",
                     "properties": {
@@ -3152,7 +3205,7 @@ _RECORD_INTERPRETATION = {
             },
             "required": [
                 "hypothesis_verdict", "validity", "questions", "observations",
-                "follow_up",
+                "claims", "follow_up",
             ],
         },
     },

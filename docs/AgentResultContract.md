@@ -124,7 +124,10 @@ report table cell (`source` page and heading, `metric` column, `condition`
 picking the row, `value`, `unit`, `experiment`), looked up and checked by the
 harness, which also names the matched `row` (its `phase` where the table has
 one), so observations line up on `(experiment, source, row, metric)` however
-their condition picked the row. A reader accepts every summary of the same major version. Evidence paths are relative to the result
+their condition picked the row; and the claims the verdict rests on (kind
+value, comparison, trend or check; stance toward the hypothesis; the
+observations and assessor claims each rests on), so interpretations line up on
+`(kind, factor, metrics)`. A reader accepts every summary of the same major version. Evidence paths are relative to the result
 folder; a file of an earlier experiment of the chain is `../<code>/<path>`.
 Summaries are never evidence.
 
