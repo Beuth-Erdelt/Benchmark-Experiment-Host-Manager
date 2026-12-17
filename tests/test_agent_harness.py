@@ -114,9 +114,22 @@ overall_status:
 |---|---|
 | passed | Workflow as planned |
 
+### Overview
+
+| phase | Throughput (requests/second) |
+|---|---|
+| postgresql-1-1-1 | 1458.35 |
+
 [Benchmarking](benchmarking.md)
 [Execution](execution.md)
 """
+
+#: The observation every scripted record quotes: one cell of the fixture report.
+_OBSERVATION = {
+    "id": "o1", "metric": "Throughput (requests/second)",
+    "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+    "source": f"{_REPORT_PATH}#Overview",
+}
 
 
 class _Process:
@@ -262,6 +275,7 @@ def _record_arguments(
     result_claims: dict[str, Any] | None = None,
     follow_up: dict[str, Any] | None = None,
     hypothesis_verdict: dict[str, Any] | None = None,
+    observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Build one complete interpretation record for scripted model tests."""
     normalized = [
@@ -294,6 +308,7 @@ def _record_arguments(
             "ordered_sweeps": [], "categorical_comparisons": [],
         },
         "questions": normalized,
+        "observations": [dict(_OBSERVATION)] if observations is None else observations,
         "follow_up": follow_up or {
             "action": "finish",
             "rationale": "the current result is sufficient",
@@ -2829,7 +2844,7 @@ resources:
 
         summary_path = self.root / "results" / "old" / "agent_summary.yml"
         summary = yaml.safe_load(summary_path.read_text())
-        self.assertEqual(summary["agent_summary_version"], "1.1.0")
+        self.assertEqual(summary["agent_summary_version"], "1.2.0")
         self.assertEqual(summary["experiment_code"], "old")
         self.assertIsNone(summary["follow_up_of"])
         # Interpreted outside a study; the design block comes from the spec.
@@ -2847,6 +2862,13 @@ resources:
         self.assertEqual(
             summary["verdict"]["evidence_paths"], ["report/index.md"],
         )
+        # The quoted value, as the harness checked it, with experiment and unit.
+        self.assertEqual(summary["observations"], [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
+        self.assertEqual(outcome["observations"], summary["observations"])
         self.assertEqual(summary["model"]["model"], "fake")
         self.assertFalse(summary["model"]["pinned"])
         self.assertEqual(summary["harness_version"], revision.HARNESS_VERSION)
@@ -4947,6 +4969,45 @@ class RefusalKindTest(unittest.TestCase):
              "invalid_follow_up"),
         ]
         self._assert_kinds(agent_module._InterpretationGate._follow_up_error, cases)
+
+    def test_observations(self) -> None:
+        """Every quoted value is a report cell the harness found (#1109)."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        record = _record_arguments([])
+
+        def with_observation(**change):
+            return {**record, "observations": [{**_OBSERVATION, **change}]}
+
+        cases = [
+            ("not a list", {**record, "observations": {}}, "invalid_observations"),
+            ("empty for an inconclusive verdict", {**record, "observations": []},
+             "invalid_observations"),
+            ("no id", with_observation(id=""), "invalid_observations"),
+            ("value as text", with_observation(value="1458.35"), "invalid_observations"),
+            ("nested condition", with_observation(condition={"phase": ["a"]}),
+             "invalid_observations"),
+            ("source without heading", with_observation(source=_REPORT_PATH),
+             "invalid_observations"),
+            ("unread page", with_observation(source="report/execution.md#Overview"),
+             "unread_evidence"),
+            ("wrong value", with_observation(value=1500), "value_mismatch"),
+            ("unknown column", with_observation(metric="Throughput"), "unknown_metric"),
+            ("no row", with_observation(condition={"phase": "mysql-1-1-1"}), "no_row"),
+        ]
+        self._assert_kinds(gate._observations_error, cases)
+        duplicate = {**record, "observations": [dict(_OBSERVATION), dict(_OBSERVATION)]}
+        self.assertEqual(gate._observations_error(duplicate)["kind"], "invalid_observations")
+        # An invalid verdict may rest on no value at all.
+        invalid = {**record, "observations": [],
+                   "hypothesis_verdict": {**record["hypothesis_verdict"], "status": "invalid"}}
+        self.assertIsNone(gate._observations_error(invalid))
+        # A passing record is kept in the form the summary files it.
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations, [{
+            "id": "o1", "experiment": "old", "metric": "Throughput (requests/second)",
+            "condition": {"phase": "postgresql-1-1-1"}, "value": 1458.35,
+            "unit": "requests/second", "source": "report/index.md#Overview",
+        }])
 
     def test_follow_up_workload_scopes(self) -> None:
         """Only subset names queries, and full must widen something."""
@@ -7208,6 +7269,10 @@ class LineageTest(unittest.TestCase):
             "question": "Does throughput rise?", "status": "settled",
             "validity": "supported", "conclusion": "yes", "evidence": "the reports",
             "missing": "", "evidence_paths": ["report/index.md"]}]
+        arguments["observations"] = [
+            {**_OBSERVATION, "source": "report/index.md#Overview"},
+            {**_OBSERVATION, "id": "o2", "source": "../101/report/index.md#Overview"},
+        ]
         model = _Model([
             _tool_reply(
                 ToolCall("report", "read_file", {"path": self._report("102")}),
@@ -7235,6 +7300,11 @@ class LineageTest(unittest.TestCase):
             (self.results / "102" / "agent_summary.yml").read_text(encoding="utf-8"))
         self.assertEqual(summary["verdict"]["evidence_paths"],
                          ["report/index.md", "../101/report/index.md"])
+        # Each observation names the experiment its page belongs to, and the
+        # page relative to that experiment's folder.
+        self.assertEqual(
+            [(entry["experiment"], entry["source"]) for entry in summary["observations"]],
+            [("102", "report/index.md#Overview"), ("101", "report/index.md#Overview")])
         meta = [json.loads(line) for line in
                 (self.run / "trajectory.jsonl").read_text().splitlines()]
         self.assertEqual(

@@ -3049,6 +3049,37 @@ _RECORD_INTERPRETATION = {
                     },
                     "minItems": 1,
                 },
+                "observations": {
+                    "type": "array",
+                    "description": (
+                        "The report values your verdict and questions rest on, one "
+                        "cell each, as the report shows it: source is <file>#<heading> "
+                        "of the table, metric its column, condition the columns and "
+                        "values that pick exactly one row. A table with a phase column "
+                        "also offers the Phase Factors columns of its page, so pick "
+                        "rows by the factor varied, e.g. {host_limits_cpu: 4, client: "
+                        "2}. The harness checks every value against the report. Empty "
+                        "only when the verdict is invalid; at most 24."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "o1, o2, ..."},
+                            "metric": {"type": "string"},
+                            "condition": {
+                                "type": "object",
+                                "description": "column name to one value",
+                            },
+                            "value": {"type": "number"},
+                            "source": {
+                                "type": "string",
+                                "description": "e.g. report/benchmarking.md#Per Phase",
+                            },
+                        },
+                        "required": ["id", "metric", "condition", "value", "source"],
+                    },
+                    "maxItems": 24,
+                },
                 "validity": {
                     "type": "object",
                     "properties": {
@@ -3120,7 +3151,8 @@ _RECORD_INTERPRETATION = {
                 },
             },
             "required": [
-                "hypothesis_verdict", "validity", "questions", "follow_up",
+                "hypothesis_verdict", "validity", "questions", "observations",
+                "follow_up",
             ],
         },
     },

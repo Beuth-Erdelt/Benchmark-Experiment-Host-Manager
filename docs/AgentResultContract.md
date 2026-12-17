@@ -119,7 +119,10 @@ Benchbase `Throughput (requests/second)`.
 `follow_up_of`, hypothesis, verdict with evidence paths, failed-check count
 and scope, unresolved question, and since summary version 1.1.0 the study and
 a design block (workload, scale factor, systems, `discriminates`, levels per
-factor). A reader accepts every summary of the same major version. Evidence paths are relative to the result
+factor), and since 1.2.0 the observations: each value the verdict quotes as one
+report table cell (`source` page and heading, `metric` column, `condition`
+picking the row, `value`, `unit`, `experiment`), looked up and checked by the
+harness. A reader accepts every summary of the same major version. Evidence paths are relative to the result
 folder; a file of an earlier experiment of the chain is `../<code>/<path>`.
 Summaries are never evidence.
 

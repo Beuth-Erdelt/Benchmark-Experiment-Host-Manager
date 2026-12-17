@@ -422,7 +422,13 @@ harness lets the model do with them.
 - It writes `agent_summary.yml` into the result folder: code, parent,
   hypothesis, verdict, technical validity, unresolved question, any
   qualification, the study, the design (workload, scale factor, systems,
-  levels per factor), and the harness version.
+  levels per factor), the observations, and the harness version.
+- Observations are the report values the verdict quotes, one table cell each:
+  `source` (`<file>#<heading>`), `metric` (column) and `condition` (columns
+  that pick one row; a table with a `phase` column also offers the Phase
+  Factors columns). The harness looks each one up and refuses a record whose
+  value the report does not show; it adds the experiment code and the unit
+  from the column name. They are empty only for an `invalid` verdict.
 - When the study ends, `answer.md` lists the study's experiments from their
   summaries, each with a table of the settings that differ between its
   systems, then the model's answer unchanged.

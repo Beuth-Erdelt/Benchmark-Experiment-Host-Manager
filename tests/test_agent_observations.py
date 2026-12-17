@@ -1,0 +1,127 @@
+"""Tests for :mod:`agent.harness.observations`: report values checked cell by cell (#1109).
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+from __future__ import annotations
+
+import unittest
+
+from agent.harness import observations
+
+#: A benchmarking page as the report writes it: Phase Factors first, then the
+#: per-phase table that names each phase in a phase column.
+_PAGE = """\
+### Benchmarking
+
+#### Phase Factors
+
+| phase | configuration | experiment_run | client | pods | host_limits_cpu |
+|:--|:--|--:|--:|--:|--:|
+| citus-1-1-1 | citus-1 | 1 | 1 | 1 | 2 |
+| citus-1-1-2 | citus-1 | 1 | 2 | 2 | 4 |
+| citus-1-2-1 | citus-1 | 2 | 1 | 1 | 2 |
+
+#### Per Phase
+
+| DBMS | phase | experiment_run | client | pod_count | Throughput (requests/second) | errors |
+|:--|:--|--:|--:|--:|--:|--:|
+| citus-1-1-1 | [citus-1-1-1](connections.md#citus-1-1-1) | 1 | 1 | 1 | 1458.35 | 0 |
+| citus-1-1-2 | citus-1-1-2 | 1 | 2 | 2 | 1372.72 | 1 |
+| citus-1-2-1 | citus-1-2-1 | 2 | 1 | 1 | 1460.10 | n/a |
+
+### Latency
+
+| phase | Geo Times [s] |
+|---|---|
+| citus-1-1-1 | 0.25 |
+"""
+
+
+class SourceAndUnitTest(unittest.TestCase):
+
+    def test_a_source_is_a_page_and_a_heading(self) -> None:
+        self.assertEqual(observations.split_source("report/benchmarking.md#Per Phase"),
+                         ("report/benchmarking.md", "Per Phase"))
+        # The heading may be written with its Markdown level.
+        self.assertEqual(observations.split_source("report/benchmarking.md#### Per Phase"),
+                         ("report/benchmarking.md", "Per Phase"))
+        for source in ("report/benchmarking.md", "#Per Phase", "report/benchmarking.md#"):
+            with self.subTest(source):
+                self.assertIsNone(observations.split_source(source))
+
+    def test_the_unit_is_read_off_the_column_name(self) -> None:
+        cases = {
+            "Throughput (requests/second)": "requests/second",
+            "Geo Times [s]": "s",
+            "[OVERALL].Throughput(ops/sec)": "ops/sec",
+            "Power@Size [~Q/h]": "~Q/h",
+            "Throughput@Size": None,
+            "errors": None,
+        }
+        for metric, unit in cases.items():
+            with self.subTest(metric):
+                self.assertEqual(observations.unit_of(metric), unit)
+
+
+class VerifyTest(unittest.TestCase):
+
+    def verify(self, condition, value, metric="Throughput (requests/second)",
+               heading="Per Phase"):
+        return observations.verify(_PAGE, heading, metric, condition, value)
+
+    def test_a_row_is_picked_by_its_phase_even_behind_a_link(self) -> None:
+        self.assertIsNone(self.verify({"phase": "citus-1-1-1"}, 1458.35))
+
+    def test_a_row_is_picked_by_the_factor_the_experiment_varied(self) -> None:
+        """Phase Factors columns join the per-phase table on its phase column."""
+        self.assertIsNone(self.verify({"host_limits_cpu": 4}, 1372.72))
+        self.assertIsNone(self.verify({"host_limits_cpu": "2", "experiment_run": 2}, 1460.1))
+
+    def test_a_quote_may_round_what_the_report_shows(self) -> None:
+        for value in (1458.35, 1458.4, 1458, 1458.3):
+            with self.subTest(value):
+                self.assertIsNone(self.verify({"phase": "citus-1-1-1"}, value))
+
+    def test_a_value_the_report_does_not_show_is_refused(self) -> None:
+        for value in (1458.5, 1500, 145.835):
+            with self.subTest(value):
+                refusal = self.verify({"phase": "citus-1-1-1"}, value)
+                self.assertEqual(refusal["kind"], "value_mismatch")
+                self.assertEqual(refusal["shown"], "1458.35")
+
+    def test_a_cell_without_a_number_matches_no_value(self) -> None:
+        refusal = self.verify({"phase": "citus-1-2-1"}, 0, metric="errors")
+        self.assertEqual(refusal["kind"], "value_mismatch")
+
+    def test_a_condition_must_pick_exactly_one_row(self) -> None:
+        several = self.verify({"host_limits_cpu": 2}, 1458.35)
+        self.assertEqual(several["kind"], "several_rows")
+        self.assertEqual(several["phases"], ["citus-1-1-1", "citus-1-2-1"])
+        self.assertEqual(self.verify({"host_limits_cpu": 8}, 1458.35)["kind"], "no_row")
+        self.assertEqual(self.verify({}, 1458.35)["kind"], "several_rows")
+
+    def test_unknown_columns_and_tables_are_named(self) -> None:
+        unknown_metric = self.verify({"phase": "citus-1-1-1"}, 1, metric="Throughput")
+        self.assertEqual(unknown_metric["kind"], "unknown_metric")
+        self.assertIn("host_limits_cpu", unknown_metric["columns"])
+        self.assertEqual(self.verify({"cores": 4}, 1)["kind"], "unknown_condition")
+        self.assertEqual(self.verify({}, 1, heading="Per Query")["kind"], "no_table")
+
+    def test_every_table_with_a_phase_column_offers_the_factors(self) -> None:
+        self.assertIsNone(self.verify({"host_limits_cpu": 2}, 0.25,
+                                      metric="Geo Times [s]", heading="Latency"))
+        # The Phase Factors table itself can be quoted, too.
+        self.assertIsNone(self.verify({"phase": "citus-1-1-2"}, 4,
+                                      metric="host_limits_cpu", heading="Phase Factors"))
+
+    def test_a_table_without_a_phase_column_keeps_its_own_columns(self) -> None:
+        page = "#### Loading\n\n| configuration | time_load [s] |\n|---|---|\n| citus-1 | 120.5 |\n"
+        self.assertIsNone(observations.verify(
+            page, "Loading", "time_load [s]", {"configuration": "citus-1"}, 120.5))
+
+
+if __name__ == "__main__":
+    unittest.main()

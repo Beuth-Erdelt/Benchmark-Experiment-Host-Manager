@@ -239,8 +239,8 @@ verdict_shape:
   since: "warning since 1.13.0; a report of an earlier version has no warning field (count it as 0)"
 
 agent_summary_contract:
-  version: "1.1.0"
-  version_rule: "a reader accepts every summary of the same major version; a minor version only adds optional fields, so a 1.0.0 summary has no study or design"
+  version: "1.2.0"
+  version_rule: "a reader accepts every summary of the same major version; a minor version only adds optional fields, so a 1.0.0 summary has no study or design and one before 1.2.0 no observations"
   output_file: "<result_dir>/agent_summary.yml"
   present_when: "the optional agent harness has successfully interpreted this result"
   absent_when: "the result has not been interpreted by the agent harness; BeXhoma alone does not create this file"
@@ -279,6 +279,19 @@ agent_summary_contract:
         systems: {type: "list[str]", source: "systems[].name"}
         discriminates: {type: "list[str]", source: discriminates}
         levels: {type: "map[str, list|null]", semantics: "the levels of each factor in discriminates: concurrency from the rounds (times the declared client threads), cpu/memory/storage_class from resources, system from systems; null when they cannot be read"}
+    observations:
+      type: "list[object]"
+      since: "1.2.0"
+      semantics: "the report values the verdict quotes, one table cell each; the harness looked every one up in the report and refused any the report does not show, so each is a value a reader finds there; empty only when the verdict is invalid or the record was accepted without them (incomplete_record names why)"
+      fields:
+        id: {type: str, semantics: "o1, o2, ...; unique within the summary"}
+        experiment: {type: str, semantics: "experiment code of the result folder the page belongs to: this one or one of its follow_up_of chain"}
+        metric: {type: str, semantics: "the column the value is read from, named as in the report"}
+        condition: {type: "map[str, scalar]", semantics: "columns and values that pick exactly one row of the table; a table with a phase column also offers the Phase Factors columns of its page (structure.phase_factors)"}
+        value: {type: number, semantics: "as the report shows it, possibly rounded further"}
+        unit: {type: "str|null", semantics: "the unit the column name ends with, in () or []; null when it names none"}
+        source: {type: str, semantics: "<path relative to that experiment's folder>#<heading of the table>"}
+      comparison_key: "(experiment, metric, condition): observations of several interpretations of the same result line up on it"
   lineage_use: "follow follow_up_of through sibling result directories and read only agent_summary.yml from each ancestor, oldest first; stop at a missing, malformed, mismatched, or cyclic record"
 
 answer_contract:
@@ -307,6 +320,7 @@ answer_contract:
     - id: evidence
       instruction: "Cite the specific tier-1 or tier-2 file and value backing every claim in the verdict."
       source: tiers
+      recorded_as: "agent_summary_contract.fields.observations: each value one table cell, checked by the harness"
     - id: lineage
       applies_when: "experiment.yml sets follow_up_of and the reports of that chain were read"
       instruction: "Levels of an earlier experiment of the follow_up_of chain may be joined with this run's into one answer only when both runs share a level whose values agree within the spread of its repetitions, or when their deployments are identical (Bexhoma version, catalog, nodes, CPU models, kernel, images). Otherwise report each run's levels separately and say that joining them is not supported, and why. Quote every number with its experiment code and cite a file of that experiment. Never join with an experiment outside the chain."

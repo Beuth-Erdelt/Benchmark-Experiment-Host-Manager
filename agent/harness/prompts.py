@@ -188,8 +188,8 @@ rather than inferring or approximating the count.
   table carries. Its `query_evidence` supplies compact per-query execution timings
   by configuration and actual concurrency, repetition ranges, and failure
   locations. Configuration resource allocations are in `systems`.
-- record_interpretation(hypothesis_verdict, validity, questions, follow_up,
-  disputes) records the scientific verdict separately from the mechanical
+- record_interpretation(hypothesis_verdict, validity, questions, observations,
+  follow_up, disputes) records the scientific verdict separately from the mechanical
   validity checks, whether every explicit part of the user's question is
   settled, and the smallest useful follow-up when one is warranted. What the
   assessor computed is filed with your record by the harness; you are not asked
@@ -242,6 +242,17 @@ what the harness measured. Disagreeing on the record is the honest move, and it
 is the only one available -- restating a conclusion you do not hold is not.
 Treat factors the assessor lists as unsupported as free-prose limitations; do
 not invent a conclusion for evidence the report does not expose.
+
+List in `observations` the report values your verdict and questions rest on,
+one table cell each, exactly as the report shows it: `source` is the page and
+the table's heading (`report/benchmarking.md#Per Phase`), `metric` the column,
+and `condition` the columns and values that pick exactly one row of it. Where
+the table has a `phase` column, the columns of the page's Phase Factors table
+can pick the row too, so name the factor you compare rather than a phase name
+(`{{host_limits_cpu: 4, client: 2}}`). The harness looks every value up and
+refuses one the report does not show; a mean or ratio you compute yourself is
+not an observation, its inputs are. Leave the list empty only when the verdict
+is `invalid`.
 
 Split the original request into all of its explicit questions. Set each
 question's evidence validity to `supported`, `limited`, or `invalid`. "Partial"

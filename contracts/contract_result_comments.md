@@ -109,6 +109,29 @@ covers every benchmark and every factor a run varies, not a fixed list.
 
 Minor bump: a new section; nothing is removed or renamed.
 
+## `agent_summary_contract.observations`: quoted values as checked cells (2026-12-17, 1.20.0, summary 1.2.0)
+
+Several interpretations of one result folder (other models, other prompts,
+replicas of a study) could be compared by their verdicts, but not by the values
+behind them: those were in prose, and `evidence_paths` named whole pages
+(issue #1109).
+
+An observation is one table cell, named as a reader would find it: page and
+heading (`source`), column (`metric`), row (`condition`). The harness looks the
+cell up and refuses a value the report does not show, so every observation in a
+summary is one a reader finds in the report, and a hallucinated number costs a
+refused record instead of reaching the answer. Where a table has a `phase`
+column, the Phase Factors columns of its page can pick the row, so a row is
+named by the factor varied, not by a phase name to decode. A computed mean is
+not an observation; its inputs are. The model names neither the experiment nor
+the unit: the harness reads them off the folder and the column name.
+
+`(experiment, metric, condition)` is the key on which observations of several
+interpretations line up. Judgements built on them (claims) follow separately.
+
+The summary goes to 1.2.0: one optional field. The result folder is unchanged,
+so the result contract keeps its version.
+
 ## See also
 
 - `docs/Agent.md` — the end-to-end agent loop this file is the

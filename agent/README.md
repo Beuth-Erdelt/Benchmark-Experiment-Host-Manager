@@ -974,7 +974,8 @@ when it ran without a handbook). The interpretation reads the current handbook;
 the archived copy records what the design followed.
 After successful interpretation, it also contains `agent_summary.yml`: the
 experiment code, `follow_up_of`, hypothesis, scientific verdict, technical
-validity, and unresolved next question. Its evidence paths are relative to that
+validity, unresolved next question, and the observations: every report value
+the verdict quotes, as one table cell the harness looked up and checked. Its evidence paths are relative to that
 result folder, a file of an earlier experiment of the chain as
 `../<code>/<path>`, so the lineage remains portable to another machine. An
 interpretation the harness accepted incomplete, after repeated refusals of its

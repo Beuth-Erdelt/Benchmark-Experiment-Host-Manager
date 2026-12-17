@@ -1,0 +1,183 @@
+"""Check the values an interpretation quotes against the report tables they come from.
+
+An observation is one cell of a report table, named the way a reader would
+name it: the page and heading of the table (``source``), the column
+(``metric``), the row (``condition``, columns and their values) and the value
+read there. The harness looks the cell up and refuses an observation whose
+value is not what the report shows, so every observation that reaches the
+record is one a reader finds in the report. Interpretations of the same result
+can then be compared value by value instead of sentence by sentence.
+
+A table that names its phases in a ``phase`` column also offers the setup of
+each phase from the page's Phase Factors table, so a row can be picked by the
+factor the experiment varied (``host_limits_cpu: 4``) rather than by a phase
+name the reader would have to decode.
+
+Authors: Patrick K. Erdelt
+Copyright (C) 2026 Patrick K. Erdelt
+SPDX-License-Identifier: AGPL-3.0-or-later
+See LICENSE for details.
+"""
+from __future__ import annotations
+
+import math
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from agent.harness import tools
+
+__all__ = ["MAX_OBSERVATIONS", "split_source", "unit_of", "verify"]
+
+#: Most observations one record may carry. They back the verdict's numbers; a
+#: record that copies whole tables compares worse, not better.
+MAX_OBSERVATIONS = 24
+
+_PHASE_FACTORS = "Phase Factors"
+#: A unit at the end of a column name: ``Throughput (requests/second)``,
+#: ``Geo Times [s]``, ``[OVERALL].Throughput(ops/sec)``.
+_UNIT = re.compile(r"[(\[]([^()\[\]]+)[)\]]\s*$")
+
+
+def split_source(source: str) -> tuple[str, str] | None:
+    """Split ``<file>#<heading>`` into its path and heading.
+
+    :param source: The source as the model wrote it.
+    :return: ``(path, heading)``, or ``None`` when either part is empty.
+    """
+    path, separator, heading = source.partition("#")
+    heading = heading.lstrip("#").strip()
+    if not separator or not path.strip() or not heading:
+        return None
+    return path.strip(), heading
+
+
+def unit_of(metric: str) -> str | None:
+    """Return the unit a column name ends with, or ``None`` when it names none.
+
+    :param metric: A report column name.
+    """
+    match = _UNIT.search(metric)
+    return match.group(1).strip() if match else None
+
+
+def _plain(value: str) -> str:
+    """Return a table cell without Markdown link or emphasis markup."""
+    return tools._plain_markdown_cell(value).strip("*` ")
+
+
+def _number(value: Any) -> float | None:
+    """Return a cell or condition value as a finite number, or ``None``."""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(str(value).replace(",", "").strip())
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _same(cell: str, wanted: Any) -> bool:
+    """Report whether a cell holds a condition value: numerically, else as text."""
+    cell_number, wanted_number = _number(cell), _number(wanted)
+    if cell_number is not None and wanted_number is not None:
+        return cell_number == wanted_number
+    return cell.casefold() == str(wanted).strip().casefold()
+
+
+def _decimals(text: str) -> int:
+    """Return how many decimal places a number is written with."""
+    try:
+        exponent = Decimal(text.replace(",", "").strip()).as_tuple().exponent
+    except InvalidOperation:
+        return 0
+    return max(0, -exponent) if isinstance(exponent, int) else 0
+
+
+def _value_matches(cell: str, value: float) -> bool:
+    """Report whether a quoted value is the cell, as shown or rounded further.
+
+    The report rounds what it shows; a quote may round it once more. Either
+    rounding may move the value by half a unit of its last place.
+    """
+    shown = _number(cell)
+    if shown is None:
+        return False
+    tolerance = 0.5 * 10 ** -_decimals(cell) + 0.5 * 10 ** -_decimals(repr(value))
+    return abs(shown - value) <= tolerance * (1 + 1e-9)
+
+
+def _rows(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]] | None:
+    """Return a table's columns and rows, each row joined with its phase's factors.
+
+    :param text: The report page.
+    :param heading: The table's heading, at any level.
+    :return: Column names (the table's own, then the factor columns it gains)
+        and rows, or ``None`` when no table sits under exactly one such heading.
+    """
+    table = tools._markdown_table(text, heading)
+    if table is None:
+        return None
+    headers, cells = table
+    rows = [{header: _plain(cell) for header, cell in zip(headers, row)} for row in cells]
+    if "phase" not in headers or heading.casefold() == _PHASE_FACTORS.casefold():
+        return headers, rows
+    factors = tools._markdown_table(text, _PHASE_FACTORS)
+    if factors is None or not factors[0] or factors[0][0] != "phase":
+        return headers, rows
+    factor_headers = [header for header in factors[0] if header not in headers]
+    by_phase = {
+        _plain(row[0]): {header: _plain(cell) for header, cell in zip(factors[0], row)}
+        for row in factors[1]
+    }
+    for row in rows:
+        setup = by_phase.get(row["phase"], {})
+        row.update({header: setup.get(header, "") for header in factor_headers})
+    return headers + factor_headers, rows
+
+
+def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
+           value: float) -> dict[str, Any] | None:
+    """Check one observation against the table it names.
+
+    :param text: The report page the source names.
+    :param heading: The heading of the table.
+    :param metric: The column the value is read from.
+    :param condition: Columns and values that pick exactly one row.
+    :param value: The value quoted.
+    :return: ``None`` when the cell holds the value; otherwise the refusal,
+        with what the model needs to correct it.
+    """
+    table = _rows(text, heading)
+    if table is None:
+        return {"kind": "no_table",
+                "error": f"no table under exactly one heading '{heading}' on this page"}
+    columns, rows = table
+    if metric not in columns:
+        return {"kind": "unknown_metric",
+                "error": f"'{metric}' is not a column of '{heading}'", "columns": columns}
+    unknown = [key for key in condition if key not in columns]
+    if unknown:
+        return {"kind": "unknown_condition",
+                "error": f"condition names columns '{heading}' does not have: "
+                         + ", ".join(unknown), "columns": columns}
+    matching = [
+        row for row in rows
+        if all(_same(row[key], wanted) for key, wanted in condition.items())
+    ]
+    if len(matching) != 1:
+        return {
+            "kind": "no_row" if not matching else "several_rows",
+            "error": (
+                f"condition matches {len(matching)} rows of '{heading}'; it must "
+                "pick exactly one, e.g. by adding phase"
+            ),
+            **({"phases": [row.get("phase", "") for row in matching][:12]}
+               if "phase" in columns and matching else {}),
+        }
+    cell = matching[0][metric]
+    if not _value_matches(cell, value):
+        return {"kind": "value_mismatch",
+                "error": f"the report shows {cell or 'an empty cell'} there, not {value}",
+                "shown": cell}
+    return None

@@ -21,6 +21,7 @@ import argparse
 import functools
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -34,7 +35,7 @@ from collections.abc import Callable, Sequence
 import yaml
 from dotenv import load_dotenv
 
-from agent.harness import model_client, prompts, revision, study, tools, validation
+from agent.harness import model_client, observations, prompts, revision, study, tools, validation
 
 __all__ = ["Trajectory", "run_baseline", "run_design", "run_interpret"]
 
@@ -53,7 +54,7 @@ _DEFAULT_METHOD = "agent/handbook/handbook.md"
 _TRAJECTORY_SUBDIR = "agent"
 _DEFAULT_BASE_URL = "http://localhost:8000/v1"
 _AGENT_SUMMARY_NAME = "agent_summary.yml"
-_AGENT_SUMMARY_VERSION = "1.1.0"
+_AGENT_SUMMARY_VERSION = "1.2.0"
 #: Factors whose levels the summary's design block can name; the same ones the
 #: assessor reads off a specification.
 _DESIGN_FACTORS = frozenset({"system", "concurrency", "cpu", "memory", "storage_class"})
@@ -760,6 +761,7 @@ def _write_agent_summary(
     study_id: str | None = None,
     study_directory: Path | None = None,
     beside_result: bool = True,
+    observations: Sequence[dict[str, Any]] = (),
 ) -> tuple[Path, dict[str, Any]]:
     """Persist one compact, portable interpretation beside its result.
 
@@ -785,6 +787,8 @@ def _write_agent_summary(
     :param study_directory: The study directory, for its own copy; ``None``
         outside a study.
     :param beside_result: Whether the summary is also written beside the result.
+    :param observations: The report values the verdict quotes, as the harness
+        checked them.
     :return: Written path (beside the result, else the study's copy) and summary object.
     :rtype: tuple[Path, dict[str, Any]]
     """
@@ -821,6 +825,7 @@ def _write_agent_summary(
         "unresolved_question": follow_up["unresolved_question"],
         "study": study_id,
         "design": _design_block(experiment) if experiment else None,
+        "observations": [dict(entry) for entry in observations],
     }
     # A later follow-up reads this file as settled history, so a record the
     # harness accepted incomplete has to say so here and not only in the trajectory.
@@ -1537,6 +1542,9 @@ class _InterpretationGate:
         self.accepted_after_failed_repairs: dict[str, Any] | None = None
         self.result_claims: dict[str, Any] | None = None
         self.validity_scope: dict[str, Any] | None = None
+        #: The observations of the last record whose observations passed, in
+        #: the form the summary files them; ``None`` until one has.
+        self.observations: list[dict[str, Any]] | None = None
         self._specification = specification
         #: The handbook as the prompts name it, which refusals repeat.
         self._method_named = method_path
@@ -1922,6 +1930,87 @@ class _InterpretationGate:
                         "error": "a partial or unresolved question must name missing evidence"}
         return None
 
+    def _observations_error(self, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        """Check every quoted value against the report cell it names.
+
+        On success the observations are kept in the form the summary files
+        them: the experiment the page belongs to, the page relative to that
+        experiment's folder, and the unit the column name carries.
+        """
+        self.observations = None
+        entries = arguments.get("observations")
+        if not isinstance(entries, list):
+            return {"kind": "invalid_observations",
+                    "error": "observations must be a list of {id, metric, condition, value, source}"}
+        verdict = arguments.get("hypothesis_verdict") or {}
+        if not entries and verdict.get("status") != "invalid":
+            return {"kind": "invalid_observations",
+                    "error": "observations may be empty only when the verdict is invalid; "
+                             "quote at least one report value the verdict rests on"}
+        if len(entries) > observations.MAX_OBSERVATIONS:
+            return {"kind": "invalid_observations",
+                    "error": f"at most {observations.MAX_OBSERVATIONS} observations; "
+                             "keep those the verdict and questions rest on"}
+        kept: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for index, entry in enumerate(entries):
+            field = f"observations[{index}]"
+            if not isinstance(entry, dict):
+                return {"kind": "invalid_observations", "error": f"{field} must be an object"}
+            identifier, metric = entry.get("id"), entry.get("metric")
+            condition, value = entry.get("condition", {}), entry.get("value")
+            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.id must be a non-empty id used once, e.g. o{index + 1}"}
+            seen.add(identifier)
+            if not isinstance(metric, str) or not metric.strip():
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.metric must name a column of the table"}
+            if not isinstance(condition, dict) or any(
+                    isinstance(item, (dict, list)) or item is None
+                    for item in condition.values()):
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.condition must map column names to single values"}
+            if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                    or not math.isfinite(value):
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.value must be a number"}
+            source = entry.get("source")
+            parts = observations.split_source(source) if isinstance(source, str) else None
+            if parts is None:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.source must be <file>#<heading>, "
+                                 "e.g. report/benchmarking.md#Per Phase"}
+            path, heading = parts
+            page = self._cited(path)
+            if page is None:
+                return self._unread_error(f"{field} cites an unread page", [path])
+            if not self._in_results(page):
+                return {"kind": "evidence_outside_result",
+                        "error": f"{field}.source must be a page of this result "
+                                 "or of its lineage"}
+            try:
+                text = page.read_text(encoding="utf-8")
+            except OSError as error:
+                return {"kind": "invalid_observations",
+                        "error": f"{field}.source cannot be read: {error}"}
+            if (refusal := observations.verify(
+                    text, heading, metric, condition, float(value))) is not None:
+                return {**refusal, "error": f"{field}: {refusal['error']}"}
+            folder = next(directory for directory in (self.result_directory, *self.lineage)
+                          if page.is_relative_to(directory))
+            kept.append({
+                "id": identifier,
+                "experiment": folder.name,
+                "metric": metric,
+                "condition": dict(condition),
+                "value": value,
+                "unit": observations.unit_of(metric),
+                "source": f"{page.relative_to(folder).as_posix()}#{heading}",
+            })
+        self.observations = kept
+        return None
+
     @staticmethod
     def _follow_up_error(arguments: dict[str, Any]) -> dict[str, Any] | None:
         """Check the finish-or-follow-up decision for internal consistency."""
@@ -2035,6 +2124,7 @@ class _InterpretationGate:
             "disputes": self._disputes_error,
             "validity": self._validity_error,
             "questions": self._questions_error,
+            "observations": self._observations_error,
             "follow_up": lambda arguments: (
                 self._follow_up_error(arguments) or self._follow_up_scope_error(arguments)
             ),
@@ -2179,7 +2269,7 @@ def _interpret_evidence(
 ) -> tuple[
     str, dict[str, Any], list[dict[str, Any]], dict[str, Any],
     dict[str, Any], dict[str, Any], dict[str, Any], list[Any], int,
-    dict[str, Any] | None,
+    dict[str, Any] | None, list[dict[str, Any]],
 ]:
     """Read the finished result folder and record how far it answers the question.
 
@@ -2194,11 +2284,12 @@ def _interpret_evidence(
     :param lineage_facts: The harness's deployment comparison, when there is a lineage.
     :return: Report, scientific verdict, question assessments, validity
         assessment, comparison quality, checkable result claims, follow-up plan,
-        events, turns used, and -- when the record was accepted incomplete --
-        the refusal count and the parts left out, otherwise ``None``.
+        events, turns used, -- when the record was accepted incomplete --
+        the refusal count and the parts left out, otherwise ``None``, and the
+        observations the harness checked against the report.
     :rtype: tuple[str, dict[str, Any], list[dict[str, Any]], dict[str, Any],
         dict[str, Any], dict[str, Any], dict[str, Any], list, int,
-        dict[str, Any] | None]
+        dict[str, Any] | None, list[dict[str, Any]]]
     """
     hypothesis_verdict: dict[str, Any] = {}
     question_assessments: list[dict[str, Any]] = []
@@ -2206,6 +2297,7 @@ def _interpret_evidence(
     comparison_quality: dict[str, Any] = {}
     result_claims: dict[str, Any] = {}
     follow_up: dict[str, Any] = {}
+    checked_observations: list[dict[str, Any]] = []
     workspace.restrict_to_result(
         report_path, result_contract_path,
         lineage_reports=[str(directory / "report" / "index.md") for directory in lineage],
@@ -2231,6 +2323,10 @@ def _interpret_evidence(
                 question_assessments[:] = arguments["questions"]
             if "validity" not in omitted:
                 validity_assessment.update(arguments["validity"])
+            # Filed as the harness checked them, with experiment and unit
+            # resolved; an omitted section leaves none.
+            checked_observations[:] = (
+                [] if "observations" in omitted else gate.observations or [])
             # The claims and the quality summary come from the assessor, not from
             # the model: they are what the harness measured, and asking for them
             # back only ever tested transcription.
@@ -2280,7 +2376,7 @@ def _interpret_evidence(
     return (
         interpretation, hypothesis_verdict, question_assessments, validity_assessment,
         comparison_quality, result_claims, follow_up, events, turns,
-        gate.accepted_after_failed_repairs,
+        gate.accepted_after_failed_repairs, checked_observations,
     )
 
 
@@ -2553,6 +2649,7 @@ def run_interpret(
         all_events,
         total_turns,
         record_incomplete,
+        checked_observations,
     ) = _interpret_evidence(
         messages, workspace, model, trajectory, report_path, result_contract_path,
         method_path, specification, lineage=lineage, lineage_facts=lineage_facts,
@@ -2574,7 +2671,7 @@ def run_interpret(
         report_path=report_path, specification=specification,
         hypothesis_verdict=hypothesis_verdict, validity=validity_assessment,
         follow_up=decision, root=workspace.root, incomplete=record_incomplete,
-        restriction=rate_notice,
+        restriction=rate_notice, observations=checked_observations,
         provenance=model_client.model_provenance(model.model, model.base_url),
         lineage=lineage, study_id=study_id, study_directory=study_directory,
         beside_result=summary_beside_result,
@@ -2627,6 +2724,7 @@ def run_interpret(
                     submitted_spec=submissions[-1].get("spec") if submissions else None,
                     followups_remaining=max(0, followups - len(submissions)),
                     question_assessments=question_assessments,
+                    observations=checked_observations,
                     hypothesis_verdict=hypothesis_verdict,
                     validity_assessment=validity_assessment,
                     comparison_quality=comparison_quality,
