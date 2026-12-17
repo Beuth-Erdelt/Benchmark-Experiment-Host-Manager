@@ -1480,6 +1480,11 @@ def _level_key(level: Any) -> str:
     return re.sub(r"[^0-9a-z]", "", str(level).casefold())
 
 
+def _claim_refusal(error: str, kind: str = "invalid_claims", **extra: Any) -> dict[str, Any]:
+    """Return a refusal of the claims section."""
+    return {"kind": kind, "error": error, **extra}
+
+
 def _structure_error(
     field: str, kind: str, claim: dict[str, Any], cells: list[dict[str, Any]],
     discriminates: list[str],
@@ -2111,12 +2116,15 @@ class _InterpretationGate:
             except OSError as error:
                 return {"kind": "invalid_observations",
                         "error": f"{field}.source cannot be read: {error}"}
-            refusal, match = observations.verify(
-                text, heading, metric, condition, float(value))
-            if refusal is not None:
-                return {**refusal, "error": f"{field}: {refusal['error']}"}
             folder = next(directory for directory in (self.result_directory, *self.lineage)
                           if page.is_relative_to(directory))
+            # A row may be picked by the factors the claims name (cpu, system):
+            # their levels are this experiment's, so a lineage page has none.
+            refusal, match = observations.verify(
+                text, heading, metric, condition, float(value),
+                self._phase_setup if folder == self.result_directory else None)
+            if refusal is not None:
+                return {**refusal, "error": f"{field}: {refusal['error']}"}
             entry = {
                 "id": identifier,
                 "experiment": folder.name,
@@ -2224,17 +2232,14 @@ class _InterpretationGate:
         entries = arguments.get("claims")
         verdict = arguments.get("hypothesis_verdict") or {}
 
-        def refused(error: str, kind: str = "invalid_claims", **extra: Any) -> dict[str, Any]:
-            return {"kind": kind, "error": error, **extra}
-
         if not isinstance(entries, list):
-            return refused("claims must be a list of {id, question, kind, stance, "
-                           "statement, derived_from}")
+            return _claim_refusal("claims must be a list of {id, question, kind, stance, "
+                                  "statement, derived_from}")
         if not entries and verdict.get("status") != "invalid":
-            return refused("claims may be empty only when the verdict is invalid; "
-                           "state at least one claim the verdict rests on")
+            return _claim_refusal("claims may be empty only when the verdict is invalid; "
+                                  "state at least one claim the verdict rests on")
         if len(entries) > _MAX_CLAIMS:
-            return refused(f"at most {_MAX_CLAIMS} claims; keep those the verdict rests on")
+            return _claim_refusal(f"at most {_MAX_CLAIMS} claims; keep those the verdict rests on")
         questions = arguments.get("questions")
         questions = questions if isinstance(questions, list) else []
         observed = {
@@ -2248,111 +2253,41 @@ class _InterpretationGate:
         for index, claim in enumerate(entries):
             field = f"claims[{index}]"
             if not isinstance(claim, dict):
-                return refused(f"{field} must be an object")
+                return _claim_refusal(f"{field} must be an object")
             identifier = claim.get("id")
             if not isinstance(identifier, str) or not identifier.strip() or identifier in seen:
-                return refused(f"{field}.id must be a non-empty id used once, e.g. c{index + 1}")
+                return _claim_refusal(f"{field}.id must be a non-empty id used once, e.g. c{index + 1}")
             seen.add(identifier)
             question = claim.get("question")
             if isinstance(question, bool) or not isinstance(question, int) \
                     or not 0 <= question < len(questions):
-                return refused(f"{field}.question must be the index of a question in "
-                               f"questions, 0 to {len(questions) - 1}")
+                return _claim_refusal(f"{field}.question must be the index of a question in "
+                                      f"questions, 0 to {len(questions) - 1}")
             kind, stance = claim.get("kind"), claim.get("stance")
             if not _is_one_of(kind, set(_CLAIM_KINDS)):
-                return refused(f"{field}.kind must be one word: {', '.join(_CLAIM_KINDS)}")
+                return _claim_refusal(f"{field}.kind must be one word: {', '.join(_CLAIM_KINDS)}")
             if not _is_one_of(stance, set(_CLAIM_STANCES)):
-                return refused(f"{field}.stance must be one word: {', '.join(_CLAIM_STANCES)}")
+                return _claim_refusal(f"{field}.stance must be one word: {', '.join(_CLAIM_STANCES)}")
             statement = claim.get("statement")
             if not isinstance(statement, str) or not statement.strip():
-                return refused(f"{field}.statement must be a non-empty sentence")
+                return _claim_refusal(f"{field}.statement must be a non-empty sentence")
             derived = claim.get("derived_from", [])
             if not isinstance(derived, list) or any(not isinstance(item, str) for item in derived):
-                return refused(f"{field}.derived_from must be a list of ids")
-            unknown = [item for item in derived if item not in observed and item not in assessed]
-            if unknown:
-                return refused(
-                    f"{field}.derived_from names ids that are neither an observation "
-                    f"nor an assessor claim: {', '.join(unknown)}", "unknown_reference",
-                    observations=sorted(observed), assessor_claims=sorted(assessed))
+                return _claim_refusal(f"{field}.derived_from must be a list of ids")
+            if (error := self._claim_reference_error(
+                    field, kind, derived, observed, assessed)) is not None:
+                return error
             sources = [observed[item] for item in derived if item in observed]
             links = [assessed[item] for item in derived if item in assessed]
-            if kind != "check" and not derived:
-                return refused(f"{field} is a {kind} claim and must name what it "
-                               "rests on in derived_from")
-            if kind == "value" and (len(sources) != 1 or links):
-                return refused(f"{field} is a value claim: it rests on exactly one "
-                               "observation; several quantities make a comparison, "
-                               "trend or interaction")
-            if kind == "interaction" and (len(sources) < _MIN_INTERACTION_CELLS or links):
-                return refused(f"{field} is an interaction: it rests on observations only, "
-                               f"at least {_MIN_INTERACTION_CELLS} (two levels of each "
-                               "factor)")
-            if kind in ("comparison", "trend") and not links and len(sources) < 2:
-                return refused(f"{field} is a {kind}: it rests on an assessor claim or "
-                               "on at least two observations")
             asked = questions[question]
             kept_claim: dict[str, Any] = {
                 "id": identifier,
                 "question": str(asked.get("question", "")) if isinstance(asked, dict) else "",
                 "kind": kind, "stance": stance, "statement": statement.strip(),
             }
-            if kind in _FACTOR_KINDS:
-                allowed = [factor for factor in _FACTOR_KINDS[kind]
-                           if discriminates is None or factor in discriminates]
-                factor = claim.get("factor")
-                if not _is_one_of(factor, set(allowed)):
-                    return refused(
-                        f"{field} is a {kind} claim and needs the factor it is about, "
-                        f"one of {', '.join(allowed) or 'none this experiment varies'}"
-                        + _KIND_HINTS[kind])
-                kept_claim["factor"] = factor
-            if kind == "interaction":
-                allowed = [factor for factor in _ORDERED_FACTORS
-                           if factor != kept_claim["factor"]
-                           and (discriminates is None or factor in discriminates)]
-                by = claim.get("by")
-                if not _is_one_of(by, set(allowed)):
-                    return refused(
-                        f"{field} is an interaction and needs by: the ordered factor "
-                        f"along which the difference changes, one of "
-                        f"{', '.join(allowed) or 'none this experiment varies'}")
-                change = claim.get("change")
-                if not _is_one_of(change, set(_INTERACTION_CHANGES)):
-                    return refused(f"{field} is an interaction and needs change: how the "
-                                   f"difference between the levels of {kept_claim['factor']} "
-                                   f"moves along {by}, one of "
-                                   + ", ".join(_INTERACTION_CHANGES))
-                measure = claim.get("measure")
-                if not _is_one_of(measure, set(_INTERACTION_MEASURES)):
-                    return refused(f"{field} is an interaction and needs measure: whether "
-                                   "change is about the absolute difference or the ratio "
-                                   "between the levels, absolute or relative; the two can "
-                                   "move in opposite directions")
-                kept_claim["by"] = by
-                kept_claim["change"] = change
-                kept_claim["measure"] = measure
-            if kind == "comparison":
-                ranking = claim.get("ranking")
-                if not isinstance(ranking, list) or len(ranking) < 2 or any(
-                        not isinstance(level, str) or not level.strip() for level in ranking):
-                    return refused(f"{field} is a comparison and needs ranking: the "
-                                   "levels it compares, best first")
-                levels = self._factor_levels(kept_claim["factor"])
-                if levels:
-                    named = [levels.get(_level_key(level)) for level in ranking]
-                    if None in named or len(set(named)) != len(named):
-                        return refused(
-                            f"{field}.ranking must name distinct levels of "
-                            f"{kept_claim['factor']}, one of {', '.join(levels.values())}")
-                    ranking = named
-                kept_claim["ranking"] = ranking
-            if kind == "trend":
-                shape = claim.get("shape")
-                if not _is_one_of(shape, tools._SHAPE_VALUES):
-                    return refused(f"{field} is a trend and needs shape, one of "
-                                   + ", ".join(sorted(tools._SHAPE_VALUES)))
-                kept_claim["shape"] = shape
+            if (error := self._claim_fields_error(
+                    field, kind, claim, kept_claim, discriminates)) is not None:
+                return error
             for item in derived:
                 if item in assessed and (error := self._link_error(
                         field, kind, kept_claim, item, assessed[item])):
@@ -2377,9 +2312,103 @@ class _InterpretationGate:
         stances = {claim["stance"] for claim in kept}
         needed = {"supported": "supports", "refuted": "refutes"}.get(verdict.get("status"))
         if needed and needed not in stances:
-            return refused(f"the verdict is {verdict['status']}, so at least one claim "
-                           f"must have stance {needed}", "verdict_without_claim")
+            return _claim_refusal(f"the verdict is {verdict['status']}, so at least one claim "
+                                  f"must have stance {needed}", "verdict_without_claim")
         self.claims = kept
+        return None
+
+    @staticmethod
+    def _claim_reference_error(field: str, kind: str, derived: list[str],
+                               observed: dict[str, Any],
+                               assessed: dict[str, Any]) -> dict[str, Any] | None:
+        """Refuse a claim whose references do not resolve or do not fit its kind."""
+        unknown = [item for item in derived if item not in observed and item not in assessed]
+        if unknown:
+            return _claim_refusal(
+                f"{field}.derived_from names ids that are neither an observation "
+                f"nor an assessor claim: {', '.join(unknown)}", "unknown_reference",
+                observations=sorted(observed), assessor_claims=sorted(assessed))
+        sources = [item for item in derived if item in observed]
+        links = [item for item in derived if item in assessed]
+        if kind != "check" and not derived:
+            return _claim_refusal(f"{field} is a {kind} claim and must name what it "
+                                  "rests on in derived_from")
+        if kind == "value" and (len(sources) != 1 or links):
+            return _claim_refusal(f"{field} is a value claim: it rests on exactly one "
+                                  "observation; several quantities make a comparison, "
+                                  "trend or interaction")
+        if kind == "interaction" and (len(sources) < _MIN_INTERACTION_CELLS or links):
+            return _claim_refusal(f"{field} is an interaction: it rests on observations only, "
+                                  f"at least {_MIN_INTERACTION_CELLS} (two levels of each "
+                                  "factor)")
+        if kind in ("comparison", "trend") and not links and len(sources) < 2:
+            return _claim_refusal(f"{field} is a {kind}: it rests on an assessor claim or "
+                                  "on at least two observations")
+        return None
+
+    def _claim_fields_error(self, field: str, kind: str, claim: dict[str, Any],
+                            kept_claim: dict[str, Any],
+                            discriminates: list[str] | None) -> dict[str, Any] | None:
+        """Check the fields a claim's kind asks for and file them in ``kept_claim``.
+
+        A comparison's ranking is filed by the experiment's own level names.
+        """
+        if kind in _FACTOR_KINDS:
+            allowed = [factor for factor in _FACTOR_KINDS[kind]
+                       if discriminates is None or factor in discriminates]
+            factor = claim.get("factor")
+            if not _is_one_of(factor, set(allowed)):
+                return _claim_refusal(
+                    f"{field} is a {kind} claim and needs the factor it is about, "
+                    f"one of {', '.join(allowed) or 'none this experiment varies'}"
+                    + _KIND_HINTS[kind])
+            kept_claim["factor"] = factor
+        if kind == "interaction":
+            allowed = [factor for factor in _ORDERED_FACTORS
+                       if factor != kept_claim["factor"]
+                       and (discriminates is None or factor in discriminates)]
+            by = claim.get("by")
+            if not _is_one_of(by, set(allowed)):
+                return _claim_refusal(
+                    f"{field} is an interaction and needs by: the ordered factor "
+                    f"along which the difference changes, one of "
+                    f"{', '.join(allowed) or 'none this experiment varies'}")
+            change = claim.get("change")
+            if not _is_one_of(change, set(_INTERACTION_CHANGES)):
+                return _claim_refusal(f"{field} is an interaction and needs change: how the "
+                                      f"difference between the levels of {kept_claim['factor']} "
+                                      f"moves along {by}, one of "
+                                      + ", ".join(_INTERACTION_CHANGES))
+            measure = claim.get("measure")
+            if not _is_one_of(measure, set(_INTERACTION_MEASURES)):
+                return _claim_refusal(f"{field} is an interaction and needs measure: whether "
+                                      "change is about the absolute difference or the ratio "
+                                      "between the levels, absolute or relative; the two can "
+                                      "move in opposite directions")
+            kept_claim["by"] = by
+            kept_claim["change"] = change
+            kept_claim["measure"] = measure
+        if kind == "comparison":
+            ranking = claim.get("ranking")
+            if not isinstance(ranking, list) or len(ranking) < 2 or any(
+                    not isinstance(level, str) or not level.strip() for level in ranking):
+                return _claim_refusal(f"{field} is a comparison and needs ranking: the "
+                                      "levels it compares, best first")
+            levels = self._factor_levels(kept_claim["factor"])
+            if levels:
+                named = [levels.get(_level_key(level)) for level in ranking]
+                if None in named or len(set(named)) != len(named):
+                    return _claim_refusal(
+                        f"{field}.ranking must name distinct levels of "
+                        f"{kept_claim['factor']}, one of {', '.join(levels.values())}")
+                ranking = named
+            kept_claim["ranking"] = ranking
+        if kind == "trend":
+            shape = claim.get("shape")
+            if not _is_one_of(shape, tools._SHAPE_VALUES):
+                return _claim_refusal(f"{field} is a trend and needs shape, one of "
+                                      + ", ".join(sorted(tools._SHAPE_VALUES)))
+            kept_claim["shape"] = shape
         return None
 
     @staticmethod

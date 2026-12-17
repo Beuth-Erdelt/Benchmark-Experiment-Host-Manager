@@ -5262,6 +5262,26 @@ class RefusalKindTest(unittest.TestCase):
                 self.assertEqual(refusal["kind"], "claim_structure")
         self.assertIn("interaction", cases["trend across systems"]["error"])
 
+    def test_observations_may_pick_rows_by_factor_names(self) -> None:
+        """The factors the claims name pick the same cell as its phase."""
+        gate = self._evidence_gate(self.workspace, _REPORT_PATH)
+        gate._specification = _SPEC
+        (self.root / _REPORT_PATH).with_name("benchmarking.md").write_text(
+            "#### Per Phase\n\n| phase | pod_count |\n|---|---|\n"
+            "| postgresql-1-1-1 | 1 |\n| postgresql-1-1-2 | 2 |\n"
+            "| pgduckdb-1-1-1 | 1 |\n| pgduckdb-1-1-2 | 2 |\n")
+        by_factor = {**_CELLS[3], "condition": {"system": "pg_duckdb", "concurrency": 2}}
+        record = _record_arguments([self._QUESTION], observations=[by_factor])
+        self.assertIsNone(gate._observations_error(record))
+        self.assertEqual(gate.observations[0]["row"], {"phase": "pgduckdb-1-1-2"})
+        self.assertEqual(gate.observations[0]["condition"],
+                         {"system": "pg_duckdb", "concurrency": 2})
+        unknown = {**_CELLS[3], "condition": {"cores": 2}}
+        refusal = gate._observations_error(
+            _record_arguments([self._QUESTION], observations=[unknown]))
+        self.assertEqual(refusal["kind"], "unknown_condition")
+        self.assertEqual(refusal["factors"], ["concurrency", "system"])
+
     def test_an_interaction_needs_two_levels_of_each_factor(self) -> None:
         def cell(identifier, system, concurrency, metric="m"):
             return {"id": identifier, "metric": metric,

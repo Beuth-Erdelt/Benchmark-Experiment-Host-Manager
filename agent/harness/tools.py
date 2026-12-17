@@ -3061,10 +3061,11 @@ _RECORD_INTERPRETATION = {
                         "cell each, as the report shows it: source is <file>#<heading> "
                         "of the table, metric its column, condition the columns and "
                         "values that pick exactly one row. A table with a phase column "
-                        "also offers the Phase Factors columns of its page, so pick "
-                        "rows by the factor varied, e.g. {host_limits_cpu: 4, client: "
-                        "2}. The harness checks every value against the report. Empty "
-                        "only when the verdict is invalid; at most 24."
+                        "also takes the factors the claims name and the Phase Factors "
+                        "columns of its page, so pick rows by the factor varied, e.g. "
+                        "{system: PgDuckDB, cpu: 4, concurrency: 2}. The harness "
+                        "checks every value against the report. Empty only when the "
+                        "verdict is invalid; at most 24."
                     ),
                     "items": {
                         "type": "object",
@@ -3073,7 +3074,7 @@ _RECORD_INTERPRETATION = {
                             "metric": {"type": "string"},
                             "condition": {
                                 "type": "object",
-                                "description": "column name to one value",
+                                "description": "column or factor name to one value",
                             },
                             "value": {"type": "number"},
                             "source": {

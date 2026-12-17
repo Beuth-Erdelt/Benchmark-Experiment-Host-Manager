@@ -16,7 +16,9 @@ observations of several interpretations line up.
 A table that names its phases in a ``phase`` column also offers the setup of
 each phase from the page's Phase Factors table, so a row can be picked by the
 factor the experiment varied (``host_limits_cpu: 4``) rather than by a phase
-name the reader would have to decode.
+name the reader would have to decode. Such a row can also be picked by the
+factor's own name (``cpu: 4``, ``system: PgDuckDB``), the name the claims use:
+the harness decodes each phase's levels as the assessor does and matches them.
 
 Authors: Patrick K. Erdelt
 Copyright (C) 2026 Patrick K. Erdelt
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -90,6 +93,25 @@ def _same(cell: str, wanted: Any) -> bool:
     if cell_number is not None and wanted_number is not None:
         return cell_number == wanted_number
     return cell.casefold() == str(wanted).strip().casefold()
+
+
+def _same_level(level: Any, wanted: Any, factor: str) -> bool:
+    """Report whether a condition value names one factor level of a phase.
+
+    CPU and memory compare as quantities (``64Gi`` is ``64``), anything else
+    as a name, ignoring case and punctuation (``pg_duckdb`` is ``PgDuckDB``).
+    """
+    if level is None:
+        return False
+    if factor in ("cpu", "memory"):
+        quantity = tools._numeric_quantity(wanted, factor)
+        return quantity is not None and _number(level) is not None \
+            and math.isclose(quantity, float(level), rel_tol=1e-9)
+    if _number(level) is not None and _number(wanted) is not None:
+        return _number(level) == _number(wanted)
+    def key(text: Any) -> str:
+        return re.sub(r"[^0-9a-z]", "", str(text).casefold())
+    return key(level) == key(wanted)
 
 
 def _decimals(text: str) -> int:
@@ -207,7 +229,8 @@ def phase_concurrency(text: str) -> dict[str, float]:
 
 
 def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
-           value: float) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+           value: float, setup: Callable[[str], dict[str, Any] | None] | None = None,
+           ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Check one observation against the table it names.
 
     :param text: The report page the source names.
@@ -215,6 +238,9 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     :param metric: The column the value is read from.
     :param condition: Columns and values that pick exactly one row.
     :param value: The value quoted.
+    :param setup: A phase's factor levels (``system``, ``cpu``, ...), or
+        ``None`` when unknown; with it a table with a ``phase`` column lets the
+        condition name factors that are not its columns.
     :return: ``(None, match)`` when the cell holds the value, otherwise
         ``(refusal, None)``, the refusal saying what the model needs to
         correct it. ``match`` holds ``row``, the matched row
@@ -232,21 +258,35 @@ def verify(text: str, heading: str, metric: str, condition: dict[str, Any],
     if metric not in columns:
         return {"kind": "unknown_metric",
                 "error": f"'{metric}' is not a column of '{heading}'", "columns": columns}, None
-    unknown = [key for key in condition if key not in columns]
+    levels: dict[str, dict[str, Any]] = {}
+    if setup is not None and "phase" in own:
+        for row in rows:
+            levels[row["phase"]] = setup(row["phase"]) or {}
+    factors = sorted({factor for phase in levels.values() for factor in phase})
+    unknown = [key for key in condition if key not in columns and key not in factors]
     if unknown:
         return {"kind": "unknown_condition",
                 "error": f"condition names columns '{heading}' does not have: "
-                         + ", ".join(unknown), "columns": columns}, None
-    matching = [
-        row for row in rows
-        if all(_same(row[key], wanted) for key, wanted in condition.items())
-    ]
+                         + ", ".join(unknown)
+                         + (f"; besides its columns it takes the factors {', '.join(factors)}"
+                            if factors else ""),
+                "columns": columns, **({"factors": factors} if factors else {})}, None
+
+    def picked(row: dict[str, str]) -> bool:
+        return all(
+            _same(row[key], wanted) if key in columns
+            else _same_level(levels.get(row["phase"], {}).get(key), wanted, key)
+            for key, wanted in condition.items()
+        )
+
+    matching = [row for row in rows if picked(row)]
     if len(matching) != 1:
         return {
             "kind": "no_row" if not matching else "several_rows",
             "error": (
                 f"condition matches {len(matching)} rows of '{heading}'; it must "
                 "pick exactly one, e.g. by adding phase"
+                + (" or experiment_run" if "experiment_run" in columns else "")
             ),
             **({"phases": [row.get("phase", "") for row in matching][:12]}
                if "phase" in columns and matching else {}),

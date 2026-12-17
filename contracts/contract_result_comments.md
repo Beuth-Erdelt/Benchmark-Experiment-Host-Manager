@@ -121,8 +121,11 @@ heading (`source`), column (`metric`), row (`condition`). The harness looks the
 cell up and refuses a value the report does not show, so every observation in a
 summary is one a reader finds in the report, and a hallucinated number costs a
 refused record instead of reaching the answer. Where a table has a `phase`
-column, the Phase Factors columns of its page can pick the row, so a row is
-named by the factor varied, not by a phase name to decode. A computed mean is
+column, the Phase Factors columns of its page and the factors themselves
+(`cpu`, `system`, the names the claims use) can pick the row, so a row is named
+by the factor varied, not by a phase name to decode. Factor names came in after
+the first two-model run: one model named every row that way and lost all its
+observations to the refusal. A computed mean is
 not an observation; its inputs are. The model names neither the experiment nor
 the unit: the harness reads them off the folder and the column name.
 

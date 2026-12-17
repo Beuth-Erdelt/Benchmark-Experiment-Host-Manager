@@ -247,9 +247,10 @@ List in `observations` the report values your verdict and questions rest on,
 one table cell each, exactly as the report shows it: `source` is the page and
 the table's heading (`report/benchmarking.md#Per Phase`), `metric` the column,
 and `condition` the columns and values that pick exactly one row of it. Where
-the table has a `phase` column, the columns of the page's Phase Factors table
-can pick the row too, so name the factor you compare rather than a phase name
-(`{{host_limits_cpu: 4, client: 2}}`). The harness looks every value up and
+the table has a `phase` column, the factors your claims name pick the row too,
+and so do the columns of the page's Phase Factors table, so name the factor you
+compare rather than a phase name (`{{system: PgDuckDB, cpu: 4, concurrency: 2}}`;
+add `experiment_run` where the experiment repeats a phase). The harness looks every value up and
 refuses one the report does not show; a mean or ratio you compute yourself is
 not an observation, its inputs are. Leave the list empty only when the verdict
 is `invalid`.

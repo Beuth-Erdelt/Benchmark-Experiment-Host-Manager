@@ -440,8 +440,8 @@ harness lets the model do with them.
   levels per factor), the observations, and the harness version.
 - Observations are the report values the verdict quotes, one table cell each:
   `source` (`<file>#<heading>`), `metric` (column) and `condition` (columns
-  that pick one row; a table with a `phase` column also offers the Phase
-  Factors columns). The harness looks each one up and refuses a record whose
+  that pick one row; a table with a `phase` column also takes the factors the
+  claims name, such as `cpu` and `system`, and the Phase Factors columns). The harness looks each one up and refuses a record whose
   value the report does not show; it adds the experiment code, the unit from
   the column name, the matched `row` (its `phase` where the table has one),
   the same however the condition picked it, and the phase's factor levels

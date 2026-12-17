@@ -188,5 +188,62 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(observations.phase_concurrency("no table"), {})
 
 
+#: Each phase's factor levels, as the gate decodes them for the page above.
+_SETUP = {
+    "citus-1-1-1": {"system": "Citus", "cpu": 2.0, "memory": 64.0, "concurrency": 1.0},
+    "citus-1-1-2": {"system": "Citus", "cpu": 4.0, "memory": 64.0, "concurrency": 2.0},
+    "citus-1-2-1": {"system": "Citus", "cpu": 2.0, "memory": 64.0, "concurrency": 1.0},
+}
+
+
+class FactorConditionTest(unittest.TestCase):
+    """A row may be picked by the factor names the claims use (#1109)."""
+
+    def verify(self, condition, value=1372.72, setup=_SETUP.get):
+        return observations.verify(_PAGE, "Per Phase", "Throughput (requests/second)",
+                                   condition, value, setup)
+
+    def test_a_row_is_picked_by_factor_levels(self) -> None:
+        refusal, match = self.verify({"system": "citus", "cpu": 4, "concurrency": 2})
+        self.assertIsNone(refusal)
+        self.assertEqual(match["row"], {"phase": "citus-1-1-2"})
+
+    def test_levels_compare_as_quantities_and_names(self) -> None:
+        for condition in ({"cpu": "4000m"}, {"cpu": "4", "memory": "64Gi"},
+                          {"memory": "64Gi", "concurrency": 2.0}):
+            with self.subTest(condition):
+                self.assertIsNone(self.verify(condition)[0])
+
+    def test_factors_mix_with_columns(self) -> None:
+        refusal, match = self.verify({"cpu": 2, "experiment_run": 2}, 1460.10)
+        self.assertIsNone(refusal)
+        self.assertEqual(match["row"], {"phase": "citus-1-2-1"})
+
+    def test_a_repeated_phase_needs_its_run(self) -> None:
+        refusal, _ = self.verify({"cpu": 2}, 1458.35)
+        self.assertEqual(refusal["kind"], "several_rows")
+        self.assertIn("experiment_run", refusal["error"])
+
+    def test_an_unknown_name_lists_columns_and_factors(self) -> None:
+        refusal, _ = self.verify({"storage_class": "ssd"})
+        self.assertEqual(refusal["kind"], "unknown_condition")
+        self.assertEqual(refusal["factors"], ["concurrency", "cpu", "memory", "system"])
+        self.assertIn("besides its columns", refusal["error"])
+
+    def test_without_setup_factor_names_stay_unknown(self) -> None:
+        refusal, _ = self.verify({"cpu": 4}, setup=None)
+        self.assertEqual(refusal["kind"], "unknown_condition")
+        self.assertNotIn("factors", refusal)
+
+    def test_every_table_with_a_phase_column_takes_factors(self) -> None:
+        refusal, match = observations.verify(_PAGE, "Latency", "Geo Times [s]",
+                                             {"cpu": 2}, 0.25, _SETUP.get)
+        self.assertIsNone(refusal)
+        self.assertEqual(match["row"], {"phase": "citus-1-1-1"})
+        page = "#### Plain\n\n| DBMS | value |\n|---|---|\n| citus | 3 |\n"
+        refusal, _ = observations.verify(page, "Plain", "value", {"cpu": 2}, 3, _SETUP.get)
+        self.assertEqual(refusal["kind"], "unknown_condition")
+
+
 if __name__ == "__main__":
     unittest.main()
