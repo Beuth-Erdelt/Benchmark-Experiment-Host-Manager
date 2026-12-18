@@ -19,12 +19,23 @@ Run from the repo root, e.g.:
     python dev/agent/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/* --diff-only
     python dev/agent/compare-validated-experiments.py inbox/a.yml inbox/b.yml --csv designs.csv
 
-The output has three parts:
+The output has three parts, and a fourth with ``--groups``:
 
 - **Runs**: for a design inside an investigation, the model, the turns of its
   phase and the ``validate`` calls, how many were refused and by which check
   (read from the investigation's ``trajectory.jsonl``); with more than one
   model also a summary per model.
+- **Groups** (with ``--groups RULES.yml``): each design in the first group of
+  the rules whose conditions it meets, with the conditions that put it there,
+  and per group how many designs each model has and what outcome to expect.
+  The rules belong to a study, not to this script; see
+  ``dev/agent/groups-pgduckdb-aggregation.yml``. A condition names a
+  ``setting`` as the matrix does (``systems[*]`` matches every system) and one
+  operator: ``is``, ``is_not``, ``in``, ``not_in`` (values as the catalog reads
+  them), ``has_all``, ``has_any``, ``lacks_any`` (list items), ``min_ge``,
+  ``min_lt``, ``max_ge``, ``max_lt`` (the smallest or largest number among the
+  items), ``items_lt``, ``items_ge`` (how many items), or ``written_contains``
+  (the cell as written, e.g. ``(override)``).
 - **Settings**: the matrix, one row per setting and one column per file.
 - **Statistics**: per setting, the most common value and how many files have
   it, the other values with their counts, and the outliers: values that at
@@ -780,6 +791,159 @@ def write_statistics_csv(target: str, files: list[Path], runs: list[Run | None],
                                  "; ".join(str(files[i]) for i in indices)])
 
 
+# ── Groups ────────────────────────────────────────────────────────────────────
+
+_RE_SYSTEM_PREFIX = re.compile(r"^systems\[[^\]]*\]")
+_RE_NUMBER = re.compile(r"^-?\d+(?:\.\d+)?")
+_ITEM_OPERATORS = {"has_all", "has_any", "lacks_any"}
+_NUMBER_OPERATORS = {"min_ge", "min_lt", "max_ge", "max_lt", "items_lt", "items_ge"}
+_VALUE_OPERATORS = {"is", "is_not", "in", "not_in", "written_contains"}
+OPERATORS = _ITEM_OPERATORS | _NUMBER_OPERATORS | _VALUE_OPERATORS
+
+
+@dataclass
+class Group:
+    """A named class of designs, with the conditions that put a design in it."""
+
+    name: str
+    expect: str = ""
+    conditions: list[dict[str, Any]] = field(default_factory=list)
+    match_all: bool = False
+
+
+def _rule_value(value: Any) -> str:
+    """A rule's value spelled like a matrix cell (``[1, 13, 18]``, ``true``)."""
+    if isinstance(value, list):
+        return "[" + ", ".join(_scalar(item) for item in value) + "]"
+    return _scalar(value)
+
+
+def load_groups(path: str) -> list[Group]:
+    """Read the grouping rules: groups in order, the first that matches wins.
+
+    A group with ``any:`` matches when one of its conditions holds, one with
+    ``all:`` when every condition holds, and one with neither matches every
+    design, so it belongs last.
+    """
+    document = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    groups = []
+    for entry in document.get("groups") or []:
+        if "any" in entry and "all" in entry:
+            raise ValueError(f"group {entry.get('name')!r}: use any or all, not both")
+        conditions = entry.get("all") or entry.get("any") or []
+        for condition in conditions:
+            operators = set(condition) - {"setting"}
+            if "setting" not in condition or len(operators) != 1 or not operators <= OPERATORS:
+                raise ValueError(f"group {entry.get('name')!r}: a condition needs a setting "
+                                 f"and one of {sorted(OPERATORS)}, not {condition}")
+        groups.append(Group(str(entry["name"]), str(entry.get("expect") or "").strip(),
+                            list(conditions), "all" in entry))
+    if not groups:
+        raise ValueError(f"{path} defines no groups")
+    return groups
+
+
+def _matching_rows(rows: dict[str, Row], setting: str) -> list[Row]:
+    """The rows a rule's setting names; ``systems[*]`` names every system's row."""
+    if setting in rows:
+        return [rows[setting]]
+    general = _RE_SYSTEM_PREFIX.sub("systems[*]", setting)
+    return [row for key, row in rows.items()
+            if _RE_SYSTEM_PREFIX.sub("systems[*]", key) == general]
+
+
+def _numbers(value: str) -> list[float]:
+    found = []
+    for item in _items(value) or [value]:
+        match = _RE_NUMBER.match(item.strip())
+        if match:
+            found.append(float(match.group(0)))
+    return found
+
+
+def _holds(operator: str, expected: Any, effective: str, written: str) -> bool:
+    """Whether one design's value of a setting meets one condition."""
+    if operator == "written_contains":
+        return str(expected) in written
+    if operator in ("is", "is_not"):
+        return (effective == _rule_value(expected)) == (operator == "is")
+    if operator in ("in", "not_in"):
+        return (effective in {_rule_value(v) for v in expected}) == (operator == "in")
+    if operator in _ITEM_OPERATORS:
+        items = set(_items(effective) or [effective])
+        wanted = {_scalar(v) for v in (expected if isinstance(expected, list) else [expected])}
+        if operator == "has_all":
+            return wanted <= items
+        if operator == "has_any":
+            return bool(wanted & items)
+        return not wanted <= items
+    if operator in ("items_lt", "items_ge"):
+        count = len([i for i in (_items(effective) or [effective]) if i != MISSING])
+        return count < expected if operator == "items_lt" else count >= expected
+    numbers = _numbers(effective)
+    if not numbers:
+        return False
+    value = min(numbers) if operator.startswith("min") else max(numbers)
+    return value >= expected if operator.endswith("_ge") else value < expected
+
+
+def _condition_reason(condition: dict[str, Any], rows: dict[str, Row], index: int) -> str | None:
+    """Why a design meets a condition (``post_load.statistics = false``), else ``None``."""
+    operator = next(k for k in condition if k != "setting")
+    for row in _matching_rows(rows, condition["setting"]):
+        effective, written = row.effective[index], row.written[index]
+        if _holds(operator, condition[operator], effective, written):
+            shown = written if operator == "written_contains" else effective
+            return f"{condition['setting']} = {shown}"
+    return None
+
+
+def assign_groups(groups: list[Group], rows: dict[str, Row], total: int
+                  ) -> list[tuple[Group | None, list[str]]]:
+    """Return each design's group and the conditions that put it there."""
+    assigned = []
+    for index in range(total):
+        found: tuple[Group | None, list[str]] = (None, [])
+        for group in groups:
+            reasons = [_condition_reason(c, rows, index) for c in group.conditions]
+            met = [r for r in reasons if r is not None]
+            if (not group.conditions or (group.match_all and len(met) == len(reasons))
+                    or (not group.match_all and met)):
+                found = (group, met)
+                break
+        assigned.append(found)
+    return assigned
+
+
+def groups_markdown(groups: list[Group], labels: list[str], runs: list[Run | None],
+                    assigned: list[tuple[Group | None, list[str]]], width: int) -> list[str]:
+    """The groups: how many designs each has, per model, and why each design is in it."""
+    models = [run.short_model if run else MISSING for run in runs]
+    per_model = list(dict.fromkeys(models)) if len(set(models)) > 1 else []
+    lines = ["## Groups", "",
+             "The first group whose conditions a design meets; the groups are checked in"
+             " the order the rules list them.", "",
+             "| group | designs |" + "".join(f" {m} |" for m in per_model) + " expected |",
+             "|---|---|" + "---|" * len(per_model) + "---|"]
+    ungrouped = [i for i, (group, _) in enumerate(assigned) if group is None]
+    for group in groups + ([Group("(no group)")] if ungrouped else []):
+        members = [i for i, (g, _) in enumerate(assigned)
+                   if (g is group if group.name != "(no group)" else g is None)]
+        counts = Counter(models[i] for i in members)
+        lines.append(f"| {group.name} | {len(members)} |"
+                     + "".join(f" {counts[m] or MISSING} |" for m in per_model)
+                     + f" {' '.join(group.expect.split())} |")
+    lines += ["", "| column | model | group | because |", "|---|---|---|---|"]
+    order = {id(g): n for n, g in enumerate(groups)}
+    for index in sorted(range(len(labels)),
+                        key=lambda i: (order.get(id(assigned[i][0]), len(groups)), labels[i])):
+        group, reasons = assigned[index]
+        lines.append(f"| {labels[index]} | {models[index]} | "
+                     f"{group.name if group else '(no group)'} | "
+                     f"{'; '.join(_cell(r, width) for r in reasons)} |")
+    return lines + [""]
+
+
 def _cell(value: str, width: int) -> str:
     if width and len(value) > width:
         value = value[: width - 1] + "…"
@@ -792,12 +956,16 @@ def _setting(key: str, row: Row) -> str:
 
 def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
                 diff_only: bool, width: int, runs: list[Run | None] | None = None,
-                outlier_share: float | None = None) -> str:
-    """The runs, the settings matrix and, with ``outlier_share``, the statistics."""
+                outlier_share: float | None = None,
+                groups: list[Group] | None = None) -> str:
+    """The runs, the groups, the settings matrix and, with ``outlier_share``, the statistics."""
     labels = [column_label(f) for f in files]
     runs = runs or [None] * len(files)
     shown = [k for k in keys if not diff_only or rows[k].differs]
     lines = runs_markdown(labels, runs)
+    if groups:
+        lines += groups_markdown(groups, labels, runs,
+                                 assign_groups(groups, rows, len(files)), width)
     lines += [
         "## Settings", "",
         "| ≠ | setting | " + " | ".join(labels) + " |",
@@ -864,11 +1032,19 @@ def main(argv: list[str] | None = None) -> int:
                              "(default: 0.1)")
     parser.add_argument("--stats-csv",
                         help="also write every setting's values with counts and files as CSV")
+    parser.add_argument("--groups",
+                        help="YAML rules that sort the designs into groups, e.g. by quality "
+                             "and expected outcome (see dev/agent/groups-*.yml)")
     args = parser.parse_args(argv)
 
     files = find_specifications(args.paths)
     if not files:
         print("no experiment specifications found", file=sys.stderr)
+        return 1
+    try:
+        groups = load_groups(args.groups) if args.groups else None
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
+        print(f"error: --groups {args.groups}: {error}", file=sys.stderr)
         return 1
     catalog = None
     if not args.raw:
@@ -876,7 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
     keys, rows = build_matrix(files, catalog)
     runs = [read_run(path) for path in files]
     markdown = to_markdown(files, keys, rows, args.diff_only, args.width, runs,
-                           None if args.no_stats else args.outlier_share)
+                           None if args.no_stats else args.outlier_share, groups)
     if args.output:
         Path(args.output).write_text(markdown + "\n", encoding="utf-8")
     else:

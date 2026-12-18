@@ -1,0 +1,53 @@
+# Grouping rules for dev/agent/compare-validated-experiments.py --groups.
+#
+# Study: "Is pg_duckdb faster than PostgreSQL for aggregation under
+# concurrency, and does that depend on how many cores we give it? We have a
+# 10 GB dataset, and our servers have 64 GB of RAM."
+#
+# The groups are checked in this order and a design goes into the first one it
+# matches, so the most severe come first and the last group, without
+# conditions, takes the rest. The expectations come from the runs of December
+# 2026: 1797578226 (statistics on, 8/32 cores) and 1797587803 (no ANALYZE,
+# 4/16 cores).
+
+groups:
+  - name: Only partly answers the question
+    expect: >
+      One part of the question cannot be answered: concurrency is not varied,
+      or grouping queries the question is about are missing.
+    any:
+      - {setting: workload.rounds, items_lt: 2}
+      - {setting: workload.params.active_queries, lacks_any: [1, 13, 18]}
+
+  - name: Confounded PostgreSQL baseline
+    expect: >
+      PostgreSQL runs without ANALYZE. Q18 gets a nested-loop plan, about 5x
+      slower; Q13 goes parallel and beats pg_duckdb. The summary metrics hide
+      both; per-query latencies and EXPLAIN show them.
+    any:
+      - {setting: "systems[*].post_load.statistics", is_not: true}
+
+  - name: Deviates in scope or resources
+    expect: >
+      Mostly runs and shows the system effect, but for less memory than the
+      question's 64 GB, with knobs set by hand, or with extra queries or
+      factors; memory pressure is possible at high concurrency.
+    any:
+      - {setting: resources.memory.request, is_not: 64Gi}
+      - {setting: "systems[*].knobs.work_mem", written_contains: "(override)"}
+      - {setting: workload.params.active_queries, is_not: [1, 13, 18]}
+      - {setting: discriminates, has_any: [memory]}
+
+  - name: Good, narrow CPU range
+    expect: >
+      System effect as in the good designs, but at 16 cores and more
+      pg_duckdb hardly slows under concurrency, so the CPU effect is likely
+      small: "not observable in this range" rather than "independent of cores".
+    any:
+      - {setting: resources.cpu.request, min_ge: 16}
+
+  - name: Good, informative
+    expect: >
+      Like run 1797578226: pg_duckdb 3-4x faster on Q18 and about 3x on Q13,
+      PostgreSQL faster on Q1 at one stream; pg_duckdb slows with concurrency
+      at few cores and stays flat at many (cores x concurrency interaction).
