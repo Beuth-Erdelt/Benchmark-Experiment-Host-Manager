@@ -251,7 +251,7 @@ separated by commas and run in step on one model server, like replicas.
 bexhoma agent lifecycle --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
 
 # compare the designs
-python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+python dev/agent/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
 
 # 2. run the benchmarks of some of them, without interpreting
 bexhoma agent lifecycle --execute <id1>,<id2> --allow-parallel-runs --no-interpret

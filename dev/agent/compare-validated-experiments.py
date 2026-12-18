@@ -15,9 +15,27 @@ Each PATH may be
   (an investigation folder, or the whole trajectories folder).
 
 Run from the repo root, e.g.:
-    python scripts/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/20261215T232446457541
-    python scripts/compare-validated-experiments.py D:/data/benchmarks/agent/2026121* --diff-only
-    python scripts/compare-validated-experiments.py inbox/a.yml inbox/b.yml --csv designs.csv
+    python dev/agent/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/20261215T232446457541
+    python dev/agent/compare-validated-experiments.py D:/data/benchmarks/agent/cohorts/* --diff-only
+    python dev/agent/compare-validated-experiments.py inbox/a.yml inbox/b.yml --csv designs.csv
+
+The output has three parts:
+
+- **Runs**: for a design inside an investigation, the model, the turns of its
+  phase and the ``validate`` calls, how many were refused and by which check
+  (read from the investigation's ``trajectory.jsonl``); with more than one
+  model also a summary per model.
+- **Settings**: the matrix, one row per setting and one column per file.
+- **Statistics**: per setting, the most common value and how many files have
+  it, the other values with their counts, and the outliers: values that at
+  most ``--outlier-share`` of the files have (at least one file), named with
+  their files and models. A setting without a value most files share lists
+  only how many distinct values it has. With more than one model, each model's
+  most common value is shown too. A count like ``false ×12 (7 unset)`` means
+  7 of the 12 files did not write the setting and get the catalog default.
+  For lists and per-configuration values (``workload.rounds``,
+  ``resources.cpu.request: 8 / 32``), the items column says in how many files
+  each item occurs (``4: 37/40``), as such a setting rarely has a majority.
 
 Cells show the values as written. Whether a row differs is decided on the
 values as the catalog reads them (``--raw`` turns this off):
@@ -61,15 +79,19 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+import json
 import re
+import statistics
 import sys
+from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 import yaml
 
 # The working tree, not an installed copy, decides how the catalog is read.
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 from agent.harness import validation  # noqa: E402
@@ -86,6 +108,7 @@ _RE_RESOURCE_CPU = re.compile(r"^resources\.cpu\.(request|limit)$")
 _RE_OVERRIDE = re.compile(r"^systems\[([^\]]+)\]\.override\.(.+)$")
 _RE_KNOB = re.compile(r"^systems\[([^\]]+)\]\.knobs\.(.+)$")
 _RE_SYSTEM = re.compile(r"^systems\[([^\]]+)\](\..+)$")
+_ITEM_WIDTH = 24  # longer "items" are free text, not a list
 _BINARY_UNITS = (("Ti", 1024 ** 4), ("Gi", 1024 ** 3), ("Mi", 1024 ** 2), ("Ki", 1024))
 
 
@@ -133,6 +156,106 @@ def column_label(path: Path) -> str:
         phase = path.parent.name
         return investigation if phase.startswith("01-") else f"{investigation}/{phase}"
     return path.stem
+
+
+# ── Runs ──────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Run:
+    """How the agent arrived at one design: model, turns and validate calls."""
+
+    model: str = MISSING
+    turns: int | None = None
+    validations: int = 0
+    refused: int = 0
+    refusals: Counter = field(default_factory=Counter)
+
+    @property
+    def short_model(self) -> str:
+        """The model without its organization and revision (``GLM-4.7-Flash``)."""
+        return self.model.split("@")[0].rsplit("/", 1)[-1]
+
+
+def _phase_segment(trajectory: Path, phase_number: int) -> list[dict[str, Any]]:
+    """Return the events of the ``phase_number``-th phase of a trajectory.
+
+    A phase starts at its ``meta`` event; the phases are numbered as the
+    harness numbers the ``phases/NN-<phase>`` folders (``_phase_number`` in
+    ``agent/harness/agent.py``).
+    """
+    segments: list[list[dict[str, Any]]] = [[]]
+    for line in trajectory.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "meta" and event.get("phase") in {"design", "interpret"}:
+            segments.append([])
+        segments[-1].append(event)
+    return segments[phase_number] if 0 < phase_number < len(segments) else []
+
+
+def read_run(path: Path) -> Run | None:
+    """Return the run that produced a ``phases/NN-<phase>/`` design, else ``None``."""
+    if path.parent.parent.name != "phases":
+        return None
+    trajectory = path.parent.parent.parent / "trajectory.jsonl"
+    number = path.parent.name.split("-", 1)[0]
+    if not trajectory.is_file() or not number.isdigit():
+        return None
+    run = Run()
+    for event in _phase_segment(trajectory, int(number)):
+        kind = event.get("type")
+        if kind == "meta":
+            run.model = str(event.get("model") or MISSING)
+        elif kind == "assistant":
+            run.turns = (run.turns or 0) + 1
+        elif kind == "tool_call" and event.get("tool") == "validate":
+            run.validations += 1
+            result = event.get("result")
+            if isinstance(result, dict) and not result.get("valid", True):
+                run.refused += 1
+                for error in result.get("errors") or []:
+                    if isinstance(error, dict):
+                        run.refusals[f"{error.get('stage')}:{error.get('kind')}"] += 1
+        elif kind == "outcome" and isinstance(event.get("turns"), int):
+            run.turns = event["turns"]
+    return run
+
+
+def _range(numbers: list[int]) -> str:
+    if not numbers:
+        return MISSING
+    low, high = min(numbers), max(numbers)
+    return f"{statistics.median(numbers):g} ({low}–{high})" if low != high else str(low)
+
+
+def runs_markdown(labels: list[str], runs: list[Run | None]) -> list[str]:
+    """The runs table, one row per file, and with several models one per model."""
+    if not any(runs):
+        return []
+    lines = ["## Runs", "",
+             "| column | model | turns | validate | refused | refused by |",
+             "|---|---|---|---|---|---|"]
+    for label, run in zip(labels, runs):
+        if run is None:
+            lines.append(f"| {label} | {MISSING} | | | | |")
+            continue
+        reasons = ", ".join(f"{k} ×{n}" if n > 1 else k for k, n in run.refusals.most_common())
+        lines.append(f"| {label} | {run.model} | {run.turns if run.turns is not None else MISSING}"
+                     f" | {run.validations} | {run.refused} | {reasons} |")
+    models = list(dict.fromkeys(run.model for run in runs if run))
+    if len(models) > 1:
+        lines += ["", "| model | designs | turns median (range) | validate | refused | refused by |",
+                  "|---|---|---|---|---|---|"]
+        for model in models:
+            group = [run for run in runs if run and run.model == model]
+            reasons = sum((run.refusals for run in group), Counter())
+            lines.append(
+                f"| {model} | {len(group)} | {_range([r.turns for r in group if r.turns is not None])}"
+                f" | {sum(r.validations for r in group)} | {sum(r.refused for r in group)}"
+                f" | {', '.join(f'{k} ×{n}' for k, n in reasons.most_common())} |")
+    return lines + [""]
 
 
 # ── Flattening ────────────────────────────────────────────────────────────────
@@ -513,6 +636,150 @@ def collapse_systems(keys: list[str], rows: dict[str, Row], systems: list[str]
     return merged_keys, merged_rows
 
 
+# ── Statistics ────────────────────────────────────────────────────────────────
+
+@dataclass
+class Distribution:
+    """The values of one setting across the files, as the catalog reads them."""
+
+    counts: Counter
+    unset: Counter
+    files: dict[str, list[int]]
+
+    @classmethod
+    def of(cls, row: Row) -> "Distribution":
+        files: dict[str, list[int]] = {}
+        for index, value in enumerate(row.effective):
+            files.setdefault(value, []).append(index)
+        unset = Counter(e for e, w in zip(row.effective, row.written) if w in (MISSING, "null"))
+        return cls(Counter(row.effective), unset, files)
+
+    def label(self, value: str, width: int = 0) -> str:
+        """``value ×count``, with how many of them were not written."""
+        text = f"{_cell(value, width)} ×{self.counts[value]}"
+        return f"{text} ({self.unset[value]} unset)" if self.unset[value] else text
+
+
+def _outlier_limit(total: int, share: float) -> int:
+    """At most this many files may share a value for it to be an outlier."""
+    return max(1, int(total * share))
+
+
+def classify(dist: Distribution, total: int, share: float
+             ) -> tuple[str | None, list[str], list[str]]:
+    """Return the majority value, the other values and the outliers of a setting.
+
+    A value most files have is the majority; without one there are no
+    outliers, only values. An outlier is a value no more than ``share`` of the
+    files have.
+    """
+    ranked = [value for value, _ in dist.counts.most_common()]
+    majority = ranked[0] if dist.counts[ranked[0]] * 2 > total else None
+    if majority is None:
+        return None, ranked, []
+    limit = _outlier_limit(total, share)
+    outliers = [v for v in ranked[1:] if dist.counts[v] <= limit]
+    others = [v for v in ranked[1:] if dist.counts[v] > limit]
+    return majority, others, outliers
+
+
+def _items(value: str) -> list[str] | None:
+    """Split a list (``[4, 8]``) or per-configuration value (``8 / 32``) into its items."""
+    if value.startswith("[") and value.endswith("]"):
+        return [item.strip() for item in value[1:-1].split(",") if item.strip()]
+    if ITEM_SEPARATOR in value:
+        return [item.strip() for item in value.split(ITEM_SEPARATOR)]
+    return None
+
+
+def item_shares(values: list[str]) -> str:
+    """In how many files each item of a list-valued setting occurs, most common first.
+
+    Only for settings most files give as several short items; a single value
+    counts as one item.
+    """
+    split = [_items(value) or [value] for value in values if value != MISSING]
+    if (sum(len(items) > 1 for items in split) * 2 <= len(values)
+            or any(len(item) > _ITEM_WIDTH for items in split for item in items)):
+        return ""
+    counts = Counter(item for items in split for item in dict.fromkeys(items))
+    return ", ".join(f"{item}: {count}/{len(values)}" for item, count in counts.most_common())
+
+
+def statistics_markdown(labels: list[str], runs: list[Run | None], keys: list[str],
+                        rows: dict[str, Row], diff_only: bool, width: int,
+                        share: float) -> list[str]:
+    """The statistics table: how common each setting's values are, and the outliers."""
+    total = len(labels)
+    models = [run.short_model if run else MISSING for run in runs]
+    per_model = list(dict.fromkeys(models)) if len(set(models)) > 1 else []
+    lines = [
+        "## Statistics", "",
+        f"Majority: the value more than half of the {total} files have. Outliers: values"
+        f" at most {_outlier_limit(total, share)} file(s) have ({share:.0%}), when there is a"
+        f" majority. Values as the catalog reads them; \"unset\" files get the default.", "",
+        "Items: for a list (``[4, 8]``) or one value per configuration (``8 / 32``), in how"
+        " many files each item occurs.", "",
+        "| setting | majority | share | other values | outliers | items |"
+        + "".join(f" {m} |" for m in per_model),
+        "|---|---|---|---|---|---|" + "---|" * len(per_model),
+    ]
+    for key in keys:
+        row = rows[key]
+        if diff_only and not row.differs:
+            continue
+        dist = Distribution.of(row)
+        majority, others, outliers = classify(dist, total, share)
+        if len(dist.counts) * 2 > total > 1 and majority is None:
+            # Free text (title, hypothesis): the values themselves tell nothing.
+            cells = [MISSING, "", f"{len(dist.counts)} distinct values", "", ""]
+        else:
+            top = majority if majority is not None else others.pop(0)
+            shown = others[:6]
+            rest = f", +{len(others) - len(shown)} more" if len(others) > len(shown) else ""
+            cells = [
+                dist.label(top, width) + ("" if majority is not None else " (no majority)"),
+                f"{dist.counts[top]}/{total} ({dist.counts[top] / total:.0%})",
+                ", ".join(dist.label(v, width) for v in shown) + rest,
+                "; ".join(
+                    dist.label(v, width) + ": " + ", ".join(
+                        labels[i] + (f" ({models[i]})" if per_model else "")
+                        for i in dist.files[v]) for v in outliers),
+                item_shares(row.effective) if row.differs else "",
+            ]
+        for model in per_model:
+            values = Counter(v for v, m in zip(row.effective, models) if m == model)
+            value, count = values.most_common(1)[0]
+            size = sum(values.values())
+            cells.append(f"{_cell(value, width)} {count}/{size}" if count < size
+                         else _cell(value, width))
+        lines.append(f"| {_cell(key, 0)} | " + " | ".join(cells) + " |")
+    differing = sum(rows[k].differs for k in keys)
+    lines += ["", f"{len(keys)} settings: {len(keys) - differing} the same in all {total} files,"
+              f" {differing} differ."]
+    return lines + [""]
+
+
+def write_statistics_csv(target: str, files: list[Path], runs: list[Run | None],
+                         keys: list[str], rows: dict[str, Row], diff_only: bool) -> None:
+    """One line per setting and value: its count, how many unset, and its files."""
+    models = [run.model if run else "" for run in runs]
+    with open(target, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["setting", "value", "count", "share", "unset", "models", "files"])
+        for key in keys:
+            row = rows[key]
+            if diff_only and not row.differs:
+                continue
+            dist = Distribution.of(row)
+            for value, count in dist.counts.most_common():
+                indices = dist.files[value]
+                writer.writerow([key, value, count, round(count / len(files), 4),
+                                 dist.unset[value],
+                                 "; ".join(dict.fromkeys(models[i] for i in indices)),
+                                 "; ".join(str(files[i]) for i in indices)])
+
+
 def _cell(value: str, width: int) -> str:
     if width and len(value) > width:
         value = value[: width - 1] + "…"
@@ -524,10 +791,15 @@ def _setting(key: str, row: Row) -> str:
 
 
 def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
-                diff_only: bool, width: int) -> str:
+                diff_only: bool, width: int, runs: list[Run | None] | None = None,
+                outlier_share: float | None = None) -> str:
+    """The runs, the settings matrix and, with ``outlier_share``, the statistics."""
     labels = [column_label(f) for f in files]
+    runs = runs or [None] * len(files)
     shown = [k for k in keys if not diff_only or rows[k].differs]
-    lines = [
+    lines = runs_markdown(labels, runs)
+    lines += [
+        "## Settings", "",
         "| ≠ | setting | " + " | ".join(labels) + " |",
         "|---|---|" + "---|" * len(labels),
     ]
@@ -547,7 +819,10 @@ def to_markdown(files: list[Path], keys: list[str], rows: dict[str, Row],
         "|---|---|",
     ]
     lines += [f"| {label} | {path} |" for label, path in zip(labels, files)]
-    return "\n".join(lines)
+    if outlier_share is not None:
+        lines += [""] + statistics_markdown(labels, runs, keys, rows, diff_only, width,
+                                            outlier_share)
+    return "\n".join(lines).rstrip("\n")
 
 
 def write_csv(target: str, files: list[Path], keys: list[str],
@@ -581,6 +856,14 @@ def main(argv: list[str] | None = None) -> int:
                              "(default: contracts/contract_catalog.yml)")
     parser.add_argument("--raw", action="store_true",
                         help="compare the values as written, without the catalog")
+    parser.add_argument("--no-stats", action="store_true",
+                        help="leave out the statistics of the settings")
+    parser.add_argument("--outlier-share", type=float, default=0.1,
+                        help="a value at most this share of the files have is an outlier, "
+                             "when most files share another; always at least one file "
+                             "(default: 0.1)")
+    parser.add_argument("--stats-csv",
+                        help="also write every setting's values with counts and files as CSV")
     args = parser.parse_args(argv)
 
     files = find_specifications(args.paths)
@@ -591,7 +874,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.raw:
         catalog = yaml.safe_load(Path(args.catalog).read_text(encoding="utf-8"))
     keys, rows = build_matrix(files, catalog)
-    markdown = to_markdown(files, keys, rows, args.diff_only, args.width)
+    runs = [read_run(path) for path in files]
+    markdown = to_markdown(files, keys, rows, args.diff_only, args.width, runs,
+                           None if args.no_stats else args.outlier_share)
     if args.output:
         Path(args.output).write_text(markdown + "\n", encoding="utf-8")
     else:
@@ -599,6 +884,8 @@ def main(argv: list[str] | None = None) -> int:
         print(markdown)
     if args.csv:
         write_csv(args.csv, files, keys, rows, args.diff_only)
+    if args.stats_csv:
+        write_statistics_csv(args.stats_csv, files, runs, keys, rows, args.diff_only)
     return 0
 
 

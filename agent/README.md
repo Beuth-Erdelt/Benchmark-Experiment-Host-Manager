@@ -640,7 +640,7 @@ named by folder name, unique prefix or path:
 
 ```sh
 python agent/lifecycle.py --replicas 3 --allow-parallel-runs --dry-run --task "<question>"
-python scripts/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
+python dev/agent/compare-validated-experiments.py <trajectories>/cohorts/<timestamp> --diff-only
 python agent/lifecycle.py --execute <id1>,<id2> --allow-parallel-runs --no-interpret
 python agent/lifecycle.py --interpret <id1> --replicas 10
 ```
