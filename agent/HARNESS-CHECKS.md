@@ -65,14 +65,28 @@ The model must first **read** the rules it is held to. Until it has read the
 catalog, the cluster description and the handbook's entry chapter, the harness
 refuses to let it write a specification. During interpretation, it refuses a
 verdict until the model has read the report, the report's list of validity
-checks (the *Tests* section) and the result contract.
+checks (the *Tests* section) and the result contract, and, when a handbook is
+used, its chapters on comparisons, measurement, repetitions and interpretation.
 
 This matters for quality: an answer cannot rest on rules the model never
 looked at. Whether the model *understood* what it read is not checked.
 
-The model also has a **reading budget**, sized to its context window. Once it is
-used up, further reads are refused. Re-reading a file it already has costs
-nothing.
+## Budgets
+
+Every step has limits, so a model cannot go on forever:
+
+- **Turns.** Each step allows a fixed number of turns (one turn is one reply of
+  the model). Design and follow-up design get more turns the more validation
+  attempts they have; interpretation gets a few extra turns for repairs and for
+  catching up on required reading.
+- **Stalls.** A reply that only thinks, without calling a tool or answering, is
+  answered with a reminder to act. Three such replies in a row end the step.
+- **No shortcut to prose.** A step that must produce a structured result (a
+  submitted experiment, a verdict record) cannot end with a free-text answer:
+  the text is turned back until the structured result exists.
+- **Reading.** The model has a reading budget sized to its context window.
+  Once it is used up, further reads are refused. Re-reading a file it already
+  has costs nothing. Long pages must be read section by section.
 
 ## What the model may read and write
 
@@ -105,8 +119,9 @@ The file must be valid YAML. Otherwise it is refused as unreadable.
 - A resource request may not exceed its limit.
 - The same system may not appear twice.
 - The declared factors (what the experiment varies: system, concurrency, CPU,
-  memory, storage class) must be ones the catalog knows and must match what the
-  specification actually varies.
+  memory, storage class) must be ones the catalog knows and must match exactly
+  what the specification actually varies. An experiment that varies nothing is
+  refused.
 - Bexhoma's own translation of the specification into a benchmark command must
   succeed.
 
@@ -120,7 +135,7 @@ principle it applies.
 | **Falsifiable hypothesis** | the hypothesis only states adequacy ("is suitable", "performs well") and names no outcome that could prove it wrong | an experiment that cannot fail tells you nothing |
 | **Fixed resources** | CPU or memory has a guaranteed amount lower than its maximum | each system would get whatever the machine had free, an uncontrolled difference exactly where the comparison is made |
 | **Separable factors** | two resources (e.g. CPU and memory) change together, so no pair of configurations differs in one of them alone | a difference could be caused by either; the effect cannot be attributed |
-| **Fresh storage** | storage backends are compared but existing volumes are reused | a reused volume skips loading and inherits old loading times, so the backends are not measured alike |
+| **Fresh storage** | storage backends are compared but existing volumes are reused | a reused volume skips loading and inherits old loading times, so the backends are not measured alike. Even with fresh volumes, by default only the first repetition loads; later repetitions reuse that data unless the design asks for a reload in every repetition |
 | **Enough repetitions** | the experiment compares something but repeats fewer times than the workload's minimum (at least two) | with too few repetitions a difference cannot be told apart from run-to-run noise |
 
 ### 4. Fits the cluster
@@ -130,8 +145,11 @@ Only when `environment.yml` is available:
 - The cluster description must be current, generated with the same metric
   definitions as the present `cluster.config`.
 - Requested storage classes must be usable on this cluster.
-- Pinned nodes must exist, and the components pinned to one node must fit
-  into its CPU and memory.
+- Pinned nodes must exist and must not be closed to this kind of workload.
+- The components pinned to one node must fit into its CPU and memory, and a
+  node pinned for the benchmark clients must be able to host the clients of the
+  largest concurrency level.
+- Resource requests must stay within what the cluster's nodes offer.
 
 If no cluster description is given, the design can still be marked valid, but
 the verdict says that the cluster fit was **not checked**, and such a design
@@ -159,8 +177,14 @@ differs between them and where each value comes from.
 ### Attempts
 
 The model has a fixed number of validation attempts per design (by default
-three: one try and two repairs). A design that never validates ends the
-investigation without an experiment, with the reason recorded.
+three: one try and two repairs). When they are used up, the tools are taken
+away; only submitting remains, and only if the last validation passed. A
+design that never validates ends the investigation without an experiment, with
+the reason recorded.
+
+In a **dry run** the model may design and validate but cannot submit. The
+validated design is kept and can be run later; it is then validated again
+before submission.
 
 ## Submitting
 
@@ -172,12 +196,32 @@ Submission is refused when:
   byte what was checked;
 - another agent-started experiment is still running, because two benchmarks on
   one cluster measure each other. This can be overridden on purpose; the run
-  then records that it did not run on a quiet cluster.
+  then records that it did not run on a quiet cluster;
+- the cluster login cannot be refreshed. A design can take hours, so the
+  harness renews the login just before submitting and stops if that fails.
 
 On submission, the harness archives into the result folder the exact
 specification, the catalog, the result contract, the cluster description and
 the handbook the design was written under. Anyone can later see what rules the
 design followed.
+
+## While the benchmark runs
+
+The model is not involved while Bexhoma benchmarks. Two things still matter
+for the quality of the result:
+
+- **One system at a time.** Unless the design says otherwise, the compared
+  systems are loaded and benchmarked one after another, so they do not compete
+  for the same machines. The clients of one system still run concurrently, as
+  the design's concurrency levels say.
+- **Tracking the run.** The lifecycle follows the exact experiment it
+  submitted. Its status reads `running` until the report appears
+  (`finished`), or `failed` when the benchmark process ended without a report;
+  in that case only that experiment is cleaned up from the cluster. Optional
+  time limits can give up a benchmark that waits too long for cluster capacity.
+  A benchmark the lifecycle stopped waiting for stays `running`, because it
+  may still be using the cluster. A run interrupted on the agent's side (a lost
+  terminal, a restarted controller) is resumed, never submitted twice.
 
 ## What the report itself checks
 
@@ -306,6 +350,17 @@ required reading, the harness's own assessment, and the verdict's evidence from
 this result. An incomplete record is marked as such in the summary and at the
 end of the answer, and it starts no follow-up.
 
+A refusal because required reading is missing does not count toward the four
+tries: the model fixes it by reading, and gets the turns to do so. A record
+refused on the last turn still gets one turn for a repair.
+
+### The closing answer
+
+Once the record is accepted, the model writes the answer in one more turn,
+without tools, following the answer structure the result contract prescribes.
+If it writes none, the study is marked `no_closing_answer`; interpreting again
+continues it.
+
 ## Checking a follow-up
 
 A follow-up is designed in a fresh session and goes through the same design and
@@ -362,7 +417,23 @@ ran nothing).
 - Do the **settings differences** table and the **tuning warnings** show the
   systems were treated alike?
 - Did the run share the cluster with another benchmark?
-- Was a handbook used, and which model answered?
+- Was a handbook used, and which model answered? The interpretation can run on
+  a different model than the design; `study.yml` records both.
+
+### Checking consistency
+
+One answer is one sample of what a model decides. To see how stable it is:
+
+- **Replicas.** The same question can be asked several times at once; each
+  replica is its own investigation.
+- **Interpreting again.** One finished result can be interpreted several
+  times, by the same or other models, without running the benchmark again.
+- **Comparing.** `bexhoma agent study compare` puts several interpretations of
+  the same results side by side: their verdicts, the values they quoted and the
+  claims they made, and where they agree.
+
+When a step is executed again after a stopped run, both experiments stay in
+the study; the newer one is marked as replacing the older.
 
 ## What the harness writes down
 
@@ -430,6 +501,11 @@ Knowing the limits is part of judging the quality:
   cited files were read and that quoted numbers are in the report. Whether the
   argument from those numbers to the verdict is sound remains the model's
   judgement.
+- **The wording of the answer.** The structured record is checked; the
+  closing answer written from it is not. It is meant to follow the record and
+  the result contract's answer structure, but the harness does not compare the
+  two. The harness-written list at the top of `answer.md` and its appended
+  qualifications come from the checked record, not from the model.
 - **Statistical significance.** The trend and ranking rules compare
   differences with noise, but they are not significance tests.
 - **Agreement across experiments.** When a chain of experiments is joined, the

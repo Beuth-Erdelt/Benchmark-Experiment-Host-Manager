@@ -3,6 +3,8 @@
 Options, model servers, deployment, and internals of the agent in `agent/`.
 For a first run, start at [Agent](Agent.md). The design rationale is in
 `agent/ARCHITECTURE.md`.
+What the harness checks, when it refuses and what it records is explained
+without code in [What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md).
 
 ## Commands
 
@@ -324,6 +326,8 @@ and `--enable-thinking` as before. Otherwise the defaults from `.env` apply.
 These are enforced by the harness itself. The contracts say what is legal and
 claimable; the handbook says what is sound; the rules below say what the
 harness lets the model do with them.
+For the same rules in plain terms, with what they mean for the quality of a
+result, see [What the harness checks](https://github.com/Beuth-Erdelt/Benchmark-Experiment-Host-Manager/blob/master/agent/HARNESS-CHECKS.md).
 
 **Design**
 
@@ -373,7 +377,8 @@ harness lets the model do with them.
 
 - Runs in a fresh context that must reread catalog, environment and handbook.
 - Receives the interpretation, the decision, and ancestors' `agent_summary.yml`
-  only, never their reports.
+  in its prompt, and may read the reports of the `follow_up_of` chain, the
+  just-interpreted result included; never trajectories.
 - `follow_up_of` must equal the parent's experiment code.
 - At least one execution-relevant field must change (everything except title,
   hypothesis, discriminates, follow_up_of). An approved independent repeat
