@@ -8,6 +8,12 @@ verdicts are compared directly; their observations line up on
 the comparison keys of ``agent_summary_contract``. A summary written before
 1.2.0 has neither and contributes its verdict only.
 
+A summary the harness accepted after failed repair rounds (``incomplete_record``)
+is marked as such: the sections it left out are absent because they were
+refused, not because the model had nothing to say, and a verdict without claims
+was never checked against the assessor. Numbers agree by amount, so ``6750``
+and ``6750.0`` are the same value.
+
 Only a study's own copy is read: the summary beside a result is whichever
 interpretation wrote last, not necessarily this study's.
 
@@ -58,6 +64,27 @@ class Interpretation:
     @property
     def claims(self) -> list[dict[str, Any]]:
         return [entry for entry in self.summary.get("claims") or [] if isinstance(entry, dict)]
+
+    @property
+    def incomplete(self) -> dict[str, Any] | None:
+        """Return ``incomplete_record`` (rounds, omitted sections) or ``None`` if fully checked."""
+        record = self.summary.get("incomplete_record")
+        return record if isinstance(record, dict) else None
+
+    @property
+    def omitted(self) -> list[str]:
+        """Return the sections the harness left out after failed repairs."""
+        omitted = (self.incomplete or {}).get("omitted")
+        return list(omitted) if isinstance(omitted, dict) else []
+
+    @property
+    def recorded(self) -> str:
+        """Say how the harness accepted the record: ``checked`` or after how many rounds."""
+        if self.incomplete is None:
+            return "checked"
+        rounds = self.incomplete.get("rounds")
+        text = f"after {rounds} failed rounds" if rounds else "after failed rounds"
+        return text + (f", omitted {', '.join(self.omitted)}" if self.omitted else "")
 
 
 def load(studies: Sequence[Path], experiment: str | None = None) -> list[Interpretation]:
@@ -121,12 +148,52 @@ def _cell(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
+def _comparable(value: Any) -> str:
+    """Return a key under which equal values meet: numbers by amount, containers item by item."""
+    if isinstance(value, bool):
+        return repr(value)
+    if isinstance(value, (int, float)):
+        return repr(float(value))
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_comparable(item) for item in value) + "]"
+    if isinstance(value, dict):
+        items = sorted(value.items(), key=lambda pair: str(pair[0]))
+        return "{" + ", ".join(f"{key!r}: {_comparable(item)}" for key, item in items) + "}"
+    return repr(value)
+
+
 def _agreement(values: list[Any], present: int, total: int) -> str:
     """Say whether the interpretations that have an entry agree, and how many have one."""
     if present < 2:
         return f"only {present} of {total}"
-    same = len({repr(value) for value in values}) == 1
+    same = len({_comparable(value) for value in values}) == 1
     return ("same" if same else "differs") + ("" if present == total else f", {present} of {total}")
+
+
+def _verdicts(members: Sequence[Interpretation]) -> list[str]:
+    """Count the verdicts, naming the studies of every one but the most common.
+
+    :return: The verdict line and, if any study was recorded after failed
+        repairs, a line naming those studies and what they left out.
+    """
+    counts: dict[str, list[str]] = {}
+    for item in members:
+        counts.setdefault(item.verdict, []).append(item.study)
+    ordered = sorted(counts.items(), key=lambda pair: -len(pair[1]))
+    parts = [f"{len(studies)} {verdict or '(no verdict)'}"
+             + ("" if index == 0 else f" ({', '.join(studies)})")
+             for index, (verdict, studies) in enumerate(ordered)]
+    lines = [f"Verdicts: {'same' if len(counts) == 1 else 'differs'}: {', '.join(parts)}"]
+    incomplete = [item for item in members if item.incomplete is not None]
+    if incomplete:
+        sections = sorted({section for item in incomplete for section in item.omitted})
+        left_out = "; ".join(
+            f"{section} omitted in {sum(section in item.omitted for item in incomplete)}"
+            for section in sections)
+        lines += ["", f"Recorded after failed repairs: {len(incomplete)} of {len(members)}"
+                  + (f" ({left_out})" if left_out else "") + ": "
+                  + ", ".join(f"{item.study} ({item.verdict})" for item in incomplete)]
+    return lines
 
 
 def render(interpretations: Sequence[Interpretation]) -> str:
@@ -138,17 +205,16 @@ def render(interpretations: Sequence[Interpretation]) -> str:
     lines = [f"# Comparison of {len({item.study for item in interpretations})} studies", ""]
     if not interpretations:
         return "\n".join(lines + ["No summaries found.", ""])
-    lines += ["| study | model | experiment | verdict | observations | claims |",
-              "|---|---|---|---|---|---|"]
+    lines += ["| study | model | experiment | verdict | observations | claims | recorded |",
+              "|---|---|---|---|---|---|---|"]
     lines += [f"| {item.study} | {_cell(item.model)} | {item.code} | {item.verdict} | "
-              f"{len(item.observations)} | {len(item.claims)} |" for item in interpretations]
+              f"{len(item.observations)} | {len(item.claims)} | {_cell(item.recorded)} |"
+              for item in interpretations]
     for code in sorted({item.code for item in interpretations}):
         members = [item for item in interpretations if item.code == code]
         studies = [item.study for item in members]
         header = " | ".join(studies)
-        lines += ["", f"## Experiment {code}", "",
-                  f"Verdicts: {_agreement([m.verdict for m in members], len(members), len(members))}"
-                  f" ({', '.join(f'{m.study}: {m.verdict}' for m in members)})", ""]
+        lines += ["", f"## Experiment {code}", "", *_verdicts(members), ""]
         cells: dict[tuple[str, ...], dict[str, dict[str, Any]]] = {}
         for item in members:
             for observation in item.observations:
@@ -208,10 +274,13 @@ def write_csv(interpretations: Sequence[Interpretation], directory: Path) -> lis
                       for factor in (observation.get("setup") or {})})
     tables = {
         "verdicts.csv": (
-            ["study", "model", "experiment", "verdict", "conclusion", "observations", "claims"],
+            ["study", "model", "experiment", "verdict", "conclusion", "observations", "claims",
+             "failed_rounds", "omitted"],
             [[item.study, item.model, item.code, item.verdict,
               (item.summary.get("verdict") or {}).get("conclusion", ""),
-              len(item.observations), len(item.claims)] for item in interpretations]),
+              len(item.observations), len(item.claims),
+              (item.incomplete or {}).get("rounds", ""), ", ".join(item.omitted)]
+             for item in interpretations]),
         "observations.csv": (
             ["study", "model", "experiment", "id", "source", "row", "metric", "value", "unit",
              "condition", *(f"setup_{factor}" for factor in factors)],

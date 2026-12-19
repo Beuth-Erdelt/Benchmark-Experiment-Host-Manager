@@ -91,8 +91,39 @@ class CompareTest(unittest.TestCase):
         self.assertIn("| interaction | system | cpu | Power@Size [~Q/h] | "
                       "c2 supports: narrows (relative) | c2 supports: widens (absolute) |  | "
                       "differs, 2 of 3 |", text)
-        self.assertIn("Verdicts: differs (s1: supported, s2: refuted, s3: supported)", text)
-        self.assertIn("| s3 | model-s3 | 101 | supported | 0 | 0 |", text)
+        self.assertIn("Verdicts: differs: 2 supported, 1 refuted (s2)", text)
+        self.assertIn("| s3 | model-s3 | 101 | supported | 0 | 0 | checked |", text)
+        self.assertNotIn("Recorded after failed repairs", text)
+
+    def test_numbers_agree_by_amount(self) -> None:
+        self.assertEqual(compare._agreement([6750, 6750.0], 2, 2), "same")
+        self.assertEqual(compare._agreement([[6750, "a"], [6750.0, "a"]], 2, 2), "same")
+        self.assertEqual(compare._agreement([True, 1], 2, 2), "differs")
+        self.assertEqual(compare._agreement([6750, 6750.5], 2, 3), "differs, 2 of 3")
+
+    def test_a_record_accepted_after_failed_repairs_is_marked(self) -> None:
+        path = self.root / "s4" / "summaries" / "101.yml"
+        path.parent.mkdir(parents=True)
+        path.write_text(yaml.safe_dump({
+            "agent_summary_version": "1.2.0", "experiment_code": "101",
+            "verdict": {"status": "refuted", "conclusion": "c"},
+            "model": {"model": "model-s4"}, "observations": [], "claims": [],
+            "incomplete_record": {"rounds": 4, "omitted": {
+                "observations": "observations[0]: ...", "claims": "claims[0]: ..."}}},
+            sort_keys=False), encoding="utf-8")
+        interpretations = compare.load([self.root / name for name in ("s1", "s2", "s3", "s4")])
+        text = compare.render(interpretations)
+        self.assertIn("| s4 | model-s4 | 101 | refuted | 0 | 0 | "
+                      "after 4 failed rounds, omitted observations, claims |", text)
+        self.assertIn("Verdicts: differs: 2 supported, 2 refuted (s2, s4)", text)
+        self.assertIn("Recorded after failed repairs: 1 of 4 (claims omitted in 1; "
+                      "observations omitted in 1): s4 (refuted)", text)
+        compare.write_csv(interpretations, self.root / "csv")
+        with (self.root / "csv" / "verdicts.csv").open(encoding="utf-8") as handle:
+            rows = {row["study"]: row for row in csv.DictReader(handle)}
+        self.assertEqual((rows["s4"]["failed_rounds"], rows["s4"]["omitted"]),
+                         ("4", "observations, claims"))
+        self.assertEqual((rows["s1"]["failed_rounds"], rows["s1"]["omitted"]), ("", ""))
 
     def test_one_experiment_or_none_at_all(self) -> None:
         self.assertEqual(compare.load([self.root / "s1"], experiment="999"), [])
