@@ -95,6 +95,26 @@ class CompareTest(unittest.TestCase):
         self.assertIn("| s3 | model-s3 | 101 | supported | 0 | 0 | checked |", text)
         self.assertNotIn("Recorded after failed repairs", text)
 
+    def test_a_table_per_model_says_what_each_did(self) -> None:
+        # A second study of model-s1, accepted after failed repairs without claims.
+        path = self.root / "s5" / "summaries" / "101.yml"
+        path.parent.mkdir(parents=True)
+        path.write_text(yaml.safe_dump({
+            "agent_summary_version": "1.2.0", "experiment_code": "101",
+            "verdict": {"status": "refuted", "conclusion": "c"},
+            "model": {"model": "model-s1"},
+            "observations": [_observation("o1", "pgduckdb-1-1-1", 4759.53)], "claims": [],
+            "incomplete_record": {"rounds": 4, "omitted": {"claims": "claims[0]: ..."}}}),
+            encoding="utf-8")
+        text = compare.render(compare.load([self.root / name for name in ("s1", "s2", "s5")]))
+        self.assertIn("| model | interpretations | verdicts | checked | after failed repairs | "
+                      "omitted observations | omitted claims | observations (median) | "
+                      "claims (median) |", text)
+        self.assertIn("| model-s1 | 2 | 1 supported, 1 refuted | 1 | 1 | 0 | 1 | 1.5 | 1 |", text)
+        self.assertIn("| model-s2 | 1 | 1 refuted | 1 | 0 | 0 | 0 | 2 | 2 |", text)
+        # One model only: no table.
+        self.assertNotIn("## Per model", compare.render(compare.load([self.root / "s1"])))
+
     def test_numbers_agree_by_amount(self) -> None:
         self.assertEqual(compare._agreement([6750, 6750.0], 2, 2), "same")
         self.assertEqual(compare._agreement([[6750, "a"], [6750.0, "a"]], 2, 2), "same")

@@ -12,7 +12,9 @@ A summary the harness accepted after failed repair rounds (``incomplete_record``
 is marked as such: the sections it left out are absent because they were
 refused, not because the model had nothing to say, and a verdict without claims
 was never checked against the assessor. Numbers agree by amount, so ``6750``
-and ``6750.0`` are the same value.
+and ``6750.0`` are the same value. With more than one model, a table per model
+says what each did: its verdicts, how many records were checked or accepted
+after failed repairs, and how many observations and claims it typically filed.
 
 Only a study's own copy is read: the summary beside a result is whichever
 interpretation wrote last, not necessarily this study's.
@@ -27,6 +29,7 @@ See LICENSE for details.
 from __future__ import annotations
 
 import csv
+import statistics
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -170,19 +173,51 @@ def _agreement(values: list[Any], present: int, total: int) -> str:
     return ("same" if same else "differs") + ("" if present == total else f", {present} of {total}")
 
 
+def _count_verdicts(members: Sequence[Interpretation]) -> dict[str, list[str]]:
+    """Group the studies by verdict, the most common verdict first."""
+    counts: dict[str, list[str]] = {}
+    for item in members:
+        counts.setdefault(item.verdict, []).append(item.study)
+    return dict(sorted(counts.items(), key=lambda pair: -len(pair[1])))
+
+
+def _per_model(interpretations: Sequence[Interpretation]) -> list[str]:
+    """Build the table of what each model did, one row per model in order of appearance.
+
+    :return: The table lines, or none when only one model interpreted.
+    """
+    models: dict[str, list[Interpretation]] = {}
+    for item in interpretations:
+        models.setdefault(item.model or "(unknown)", []).append(item)
+    if len(models) < 2:
+        return []
+    lines = ["", "## Per model", "",
+             "| model | interpretations | verdicts | checked | after failed repairs | "
+             "omitted observations | omitted claims | observations (median) | claims (median) |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for model, items in models.items():
+        verdicts = ", ".join(f"{len(studies)} {verdict or '(no verdict)'}"
+                             for verdict, studies in _count_verdicts(items).items())
+        incomplete = [item for item in items if item.incomplete is not None]
+        lines.append("| " + " | ".join(_cell(part) for part in (
+            model, len(items), verdicts, len(items) - len(incomplete), len(incomplete),
+            sum("observations" in item.omitted for item in incomplete),
+            sum("claims" in item.omitted for item in incomplete),
+            f"{statistics.median(len(item.observations) for item in items):g}",
+            f"{statistics.median(len(item.claims) for item in items):g}")) + " |")
+    return lines
+
+
 def _verdicts(members: Sequence[Interpretation]) -> list[str]:
     """Count the verdicts, naming the studies of every one but the most common.
 
     :return: The verdict line and, if any study was recorded after failed
         repairs, a line naming those studies and what they left out.
     """
-    counts: dict[str, list[str]] = {}
-    for item in members:
-        counts.setdefault(item.verdict, []).append(item.study)
-    ordered = sorted(counts.items(), key=lambda pair: -len(pair[1]))
+    counts = _count_verdicts(members)
     parts = [f"{len(studies)} {verdict or '(no verdict)'}"
              + ("" if index == 0 else f" ({', '.join(studies)})")
-             for index, (verdict, studies) in enumerate(ordered)]
+             for index, (verdict, studies) in enumerate(counts.items())]
     lines = [f"Verdicts: {'same' if len(counts) == 1 else 'differs'}: {', '.join(parts)}"]
     incomplete = [item for item in members if item.incomplete is not None]
     if incomplete:
@@ -210,6 +245,7 @@ def render(interpretations: Sequence[Interpretation]) -> str:
     lines += [f"| {item.study} | {_cell(item.model)} | {item.code} | {item.verdict} | "
               f"{len(item.observations)} | {len(item.claims)} | {_cell(item.recorded)} |"
               for item in interpretations]
+    lines += _per_model(interpretations)
     for code in sorted({item.code for item in interpretations}):
         members = [item for item in interpretations if item.code == code]
         studies = [item.study for item in members]
