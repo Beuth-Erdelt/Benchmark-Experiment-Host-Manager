@@ -525,6 +525,9 @@ process boundaries.
 - [README.md](README.md) is the single quick-start guide;
   `docs/AgentHarness.md` carries the same operating instructions in the
   published documentation and must be updated together with it.
+- [HARNESS-CHECKS.md](HARNESS-CHECKS.md) is the user-facing explanation of
+  what the harness checks, refuses and records; update it when a check, a
+  threshold or a refusal kind changes.
 - [WEAKNESSES.md](WEAKNESSES.md) is the open repair backlog.
 - `contracts/contract_catalog.yml` and `contracts/contract_result.yml` are the
   normative machine-readable interfaces.

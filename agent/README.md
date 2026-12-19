@@ -4,6 +4,8 @@ The prototype turns a research question into a catalog-valid benchmark,
 submits it through Bexhoma, interprets the finished report, and may submit a
 budgeted follow-up. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full annotated
 pipeline, contracts, module map, replay rules, and limitations.
+[HARNESS-CHECKS.md](HARNESS-CHECKS.md) explains for users, without code, what
+the harness checks, when it refuses and what it records.
 [WEAKNESSES.md](WEAKNESSES.md) is the open repair backlog;
 [design-decisions.md](design-decisions.md) and
 [prototype-architecture.md](prototype-architecture.md) are the original v0.1
