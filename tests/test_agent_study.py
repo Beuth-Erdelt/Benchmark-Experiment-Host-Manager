@@ -240,6 +240,20 @@ class StudyTest(unittest.TestCase):
         self.assertEqual(output.getvalue().splitlines(), [
             "20261211T101500123456\tqwen@1\tsf 10\trunning\t1 experiment(s)\tbaseline no"])
 
+    def test_list_finds_a_study_by_the_model_that_interpreted_it(self) -> None:
+        record = study.create(self.directory, "qwen@1")
+        study.add_experiment(record, "101", "initial", None, 10)
+        study.set_interpreted_by(record, "101", "glm@7")
+        study.set_interpreted_by(record, "999", "never@0")  # not listed: ignored
+        study.save(self.directory, record)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            study.main(["list", "--trajectories", str(self.root / "agent"), "--model", "glm"])
+        self.assertEqual(len(output.getvalue().splitlines()), 1)
+        self.assertEqual(len(record["experiments"]), 1)
+        answer = study.render_answer(self.directory, record, self.results, "A\n")
+        self.assertIn("- Interpreted by: glm@7", answer)
+
 
 class DesignOutcomeTest(unittest.TestCase):
     def test_each_no_experiment_reason(self) -> None:
@@ -357,10 +371,13 @@ class RecordInterpretationTest(unittest.TestCase):
                 agent_module._record_interpretation(
                     record, self.directory, self.result, _CPU_SWEEP,
                     {"code": "102", "submitted_spec": str(self.spec),
-                     "followup_decision": {"independent_repeat": repeat}})
-                self.assertEqual(study.load(self.directory)["experiments"], [
+                     "followup_decision": {"independent_repeat": repeat}}, "other@2")
+                saved = study.load(self.directory)
+                # The study keeps its design model; the interpretation's is per experiment.
+                self.assertEqual(saved["model"], "m")
+                self.assertEqual(saved["experiments"], [
                     {"code": "101", "role": "initial", "follow_up_of": None,
-                     "scaling_factor": 10, "standing": "sound"},
+                     "scaling_factor": 10, "interpreted_by": "other@2", "standing": "sound"},
                     {"code": "102", "role": role, "follow_up_of": "101", "scaling_factor": 30},
                 ])
 
@@ -374,7 +391,7 @@ class RecordInterpretationTest(unittest.TestCase):
                 agent_module._record_interpretation(
                     record, self.directory, self.result, _CPU_SWEEP,
                     {"code": "102", "submitted_spec": str(self.spec),
-                     "followup_decision": {}})
+                     "followup_decision": {}}, "m")
                 saved = study.load(self.directory)
                 self.assertEqual(saved["status"], "running")
                 self.assertNotIn("failure", saved)

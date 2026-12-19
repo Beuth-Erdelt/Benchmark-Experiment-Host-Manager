@@ -35,7 +35,7 @@ from agent.harness import validation
 __all__ = [
     "STANDINGS", "STUDY_FILE", "STUDY_VERSION", "SUMMARIES_DIRECTORY", "add_experiment",
     "create", "derive_standing", "finish", "load", "render_answer", "reopen", "save",
-    "set_standing", "study_id", "summary_file", "supersede", "unreported_standing",
+    "set_interpreted_by", "set_standing", "study_id", "summary_file", "supersede", "unreported_standing",
 ]
 
 STUDY_FILE = "study.yml"
@@ -203,6 +203,28 @@ def set_standing(
         entry["failure"] = failure
     else:
         entry.pop("failure", None)
+
+
+def set_interpreted_by(record: dict[str, Any], code: str, model: str) -> None:
+    """Record which served model interpreted an experiment of the study.
+
+    The study's ``model`` is the design phase's; an interpretation may run on
+    another, e.g. in a copy made by ``--interpret ID --replicas N``.
+
+    :param record: The study record.
+    :param code: A code listed in the record.
+    :param model: The served model id of the interpretation.
+    """
+    entry = _experiment(record, code)
+    if entry is not None:
+        entry["interpreted_by"] = model
+
+
+def _models(record: dict[str, Any]) -> list[str]:
+    """Return every model of a study: the design phase's, then each interpretation's."""
+    return [str(record.get("model")), *(str(entry["interpreted_by"])
+                                        for entry in record.get("experiments") or []
+                                        if entry.get("interpreted_by"))]
 
 
 def unreported_standing(state: str | None) -> tuple[str, str]:
@@ -390,6 +412,8 @@ def _experiment_section(
     if entry.get("failure"):
         standing += f" ({entry['failure']})"
     lines.append(_bullet("Standing", standing))
+    if entry.get("interpreted_by"):
+        lines.append(_bullet("Interpreted by", entry["interpreted_by"]))
     if entry.get("supersedes"):
         lines.append(_bullet("Supersedes", f"{entry['supersedes']}, an earlier "
                              "submission of the same phase"))
@@ -585,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
     listing.add_argument("--trajectories", type=Path, default=None,
                          help="folder holding the study directories "
                               "(default: <result folder>/agent from cluster.config)")
-    listing.add_argument("--model", default=None, help="only studies whose model contains this")
+    listing.add_argument("--model", default=None, help="only studies whose design or interpreting model contains this")
     listing.add_argument("--status", choices=STATUSES, default=None)
     comparing = commands.add_parser(
         "compare", help="compare the verdicts, observations and claims of several studies")
@@ -606,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
         print("error: no trajectories folder; pass --trajectories", file=sys.stderr)
         return 2
     for directory, record in _studies(trajectories):
-        if args.model and args.model not in str(record.get("model")):
+        if args.model and not any(args.model in model for model in _models(record)):
             continue
         if args.status and record.get("status") != args.status:
             continue

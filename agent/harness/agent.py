@@ -3810,15 +3810,16 @@ def _record_design(
 
 def _record_interpretation(
     record: dict[str, Any], run_directory: Path, result_directory: Path,
-    specification: str | None, outcome: dict[str, Any],
+    specification: str | None, outcome: dict[str, Any], model: str,
 ) -> None:
-    """Record an interpretation in the study: the result's standing and any follow-up.
+    """Record an interpretation in the study: its model, the result's standing and any follow-up.
 
     :param record: The study record.
     :param run_directory: The study directory.
     :param result_directory: The interpreted result folder.
     :param specification: Its archived experiment.yml.
     :param outcome: What :func:`run_interpret` returned.
+    :param model: The served model id of the interpretation.
     """
     code = result_directory.name
     # A rerun of an interpretation that failed, whose follow-up never
@@ -3835,8 +3836,10 @@ def _record_interpretation(
     # A study started before study records existed lists none of its experiments.
     study.add_experiment(record, code, "follow_up" if parent else "initial",
                          str(parent) if parent else None, _scaling_factor(specification))
-    study.set_standing(record, code, *study.derive_standing(
-        result_directory, study.summary_file(run_directory, result_directory.parent, code)))
+    summary = study.summary_file(run_directory, result_directory.parent, code)
+    if summary is not None and summary.is_file():
+        study.set_interpreted_by(record, code, model)
+    study.set_standing(record, code, *study.derive_standing(result_directory, summary))
     if outcome.get("code"):
         decision = outcome.get("followup_decision") or {}
         study.add_experiment(
@@ -4200,7 +4203,7 @@ def _main(crash: dict[str, Any]) -> int:
             return 1
         if record is not None:
             _record_interpretation(record, run_directory, result_directory,
-                                   specification, outcome)
+                                   specification, outcome, str(model.model))
 
     complete, final, summary_text = _phase_outcome(args, outcome)
     final, render = _study_answer(record, run_directory, results, args.phase, final, outcome)

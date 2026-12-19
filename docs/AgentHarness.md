@@ -478,7 +478,7 @@ harness lets the model do with them.
 ```
 <resultfolder>/agent/
   <timestamp>/                         one study, named by its start time
-    study.yml                          model, status, experiments with role, parent, standing
+    study.yml                          model, status, experiments with role, parent, standing, interpreting model
     task.txt                           the question
     trajectory.jsonl                   every prompt, reply, tool call, budget and outcome
     phases/<n>-<phase>/                validated-experiment.yml
