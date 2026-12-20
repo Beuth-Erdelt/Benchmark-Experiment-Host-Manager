@@ -310,7 +310,8 @@ Each number the verdict relies on must be given as an **observation**: which
 page, which table, which row, which column, and the value. The harness opens
 that table, finds the cell and compares. A value that does not match the
 report (allowing only for rounding) is refused. So every number in the record
-is one a reader can find in the report. At most 24 observations are allowed;
+is one a reader can find in the report, or, for a mean (below), compute from
+rows shown there. At most 24 observations are allowed;
 the record should carry what the verdict rests on, not copy whole tables.
 
 When the experiment repeats its phases, the report has one row per repetition,
@@ -318,7 +319,9 @@ while the harness's assessment reports their mean. An observation may quote
 that mean: its row then names every repetition of one phase, and the harness
 computes the mean from the cells before comparing. When a quoted number is
 refused, the refusal says where it does come from, if it is the mean of the
-repetitions or the value of another repetition.
+repetitions or the value of another repetition. A quoted mean is marked as
+such, with the number of repetitions, in `agent_summary.yml` and in the
+answer's list of claims.
 
 ### Claims: every statement rests on something
 
@@ -496,7 +499,7 @@ many of the same kind point to a model that struggles with a rule.
 | `wrong_parent`, `repeats_parent`, `repeat_changes_settings` | a follow-up breaks the follow-up rules |
 | `unread_evidence`, `evidence_outside_result`, `no_evidence_from_this_result`, `lineage_code_uncited` | the verdict cites evidence that was not read or does not belong |
 | `invalid_verdict`, `invalid_validity`, `invalid_questions`, `invalid_follow_up` | a part of the record is malformed or inconsistent |
-| `invalid_observations`, `value_mismatch`, `no_table`, `no_row` | a quoted number could not be found in the report as given |
+| `invalid_observations`, `value_mismatch`, `no_table`, `no_row`, `several_rows` | a quoted number could not be found in the report as given |
 | `invalid_claims`, `contradicts_assessor`, `verdict_without_claim` | a claim lacks support or contradicts the harness's finding without a dispute |
 | `incomplete_phase_unnamed` | claims use complete phases only, but the model did not name the incomplete ones |
 
